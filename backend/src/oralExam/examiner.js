@@ -336,4 +336,10 @@ async function evaluate(user,id) {
   evaluations.set(id,work);
   try {return await work;} finally {evaluations.delete(id);}
 }
-module.exports={SYSTEM,next,recoverNext,reply,evaluate,evidenceFor,jsonModel,diagnostic,failureCode};
+// The opening decision for a session that has not started yet, generated as if
+// the full ten minutes remained (the timer only starts with the exam).
+function prepareFirst(session,signal) {
+  const now=Date.now();
+  return next({...session,turns:[],server_now:new Date(now).toISOString(),expires_at:new Date(now+600000).toISOString()},null,signal);
+}
+module.exports={SYSTEM,next,prepareFirst,recoverNext,reply,evaluate,evidenceFor,jsonModel,diagnostic,failureCode};

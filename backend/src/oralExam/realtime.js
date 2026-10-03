@@ -11,6 +11,7 @@ const voice=require('./voice');
 const {id}=require('./contracts');
 const {configured}=require('./config');
 const {lifecycle}=require('./diagnostics');
+const defaultOpening=require('./opening');
 
 async function authenticate(token) {
   const claims=jwt.verify(token,process.env.JWT_SECRET);
@@ -20,7 +21,7 @@ async function authenticate(token) {
 }
 
 function attachRealtime(server,dependencies={}) {
-  const auth=dependencies.authenticate||authenticate,model=dependencies.examiner||examiner,audio=dependencies.voice||voice;
+  const auth=dependencies.authenticate||authenticate,model=dependencies.examiner||examiner,audio=dependencies.voice||voice,opening=dependencies.opening||defaultOpening;
   const connections=new Map();
   const wss=new WebSocketServer({noServer:true,maxPayload:12000,perMessageDeflate:false});
   const origins=getAllowedOrigins();
@@ -219,6 +220,23 @@ function attachRealtime(server,dependencies={}) {
         await speakQuestion();
       } finally {busy=false;}
     }
+    // Speaks the opening prepared before the timer started. Only when none was
+    // prepared, or the store rejects it, is the first question generated live.
+    async function open() {
+      busy=true;state('thinking');
+      try {
+        const decision=await opening.prepared(session);
+        if(decision&&!closed&&!abort.signal.aborted) {
+          try {
+            await store.commit(session.id,token,0,null,decision);
+            session=await store.get(user,session.id);
+            log('prepared_opening');
+          }catch(err){log('prepared_opening_rejected',details(err));}
+        }
+      } finally {busy=false;}
+      if(closed||abort.signal.aborted)return;
+      if(session.turns.length)await speakQuestion();else await advance(null);
+    }
     async function resumeProgression() {
       if(busy||closed||abort.signal.aborted)return;
       busy=true;stopAudio();state('thinking');
@@ -288,7 +306,7 @@ function attachRealtime(server,dependencies={}) {
           log('welcome',{auth_remaining_seconds:Number.isFinite(identity.expires)?Math.floor((identity.expires-Date.now())/1000):undefined});
           if(session.turns.length)log('session_resume');
           if(!session.turns.length&&remaining<=60000)await finish('insufficient_time');
-          else if(!session.turns.length)await advance(null);
+          else if(!session.turns.length)await open();
           else if(session.turns.at(-1).transcript&&!session.turns.at(-1).assessment)await advance(session.turns.at(-1).transcript);
           else if(session.turns.at(-1).assessment)await resumeProgression();
           else await speakQuestion('question','',true);
