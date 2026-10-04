@@ -175,9 +175,12 @@ test('new exams accept reviewed Arabic translations while rejecting unsupported 
  let review=true,calls=0;
  global.fetch=async(_url,o)=>{calls++;const b=JSON.parse(o.body);if(b.response_format.json_schema.name==='oral_exam_decision'&&JSON.parse(b.messages[1].content).language==='ar'&&review)assert.match(b.messages[0].content,/natural Arabic wording/);return reply(b.response_format.json_schema.name==='source_support'?{supported:review}:translated);};
  const result=await examiner.next(s,null);assert.equal(result.next.question,translated.next.question);assert.deepEqual(result.next.grading_criteria,[criterion]);assert.equal(calls,2);
- review=false;await assert.rejects(()=>examiner.next(s,null),e=>e.code==='unsupported_question_meaning');
- // Historical exams retain their old validation; no saved report is reinterpreted.
- await assert.rejects(()=>examiner.next({...s,context:{...s.context,grounding_version:1}},null),e=>e.code==='unsupported_question_term');
+ review=false;const recovered=await examiner.next(s,null);
+ assert.notEqual(recovered.next.question,translated.next.question);g.storedRubric(recovered.next,s.context.chunks);g.validatePlan(recovered.core_concepts,s.context.chunks,1);
+ // Legacy grounding remains strict: replace rejected wording with a source
+ // template, without modifying any persisted turn or assessment.
+ const legacy=await examiner.next({...s,context:{...s.context,grounding_version:1}},null);
+ g.storedRubric(legacy.next,s.context.chunks);assert.notEqual(legacy.next.question,translated.next.question);
 });
 
 test('the default provider is OpenRouter with the unchanged model and no Groq key',async()=>{
