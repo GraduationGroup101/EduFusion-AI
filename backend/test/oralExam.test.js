@@ -603,3 +603,51 @@ test('browser playback failure falls back on the same socket and ignores duplica
     const saved=await store.get(user,a.id);assert.equal(saved.turns.length,1);assert.equal(saved.technical_interruptions.length,1);
   }finally{c.ws.terminate();await c.closed;await store.finish(user,a.id);}
 });
+
+test('the exam is routed to the fastest provider that honours strict JSON',()=>{
+  const {oralExam}=require('../src/oralExam/modelProvider');
+  assert.deepEqual(oralExam.routing({}),{require_parameters:true,sort:'throughput'});
+  assert.deepEqual(oralExam.routing({ORAL_EXAM_PROVIDER_SORT:' Latency '}),{require_parameters:true,sort:'latency'});
+  assert.deepEqual(oralExam.routing({ORAL_EXAM_PROVIDER_SORT:'cheapest'}),{require_parameters:true,sort:'throughput'});
+});
+
+test('the opening is prepared once before the timer starts and spoken without a live model call',async()=>{
+  await database.query("UPDATE edufusion_oral_exam_sessions SET status='aborted' WHERE status IN ('ready','active')");
+  const opening=require('../src/oralExam/opening');
+  const a=await create();
+  const prepared={intent:'answer',reply:null,assessment:null,transition:null,core_concepts:null,next:{...question,question:'What job does a router do for packets?'}};
+  let calls=0;
+  const model={prepareFirst:async()=>{calls++;await new Promise(r=>setTimeout(r,20));return prepared;}};
+  const [first,second]=await Promise.all([opening.prepare(user,a.id,{model}),opening.prepare(user,a.id,{model})]);
+  assert.equal(calls,1);assert.deepEqual(first,prepared);assert.deepEqual(second,prepared);
+  assert.equal(store.publicView(await store.get(user,a.id)).first_question_ready,true);
+  const live=[];nextOverride=async(_s,text)=>{live.push(text);return {assessment:null,next:question};};
+  try {
+    await store.start(user,a.id);
+    const connection=await socket(a.id);
+    const asked=await connection.until(e=>e.type==='question');
+    assert.equal(asked.question,'What job does a router do for packets?');
+    await connection.until(e=>e.type==='audio');
+    assert.deepEqual(live,[],'the first question needs no model call once prepared');
+    const saved=await store.get(user,a.id);
+    assert.equal(saved.turns.length,1);assert.equal(saved.context.prepared_first,undefined);
+    connection.ws.terminate();await once(connection.ws,'close');await new Promise(r=>setTimeout(r,50));
+    await store.finish(user,a.id);
+  } finally {nextOverride=null;}
+});
+
+test('an unusable prepared opening falls back to generating the first question live',async()=>{
+  await database.query("UPDATE edufusion_oral_exam_sessions SET status='aborted' WHERE status IN ('ready','active')");
+  const a=await create();
+  await store.savePrepared(a.id,{intent:'answer',reply:null,assessment:null,transition:null,core_concepts:null,next:null});
+  const live=[];nextOverride=async(_s,text)=>{live.push(text);return {assessment:null,next:question};};
+  try {
+    await store.start(user,a.id);
+    const connection=await socket(a.id);
+    const asked=await connection.until(e=>e.type==='question');
+    assert.equal(asked.question,question.question);
+    assert.deepEqual(live,[null]);
+    connection.ws.terminate();await once(connection.ws,'close');await new Promise(r=>setTimeout(r,50));
+    await store.finish(user,a.id);
+  } finally {nextOverride=null;}
+});

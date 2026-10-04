@@ -7,6 +7,7 @@ const {configured}=require('../oralExam/config');
 const {resolveMaterial}=require('../oralExam/material');
 const store=require('../oralExam/store');
 const examiner=require('../oralExam/examiner');
+const opening=require('../oralExam/opening');
 const study=require('../lectureStudy/store');
 const learning=require('../lectureStudy/database');
 const legacy=require('../db/appStore');
@@ -28,8 +29,10 @@ router.get('/materials',wrap(async(req,res)=>{
     lectures=await study.listLectures(req.user,0);
     if(req.query.lecture&&!lectures.some(l=>l.id===req.query.lecture))lectures.push(await study.getLecture(req.user,id.parse(req.query.lecture)));
   }catch{libraryUnavailable=true;}
-  res.json({materials:[...lectures.filter(l=>l.status==='ready').map(l=>({kind:'lecture',id:l.id,title:l.title})),
-    ...jobs.filter(j=>j.status==='completed').map(j=>({kind:'transcript',id:j.job_id,title:j.title||j.youtube_url||j.request?.youtube_url||'Lecture transcript'}))],library_unavailable:libraryUnavailable});
+  // The lecture's language lets the page default the exam to it.
+  const spoken=value=>['ar','en'].includes(value)?value:null;
+  res.json({materials:[...lectures.filter(l=>l.status==='ready').map(l=>({kind:'lecture',id:l.id,title:l.title,language:spoken(l.language)})),
+    ...jobs.filter(j=>j.status==='completed').map(j=>({kind:'transcript',id:j.job_id,title:j.title||j.youtube_url||j.request?.youtube_url||'Lecture transcript',language:spoken(j.detected_language)||spoken(j.language)}))],library_unavailable:libraryUnavailable});
 }));
 // Converts an uploaded study document to normalized text. Nothing is stored:
 // the student reviews the text, then creates a session from it like pasted notes.
@@ -51,7 +54,10 @@ router.post('/sessions',wrap(async(req,res)=>{
   const input=createInput.parse(req.body),key=req.get('Idempotency-Key');
   if(!key||!/^[\w-]{8,100}$/.test(key))fail(400,'A valid request key is required');
   const material=await resolveMaterial(req.user,input.source);
-  res.status(201).json({session:store.publicView(await store.create(req.user,material,input.language,key))});
+  const session=await store.create(req.user,material,input.language,key);
+  // The first question is written while the student reads the instructions.
+  if(opening.enabled()&&session.status==='ready'&&!session.context?.prepared_first)opening.prepare(req.user,session.id);
+  res.status(201).json({session:store.publicView(session)});
 }));
 router.get('/sessions/:id',wrap(async(req,res)=>{
   const session=await store.get(req.user,id.parse(req.params.id));

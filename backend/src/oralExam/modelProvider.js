@@ -28,10 +28,18 @@ function describe({name,defaultBaseUrl,baseUrlVar,keyVar,modelVar,defaultModel,r
     model:(env=process.env)=>env[modelVar]?.trim()||defaultModel};
 }
 // OpenRouter routing must reach a provider that honours the strict JSON Schema;
-// it never silently degrades to one that would ignore response_format.
+// it never silently degrades to one that would ignore response_format. A live
+// exam is a conversation, so the fastest such provider is preferred: measured on
+// 2026-10-04 an opening decision took ~1 s on Cerebras/Groq, while default
+// price routing sometimes landed on a provider that ran for 125 s to max_tokens.
+const SORTS=new Set(['throughput','latency','price']);
+function oralRouting(env=process.env) {
+  const sort=env.ORAL_EXAM_PROVIDER_SORT?.trim().toLowerCase();
+  return {require_parameters:true,sort:SORTS.has(sort)?sort:'throughput'};
+}
 const oralExam=describe({name:'openrouter',defaultBaseUrl:'https://openrouter.ai/api/v1',baseUrlVar:'ORAL_EXAM_API_BASE_URL',
   keyVar:'ORAL_EXAM_API_KEY',modelVar:'ORAL_EXAM_MODEL',defaultModel:'openai/gpt-oss-120b',
-  reasoning:effort=>({reasoning:{effort}}),routing:()=>({require_parameters:true}),attribution:true});
+  reasoning:effort=>({reasoning:{effort}}),routing:oralRouting,attribution:true});
 const groq=describe({name:'groq',defaultBaseUrl:'https://api.groq.com/openai/v1',keyVar:'GROQ_API_KEY',
   modelVar:'GROQ_MODEL',defaultModel:'openai/gpt-oss-120b',reasoning:effort=>({reasoning_effort:effort})});
 // Numeric rate-limit metadata only. Header names vary between OpenAI-compatible

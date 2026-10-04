@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
-import {Mic,MicOff,Clock,BookOpen,ArrowRight,RotateCcw,CheckCircle} from 'lucide-react';
+import {Mic,MicOff,Clock,BookOpen,ArrowRight,RotateCcw,CheckCircle,Loader2} from 'lucide-react';
+import {lectureScribeService} from '../services/api';
 import PageHeader from '../components/ui/PageHeader';
 import {oralExamService as api} from '../services/oralExam';
 import {useOralExamVoice} from '../hooks/useOralExamVoice';
@@ -29,7 +30,7 @@ export default function OralExamPage(){
   const [params,setParams]=useSearchParams();
   const [deleting,setDeleting]=useState(null);
   const [enabled,setEnabled]=useState(null),[materials,setMaterials]=useState([]),[history,setHistory]=useState([]),[selected,setSelected]=useState(''),[text,setText]=useState(''),[title,setTitle]=useState('My study material'),[language,setLanguage]=useState('en'),[fromFile,setFromFile]=useState(false);
-  const [session,setSession]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remaining,setRemaining]=useState(600),[warning,setWarning]=useState('');
+  const [session,setSession]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[remaining,setRemaining]=useState(600),[warning,setWarning]=useState(''),[notice,setNotice]=useState('');
   // Feedback generation has its own explicit state so a retry is always visible:
   // idle → generating → (report appears | failed with a reason, retryable).
   const [feedback,setFeedback]=useState({state:'idle',error:''});
@@ -62,11 +63,30 @@ export default function OralExamPage(){
       if(results[0].status==='fulfilled'){
         const sources=results[0].value.data.materials;setMaterials(sources);
         const preset=sources.find(m=>(m.kind==='lecture'&&m.id===params.get('lecture'))||(m.kind==='transcript'&&m.id===params.get('transcript')));
-        if(preset)setSelected(`${preset.kind}:${preset.id}`);
+        if(preset){
+          setSelected(`${preset.kind}:${preset.id}`);
+          if(['ar','en'].includes(preset.language))setLanguage(preset.language);
+          setNotice(`“${preset.title}” is selected. Press Prepare exam to begin.`);
+        }else if(params.get('transcript'))await loadLecture(params.get('transcript'));
         if(results[0].value.data.library_unavailable)setWarning('The lecture library is unavailable. You can still use a transcript or upload text.');
       }else setWarning('Saved materials could not load. You can still upload text.');
       if(results[1].status==='fulfilled')setHistory(results[1].value.data.sessions);
     }).catch(e=>{if(!cancelled)setError(message(e));});
+    // A lecture opened from LectureScribe that is not in this account's list
+    // (for example an administrator reviewing a student's lecture) is copied
+    // in as text, so the exam can still be prepared in one click.
+    async function loadLecture(jobId){
+      const read=kind=>lectureScribeService.getTranscript(jobId,kind).then(({data})=>String(data||'').trim());
+      try{
+        const [job,content]=await Promise.all([lectureScribeService.getJob(jobId).then(({data})=>data).catch(()=>({})),read('cleaned').catch(()=>read('raw'))]);
+        if(cancelled)return;
+        if(content.length<100)throw new Error('Transcript too short');
+        setText(content.slice(0,90000));setTitle(String(job.title||'Lecture transcript').slice(0,160));
+        const spoken=job.detected_language||job.language;
+        if(['ar','en'].includes(spoken))setLanguage(spoken);
+        setNotice('The lecture text is copied below. Press Prepare exam to begin.');
+      }catch{if(!cancelled)setWarning('This lecture could not be loaded. Choose it under Saved lecture or paste its text.');}
+    }
     return()=>{cancelled=true;};
   },[]); // Initial selection only; the session query changes during the exam.
   const sessionId=params.get('session');
@@ -90,6 +110,17 @@ export default function OralExamPage(){
     return()=>{cancelled=true;controller?.abort();clearInterval(timer);clearTimeout(pollTimer);};
   },[session?.id,session?.status,update]);
   useEffect(()=>{if(terminal(session)&&voice.state!=='closing')voice.stop();},[session?.status,voice.state,voice.stop]);
+  // The server writes the first question while the student reads the
+  // instructions; follow it so the screen can say when the examiner is ready.
+  useEffect(()=>{
+    if(session?.status!=='ready'||session.first_question_ready!==false)return;
+    let cancelled=false,attempts=0;
+    const timer=setInterval(()=>{
+      if(++attempts>45){clearInterval(timer);return;}
+      api.get(session.id).then(({data})=>{if(!cancelled)update(data.session);}).catch(()=>{});
+    },2000);
+    return()=>{cancelled=true;clearInterval(timer);};
+  },[session?.id,session?.status,session?.first_question_ready,update]);
   // One evaluation request at a time, whether it comes from the automatic
   // first attempt or from the Retry button. The outcome is always shown.
   const requestFeedback=useCallback(async id=>{
@@ -165,7 +196,7 @@ export default function OralExamPage(){
     {enabled===null&&!error&&<p role="status">Loading your exam workspace…</p>}
     {enabled===false&&<section className="oral-panel"><h2>Oral Exam is being prepared</h2><p>Your other learning tools are available while voice examination is configured.</p><Link to="/dashboard/lecturescribe">Open LectureScribe</Link></section>}
     {enabled&&!session&&<>
-      <section className="oral-panel oral-setup"><div><span className="oral-eyebrow">01 / YOUR MATERIAL</span><h2>What would you like to explore?</h2><p>Choose a completed lecture or bring your own notes. Questions will use only this material.</p>{warning&&<p role="status">{warning}</p>}
+      <section className="oral-panel oral-setup"><div><span className="oral-eyebrow">01 / YOUR MATERIAL</span><h2>What would you like to explore?</h2><p>Choose a completed lecture or bring your own notes. Questions will use only this material.</p>{notice&&<p className="oral-hint" role="status"><CheckCircle size={15}/> {notice}</p>}{warning&&<p role="status">{warning}</p>}
         <label>Saved lecture<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Use my own text</option>{materials.map(m=><option key={`${m.kind}:${m.id}`} value={`${m.kind}:${m.id}`}>{m.title}</option>)}</select></label>
         {!selected&&<><MaterialUpload disabled={busy} onExtracted={m=>{setText(m.text);setTitle(m.title);setFromFile(true);}} onCleared={()=>{setText('');setTitle('My study material');setFromFile(false);}}/><label>Material title<input value={title} maxLength={160} onChange={e=>setTitle(e.target.value)}/></label><label>{fromFile?'Extracted material — the exam uses exactly this text':'Or paste your study material'}<textarea rows={fromFile?12:7} value={text} maxLength={90000} onChange={e=>setText(e.target.value)} placeholder="Paste at least 100 characters of lecture notes or a transcript…"/></label><p className="oral-hint oral-count">{text.trim().length.toLocaleString('en-US')} / 90,000 characters{text.trim().length<100?' · at least 100 needed':''}</p></>}
         <label>Exam language<select value={language} onChange={e=>setLanguage(e.target.value)}><option value="en">English</option><option value="ar">العربية</option></select></label>
@@ -173,7 +204,7 @@ export default function OralExamPage(){
       </div><aside className="oral-guide"><BookOpen size={32}/><h3>A conversation about understanding</h3><p>One question at a time. Follow-up questions adapt to what you say. You can ask the examiner to repeat or clarify a question.</p><ol><li>Choose material you’ve studied.</li><li>Check your microphone.</li><li>Speak naturally and review your feedback.</li></ol><p className="oral-hint">Your voice is sent to a speech provider during the exam. EduFusion saves final transcripts and feedback, not audio recordings. This practice score is separate from your course grades.</p></aside></section>
       {history.length>0&&<section className="oral-panel"><h2>Your recent exams</h2><div className="oral-history">{history.map(s=><div className="oral-history-row" key={s.id}><button onClick={()=>setParams({session:s.id})}><span>{s.material_title}</span><span>{s.status.replace('_',' ')} <ArrowRight size={16}/></span></button>{s.status!=='active'&&<button className="oral-delete" aria-label={`Delete ${s.material_title}`} disabled={busy} onClick={()=>setDeleting(s)}>Delete</button>}</div>)}</div></section>}
     </>}
-    {session?.status==='ready'&&<section className="oral-panel oral-ready"><span className="oral-eyebrow">02 / BEFORE YOU BEGIN</span><h2>{session.material_title}</h2><p>Find a quiet spot. Your examiner will ask short questions and adapt to your answers. If a question is unclear, just say so or ask for it again.</p><div className="oral-ready-facts"><span><Clock/>Up to 10 minutes</span><span>{voice.mic?<CheckCircle/>:<Mic/>}{voice.mic?'Microphone ready':'Microphone not checked'}</span></div><p>The timer starts when you start the exam and continues if you disconnect.</p><div className="oral-actions"><button className="btn-secondary" onClick={()=>run(voice.checkMic)} disabled={busy}>Check microphone</button><button className="button-primary" onClick={()=>run(start)} disabled={busy}>Start oral exam <ArrowRight size={17}/></button></div></section>}
+    {session?.status==='ready'&&<section className="oral-panel oral-ready"><span className="oral-eyebrow">02 / BEFORE YOU BEGIN</span><h2>{session.material_title}</h2><p>Find a quiet spot. Your examiner will ask short questions and adapt to your answers. If a question is unclear, just say so or ask for it again.</p><div className="oral-ready-facts"><span><Clock/>Up to 10 minutes</span><span>{voice.mic?<CheckCircle/>:<Mic/>}{voice.mic?'Microphone ready':'Microphone not checked'}</span>{session.first_question_ready===true&&<span role="status"><CheckCircle/>First question ready</span>}{session.first_question_ready===false&&<span role="status"><Loader2 className="animate-spin"/>Preparing your first question…</span>}</div><p>The timer starts when you start the exam and continues if you disconnect.</p><div className="oral-actions"><button className="btn-secondary" onClick={()=>run(voice.checkMic)} disabled={busy}>Check microphone</button><button className="button-primary" onClick={()=>run(start)} disabled={busy}>Start oral exam <ArrowRight size={17}/></button></div></section>}
     {voice.state==='closing'&&<section className="oral-panel" role="status" dir={direction}><h2>Closing the exam</h2><p>{voice.remark?.text}</p></section>}
     {session?.status==='active'&&!ending&&voice.state!=='closing'&&<section className="oral-panel oral-live"><div className="oral-live-top"><span>{session.material_title}</span><span className={`oral-timer ${remaining<=60?'is-ending':''}`} aria-label="Time remaining"><Clock size={17}/>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</span></div><div className={`oral-orb ${voice.state==='speaking'||voice.state==='listening'?'is-active':''}`}><Mic size={38}/></div><p className="oral-eyebrow" role="status">{labels[voice.state]||voice.state}</p>{voice.remark&&<p className="oral-remark" dir={direction} role="status" aria-label={remarkLabels[voice.remark.kind]||'Examiner'}><span className="oral-remark-kind">{remarkLabels[voice.remark.kind]||'Examiner'}</span>{voice.remark.text}</p>}<h2 dir={direction}>{voice.question||session.turns?.at(-1)?.question||'Your examiner is getting ready.'}</h2><>{voice.audioUnavailable&&<p className="oral-hint" role="status" dir={direction}>{session.language==='ar'?'الصوت غير متاح مؤقتًا. يمكنك متابعة الإجابة باستخدام الميكروفون والسؤال الظاهر على الشاشة.':'Audio is temporarily unavailable. You can continue with the question shown on screen.'}</p>}</><p className="oral-hint">{voice.muted?'Microphone muted':voice.state==='listening'?'Pause briefly when you finish your answer. You can also ask to repeat or clarify the question.':'Listen to the question before answering.'}</p><div className="oral-actions"><button className="btn-secondary" onClick={voice.toggleMute} disabled={!voice.mic}>{voice.muted?<MicOff size={18}/>:<Mic size={18}/>} {voice.muted?'Unmute':'Mute'}</button>{['idle','error'].includes(voice.state)&&<button className="button-primary" onClick={()=>run(reconnect)} disabled={busy}><RotateCcw size={17}/>Reconnect</button>}<button className="btn-secondary" onClick={()=>run(end)} disabled={busy}>End exam</button></div></section>}
     {(terminal(session)||ending)&&<section className="oral-panel oral-results"><span className="oral-eyebrow">YOUR EXAM REVIEW</span><h2>{session.material_title}</h2><p>{session.status==='timed_out'?'Your ten-minute exam has ended.':'Your exam has ended.'}</p><p dir={direction}>{session.closing_message}</p><ExamReport report={report} status={session.evaluation_status} generating={generating} error={feedback.state==='failed'?feedback.error:session.evaluation_status==='failed'?feedbackError(session.evaluation_error):''} onRetry={()=>requestFeedback(session.id)}/>{transcriptId&&<nav className="oral-actions" aria-label="Continue with this lecture"><Link className="btn-secondary" to={lectureLink('chat')}>Ask this lecture about weak topics</Link><Link className="btn-secondary" to={lectureLink('quiz')}>Practice questions on this lecture</Link></nav>}

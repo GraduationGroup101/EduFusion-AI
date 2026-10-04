@@ -23,6 +23,12 @@ async function create(user,material,language,key) {
       [randomUUID(),ownerKey(user),user.id_student??null,user.id_student==null?user.id:null,key,material.source,material.title,{...material.context,oral_policy:policy(),grounding_version:2},language])).rows[0];
   });
 }
+// The opening decision (core plan + first question) is prepared while the
+// session is still 'ready', so the examiner can speak as soon as the timer
+// starts. It is used at most once, by the first commit, and never after a turn.
+async function savePrepared(id,decision) {
+  await db.query(`UPDATE ${TABLE} SET context=jsonb_set(context,'{prepared_first}',$2::jsonb),updated_at=NOW() WHERE id=$1 AND status IN ('ready','active') AND NOT EXISTS (SELECT 1 FROM ${TURNS} WHERE session_id=$1)`,[id,JSON.stringify(decision)]);
+}
 async function get(user,id) {
   await expire();
   const row=(await db.query(`SELECT *,clock_timestamp() AS server_now FROM ${TABLE} WHERE id=$1 AND owner_key=$2`,[id,ownerKey(user)])).rows[0];
@@ -138,8 +144,9 @@ async function commit(id,token,expectedSequence,transcript,decision) {
       await client.query(`UPDATE ${TURNS} SET transcript=$2,assessment=$3,answered_at=COALESCE(answered_at,clock_timestamp()) WHERE id=$1`,[last.id,transcript,decision.assessment]);
     } else if(last&&!last.assessment) fail(409,'Answer the current question first');
     else if(last&&decision.assessment)fail(409,'This assessment is already saved');
-    if(!turns.length&&decision.core_concepts?.length){
-      session.context={...session.context,core_plan:decision.core_concepts};
+    if(!turns.length&&(decision.core_concepts?.length||session.context.prepared_first)){
+      const context={...session.context};delete context.prepared_first;
+      session.context=decision.core_concepts?.length?{...context,core_plan:decision.core_concepts}:context;
       await client.query(`UPDATE ${TABLE} SET context=$2 WHERE id=$1`,[id,session.context]);
     }
     const q=classifyNext({...session,turns},decision.next,(new Date(session.expires_at)-new Date(session.server_now))/1000);
@@ -197,7 +204,8 @@ function publicView(row) {
   const report=terminal&&historical?legacy.report(row):core?{...core,commentary:evaluation_status==='ready'&&evaluation?{summary:evaluation.summary,strengths:evaluation.strengths,areasForImprovement:evaluation.areasForImprovement}:null}:null;
   const historicalStatus=terminal&&historical?(report.unscored?'unavailable':'ready'):null;
   return {id,material_title,language,status,started_at,expires_at,ended_at,termination_reason,closing_message:terminal?closing(language):null,evaluation:report,evaluation_status:historicalStatus||(feedbackExpired?'failed':evaluation_status),evaluation_error:historicalStatus?null:feedbackExpired?'timeout':evaluation_error??null,evaluation_attempts:evaluation_attempts??0,server_now:server_now||new Date(),source,
+    first_question_ready:status==='ready'?Boolean(row.context?.prepared_first):undefined,
     turns:(historical?row.turns||[]:classified(row.turns||[])).map(({id,sequence,question,concept,transcript,assessment,exchanges,category,concept_key,parent_sequence,transition})=>({id,sequence,question,concept,transcript,category,concept_key,parent_sequence,transition,feedback:terminal?assessment?.feedback:undefined,
       exchanges:(exchanges||[]).map(({kind,transcript,reply,at})=>({kind,transcript,reply,at}))}))||[]};
 }
-module.exports={create,get,list,remove,start,claim,renew,release,recordAnswer,saveAssessment,recordExchange,commit,finish,expire,saveEvaluation,evaluationFailed,publicView,ensureCore,claimFeedback,completeFeedback,interruption,pendingEvaluations};
+module.exports={create,savePrepared,get,list,remove,start,claim,renew,release,recordAnswer,saveAssessment,recordExchange,commit,finish,expire,saveEvaluation,evaluationFailed,publicView,ensureCore,claimFeedback,completeFeedback,interruption,pendingEvaluations};
