@@ -1,9 +1,8 @@
 const {WebSocketServer}=require('ws');
 const {randomUUID}=require('node:crypto');
 const {setTimeout:delay}=require('node:timers/promises');
-const jwt=require('jsonwebtoken');
+const {verifyAccessToken,loadSessionUser}=require('../middleware/auth');
 const {getAllowedOrigins}=require('../lib/corsOrigins');
-const queries=require('../db/queries');
 const store=require('./store');
 const examiner=require('./examiner');
 const conversation=require('./conversation');
@@ -14,8 +13,8 @@ const {lifecycle}=require('./diagnostics');
 const defaultOpening=require('./opening');
 
 async function authenticate(token) {
-  const claims=jwt.verify(token,process.env.JWT_SECRET);
-  const user=Object.hasOwn(claims,'id_student')?await queries.getStudentUserById(claims.id_student):await queries.getUserById(claims.id);
+  const claims=verifyAccessToken(token);
+  const user=await loadSessionUser(claims);
   if(!user?.is_active)throw new Error('Unauthenticated');
   return {user,expires:claims.exp*1000};
 }

@@ -189,7 +189,7 @@ export default function Auth({ mode: initialMode = 'login' }) {
     const { id_student, pin, student_name, email, course_presentation_id } = registerForm;
     if (!String(id_student).trim()) return 'Student ID is required';
     if (!/^\d+$/.test(String(id_student).trim())) return 'Student ID must be numbers only';
-    if (String(pin).length < 4) return 'PIN must be at least 4 characters';
+    if (String(pin).length < 6) return 'PIN must be at least 6 characters';
     if (!student_name.trim()) return 'Full name is required';
     if (email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim())) return 'That email address does not look valid';
     if (!course_presentation_id) return 'Please choose a course';
@@ -405,7 +405,7 @@ export default function Auth({ mode: initialMode = 'login' }) {
                           />
                         </Field>
 
-                        <Field label="PIN" hint="At least 4 characters. Used together with your ID to sign in.">
+                        <Field label="PIN" hint="At least 6 characters. Used together with your ID to sign in.">
                           <span className="relative block">
                             <input
                               type={showPass ? 'text' : 'password'}

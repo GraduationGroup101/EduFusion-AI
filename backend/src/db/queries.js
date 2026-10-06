@@ -1,5 +1,5 @@
-const { readQuery, transaction } = require('./index');
-const bcrypt = require('bcryptjs');
+const { query, readQuery, transaction } = require('./index');
+const { hashPin } = require('../lib/studentPin');
 const { badRequest, integer, registration } = require('../lib/validation');
 
 const findUserByUsername = async (username) => {
@@ -10,7 +10,7 @@ const findUserByUsername = async (username) => {
 };
 
 const findStudentById = async (idStudent) => {
-  const result = await readQuery('SELECT id_student, student_name, pin_hash, pin_format FROM students WHERE id_student = $1',
+  const result = await readQuery('SELECT id_student, student_name, pin_hash, pin_format, token_version, is_active FROM students WHERE id_student = $1',
     [idStudent]
   );
   return result.rows[0] || null;
@@ -39,7 +39,8 @@ const registerStudentWithEnrollment = async (values) => {
   values = registration(values);
   const idStudent = integer(values.id_student, 'Student ID', 1);
   const coursePresentationId = integer(values.course_presentation_id, 'Course', 1);
-  const pinHash = await bcrypt.hash(values.pin, 12);
+  const pinHash = await hashPin(values.pin);
+  const pinFormat = pinHash.startsWith('bcrypt-sha256$') ? 'bcrypt-sha256' : 'bcrypt';
   try {
     return await transaction(async (client) => {
       const existing = await client.query('SELECT id_student FROM students WHERE id_student = $1', [idStudent]);
@@ -53,8 +54,8 @@ const registerStudentWithEnrollment = async (values) => {
       );
       if (!course.rows[0]) throw badRequest('Selected course is not available for registration');
       await client.query(
-        "INSERT INTO students (id_student, student_name, email, pin_hash, pin_format) VALUES ($1, $2, $3, $4, 'bcrypt')",
-        [idStudent, values.student_name, values.email || null, pinHash]
+        'INSERT INTO students (id_student, student_name, email, pin_hash, pin_format) VALUES ($1, $2, $3, $4, $5)',
+        [idStudent, values.student_name, values.email || null, pinHash, pinFormat]
       );
       const enrollment = await client.query(
         `INSERT INTO enrollments (id_student, course_presentation_id, gender, region, highest_education,
@@ -80,7 +81,7 @@ const getUserById = async (id) => {
 };
 
 const getStudentUserById = async (idStudent) => {
-  const result = await readQuery('SELECT id_student, student_name, created_at FROM students WHERE id_student = $1',
+  const result = await readQuery('SELECT id_student, student_name, created_at, token_version, is_active FROM students WHERE id_student = $1',
     [idStudent]
   );
   const student = result.rows[0];
@@ -91,9 +92,15 @@ const getStudentUserById = async (idStudent) => {
     username: String(student.id_student),
     student_name: student.student_name,
     role: 'student',
-    is_active: true,
+    is_active: student.is_active,
     created_at: student.created_at,
+    token_version: student.token_version,
   };
+};
+
+// Invalidates every token issued to the student so far.
+const revokeStudentSessions = async (idStudent) => {
+  await query('UPDATE students SET token_version = token_version + 1 WHERE id_student = $1', [idStudent]);
 };
 
 const getDashboardStats = async () => {
@@ -552,6 +559,7 @@ module.exports = {
   registerStudentWithEnrollment,
   getUserById,
   getStudentUserById,
+  revokeStudentSessions,
   getDashboardStats,
   getStudentDashboardSummary,
   getStudentBehaviorData,

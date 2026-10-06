@@ -57,7 +57,7 @@ test('unmigrated database reproduces student 503 while admin succeeds; migration
   await migrate();
   await migrate();
   assert.equal((await request(app).get('/api/ready')).status, 200);
-  assert.equal((await database.query('SELECT count(*)::int AS count FROM edufusion_schema_migrations')).rows[0].count,13);
+  assert.equal((await database.query('SELECT count(*)::int AS count FROM edufusion_schema_migrations')).rows[0].count,14);
   assert.equal((await database.query('SELECT pin_hash FROM students WHERE id_student=101')).rows[0].pin_hash, 'student-test-pin');
 
   assert.equal((await login('101', 'wrong-password')).status, 401);
@@ -113,4 +113,45 @@ test('account diagnostics omit row details and arbitrary exception messages', ()
   }));
   assert.equal(logs.at(-1)[1].code, '23514');
   assert.doesNotMatch(JSON.stringify(logs.at(-1)), /private-password|sensitive row|private SQL/);
+});
+
+test('sign-in does not reveal account status without the password, and only HS256 tokens are accepted', async () => {
+  await database.query('INSERT INTO app_users(username,password_hash,role,is_active) VALUES($1,$2,$3,false)',
+    ['disabled-advisor', await bcrypt.hash('advisor-test-password', 4), 'advisor']);
+  const guessed = await login('disabled-advisor', 'wrong-password');
+  const missing = await login('no-such-user', 'wrong-password');
+  assert.equal(guessed.status, 401);
+  assert.deepEqual(guessed.body, missing.body);
+  assert.deepEqual(guessed.body, { error: 'Invalid credentials' });
+  assert.deepEqual((await login('disabled-advisor', 'advisor-test-password')).body, { error: 'Account is deactivated' });
+  // bcrypt reads only 72 bytes; a longer guess sharing that prefix must not pass.
+  const longPassword = 'long-admin-password-'.padEnd(72, 'x');
+  await database.query('INSERT INTO app_users(username,password_hash,role) VALUES($1,$2,$3)',
+    ['long-admin', await bcrypt.hash(longPassword, 4), 'admin']);
+  assert.equal((await login('long-admin', longPassword)).status, 200);
+  assert.equal((await login('long-admin', `${longPassword}anything`)).status, 401);
+
+  const jwt = require('jsonwebtoken');
+  const admin = (await database.query("SELECT id FROM app_users WHERE username='migration-admin'")).rows[0];
+  const hs512 = jwt.sign({ id: admin.id, username: 'migration-admin', role: 'admin' }, process.env.JWT_SECRET, { algorithm: 'HS512' });
+  assert.equal((await request(app).get('/api/auth/me').set('Authorization', `Bearer ${hs512}`)).status, 401);
+});
+
+test('student logout revokes earlier tokens and disabled students cannot sign in', async () => {
+  const me = (token) => request(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
+  const first = (await login('101', 'student-test-pin')).body.token;
+  const second = (await login('101', 'student-test-pin')).body.token;
+  assert.equal((await me(first)).status, 200);
+  assert.equal((await request(app).post('/api/auth/logout').set('Authorization', `Bearer ${first}`)).status, 200);
+  assert.equal((await me(first)).status, 401);
+  assert.equal((await me(second)).status, 401);
+  const fresh = (await login('101', 'student-test-pin')).body.token;
+  assert.equal((await me(fresh)).status, 200);
+
+  await database.query('UPDATE students SET is_active=false WHERE id_student=101');
+  try {
+    assert.equal((await me(fresh)).status, 401);
+    assert.deepEqual((await login('101', 'wrong-pin')).body, { error: 'Invalid credentials' });
+    assert.deepEqual((await login('101', 'student-test-pin')).body, { error: 'Account is deactivated' });
+  } finally { await database.query('UPDATE students SET is_active=true WHERE id_student=101'); }
 });
