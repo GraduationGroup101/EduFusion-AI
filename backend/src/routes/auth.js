@@ -1,14 +1,14 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
-const { verifyStudentPin } = require('../lib/studentPin');
+const { compareHash, rejectAfterHashDelay, verifyStudentPin } = require('../lib/studentPin');
 const { registration, validate, text } = require('../lib/validation');
 const {
   findStudentById,
   findUserByUsername,
   listRegisterableCoursePresentations,
   registerStudentWithEnrollment,
+  revokeStudentSessions,
 } = require('../db/queries');
 const { authenticate } = require('../middleware/auth');
 const { logAccountError } = require('../lib/accountError');
@@ -20,13 +20,25 @@ const { requestUpstream } = require('../lib/upstream');
 const PREDICTION_SEED_TIMEOUT_MS = Number(process.env.PREDICTION_SEED_TIMEOUT_MS || 4000);
 const fetchWithTimeout = (url, timeoutMs) => requestUpstream(null, url, {}, { timeoutMs });
 
+// Hosted deployments always get the strict budget, even if NODE_ENV was left
+// at the example file's "development".
+const strictLimits = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL || process.env.RENDER);
+const LOGIN_FAILURE_LIMIT = strictLimits ? 10 : 100;
+const loginMessage = { error: 'Too many login attempts, please try again later' };
+// Successful sign-ins are not counted, so a class behind one campus address can
+// still log in; only failed guesses spend the budget.
 const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 10 : 100,
-  message: { error: 'Too many login attempts, please try again later' },
+  windowMs: 15 * 60 * 1000, limit: LOGIN_FAILURE_LIMIT, skipSuccessfulRequests: true,
+  standardHeaders: true, legacyHeaders: false, message: loginMessage,
+});
+// Per-account budget: rotating IP addresses cannot keep guessing one student's PIN.
+const accountLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: LOGIN_FAILURE_LIMIT, skipSuccessfulRequests: true,
+  standardHeaders: true, legacyHeaders: false, message: loginMessage,
+  keyGenerator: (req) => `account:${typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase().slice(0, 100) : ''}`,
 });
 
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginLimiter, accountLoginLimiter, async (req, res) => {
   let stage = 'validate_credentials';
   try {
     const username = text(req.body?.username, 'Username', { max: 100 });
@@ -45,13 +57,16 @@ router.post('/login', loginLimiter, async (req, res) => {
         stage = 'student_account_lookup';
         const student = await findStudentById(numericStudentId);
         stage = 'student_pin_verification';
-        if (student && await verifyStudentPin(student, password)) {
+        if (!student) await rejectAfterHashDelay(password);
+        else if (await verifyStudentPin(student, password)) {
+          if (!student.is_active) return res.status(401).json({ error: 'Account is deactivated' });
           stage = 'student_token_creation';
           const token = jwt.sign(
             {
               id_student: student.id_student,
               username: String(student.id_student),
               role: 'student',
+              tv: student.token_version,
             },
             process.env.JWT_SECRET,
             { expiresIn: '24h' }
@@ -69,19 +84,23 @@ router.post('/login', loginLimiter, async (req, res) => {
             message: 'Login successful',
           });
         }
+      } else {
+        await rejectAfterHashDelay(password);
       }
 
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    if (!user.is_active) {
-      return res.status(401).json({ error: 'Account is deactivated' });
-    }
-
+    // The password is checked first so an account's status is only revealed to
+    // someone who already knows its credentials.
     stage = 'application_password_verification';
-    const isValid = await bcrypt.compare(password, user.password_hash);
+    const isValid = await compareHash(password, String(user.password_hash ?? ''));
     if (!isValid) {
       return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    if (!user.is_active) {
+      return res.status(401).json({ error: 'Account is deactivated' });
     }
 
     stage = 'application_token_creation';
@@ -180,8 +199,14 @@ router.get('/me', authenticate, (req, res) => {
   res.json({ user: req.user });
 });
 
-router.post('/logout', authenticate, (req, res) => {
-  res.json({ message: 'Logged out successfully' });
+router.post('/logout', authenticate, async (req, res) => {
+  try {
+    if (req.user.id_student != null) await revokeStudentSessions(req.user.id_student);
+    res.json({ message: 'Logged out successfully' });
+  } catch (err) {
+    logAccountError('student_session_revocation', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable' });
+  }
 });
 
 module.exports = router;

@@ -2,6 +2,19 @@ const jwt = require('jsonwebtoken');
 const { getStudentUserById, getUserById } = require('../db/queries');
 const { logAccountError } = require('../lib/accountError');
 
+// Tokens are only ever signed with HS256 here; refuse any other algorithm.
+const verifyAccessToken = (token) => jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+
+// Student tokens carry the session version they were issued at (`tv`); logout
+// bumps it, so older tokens stop working. Tokens from before versioning count as 0.
+const loadSessionUser = async (claims) => {
+  if (!Object.hasOwn(claims, 'id_student')) return getUserById(claims.id);
+  const user = await getStudentUserById(claims.id_student);
+  if (!user) return null;
+  const { token_version: version, ...student } = user;
+  return (claims.tv ?? 0) === version ? student : null;
+};
+
 const authenticate = async (req, res, next) => {
   let stage = 'token_verification';
   try {
@@ -11,13 +24,11 @@ const authenticate = async (req, res, next) => {
     }
 
     const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = verifyAccessToken(token);
 
     const hasStudentId = Object.prototype.hasOwnProperty.call(decoded, 'id_student');
     stage = hasStudentId ? 'student_session_lookup' : 'application_session_lookup';
-    const user = hasStudentId
-      ? await getStudentUserById(decoded.id_student)
-      : await getUserById(decoded.id);
+    const user = await loadSessionUser(decoded);
 
     if (!user || !user.is_active) {
       return res.status(401).json({ error: 'User not found or inactive' });
@@ -44,4 +55,4 @@ const requireRole = (roles) => (req, res, next) => {
   next();
 };
 
-module.exports = { authenticate, requireRole };
+module.exports = { authenticate, requireRole, verifyAccessToken, loadSessionUser };
