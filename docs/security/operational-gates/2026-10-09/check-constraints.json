@@ -1,0 +1,115 @@
+{
+  "captured_at": "2026-10-08T21:32:10.872523+00:00",
+  "checks": [
+    {
+      "constraint_name": "academic_clocks_check",
+      "table_name": "academic_clocks",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "academic_clocks_current_day_check",
+      "table_name": "academic_clocks",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "academic_clocks_max_day_check",
+      "table_name": "academic_clocks",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "app_users_role_check",
+      "table_name": "app_users",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "course_presentations_module_presentation_length_check",
+      "table_name": "course_presentations",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_lecture_transcripts_kind_check",
+      "table_name": "edufusion_lecture_transcripts",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_check",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_check1",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_check2",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_check3",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_check4",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_evaluation_status_check",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_language_check",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_status_check",
+      "table_name": "edufusion_oral_exam_sessions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_turns_category_check",
+      "table_name": "edufusion_oral_exam_turns",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_turns_difficulty_check",
+      "table_name": "edufusion_oral_exam_turns",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_turns_question_type_check",
+      "table_name": "edufusion_oral_exam_turns",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_turns_sequence_check",
+      "table_name": "edufusion_oral_exam_turns",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "oral_exam_grading_criteria_array",
+      "table_name": "edufusion_oral_exam_turns",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "predictions_risk_level_check",
+      "table_name": "predictions",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "student_assessments_score_check",
+      "table_name": "student_assessments",
+      "violation_count": 0
+    },
+    {
+      "constraint_name": "student_vle_events_sum_click_check",
+      "table_name": "student_vle_events",
+      "violation_count": 0
+    }
+  ]
+}

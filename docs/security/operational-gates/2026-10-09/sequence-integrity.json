@@ -1,0 +1,62 @@
+{
+  "captured_at": "2026-10-08T21:54:49.096113+00:00",
+  "sequences": [
+    {
+      "is_called": true,
+      "last_value": "22",
+      "max_existing_id": "22",
+      "next_id_not_reused": true,
+      "sequence_name": "academic_clocks_id_seq"
+    },
+    {
+      "is_called": false,
+      "last_value": "1",
+      "max_existing_id": null,
+      "next_id_not_reused": true,
+      "sequence_name": "admin_actions_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "13",
+      "max_existing_id": "1",
+      "next_id_not_reused": true,
+      "sequence_name": "app_users_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "22",
+      "max_existing_id": "22",
+      "next_id_not_reused": true,
+      "sequence_name": "course_presentations_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "32606",
+      "max_existing_id": "32606",
+      "next_id_not_reused": true,
+      "sequence_name": "enrollments_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "4182",
+      "max_existing_id": "4180",
+      "next_id_not_reused": true,
+      "sequence_name": "predictions_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "847",
+      "max_existing_id": "847",
+      "next_id_not_reused": true,
+      "sequence_name": "student_assessments_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "49578",
+      "max_existing_id": "49578",
+      "next_id_not_reused": true,
+      "sequence_name": "student_vle_events_id_seq"
+    }
+  ],
+  "transaction_read_only": "on"
+}

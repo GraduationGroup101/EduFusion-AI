@@ -1,0 +1,73 @@
+{
+  "capturedClientDate": "2026-10-09",
+  "postgres": {
+    "id": "dpg-datc2n6k1f9s73fmi6c0-a",
+    "name": "edufusion-db",
+    "plan": "free",
+    "status": "available",
+    "version": "18",
+    "expiresAt": "2026-10-28T19:34:52.070797Z",
+    "createdAt": "2026-09-28T19:34:52.070797Z",
+    "region": "oregon",
+    "highAvailabilityEnabled": false,
+    "connectionPool": "none",
+    "readReplicas": [],
+    "ipAllowList": [
+      {
+        "cidrBlock": "0.0.0.0/0",
+        "description": "everywhere (needed for Vercel serverless + migration restore)"
+      }
+    ]
+  },
+  "services": [
+    {
+      "id": "srv-d998dagk1i2s73dqt2jg",
+      "name": "edufusion-frontend",
+      "repo": "https://github.com/GraduationGroup101/EduFusion-AI",
+      "branch": "main",
+      "rootDir": "frontend",
+      "type": "static_site",
+      "autoDeploy": "yes",
+      "autoDeployTrigger": "commit",
+      "previewFields": {
+        "previews": {
+          "generation": "off"
+        },
+        "pullRequestPreviewsEnabled": "no"
+      }
+    },
+    {
+      "id": "srv-d998b91o3t8c73f1mtr0",
+      "name": "edufusion-backend",
+      "repo": "https://github.com/GraduationGroup101/EduFusion-AI",
+      "branch": "main",
+      "rootDir": "backend",
+      "type": "web_service",
+      "autoDeploy": "no",
+      "autoDeployTrigger": "off",
+      "previewFields": {
+        "previews": {
+          "generation": "off"
+        },
+        "pullRequestPreviewsEnabled": "no"
+      }
+    },
+    {
+      "id": "srv-d8fdf6mk1jcs73e3e69g",
+      "name": "edupredict-api",
+      "repo": "https://github.com/nezarYousef/EduPredict",
+      "branch": "main",
+      "rootDir": "deliverable",
+      "type": "web_service",
+      "autoDeploy": "yes",
+      "autoDeployTrigger": "commit",
+      "previewFields": {
+        "previews": {
+          "generation": "off"
+        },
+        "pullRequestPreviewsEnabled": "no"
+      }
+    }
+  ],
+  "scope": "Confirmed My Workspace only; provider absence does not imply no integration in another workspace."
+}

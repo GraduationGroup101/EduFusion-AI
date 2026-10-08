@@ -1,0 +1,45 @@
+{
+  "captured_at": "2026-10-08T21:32:10.599371+00:00",
+  "sequences": [
+    {
+      "is_called": true,
+      "last_value": "22",
+      "sequence_name": "academic_clocks_id_seq"
+    },
+    {
+      "is_called": false,
+      "last_value": "1",
+      "sequence_name": "admin_actions_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "13",
+      "sequence_name": "app_users_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "22",
+      "sequence_name": "course_presentations_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "32606",
+      "sequence_name": "enrollments_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "4182",
+      "sequence_name": "predictions_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "847",
+      "sequence_name": "student_assessments_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "49578",
+      "sequence_name": "student_vle_events_id_seq"
+    }
+  ]
+}

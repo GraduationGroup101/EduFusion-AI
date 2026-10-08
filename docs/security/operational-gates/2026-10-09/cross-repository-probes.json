@@ -1,0 +1,81 @@
+{
+  "edupredict": {
+    "component": "edupredict",
+    "headers_from_actual_edufusion_helper": true,
+    "header_names": [
+      "X-Service-Key",
+      "X-EduFusion-Role",
+      "X-EduFusion-Student-Id"
+    ],
+    "network": "local TestClient only",
+    "results": {
+      "matching_get": 200,
+      "matching_post": 200,
+      "get_writes": 0,
+      "post_writes": 1,
+      "response_equality": true,
+      "missing": 401,
+      "wrong": 401,
+      "forged_actor": 401,
+      "foreign_student": 403,
+      "unconfigured": 503
+    }
+  },
+  "quiz": {
+    "component": "quiz",
+    "headers_from_actual_edufusion_helper": true,
+    "header_names": [
+      "X-Service-Key"
+    ],
+    "network": "local TestClient only",
+    "results": {
+      "matching_headers": 200,
+      "missing": 401,
+      "wrong": 401,
+      "forged_actor": 401,
+      "internal_dns_host": 400,
+      "public_proxy_host": 400,
+      "unconfigured": 503
+    }
+  },
+  "lecture": {
+    "component": "lecture",
+    "headers_from_actual_edufusion_helper": true,
+    "header_names": [
+      "X-Gateway-Key",
+      "X-Gateway-User"
+    ],
+    "network": "local TestClient only",
+    "results": {
+      "matching_create": 202,
+      "matching_detail": 200,
+      "missing": 401,
+      "wrong": 401,
+      "forged_actor": 401,
+      "provider_rotation_overlap": true,
+      "unconfigured": 503
+    }
+  },
+  "chat": {
+    "component": "chat",
+    "headers_from_actual_edufusion_helper": true,
+    "header_names": [
+      "X-Service-Key"
+    ],
+    "network": "local TestClient only",
+    "results": {
+      "matching_headers": 200,
+      "public_only": true,
+      "history_contract": true,
+      "missing": 401,
+      "wrong": 401,
+      "forged_actor": 401,
+      "unconfigured": 503
+    }
+  },
+  "limitations": [
+    "Real main header helpers plus real provider HTTP routers; TestClient transport, not Docker/Traefik.",
+    "Synthetic fixtures and mocked DB/external-model/pipeline/catalog edges only; no production or paid-provider calls.",
+    "No live key or connectivity verification."
+  ]
+}

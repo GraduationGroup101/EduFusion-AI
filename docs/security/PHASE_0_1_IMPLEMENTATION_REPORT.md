@@ -1,5 +1,7 @@
 # Phase 0/1 implementation and review report
 
+Operational follow-up (2026-10-09): see [Phase 0 operational gates](PHASE_0_OPERATIONAL_GATES_REPORT.md) for final available remote CI, refreshed live read-only evidence, remaining blockers and conditional coordinated release order. The selected eventual primary is [same-VPS PostgreSQL 18 inside Dokploy](POSTGRESQL_TARGET_DECISION.md); native backup and isolated restore remain UNVERIFIED. This implementation report retains its original source-change/test evidence.
+
 Scope: the approved Phase 0 technical baseline and Phase 1 security containment only. Five review branches are prepared. No PR has been merged, nothing has been deployed, no live infrastructure/environment/DNS setting has changed, and no production SQL mutation or migration has been executed. Operational Phase 0 recovery/continuity gates remain incomplete; this is not a production-readiness certificate.
 
 ## 1. Confirmed findings
