@@ -1,0 +1,352 @@
+repository,file,line,operations,classification
+EduFusion,backend/learning-migrations/001_lecture_study.sql,1,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,10,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,15,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,22,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,34,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,41,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,46,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/001_lecture_study.sql,52,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/002_retry_budget.sql,1,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/003_usage_ledger.sql,1,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/003_usage_ledger.sql,7,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/learning-migrations/004_member_removal.sql,3,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,3,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,8,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,12,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,16,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,21,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,29,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,32,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,36,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,40,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/001_core.sql,45,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/002_gateway_state.sql,2,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/002_gateway_state.sql,3,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/002_gateway_state.sql,9,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/002_gateway_state.sql,13,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/003_clock_commands.sql,1,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/004_pin_format.sql,2,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/004_pin_format.sql,3,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/004_pin_format.sql,8,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/004_pin_format.sql,9,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/005_oral_exam.sql,1,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/005_oral_exam.sql,27,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/006_lecture_tools.sql,4,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/006_lecture_tools.sql,16,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/007_oral_exam_connection.sql,4,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/007_oral_exam_conversation.sql,5,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/007_oral_exam_conversation.sql,6,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/007_oral_exam_conversation.sql,7,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/008_oral_exam_connection_attempt.sql,4,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/010_scenario_applications.sql,3,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,2,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,3,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,4,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,5,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,6,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,7,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,8,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,9,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,10,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/011_oral_exam_evaluation.sql,11,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/012_lecture_library.sql,7,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/012_oral_exam_grounding.sql,2,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/migrations/012_oral_exam_grounding.sql,3,ALTER TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/backupLearning.js,20,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/backupLearning.js,27,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/backupLearning.js,65,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/backupLearning.js,67,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanup.js,3,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanup.js,4,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,4,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,5,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,6,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,7,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,10,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,12,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,13,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,14,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,15,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,16,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,17,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/cleanupLearning.js,19,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/lectureStudyWorker.js,93,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/migrate.js,10,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/migrate.js,15,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/migrateLearning.js,8,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/migrateLearning.js,12,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/migratePins.js,12,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/seed.js,8,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/seed.js,9,"INSERT INTO,UPDATE",REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/seed.js,11,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/seed.js,12,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/seed.js,13,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/verifyOralExam.js,28,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/scripts/verifyOralExam.js,33,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,23,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,28,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,39,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,41,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,47,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,56,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,57,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/appStore.js,133,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/clocks.js,23,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/clocks.js,32,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/clocks.js,33,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/lectureCache.js,57,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/lectureCache.js,59,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/lectureCache.js,65,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/lectureCache.js,66,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/lectureCache.js,101,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/lectureCache.js,107,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/queries.js,56,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/queries.js,60,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/scenarioActual.js,19,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/scenarios.js,132,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/scenarios.js,133,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/scenarios.js,150,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/scenarios.js,162,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/db/scenarios.js,167,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureLibrary/index.js,306,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,10,"INSERT INTO,UPDATE",REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,19,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,38,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,49,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,56,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,58,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,61,"INSERT INTO,UPDATE",REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,72,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,76,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,83,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,155,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,195,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,205,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,206,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,207,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,208,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,209,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,211,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,218,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,228,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,235,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,236,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,240,"INSERT INTO,UPDATE",REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,241,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,245,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,250,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,254,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,255,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,268,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,270,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,272,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,279,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,280,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,286,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,288,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,290,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,293,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,297,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,308,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,310,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,312,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,316,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,318,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,322,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,330,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,332,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,343,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,344,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/store.js,345,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lectureStudy/validation.js,59,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lib/lectureScribe.js,36,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lib/studentPin.js,6,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/lib/studentPin.js,26,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/material.js,39,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,13,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,22,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,30,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,45,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,48,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,55,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,61,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,72,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,81,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,86,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,89,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,93,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,104,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,111,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,116,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,121,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,127,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,144,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,150,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,156,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,159,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,165,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,169,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,176,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,183,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,191,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,192,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/oralExam/store.js,195,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/routes/admin.js,60,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/routes/chatbot.js,34,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/routes/student.js,81,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/routes/student.js,99,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,backend/src/routes/student.js,118,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,frontend/src/hooks/useLandingMotion.js,25,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,frontend/src/hooks/useLandingMotion.js,66,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,frontend/src/hooks/useLandingMotion.js,93,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,frontend/src/hooks/useLandingMotion.js,97,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduFusion,services/lecture-study/engine.py,223,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduPredict,deliverable/api/admin_data.py,66,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduPredict,deliverable/api/prediction_store.py,15,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+EduPredict,deliverable/api/prediction_store.py,39,UPDATE,REVIEW: potential writer; see baseline writer inventory
+EduPredict,deliverable/api/scenario_data.py,95,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,.claude/skills/impeccable/scripts/live-browser.js,1204,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,.claude/skills/impeccable/scripts/live-browser.js,1221,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,.claude/skills/impeccable/scripts/live-browser.js,6876,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,.claude/skills/impeccable/scripts/live-browser.js,8798,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,MainCode_FasterWhisper.py,294,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,MainCode_FasterWhisper.py,487,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,MainCode_FasterWhisper.py,1033,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,MainCode_FasterWhisper.py,1061,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,MainCode_FasterWhisper.py,1086,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,MainCode_FasterWhisper.py,1160,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,81,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,638,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,651,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,655,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,658,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,660,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,661,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,664,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,665,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,678,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,681,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,683,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,693,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,940,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,997,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,1020,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,1122,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,api.py,1588,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,clean_with_Llama.py,1072,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,openrouter_transcription.py,347,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,openrouter_transcription.py,376,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/api.py,193,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/evals/alignment_eval.py,84,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/evals/figure_recall.py,79,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/evals/figure_recall.py,80,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/evals/figure_recall.py,132,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/evals/visual_cases.py,79,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/media_ingestion.py,69,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/media_ingestion.py,85,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/media_ingestion.py,303,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/slide_understanding.py,666,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/slide_understanding.py,672,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/slide_understanding.py,754,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,37,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,57,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,69,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,76,CREATE TABLE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,164,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,190,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,196,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,201,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,207,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,217,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,219,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,229,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,236,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,242,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,247,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,248,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,266,DELETE FROM,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,268,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,272,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/store.py,275,INSERT INTO,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/study_notes.py,147,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/visual_review.py,120,UPDATE,REVIEW: potential writer; see baseline writer inventory
+LectureScribe,visual_notes/worker.py,159,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/advantage_continuity_contract.py,558,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/answer_check.py,395,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/answer_check.py,502,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/answer_check.py,1086,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/answer_check.py,1097,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/answer_check.py,1223,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/answer_check.py,1692,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/api/routers/admin.py,57,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/auth.py,107,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/chatbot.py,1136,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/conversation_frame.py,2441,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/data_quality.py,467,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/evidence_contract.py,131,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/file_catalog.py,319,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/file_catalog.py,484,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/file_catalog.py,585,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/file_catalog.py,738,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/index_store.py,42,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/index_store.py,43,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/index_store.py,44,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/index_store.py,46,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/index_store.py,47,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/name_vocabulary.py,804,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/query_rewrite.py,1435,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/query_rewrite.py,2144,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/rag_orchestrator.py,254,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/rag_preparation.py,539,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_clarification_calibration.py,260,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_clarification_calibration.py,334,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_diagnostics.py,379,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_plan_bridge.py,477,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_policies.py,34,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_rag.py,270,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,219,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,353,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,622,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,818,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,1297,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,1962,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,2086,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,2111,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_runtime_contract.py,2570,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_set_contract.py,315,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_set_contract.py,456,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,213,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,457,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,645,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,1415,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,1779,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,2149,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,2225,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,2553,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,2731,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,3305,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,3360,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/semantic_slot_contract.py,3405,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/source_catalog.py,127,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/stage3_reliability_contract.py,297,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,347,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,355,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,746,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,748,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,749,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,750,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/uploaded_files.py,751,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/vector_publication.py,56,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/vector_publication.py,57,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,app/vector_store.py,374,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/build_grounded_evaluation_report.py,148,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/build_grounded_evaluation_report.py,171,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/build_ranker_comparison.py,46,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/independent_live_20260906/grader.py,41,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/independent_live_20260906/heldout_run.py,44,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/independent_live_20260906/http_attempts.py,54,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/independent_live_20260906/prepare.py,39,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/independent_live_20260906/prepare.py,54,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/independent_live_20260906/run.py,30,UPDATE,REVIEW: potential writer; see baseline writer inventory
+Chatbot,eval/run_bank.py,36,UPDATE,REVIEW: potential writer; see baseline writer inventory

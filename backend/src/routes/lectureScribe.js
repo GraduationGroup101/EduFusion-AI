@@ -111,11 +111,12 @@ router.post('/jobs', aiLimiter, async (req, res) => {
       await store.saveJob(req.user, job);
       return res.status(202).json(library.publicJob(job));
     }
+    const providerHeaders = library.providerHeaders(req.user);
     const title = library.lookupTitle(request.youtube_url);
     const callback_url = library.callbackUrl(req);
     // Not tied to the browser connection (a cold provider can take a minute):
     // a job the provider accepted is always saved.
-    const response = await requestUpstream(null, `${BASE}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...library.providerHeaders(req.user) },
+    const response = await requestUpstream(null, `${BASE}/jobs`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...providerHeaders },
       body: JSON.stringify({ ...request, skip_audio_cache: false, use_cached_outputs: true, ...(callback_url ? { callback_url } : {}) }) }, { timeoutMs: 60000 });
     if (!response.ok) return await providerRefusal(res, response);
     const data = await readJson(response);

@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const {before,after,test} = require('node:test');
 const fs = require('node:fs/promises');
@@ -383,7 +384,7 @@ const claim=async(jobId)=>(await learning.query("UPDATE study_jobs SET status='r
 const lectureRow=async(id)=>(await learning.query('SELECT title,transcript,raw_transcript,provider_job_id FROM study_lectures WHERE id=$1',[id])).rows[0];
 const storedRows=async(jobId)=>(await academic.query('SELECT kind,language,mode,detected_language,format_version,video_id,title FROM edufusion_lecture_transcripts WHERE job_id=$1 ORDER BY kind',[jobId])).rows;
 const withProvider=async(work)=>{
-  const originalFetch=global.fetch;process.env.LECTURESCRIBE_GATEWAY_KEY='study-gateway';
+  const originalFetch=global.fetch;process.env.LECTURESCRIBE_GATEWAY_KEY='test-only-study-gateway-key-00000000';
   try{await work();}finally{global.fetch=originalFetch;delete process.env.LECTURESCRIBE_GATEWAY_KEY;}
 };
 const prepare=async(job,waits=[])=>worker.prepareTranscript(job,await store.workerContext(job),()=>false,{wait:async(ms)=>{waits.push(ms);}});
@@ -399,7 +400,7 @@ test('the worker resubmits a lecture the provider forgot and stores the result f
   assert.equal(provider.posts.length,1);
   assert.deepEqual(provider.posts[0].body,{youtube_url:'https://www.youtube.com/watch?v=workerLost1',clean:true,language:'auto',use_cached_outputs:true,skip_audio_cache:false});
   const lectureUser=createHash('sha256').update('user:lecture:'+job.lecture_id).digest('hex').slice(0,40);
-  assert.equal(provider.calls.every(call=>call.headers['X-Gateway-Key']==='study-gateway'&&call.headers['X-Gateway-User']===lectureUser),true);
+  assert.equal(provider.calls.every(call=>call.headers['X-Gateway-Key']==='test-only-study-gateway-key-00000000'&&call.headers['X-Gateway-User']===lectureUser),true);
   const row=await lectureRow(job.lecture_id);
   assert.equal(row.provider_job_id,'study-job-1');assert.equal(row.transcript,ARABIC_CLEANED);assert.equal(row.raw_transcript,ARABIC_RAW);
   assert.equal(row.title,'محاضرة الشبكات');
@@ -498,7 +499,7 @@ test('import joins a prepared lecture even after the provider forgot the job, an
   assert.equal(row.transcript,ARABIC_CLEANED.trim());assert.equal(row.raw_transcript,ARABIC_RAW);
   assert.deepEqual((await storedRows('plain-arabic-job')).map(row=>[row.kind,row.video_id,row.language,row.format_version]),
     [['cleaned','importBoth1','ar','source-language-v2'],['raw','importBoth1','ar','source-language-v2']]);
-  assert.equal(provider.calls.every(call=>call.headers['X-Gateway-Key']==='study-gateway'),true);
+  assert.equal(provider.calls.every(call=>call.headers['X-Gateway-Key']==='test-only-study-gateway-key-00000000'),true);
 }));
 
 test('import never seeds a shared lecture from an older copy that may be an English translation; it is prepared in its own language',()=>withProvider(async()=>{

@@ -5,9 +5,10 @@ const { aiLimiter } = require('../middleware/limits');
 const { getCurrentStudentPrediction, getStudentBehaviorData } = require('../db/queries');
 const { saveScenario, getScenario, deleteScenario, setScenarioPlan, scenarioStatus } = require('../db/scenarios');
 const db=require('../db');
-const {evidence,validatePrediction,applyActual,conflict}=require('../db/scenarioActual');
+const {evidence,validatePrediction,conflict}=require('../db/scenarioActual');
 const { integer, text, badRequest } = require('../lib/validation');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
+const { providerHeaders } = require('../lib/providerAuth');
 const router = express.Router();
 const EDUPREDICT_BASE = (process.env.EDUPREDICT_API_URL || 'https://edupredict-api-6ob5.onrender.com').replace(/\/+$/, '');
 const predictionFailureCategory = async (response) => {
@@ -80,15 +81,10 @@ router.patch('/scenarios/:enrollment_id/plan', async (req, res) => {
   } catch (error) { sendError(res, error, 'Unable to update the learning plan'); }
 });
 
-router.post('/scenarios/:enrollment_id/actual',aiLimiter,async(req,res)=>{
-  try {
-    if(req.body?.confirm!==true||typeof req.body?.revision!=='string')throw badRequest('Confirm Save as Actual for the reviewed scenario.');
-    const id=integer(req.params.enrollment_id,'Enrollment ID',1);
-    const result=await applyActual(req.user.id_student,id,req.body.revision);
-    if(!result)return res.status(404).json({error:'Enrollment not found'});
-    return res.json({...result,message:'Scenario applied to your actual academic records and prediction.'});
-  }catch(error){const failure=error.code==='40001'?Object.assign(new Error('Academic records changed. Reload and try again.'),{statusCode:409}):error;sendError(res,failure,'Unable to apply the scenario. No partial changes were saved.');}
-});
+// Retained URL fails closed for stale clients; no academic DB operation runs.
+router.post('/scenarios/:enrollment_id/actual', (_req,res) => res.status(403).json({
+  error:'Hypothetical scenarios cannot be applied to academic records.'
+}));
 
 router.get('/scenarios/:enrollment_id/prediction', aiLimiter, async (req, res) => {
   try {
@@ -106,7 +102,7 @@ router.get('/scenarios/:enrollment_id/prediction', aiLimiter, async (req, res) =
     const before=await evidence(id);
     const params = new URLSearchParams({ code_module: course.code_module, code_presentation: course.code_presentation });
     const response = await requestUpstream(req, `${EDUPREDICT_BASE}/students/${req.user.id_student}/scenario-prediction?${params}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...providerHeaders('edupredict', req.user) },
       body: JSON.stringify({ based_on_day, inputs, activity }),
     });
     if (response.status === 422) {
@@ -127,7 +123,7 @@ router.get('/scenarios/:enrollment_id/prediction', aiLimiter, async (req, res) =
   } catch (error) { return sendError(res, error, 'Scenario prediction service is temporarily unavailable. Please try again.'); }
 });
 
-router.get('/prediction', aiLimiter, async (req, res) => {
+const predictionHandler = async (req, res) => {
   const requestId = randomUUID();
   res.set('X-Request-Id', requestId);
   let stage = 'enrollment_lookup';
@@ -139,7 +135,7 @@ router.get('/prediction', aiLimiter, async (req, res) => {
     presentation = req.query.code_presentation === undefined ? null : text(req.query.code_presentation, 'Presentation', { max: 20 });
     const course = rows.find((row) => (!module || row.code_module === module) && (!presentation || row.code_presentation === presentation));
     if (!course) return res.status(404).json({ error: 'Enrollment not found' });
-    if (!['1', 'true'].includes(req.query.force)) {
+    if (req.method !== 'POST') {
       stage = 'cache_lookup';
       const cached = await getCurrentStudentPrediction(req.user.id_student, course.code_module, course.code_presentation);
       if (cached) return res.json({ ...cached, risk_probability: Number(cached.risk_probability),
@@ -147,7 +143,9 @@ router.get('/prediction', aiLimiter, async (req, res) => {
     }
     const params = new URLSearchParams({ code_module: course.code_module, code_presentation: course.code_presentation });
     stage = 'upstream_request';
-    const response = await requestUpstream(req, `${EDUPREDICT_BASE}/students/${req.user.id_student}/prediction?${params}`);
+    const response = await requestUpstream(req, `${EDUPREDICT_BASE}/students/${req.user.id_student}/prediction?${params}`, {
+      method: req.method === 'POST' ? 'POST' : 'GET', headers: providerHeaders('edupredict', req.user),
+    });
     if (!response.ok) {
       const category = await predictionFailureCategory(response);
       console.error('Prediction request failed:', {
@@ -170,5 +168,8 @@ router.get('/prediction', aiLimiter, async (req, res) => {
     });
     return sendError(res, error, 'Prediction service is temporarily unavailable. Please try again.');
   }
-});
+ };
+router.get('/prediction', aiLimiter, predictionHandler);
+// Explicit rerun/persistence; GET (including old ?force=1 clients) is read-only.
+router.post('/prediction', aiLimiter, predictionHandler);
 module.exports = router;

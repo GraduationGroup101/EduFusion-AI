@@ -15,7 +15,7 @@ const getHistory = async (user, sessionId) => {
 // A persistent conversation (a saved lecture's chat) never expires and is
 // outside the chatbot's session cap, so it can neither evict nor be evicted by
 // chatbot sessions; it is still trimmed to the newest HISTORY_LIMIT messages.
-const appendExchange = (user, sessionId, question, data, { persistent = false } = {}) => transaction(async (client) => {
+const appendExchange = (user, sessionId, question, data, { persistent = false, scope = 'private' } = {}) => transaction(async (client) => {
   const owner = ownerKey(user);
   // Serialize changes for this owner so concurrent requests cannot lose turns
   // or exceed the session cap. No automatic retry of these writes.
@@ -29,8 +29,11 @@ const appendExchange = (user, sessionId, question, data, { persistent = false } 
     }
   }
   const created_at = new Date().toISOString();
-  const messages = [...(current.rows[0]?.messages || []), { role: 'user', content: question, created_at },
-    { role: 'assistant', content: String(data.answer || data.response || '').slice(0, 20000), sources: data.top_chunks || data.sources || [],
+  const actualScope = persistent || sessionId.startsWith('lecture:') ? 'lecture' : data.source === 'edufusion_records' ? 'academic' : scope;
+  const provenance = actualScope === 'general' ? 'university_guest' : 'edufusion_private';
+  const metadata = {scope:actualScope,provenance};
+  const messages = [...(current.rows[0]?.messages || []), { role: 'user', content: question, ...metadata, created_at },
+    { role: 'assistant', ...metadata, content: String(data.answer || data.response || '').slice(0, 20000), sources: data.top_chunks || data.sources || [],
       ...(typeof data.covered === 'boolean' ? { covered: data.covered } : {}), ...(typeof data.source === 'string' ? { source: data.source.slice(0, 40) } : {}), created_at }].slice(-HISTORY_LIMIT);
   await client.query(
     `INSERT INTO edufusion_chat_history (owner_key,session_id,messages,expires_at)

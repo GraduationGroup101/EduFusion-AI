@@ -1,0 +1,110 @@
+{
+  "captured_at": "2026-10-08T20:47:54.974164Z",
+  "integrity": [
+    {
+      "constraint_name": "academic_clocks_course_presentation_id_fkey",
+      "orphan_count": 0,
+      "table_name": "academic_clocks"
+    },
+    {
+      "constraint_name": "admin_actions_admin_user_id_fkey",
+      "orphan_count": 0,
+      "table_name": "admin_actions"
+    },
+    {
+      "constraint_name": "assessments_course_presentation_id_fkey",
+      "orphan_count": 0,
+      "table_name": "assessments"
+    },
+    {
+      "constraint_name": "chat_sessions_id_student_fkey",
+      "orphan_count": 0,
+      "table_name": "chat_sessions"
+    },
+    {
+      "constraint_name": "chat_sessions_user_id_fkey",
+      "orphan_count": 0,
+      "table_name": "chat_sessions"
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_id_student_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_oral_exam_sessions"
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_user_id_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_oral_exam_sessions"
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_turns_session_id_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_oral_exam_turns"
+    },
+    {
+      "constraint_name": "edufusion_scenario_applications_enrollment_id_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_scenario_applications"
+    },
+    {
+      "constraint_name": "edufusion_scenario_applications_id_student_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_scenario_applications"
+    },
+    {
+      "constraint_name": "edufusion_student_scenarios_enrollment_id_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_student_scenarios"
+    },
+    {
+      "constraint_name": "edufusion_student_scenarios_id_student_fkey",
+      "orphan_count": 0,
+      "table_name": "edufusion_student_scenarios"
+    },
+    {
+      "constraint_name": "enrollments_course_presentation_id_fkey",
+      "orphan_count": 0,
+      "table_name": "enrollments"
+    },
+    {
+      "constraint_name": "enrollments_id_student_fkey",
+      "orphan_count": 0,
+      "table_name": "enrollments"
+    },
+    {
+      "constraint_name": "predictions_enrollment_id_fkey",
+      "orphan_count": 0,
+      "table_name": "predictions"
+    },
+    {
+      "constraint_name": "student_assessments_enrollment_id_fkey",
+      "orphan_count": 0,
+      "table_name": "student_assessments"
+    },
+    {
+      "constraint_name": "student_assessments_id_assessment_fkey",
+      "orphan_count": 0,
+      "table_name": "student_assessments"
+    },
+    {
+      "constraint_name": "students_user_id_fkey",
+      "orphan_count": 0,
+      "table_name": "students"
+    },
+    {
+      "constraint_name": "student_vle_events_enrollment_id_fkey",
+      "orphan_count": 0,
+      "table_name": "student_vle_events"
+    },
+    {
+      "constraint_name": "student_vle_events_id_site_fkey",
+      "orphan_count": 0,
+      "table_name": "student_vle_events"
+    },
+    {
+      "constraint_name": "vle_sites_course_presentation_id_fkey",
+      "orphan_count": 0,
+      "table_name": "vle_sites"
+    }
+  ]
+}

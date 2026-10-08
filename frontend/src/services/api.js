@@ -141,12 +141,13 @@ export const adminService = {
 export const studentService = {
   getPredictionData: (options = {}) => api.get('/student/prediction-data', options),
   saveScenario: (enrollmentId, data) => api.put(`/student/scenarios/${enrollmentId}`, data),
-  applyScenarioActual: (enrollmentId, revision) => api.post(`/student/scenarios/${enrollmentId}/actual`, {confirm:true,revision}),
   getScenario: (enrollmentId, options = {}) => api.get(`/student/scenarios/${enrollmentId}`, options),
   getScenarioPrediction: (enrollmentId, options = {}) => api.get(`/student/scenarios/${enrollmentId}/prediction`, options),
   deleteScenario: (enrollmentId) => api.delete(`/student/scenarios/${enrollmentId}`),
   setScenarioPlan: (enrollmentId, adopted) => api.patch(`/student/scenarios/${enrollmentId}/plan`, { adopted }),
-  getPrediction: (params = {}, options = {}) => api.get('/student/prediction', { ...options, params }),
+  getPrediction: (params = {}, options = {}) => ['1','true'].includes(String(params.force))
+    ? api.post('/student/prediction', {}, { ...options, params })
+    : api.get('/student/prediction', { ...options, params }),
 };
 
 export default api;

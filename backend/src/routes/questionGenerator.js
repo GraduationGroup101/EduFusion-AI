@@ -4,6 +4,7 @@ const { aiLimiter } = require('../middleware/limits');
 const { integer, badRequest } = require('../lib/validation');
 const { readMultipart } = require('../lib/multipart');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
+const {providerHeaders}=require('../lib/providerAuth');
 const router = express.Router();
 const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://question-generator-api-pol9.onrender.com').replace(/\/+$/,'');
 const MAX_UPLOAD_BYTES=4*1024*1024;
@@ -25,7 +26,7 @@ const readForm=async(req)=>{
 router.post('/generate',aiLimiter,async(req,res)=>{
   try {
     const body=await readForm(req);
-    const response=await requestUpstream(req,`${BASE}/generate`,{method:'POST',body},{timeoutMs:170000});
+    const response=await requestUpstream(req,`${BASE}/generate`,{method:'POST',body,headers:providerHeaders('quiz',req.user)},{timeoutMs:170000});
     res.status(upstreamStatus(response.status)).json(await readJson(response));
   } catch(error) { sendError(res,error,error.statusCode===413?'Upload exceeds 4 MB':'Question generation is temporarily unavailable'); }
 });

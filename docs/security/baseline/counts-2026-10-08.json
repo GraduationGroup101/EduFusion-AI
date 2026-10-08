@@ -1,0 +1,101 @@
+{
+  "captured_at": "2026-10-08T20:47:32.573806Z",
+  "counts": [
+    {
+      "row_count": 22,
+      "table_name": "academic_clocks"
+    },
+    {
+      "row_count": 0,
+      "table_name": "admin_actions"
+    },
+    {
+      "row_count": 1,
+      "table_name": "app_users"
+    },
+    {
+      "row_count": 206,
+      "table_name": "assessments"
+    },
+    {
+      "row_count": 0,
+      "table_name": "chat_sessions"
+    },
+    {
+      "row_count": 22,
+      "table_name": "course_presentations"
+    },
+    {
+      "row_count": 150,
+      "table_name": "demo_enrollments"
+    },
+    {
+      "row_count": 5,
+      "table_name": "edufusion_chat_history"
+    },
+    {
+      "row_count": 1,
+      "table_name": "edufusion_clock_commands"
+    },
+    {
+      "row_count": 11,
+      "table_name": "edufusion_lecture_jobs"
+    },
+    {
+      "row_count": 6,
+      "table_name": "edufusion_lecture_quizzes"
+    },
+    {
+      "row_count": 5,
+      "table_name": "edufusion_lecture_transcripts"
+    },
+    {
+      "row_count": 23,
+      "table_name": "edufusion_oral_exam_sessions"
+    },
+    {
+      "row_count": 87,
+      "table_name": "edufusion_oral_exam_turns"
+    },
+    {
+      "row_count": 2,
+      "table_name": "edufusion_scenario_applications"
+    },
+    {
+      "row_count": 13,
+      "table_name": "edufusion_schema_migrations"
+    },
+    {
+      "row_count": 2,
+      "table_name": "edufusion_student_scenarios"
+    },
+    {
+      "row_count": 32606,
+      "table_name": "enrollments"
+    },
+    {
+      "row_count": 768,
+      "table_name": "predictions"
+    },
+    {
+      "row_count": 847,
+      "table_name": "student_assessments"
+    },
+    {
+      "row_count": 28798,
+      "table_name": "students"
+    },
+    {
+      "row_count": 49578,
+      "table_name": "student_vle_events"
+    },
+    {
+      "row_count": 0,
+      "table_name": "system_settings"
+    },
+    {
+      "row_count": 6364,
+      "table_name": "vle_sites"
+    }
+  ]
+}

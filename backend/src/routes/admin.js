@@ -6,9 +6,10 @@ const {requestUpstream,readJson,upstreamStatus,sendError}=require('../lib/upstre
 const {readQuery}=require('../db');
 const {changeClock}=require('../db/clocks');
 const {getCurrentAtRiskStudents,getLatestPredictionRiskCounts}=require('../db/queries');
+const {providerHeaders}=require('../lib/providerAuth');
 const router=express.Router();
 const BASE=(process.env.EDUPREDICT_API_URL || 'https://edupredict-api-6ob5.onrender.com').replace(/\/+$/,'');
-router.use(authenticate,requireRole(['admin','advisor']));
+router.use(authenticate,requireRole(['admin']));
 const runBatch=async(req,limit)=>{
   limit=integer(limit ?? 150,'Prediction limit',1,1000);
   if(!process.env.ADMIN_API_KEY) throw new Error('Admin service is not configured');
@@ -37,7 +38,7 @@ router.get('/students/:id_student/prediction',aiLimiter,async(req,res)=>{
   const id=integer(req.params.id_student,'Student ID',1);
   const params=new URLSearchParams();
   for(const key of ['code_module','code_presentation']) if(req.query[key]!==undefined)params.set(key,text(req.query[key],key,{max:20}));
-  const response=await requestUpstream(req,`${BASE}/students/${id}/prediction?${params}`);
+  const response=await requestUpstream(req,`${BASE}/students/${id}/prediction?${params}`,{headers:providerHeaders('edupredict',req.user)});
   res.status(upstreamStatus(response.status)).json(await readJson(response));
  }catch(error){sendError(res,error,'Unable to load prediction');}
 });

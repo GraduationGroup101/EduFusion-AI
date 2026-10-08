@@ -31,7 +31,7 @@ const videoId = (value) => {
 const gatewayKey = (env = process.env) => String(env.LECTURESCRIBE_GATEWAY_KEY ?? '').trim();
 const gatewayHeaders = (user, env = process.env) => {
   const key = gatewayKey(env);
-  if (!key) return {};
+  if (key.length < 32) throw Object.assign(new Error('Lecture provider service authentication is not configured'), {statusCode:503});
   const headers = { 'X-Gateway-Key': key };
   if (user) headers['X-Gateway-User'] = createHash('sha256').update(ownerKey(user)).digest('hex').slice(0, 40);
   return headers;

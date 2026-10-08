@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const {test, before, after} = require('node:test');
 const {once} = require('node:events');

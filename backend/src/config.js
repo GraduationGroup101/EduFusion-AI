@@ -20,7 +20,7 @@ const validateEnvironment = (env = process.env) => {
 const environmentWarnings = (env = process.env) => {
   const warnings = [];
   if ((env.VERCEL || env.RENDER) && !String(env.LECTURESCRIBE_GATEWAY_KEY ?? '').trim()) {
-    warnings.push('LECTURESCRIBE_GATEWAY_KEY is not set: LectureScribe cannot report finished lectures (no completion callbacks), so a lecture that finishes while nobody watches can be lost when the service restarts, and every student shares its per-IP job limit');
+    warnings.push('LECTURESCRIBE_GATEWAY_KEY is not set: LectureScribe requests fail closed and completion callbacks cannot be authenticated');
   }
   return warnings;
 };

@@ -1,5 +1,15 @@
 import { it, expect, vi } from 'vitest';
-import api, { adminService, lectureScribeService } from '../services/api';
+import api, { adminService, lectureScribeService, studentService } from '../services/api';
+it('prediction reads use GET and explicit regeneration uses POST without provider credentials', async () => {
+  const adapter = api.defaults.adapter, seen = [];
+  api.defaults.adapter = async config => { seen.push(config); return {data:{},status:200,statusText:'OK',headers:{},config}; };
+  try {
+    await studentService.getPrediction({code_module:'DEMO',code_presentation:'2026'});
+    await studentService.getPrediction({code_module:'DEMO',code_presentation:'2026',force:1});
+    expect(seen.map(config => config.method)).toEqual(['get','post']);
+    expect(seen.every(config => !config.headers['X-Service-Key'] && !config.headers['X-Gateway-Key'])).toBe(true);
+  } finally { api.defaults.adapter = adapter; }
+});
 it('uses the current stored token and removes an obsolete default', async () => {
   const seen=[];
   api.defaults.adapter=async(config)=>{seen.push(config.headers.Authorization);return {data:{},status:200,statusText:'OK',headers:{},config};};

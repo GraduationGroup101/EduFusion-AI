@@ -15,7 +15,7 @@ const DeltaIcon = ({ direction }) => {
   return <Icon size={22} aria-hidden="true" />;
 };
 
-export default function ScenarioResults({ row, prediction, scenario, status, scenarioPrediction, scenarioError, busy = false, onReevaluate, onDelete, onTogglePlan, onApplyActual }) {
+export default function ScenarioResults({ row, prediction, scenario, status, scenarioPrediction, scenarioError, busy = false, onReevaluate, onDelete, onTogglePlan }) {
   if (!scenario) return null;
   const state = STATES[status?.state] ? status.state : 'current';
   const copy = STATES[state];
@@ -56,7 +56,6 @@ export default function ScenarioResults({ row, prediction, scenario, status, sce
             <button type="button" className="button-primary-sm" onClick={onReevaluate} disabled={busy}><RefreshCw size={14} aria-hidden="true" />Re-evaluate with today&apos;s records</button>
           )}
           <button type="button" className="button-danger-outline" onClick={onDelete} disabled={busy}><Trash2 size={14} aria-hidden="true" />Delete scenario</button>
-          {usable && scenarioPrediction && scenario.revision && !scenario.applied_at && <button type="button" className="button-outline" onClick={onApplyActual} disabled={busy}>Save as Actual</button>}
           {scenario.applied_at && <p className="text-sm">Applied to actual records. Create a new scenario to explore further changes.</p>}
         </div>
       </section>
@@ -122,7 +121,7 @@ export default function ScenarioResults({ row, prediction, scenario, status, sce
             {scenario.plan && <StatusBadge status="success">Adopted</StatusBadge>}
           </div>
           <p className="text-sm text-light-accent/65">
-            Saving or evaluating a scenario does not change your academic records. Only Save as Actual applies it. {scenario.plan
+            Saving or evaluating a scenario does not change your academic records. {scenario.plan
               ? 'These targets are yours to work towards; your real grades, activity and actual prediction are unchanged.'
               : 'You can keep it as personal targets instead. Nothing about your real records or actual prediction changes.'}
           </p>
