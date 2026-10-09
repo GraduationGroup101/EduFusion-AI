@@ -10,7 +10,7 @@ const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://edufusion-quiz-ge
 const MAX_UPLOAD_BYTES=4*1024*1024;
 router.use(authenticate);
 router.get('/health',async(req,res)=>{
-  try { const response=await requestUpstream(req,`${BASE}/health`,{},{timeoutMs:20000});res.status(upstreamStatus(response.status)).json(await readJson(response)); }
+  try { const response=await requestUpstream(req,`${BASE}/health`,{},{timeoutMs:60000});res.status(upstreamStatus(response.status)).json(await readJson(response)); }
   catch(error) { sendError(res,error); }
 });
 const readForm=async(req)=>{

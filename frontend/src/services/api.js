@@ -71,7 +71,7 @@ export const chatbotService = {
 };
 
 export const questionGeneratorService = {
-  health: () => api.get('/question-generator/health'),
+  health: () => api.get('/question-generator/health', { timeout: 65000 }),
   generate: ({ file, num_mcq, num_tf, num_essay }) => {
     const formData = new FormData();
     formData.append('file', file);
