@@ -332,7 +332,7 @@ export function QuestionGeneratorPage() {
           {!loading && (!file || totalQuestions <= 0) && (
             <p className="text-xs text-light-accent/55">{!file ? 'Upload a course file to start.' : 'Choose at least one question.'}</p>
           )}
-          {loading && <p role="status" className="text-xs text-light-accent/55">Reading your file and writing questions — this can take up to two minutes for longer files.</p>}
+          {loading && <p role="status" className="text-xs text-light-accent/55">Reading your file and writing questions — this can take up to three minutes for longer files.</p>}
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
