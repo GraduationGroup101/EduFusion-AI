@@ -1,0 +1,850 @@
+{
+  "backend_external_requests": [
+    {
+      "time": "2026-10-09T13:36:26.185Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 30026
+    },
+    {
+      "time": "2026-10-09T13:37:12.410Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 743
+    },
+    {
+      "time": "2026-10-09T13:37:13.177Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 490
+    },
+    {
+      "time": "2026-10-09T13:38:48.608Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 12965
+    },
+    {
+      "time": "2026-10-09T13:43:51.381Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 10204
+    },
+    {
+      "time": "2026-10-09T13:45:15.991Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 10873
+    },
+    {
+      "time": "2026-10-09T13:45:27.641Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 18141
+    },
+    {
+      "time": "2026-10-09T13:45:46.974Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 6000
+    },
+    {
+      "time": "2026-10-09T13:45:53.592Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 9135
+    },
+    {
+      "time": "2026-10-09T13:46:03.890Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 21626
+    },
+    {
+      "time": "2026-10-09T13:48:18.818Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 422,
+      "elapsed_ms": 4673
+    },
+    {
+      "time": "2026-10-09T13:50:18.788Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 611
+    },
+    {
+      "time": "2026-10-09T13:50:19.476Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 690
+    },
+    {
+      "time": "2026-10-09T13:50:20.225Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 263
+    },
+    {
+      "time": "2026-10-09T13:50:20.558Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 400
+    },
+    {
+      "time": "2026-10-09T13:50:21.023Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 269
+    },
+    {
+      "time": "2026-10-09T13:50:21.357Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 263
+    },
+    {
+      "time": "2026-10-09T13:50:21.693Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 526
+    },
+    {
+      "time": "2026-10-09T13:50:22.291Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 248
+    },
+    {
+      "time": "2026-10-09T13:50:22.607Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 527
+    },
+    {
+      "time": "2026-10-09T13:50:23.206Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 400,
+      "elapsed_ms": 273
+    },
+    {
+      "time": "2026-10-09T13:50:23.540Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 429,
+      "elapsed_ms": 528
+    },
+    {
+      "time": "2026-10-09T18:23:24.342Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "error": "AbortError",
+      "elapsed_ms": 430
+    },
+    {
+      "time": "2026-10-09T18:23:23.983Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 22019
+    },
+    {
+      "time": "2026-10-09T18:23:26.101Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "error": "AbortError",
+      "elapsed_ms": 20005
+    },
+    {
+      "time": "2026-10-09T18:23:46.114Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 305
+    },
+    {
+      "time": "2026-10-09T18:24:08.717Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 32149
+    },
+    {
+      "time": "2026-10-09T18:24:43.650Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 502,
+      "elapsed_ms": 6853
+    },
+    {
+      "time": "2026-10-09T18:24:50.878Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 17874
+    },
+    {
+      "time": "2026-10-09T18:25:09.665Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 13287
+    },
+    {
+      "time": "2026-10-09T18:25:23.601Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 22943
+    },
+    {
+      "time": "2026-10-09T18:25:47.726Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 23170
+    },
+    {
+      "time": "2026-10-09T18:34:55.382Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 823
+    },
+    {
+      "time": "2026-10-09T18:34:55.462Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 752
+    },
+    {
+      "time": "2026-10-09T18:34:56.225Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 239
+    },
+    {
+      "time": "2026-10-09T18:40:53.082Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "error": "AbortError",
+      "elapsed_ms": 657
+    },
+    {
+      "time": "2026-10-09T18:40:52.137Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 4301
+    },
+    {
+      "time": "2026-10-09T18:40:56.256Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 813
+    },
+    {
+      "time": "2026-10-09T18:40:57.118Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 301
+    },
+    {
+      "time": "2026-10-09T18:42:26.826Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 30910
+    },
+    {
+      "time": "2026-10-09T18:42:59.300Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 71758
+    },
+    {
+      "time": "2026-10-09T18:47:36.606Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 14004
+    },
+    {
+      "time": "2026-10-09T18:47:51.775Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 18477
+    },
+    {
+      "time": "2026-10-09T18:48:11.491Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 6758
+    },
+    {
+      "time": "2026-10-09T18:48:18.952Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 8246
+    },
+    {
+      "time": "2026-10-09T18:48:28.407Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 18366
+    },
+    {
+      "time": "2026-10-09T18:49:47.014Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/generate",
+      "method": "POST",
+      "status": 200,
+      "elapsed_ms": 11466
+    },
+    {
+      "time": "2026-10-09T18:55:43.490Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "error": "AbortError",
+      "elapsed_ms": 368
+    },
+    {
+      "time": "2026-10-09T18:55:44.868Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 2441
+    },
+    {
+      "time": "2026-10-09T18:55:47.318Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 524
+    },
+    {
+      "time": "2026-10-09T18:55:44.757Z",
+      "url": "https://edufusion-quiz-generator.onrender.com/health",
+      "method": "GET",
+      "status": 200,
+      "elapsed_ms": 3552
+    }
+  ],
+  "render_log_records": [
+    {
+      "timestamp": "2026-10-09T18:42:37.15747956Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571353-31PvQlxHIkgGjgEtSYao\", \"completion_tokens\": 616, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:42:40.407978541Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571357-jYA3Nw3XmYJBtWLoJpix\", \"completion_tokens\": 261, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:42:58.210597968Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571360-8TmJGWtcd2dodNaIGjso\", \"completion_tokens\": 1812, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:42:58.215452149Z",
+      "message": "INFO:     127.0.0.1:55978 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:44:11.545049285Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571451-5r7nTEjx9k84naBVXe2e\", \"completion_tokens\": 50, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:44:11.547352849Z",
+      "message": "INFO:     127.0.0.1:34992 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:47:46.179148466Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571665-6IQxL5flNJOyKudl5OIu\", \"completion_tokens\": 102, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:47:47.008110505Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571666-GHZmuKONROlXstBedZRH\", \"completion_tokens\": 52, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:47:51.096727967Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571667-bPIDD3brd7e4kNXi0JSg\", \"completion_tokens\": 192, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:47:51.102833342Z",
+      "message": "INFO:     127.0.0.1:38438 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:10.740173974Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571689-u8dLl6Zy482yHNRE2bFZ\", \"completion_tokens\": 170, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:10.742508289Z",
+      "message": "INFO:     127.0.0.1:38438 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:18.739717619Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571697-tsZnJ8dCCG7Gr3f0JHce\", \"completion_tokens\": 101, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:18.742173385Z",
+      "message": "INFO:     127.0.0.1:38438 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:27.665756573Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571704-ngC0UolL7wACqlX30SBH\", \"completion_tokens\": 275, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:27.668649808Z",
+      "message": "INFO:     127.0.0.1:38438 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:37.829178519Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571714-mS9N9nDamB5l1UNWiPHc\", \"completion_tokens\": 552, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:39.495609867Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571717-5WocdVb1bdfMlRxHdC8f\", \"completion_tokens\": 243, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:47.209962366Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571719-uKCCYLkamhh6oaBI4eW1\", \"completion_tokens\": 1124, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:48:47.215081993Z",
+      "message": "INFO:     127.0.0.1:38438 - \"POST /generate HTTP/1.1\" 200 OK"
+    },
+    {
+      "timestamp": "2026-10-09T18:49:55.110666398Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571792-XeHG2DxFbYUJlXeVNn4I\", \"completion_tokens\": 270, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:49:56.183455259Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571795-K6b1KXwvGR0hJlORamzD\", \"completion_tokens\": 98, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:49:58.926530726Z",
+      "message": "{\"event\": \"quiz_model_response\", \"provider\": \"openrouter\", \"response_id\": \"gen-1791571796-ELZuSvLiyj0cvEvCWhyB\", \"completion_tokens\": 357, \"cost\": 0}"
+    },
+    {
+      "timestamp": "2026-10-09T18:49:58.929515372Z",
+      "message": "INFO:     127.0.0.1:48810 - \"POST /generate HTTP/1.1\" 200 OK"
+    }
+  ],
+  "openrouter_generation_metadata": [
+    {
+      "id": "gen-1791571353-31PvQlxHIkgGjgEtSYao",
+      "created_at": "2026-10-09T18:42:33.235Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 476,
+      "tokens_completion": 1190,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571357-jYA3Nw3XmYJBtWLoJpix",
+      "created_at": "2026-10-09T18:42:37.362Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 481,
+      "tokens_completion": 642,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571360-8TmJGWtcd2dodNaIGjso",
+      "created_at": "2026-10-09T18:42:40.542Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 504,
+      "tokens_completion": 5466,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571451-5r7nTEjx9k84naBVXe2e",
+      "created_at": "2026-10-09T18:44:11.037Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 550,
+      "tokens_completion": 51,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571665-6IQxL5flNJOyKudl5OIu",
+      "created_at": "2026-10-09T18:47:45.152Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 475,
+      "tokens_completion": 225,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571666-GHZmuKONROlXstBedZRH",
+      "created_at": "2026-10-09T18:47:46.345Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 481,
+      "tokens_completion": 134,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571667-bPIDD3brd7e4kNXi0JSg",
+      "created_at": "2026-10-09T18:47:47.234Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 503,
+      "tokens_completion": 605,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571689-u8dLl6Zy482yHNRE2bFZ",
+      "created_at": "2026-10-09T18:48:09.433Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 553,
+      "tokens_completion": 168,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571697-tsZnJ8dCCG7Gr3f0JHce",
+      "created_at": "2026-10-09T18:48:17.932Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 552,
+      "tokens_completion": 113,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571704-ngC0UolL7wACqlX30SBH",
+      "created_at": "2026-10-09T18:48:24.946Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 565,
+      "tokens_completion": 423,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571714-mS9N9nDamB5l1UNWiPHc",
+      "created_at": "2026-10-09T18:48:34.344Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 551,
+      "tokens_completion": 541,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571717-5WocdVb1bdfMlRxHdC8f",
+      "created_at": "2026-10-09T18:48:37.95Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 548,
+      "tokens_completion": 268,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571719-uKCCYLkamhh6oaBI4eW1",
+      "created_at": "2026-10-09T18:48:39.644Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 566,
+      "tokens_completion": 1536,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571792-XeHG2DxFbYUJlXeVNn4I",
+      "created_at": "2026-10-09T18:49:52.754Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 550,
+      "tokens_completion": 303,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571795-K6b1KXwvGR0hJlORamzD",
+      "created_at": "2026-10-09T18:49:55.351Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 548,
+      "tokens_completion": 118,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    },
+    {
+      "id": "gen-1791571796-ELZuSvLiyj0cvEvCWhyB",
+      "created_at": "2026-10-09T18:49:56.342Z",
+      "model": "nvidia/nemotron-3-super-120b-a12b-20230311:free",
+      "provider_name": "Nvidia",
+      "total_cost": 0,
+      "tokens_prompt": 565,
+      "tokens_completion": 493,
+      "finish_reason": "stop",
+      "native_finish_reason": "stop",
+      "is_byok": false,
+      "metadata_status": 200
+    }
+  ],
+  "correlated_successful_requests": [
+    {
+      "browser_case": "arabic-maximum",
+      "render_time": "2026-10-09T18:42:58.215452149Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:42:37.15747956Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571353-31PvQlxHIkgGjgEtSYao",
+          "completion_tokens": 616,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:42:40.407978541Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571357-jYA3Nw3XmYJBtWLoJpix",
+          "completion_tokens": 261,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:42:58.210597968Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571360-8TmJGWtcd2dodNaIGjso",
+          "completion_tokens": 1812,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "exact-file-limit",
+      "render_time": "2026-10-09T18:44:11.547352849Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:44:11.545049285Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571451-5r7nTEjx9k84naBVXe2e",
+          "completion_tokens": 50,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "arabic-combined",
+      "render_time": "2026-10-09T18:47:51.102833342Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:47:46.179148466Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571665-6IQxL5flNJOyKudl5OIu",
+          "completion_tokens": 102,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:47:47.008110505Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571666-GHZmuKONROlXstBedZRH",
+          "completion_tokens": 52,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:47:51.096727967Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571667-bPIDD3brd7e4kNXi0JSg",
+          "completion_tokens": 192,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "pdf-mcq",
+      "render_time": "2026-10-09T18:48:10.742508289Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:48:10.740173974Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571689-u8dLl6Zy482yHNRE2bFZ",
+          "completion_tokens": 170,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "docx-tf",
+      "render_time": "2026-10-09T18:48:18.742173385Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:48:18.739717619Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571697-tsZnJ8dCCG7Gr3f0JHce",
+          "completion_tokens": 101,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "pptx-essay",
+      "render_time": "2026-10-09T18:48:27.668649808Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:48:27.665756573Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571704-ngC0UolL7wACqlX30SBH",
+          "completion_tokens": 275,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "maximum-combined",
+      "render_time": "2026-10-09T18:48:47.215081993Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:48:37.829178519Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571714-mS9N9nDamB5l1UNWiPHc",
+          "completion_tokens": 552,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:48:39.495609867Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571717-5WocdVb1bdfMlRxHdC8f",
+          "completion_tokens": 243,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:48:47.209962366Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571719-uKCCYLkamhh6oaBI4eW1",
+          "completion_tokens": 1124,
+          "cost": 0
+        }
+      ]
+    },
+    {
+      "browser_case": "english-default-txt",
+      "render_time": "2026-10-09T18:49:58.929515372Z",
+      "model_responses": [
+        {
+          "time": "2026-10-09T18:49:55.110666398Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571792-XeHG2DxFbYUJlXeVNn4I",
+          "completion_tokens": 270,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:49:56.183455259Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571795-K6b1KXwvGR0hJlORamzD",
+          "completion_tokens": 98,
+          "cost": 0
+        },
+        {
+          "time": "2026-10-09T18:49:58.926530726Z",
+          "event": "quiz_model_response",
+          "provider": "openrouter",
+          "response_id": "gen-1791571796-ELZuSvLiyj0cvEvCWhyB",
+          "completion_tokens": 357,
+          "cost": 0
+        }
+      ]
+    }
+  ],
+  "old_quiz_endpoint_used": false,
+  "final_verified_model_calls": 16,
+  "final_generation_cost": 0
+}

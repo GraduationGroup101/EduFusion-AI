@@ -1,0 +1,16 @@
+{
+  "model": "nvidia/nemotron-3-super-120b-a12b:free",
+  "catalog_pricing": {
+    "prompt": "0",
+    "completion": "0"
+  },
+  "charged_usage_daily": 0,
+  "credit_limit_remaining_unchanged": true,
+  "free_model_daily_requests": {
+    "used": 72,
+    "limit": 1000,
+    "remaining": 928
+  },
+  "verified_generation_metadata_cost": 0,
+  "paid_fallback_enabled": false
+}
