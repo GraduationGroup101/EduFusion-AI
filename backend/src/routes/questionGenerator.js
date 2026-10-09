@@ -6,7 +6,7 @@ const { readMultipart } = require('../lib/multipart');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const {providerHeaders}=require('../lib/providerAuth');
 const router = express.Router();
-const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://question-generator-api-pol9.onrender.com').replace(/\/+$/,'');
+const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://edufusion-quiz-generator.onrender.com').replace(/\/+$/,'');
 const MAX_UPLOAD_BYTES=4*1024*1024;
 router.use(authenticate);
 router.get('/health',async(req,res)=>{
