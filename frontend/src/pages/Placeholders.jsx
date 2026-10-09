@@ -138,7 +138,7 @@ export function AIToolPage() {
 const QuestionCountControl = ({ label, value, onChange }) => {
   const updateValue = (nextValue) => {
     const parsed = Number(nextValue);
-    onChange(Number.isFinite(parsed) ? Math.max(0, Math.min(50, parsed)) : 0);
+    onChange(Number.isFinite(parsed) ? Math.max(0, Math.min(10, Math.trunc(parsed))) : 0);
   };
 
   return (
@@ -158,7 +158,7 @@ const QuestionCountControl = ({ label, value, onChange }) => {
             aria-label={`${label} questions`}
             type="number"
             min="0"
-            max="50"
+            max="10"
             value={value}
             onChange={(e) => updateValue(e.target.value)}
             className="w-14 h-8 rounded-lg border border-border bg-white text-center text-sm font-semibold text-light-accent focus:outline-none focus:border-secondary"
@@ -214,8 +214,13 @@ export function QuestionGeneratorPage() {
 
   const selectFile = (selectedFile) => {
     if (!selectedFile) return;
-    if (selectedFile.size > 4 * 1024 * 1024) { toast.error('Choose a file smaller than 4 MB'); return; }
-    if (!/\.(pdf|docx?|txt|pptx?)$/i.test(selectedFile.name)) { toast.error('Choose a supported document'); return; }
+    if (!selectedFile.size || selectedFile.size > 4 * 1024 * 1024 || !/\.(pdf|docx|txt|pptx)$/i.test(selectedFile.name)) {
+      setFile(null);
+      setResult(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      toast.error(!selectedFile.size ? 'Choose a nonempty document' : selectedFile.size > 4 * 1024 * 1024 ? 'Choose a file up to 4 MB' : 'Choose a PDF, DOCX, TXT or PPTX document');
+      return;
+    }
     setFile(selectedFile);
     setResult(null);
   };
@@ -293,7 +298,7 @@ export function QuestionGeneratorPage() {
             type="file"
             hidden
             className="hidden"
-            accept=".pdf,.doc,.docx,.txt,.ppt,.pptx"
+            accept=".pdf,.docx,.txt,.pptx"
             onChange={(e) => selectFile(e.target.files?.[0])}
           />
 
@@ -312,7 +317,7 @@ export function QuestionGeneratorPage() {
                 {file ? file.name : 'Upload course file'}
               </p>
               <p className="text-xs text-light-accent/45 mt-1">
-                {file ? fileSize(file.size) : 'PDF, Word, PowerPoint, or text · Up to 4 MB'}
+                {file ? fileSize(file.size) : 'PDF, DOCX, PPTX, or TXT · Up to 4 MB'}
               </p>
             </div>
           </button>
@@ -322,6 +327,7 @@ export function QuestionGeneratorPage() {
             <QuestionCountControl label="True / False" value={numTf} onChange={setNumTf} />
             <QuestionCountControl label="Essay" value={numEssay} onChange={setNumEssay} />
           </div>
+          <p className="text-xs text-light-accent/55">Up to 10 questions per type.</p>
 
           {!loading && (!file || totalQuestions <= 0) && (
             <p className="text-xs text-light-accent/55">{!file ? 'Upload a course file to start.' : 'Choose at least one question.'}</p>

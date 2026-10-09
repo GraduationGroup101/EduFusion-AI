@@ -416,8 +416,8 @@ test('provider authorization errors do not become user-session 401s',async()=>{
 test('question upload validates multipart size, file types and counts before generation',async()=>{
   const auth=`Bearer ${studentToken()}`;providerCalls=[];
   for(const withLength of [true,false]) {
-    const stream=Readable.from([Buffer.alloc(4*1024*1024+1)]);
-    stream.headers={'content-type':'multipart/form-data; boundary=test',...(withLength?{'content-length':String(4*1024*1024+1)}:{})};
+    const stream=Readable.from([Buffer.alloc(4*1024*1024+64*1024+1)]);
+    stream.headers={'content-type':'multipart/form-data; boundary=test',...(withLength?{'content-length':String(4*1024*1024+64*1024+1)}:{})};
     await assert.rejects(readForm(stream),{statusCode:413});
   }
   assert.equal(providerCalls.length,0);
@@ -425,6 +425,16 @@ test('question upload validates multipart size, file types and counts before gen
   assert.equal(response.status,400);assert.equal(providerCalls.length,0);
   response=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
   assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('num_mcq'),'1');
+  providerCalls=[];
+  for(const [name,count] of [['notes.doc','1'],['notes.ppt','1'],['notes.txt','11'],['notes.txt','50'],['notes.txt','-1'],['notes.txt','1.5']]) {
+    const rejected=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:name}).field('num_mcq',count).field('num_tf','0').field('num_essay','0');
+    assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
+  }
+  for(const [size,status] of [[4*1024*1024,200],[4*1024*1024+1,413]]) {
+    const boundary=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.alloc(size,65),{filename:'boundary.txt'}).field('num_mcq','10').field('num_tf','0').field('num_essay','0');
+    assert.equal(boundary.status,status);
+  }
+
 });
 
 const protectedSnapshot = async () => {
