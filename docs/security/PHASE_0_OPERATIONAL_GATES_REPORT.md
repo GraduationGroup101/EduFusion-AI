@@ -1,5 +1,7 @@
 # Phase 0 operational gates — 2026-10-09
 
+> Repository follow-up: [current Quiz/Lecture fixes, validation and publishing gates](PHASE_0_REPOSITORY_GATES_FOLLOWUP.md). That report supersedes repository-local findings below; this document retains the earlier dated operational evidence. Backup/restore remains **UNVERIFIED — requires authorized PostgreSQL access before production merge/deployment**.
+
 **Verdict: Phase 0 is incomplete; Phase 2 is not safe to begin. The five draft PRs are not yet approved for coordinated production release.** Available Actions CI is green, the cross-repository service contracts passed isolated probes, and live read-only integrity evidence was refreshed. Actual backup/restore, continuity approval, automation control and remaining provider release gates are still open.
 
 No PR was merged; nothing was deployed; no live settings, credentials, DNS or database data were changed. No migrations, provider commits, Phase 2 changes or model changes were made in this follow-up. Only documentation, sanitized evidence and synthetic diagnostic scripts were added to EduFusion's existing review branch. The approved review-branch-only Vercel exclusions remain in all three possible configuration roots; main/other branches are unaffected. This report supersedes the earlier implementation report's pending operational-check status, while retaining its historical validation evidence.

@@ -7,6 +7,7 @@ import sys, json, os, subprocess, importlib.util, tempfile
 from unittest.mock import patch
 
 name,repo_arg,root_arg=sys.argv[1:4]; repo=Path(repo_arg).resolve(); root=Path(root_arg).resolve()
+os.chdir(repo)  # Providers resolve local assets relative to their repository root.
 keys={k:'local-operational-'+k.lower()+'-verification-only-000' for k in ['EDUPREDICT_SERVICE_KEY','QUESTION_GENERATOR_SERVICE_KEY','CHATBOT_SERVICE_KEY','LECTURESCRIBE_GATEWAY_KEY']}
 code="""const fs=require('fs'); const env=JSON.parse(fs.readFileSync(0,'utf8'));
 const {providerHeaders}=require('./backend/src/lib/providerAuth');
@@ -19,6 +20,7 @@ sys.path.insert(0,str(repo))
 result={'component':name,'headers_from_actual_edufusion_helper':True,'header_names':list(headers[name]),'network':'local TestClient only','results':{}}
 
 if name=='quiz':
+    os.environ['QUIZ_ALLOWED_HOSTS']='question-generator'
     sys.path.insert(0,str(repo/'api'))
     import api_main as api
     from fastapi.testclient import TestClient
@@ -35,7 +37,7 @@ if name=='quiz':
         internal=client.post('/generate',headers={**headers[name],'Host':'question-generator:8000'},files=file,data=data)
         public=client.get('/health',headers={'Host':'quiz.example.test'})
         result['results']['internal_dns_host']=internal.status_code; result['results']['public_proxy_host']=public.status_code
-        assert internal.status_code==400 and public.status_code==400
+        assert internal.status_code==200 and public.status_code==400
         assert not list(Path(tmp).iterdir())
         del os.environ['QUESTION_GENERATOR_SERVICE_KEY']; assert client.post('/generate',files=file,data=data).status_code==503
         result['results']['unconfigured']=503
