@@ -10,7 +10,7 @@ const base = (value, fallback) => String(value || fallback).replace(/\/+$/, '');
 const warmTargets = () => [
   { name: 'lecturescribe', url: `${LECTURESCRIBE_BASE}/health` },
   { name: 'chatbot', url: `${CHATBOT_BASE}/live` },
-  { name: 'question-generator', url: `${base(process.env.QUESTION_GENERATOR_API_URL, 'https://question-generator-api-pol9.onrender.com')}/health` },
+  { name: 'question-generator', url: `${base(process.env.QUESTION_GENERATOR_API_URL, 'https://edufusion-quiz-generator.onrender.com')}/health` },
   { name: 'edupredict', url: `${base(process.env.EDUPREDICT_API_URL, 'https://edupredict-api-6ob5.onrender.com')}/health` },
 ];
 

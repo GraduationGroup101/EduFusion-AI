@@ -1,0 +1,361 @@
+{
+  "captured_at": "2026-10-08T21:25:01.347699+00:00",
+  "connections_current": 1,
+  "constraints": [
+    {
+      "count": 22,
+      "type": "c",
+      "unvalidated": 0
+    },
+    {
+      "count": 21,
+      "type": "f",
+      "unvalidated": 0
+    },
+    {
+      "count": 115,
+      "type": "n",
+      "unvalidated": 0
+    },
+    {
+      "count": 23,
+      "type": "p",
+      "unvalidated": 0
+    },
+    {
+      "count": 9,
+      "type": "u",
+      "unvalidated": 0
+    }
+  ],
+  "database_settings": {
+    "datcollate": "en_US.UTF8",
+    "datctype": "en_US.UTF8",
+    "datlocale": null,
+    "datlocprovider": "c",
+    "datname": "edufusion_db_w4xx",
+    "encoding": "UTF8",
+    "owner": "edufusion_db_user"
+  },
+  "database_size_bytes": 28915391,
+  "default_acls": [
+    {
+      "acl": "{postgres=rwU/postgres,edufusion_db_user=rwU/postgres}",
+      "owner": "postgres",
+      "schema": null,
+      "type": "S"
+    },
+    {
+      "acl": "{=U/postgres,postgres=U/postgres,edufusion_db_user=U/postgres}",
+      "owner": "postgres",
+      "schema": null,
+      "type": "T"
+    },
+    {
+      "acl": "{=X/postgres,postgres=X/postgres,edufusion_db_user=X/postgres}",
+      "owner": "postgres",
+      "schema": null,
+      "type": "f"
+    },
+    {
+      "acl": "{postgres=arwdDxtm/postgres,edufusion_db_user=arwdDxtm/postgres}",
+      "owner": "postgres",
+      "schema": null,
+      "type": "r"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "plpgsql",
+      "schema": "pg_catalog",
+      "version": "1.0"
+    }
+  ],
+  "foreign_servers": 0,
+  "functions": [],
+  "indexes": {
+    "count": 49,
+    "invalid": 0,
+    "not_ready": 0
+  },
+  "large_objects": 0,
+  "max_connections": "100",
+  "migration_ledger": [
+    {
+      "name": "001_core.sql"
+    },
+    {
+      "name": "002_gateway_state.sql"
+    },
+    {
+      "name": "003_clock_commands.sql"
+    },
+    {
+      "name": "004_pin_format.sql"
+    },
+    {
+      "name": "005_oral_exam.sql"
+    },
+    {
+      "name": "006_lecture_tools.sql"
+    },
+    {
+      "name": "007_oral_exam_connection.sql"
+    },
+    {
+      "name": "007_oral_exam_conversation.sql"
+    },
+    {
+      "name": "008_oral_exam_connection_attempt.sql"
+    },
+    {
+      "name": "010_scenario_applications.sql"
+    },
+    {
+      "name": "011_oral_exam_evaluation.sql"
+    },
+    {
+      "name": "012_lecture_library.sql"
+    },
+    {
+      "name": "012_oral_exam_grounding.sql"
+    }
+  ],
+  "objects": [
+    {
+      "count": 8,
+      "kind": "S",
+      "schema": "public"
+    },
+    {
+      "count": 49,
+      "kind": "i",
+      "schema": "public"
+    },
+    {
+      "count": 24,
+      "kind": "r",
+      "schema": "public"
+    },
+    {
+      "count": 1,
+      "kind": "v",
+      "schema": "public"
+    }
+  ],
+  "rls_tables": [],
+  "role_memberships": [
+    {
+      "admin": false,
+      "inherit": true,
+      "member": "datadog",
+      "role": "pg_monitor",
+      "set": true
+    },
+    {
+      "admin": false,
+      "inherit": true,
+      "member": "pg_monitor",
+      "role": "pg_read_all_settings",
+      "set": true
+    },
+    {
+      "admin": false,
+      "inherit": true,
+      "member": "pg_monitor",
+      "role": "pg_read_all_stats",
+      "set": true
+    },
+    {
+      "admin": false,
+      "inherit": true,
+      "member": "pg_monitor",
+      "role": "pg_stat_scan_tables",
+      "set": true
+    }
+  ],
+  "roles": [
+    {
+      "bypass_rls": false,
+      "connection_limit": -1,
+      "create_db": false,
+      "create_role": false,
+      "inherit": true,
+      "login": true,
+      "name": "datadog",
+      "replication": false,
+      "superuser": false
+    },
+    {
+      "bypass_rls": false,
+      "connection_limit": -1,
+      "create_db": true,
+      "create_role": true,
+      "inherit": true,
+      "login": true,
+      "name": "edufusion_db_user",
+      "replication": false,
+      "superuser": false
+    },
+    {
+      "bypass_rls": true,
+      "connection_limit": -1,
+      "create_db": true,
+      "create_role": true,
+      "inherit": true,
+      "login": true,
+      "name": "postgres",
+      "replication": true,
+      "superuser": true
+    },
+    {
+      "bypass_rls": false,
+      "connection_limit": -1,
+      "create_db": false,
+      "create_role": false,
+      "inherit": true,
+      "login": true,
+      "name": "primaryuser",
+      "replication": true,
+      "superuser": false
+    },
+    {
+      "bypass_rls": false,
+      "connection_limit": -1,
+      "create_db": false,
+      "create_role": false,
+      "inherit": false,
+      "login": true,
+      "name": "render_conn",
+      "replication": false,
+      "superuser": false
+    },
+    {
+      "bypass_rls": false,
+      "connection_limit": -1,
+      "create_db": false,
+      "create_role": false,
+      "inherit": true,
+      "login": false,
+      "name": "render_mgmt",
+      "replication": false,
+      "superuser": false
+    }
+  ],
+  "schemas": [
+    {
+      "name": "public",
+      "owner": "edufusion_db_user"
+    }
+  ],
+  "sequences": [
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "22",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "academic_clocks_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": null,
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "admin_actions_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "13",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "app_users_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "22",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "course_presentations_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "32606",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "enrollments_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "4182",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "predictions_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "847",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "student_assessments_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    },
+    {
+      "cache_size": "1",
+      "cycle": false,
+      "increment_by": "1",
+      "last_value": "49578",
+      "max_value": "9223372036854775807",
+      "min_value": "1",
+      "schemaname": "public",
+      "sequencename": "student_vle_events_id_seq",
+      "sequenceowner": "edufusion_db_user",
+      "start_value": "1"
+    }
+  ],
+  "server_version": "PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "subscriptions": 0,
+  "transaction_read_only": "on",
+  "triggers": [],
+  "views": [
+    {
+      "definition_sha256": "d6b6b4823839bf9e7d125c017c9915dc0dde781aac134a7ef9717f7a2ffc4272",
+      "kind": "v",
+      "name": "prediction_base_view",
+      "schema": "public"
+    }
+  ]
+}

@@ -7,8 +7,8 @@ const { getStudentBehaviorData, getCurrentStudentPrediction, getCurrentAtRiskStu
 // EduFusion-side layer in front of the university chatbot: questions about a
 // student's academic standing are answered from EduFusion's own records; every
 // other question still goes to the chatbot service unchanged. Students only ever
-// see their own records; admins and advisors may ask about any student.
-const STAFF = new Set(['admin', 'advisor']);
+// see their own records; only admins may ask about another student.
+const STAFF = new Set(['admin']);
 const SOURCE = 'edufusion_records';
 const enabled = () => Boolean(process.env.GROQ_API_KEY);
 
@@ -145,7 +145,7 @@ const respond = async ({ user, question, history = [] }) => {
   if (!isAcademicQuestion(question)) return null;
   const role = user.role || (user.id_student != null ? 'student' : 'user');
   const staff = STAFF.has(role);
-  if (!staff && user.id_student == null) return null;
+  if (!staff && user.id_student == null) return { answer: 'Academic record access requires an authorized account. Contact your administrator.', source: SOURCE };
   const ar = arabic(question);
   const { intent, student: reference } = await classify({ question, history, role });
   if (intent === 'general') return null;

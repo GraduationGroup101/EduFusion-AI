@@ -29,9 +29,9 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
   const compact = collapsed && !isMobile;
   const groups = [
     { title: 'Overview', items: [overview] },
-    ...(user?.role === 'student' ? [] : [{ title: 'Academic insights', items: insights }]),
+    ...(user?.role === 'admin' ? [{ title: 'Academic insights', items: insights }] : []),
     { title: 'Learning tools', items: [
-      { path: user?.role === 'student' ? '/dashboard/my-prediction' : '/dashboard/ai-tool', icon: TrendingUp, label: 'EduPredict' },
+      ...(['student','admin'].includes(user?.role) ? [{ path: user?.role === 'student' ? '/dashboard/my-prediction' : '/dashboard/ai-tool', icon: TrendingUp, label: 'EduPredict' }] : []),
       ...learning.filter(item=>user?.role==='student'||item.path!=='/dashboard/chatbot'),
     ] },
   ];

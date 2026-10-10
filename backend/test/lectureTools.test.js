@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const { before, after, beforeEach, test } = require('node:test');
 const { PGlite } = require('@electric-sql/pglite');
@@ -133,22 +134,27 @@ test('practice questions validate counts, drop malformed items and are stored pr
   assert.throws(() => tools.validateQuiz({ questions: [{ type: 'mcq', prompt: 'x'.repeat(6), choices: [], answer_index: null, answer: '', explanation: '' }] }, { mcq: 1, tf: 0, essay: 0 }), { statusCode: 502 });
 });
 
-test('job creation identifies this gateway to the provider only when a key is configured', async () => {
+test('job creation authenticates upstream and fails closed without a key', async () => {
   const { gatewayHeaders } = require('../src/lib/lectureScribe');
-  assert.deepEqual(gatewayHeaders({ id_student: 5 }, {}), {});
-  assert.deepEqual(gatewayHeaders(null, { LECTURESCRIBE_GATEWAY_KEY: 'shared' }), { 'X-Gateway-Key': 'shared' });
-  const identified = gatewayHeaders({ id_student: 702 }, { LECTURESCRIBE_GATEWAY_KEY: 'shared' });
+  assert.throws(() => gatewayHeaders({ id_student: 5 }, {}), {statusCode:503});
+  assert.deepEqual(gatewayHeaders(null, { LECTURESCRIBE_GATEWAY_KEY: 'test-only-shared-gateway-key-0000000' }), { 'X-Gateway-Key': 'test-only-shared-gateway-key-0000000' });
+  const identified = gatewayHeaders({ id_student: 702 }, { LECTURESCRIBE_GATEWAY_KEY: 'test-only-shared-gateway-key-0000000' });
   assert.match(identified['X-Gateway-User'], /^[0-9a-f]{40}$/);
-  assert.notEqual(identified['X-Gateway-User'], gatewayHeaders({ id_student: 703 }, { LECTURESCRIBE_GATEWAY_KEY: 'shared' })['X-Gateway-User']);
+  assert.notEqual(identified['X-Gateway-User'], gatewayHeaders({ id_student: 703 }, { LECTURESCRIBE_GATEWAY_KEY: 'test-only-shared-gateway-key-0000000' })['X-Gateway-User']);
   assert.doesNotMatch(identified['X-Gateway-User'], /702/);
-  process.env.LECTURESCRIBE_GATEWAY_KEY = 'shared';
+  const originalKey = process.env.LECTURESCRIBE_GATEWAY_KEY;
+  process.env.LECTURESCRIBE_GATEWAY_KEY = 'test-only-shared-gateway-key-0000000';
   try {
     assert.equal((await request(server).post('/api/lecture-scribe/jobs').set('Authorization', auth(702)).send({ youtube_url: 'https://youtu.be/qqqqqqqqqqq' })).status, 202);
-    assert.equal(calls.at(-1).options.headers['X-Gateway-Key'], 'shared');
-    assert.equal(calls.at(-1).options.headers['X-Gateway-User'], gatewayHeaders({ id_student: 702 }, { LECTURESCRIBE_GATEWAY_KEY: 'shared' })['X-Gateway-User']);
-  } finally { delete process.env.LECTURESCRIBE_GATEWAY_KEY; }
-  assert.equal((await request(server).post('/api/lecture-scribe/jobs').set('Authorization', auth(702)).send({ youtube_url: 'https://youtu.be/rrrrrrrrrrr' })).status, 202);
-  assert.equal(calls.at(-1).options.headers['X-Gateway-Key'], undefined);
+    assert.equal(calls.at(-1).options.headers['X-Gateway-Key'], 'test-only-shared-gateway-key-0000000');
+    assert.equal(calls.at(-1).options.headers['X-Gateway-User'], gatewayHeaders({ id_student: 702 }, { LECTURESCRIBE_GATEWAY_KEY: 'test-only-shared-gateway-key-0000000' })['X-Gateway-User']);
+  } finally { process.env.LECTURESCRIBE_GATEWAY_KEY = originalKey; }
+  const count = calls.length;
+  delete process.env.LECTURESCRIBE_GATEWAY_KEY;
+  try {
+    assert.equal((await request(server).post('/api/lecture-scribe/jobs').set('Authorization', auth(702)).send({ youtube_url: 'https://youtu.be/rrrrrrrrrrr' })).status, 503);
+    assert.equal(calls.length, count);
+  } finally { process.env.LECTURESCRIBE_GATEWAY_KEY = originalKey; }
 });
 
 test('transcription keeps working on a database that has not applied the cache migration yet', async () => {

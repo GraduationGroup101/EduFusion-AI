@@ -11,7 +11,7 @@ const {
 
 const router = express.Router();
 
-router.get('/stats', authenticate, requireRole(['admin','advisor']), async (req, res) => {
+router.get('/stats', authenticate, requireRole(['admin']), async (req, res) => {
   try {
     if (req.user.role === 'student') {
       return res.status(403).json({ error: 'Students cannot access aggregate dashboard stats' });
@@ -38,7 +38,7 @@ router.get('/student-summary', authenticate, async (req, res) => {
   }
 });
 
-router.get('/predictions/recent', authenticate, requireRole(['admin','advisor']), async (req, res) => {
+router.get('/predictions/recent', authenticate, requireRole(['admin']), async (req, res) => {
   try {
     if (req.user.role === 'student') {
       return res.status(403).json({ error: 'Students cannot access other students predictions' });
@@ -52,7 +52,7 @@ router.get('/predictions/recent', authenticate, requireRole(['admin','advisor'])
   }
 });
 
-router.get('/risk-distribution', authenticate, requireRole(['admin','advisor']), async (req, res) => {
+router.get('/risk-distribution', authenticate, requireRole(['admin']), async (req, res) => {
   try {
     if (req.user.role === 'student') {
       return res.status(403).json({ error: 'Students cannot access aggregate risk distribution' });
@@ -65,7 +65,7 @@ router.get('/risk-distribution', authenticate, requireRole(['admin','advisor']),
   }
 });
 
-router.get('/course-stats', authenticate, requireRole(['admin','advisor']), async (req, res) => {
+router.get('/course-stats', authenticate, requireRole(['admin']), async (req, res) => {
   try {
     if (req.user.role === 'student') {
       return res.status(403).json({ error: 'Students cannot access aggregate course stats' });

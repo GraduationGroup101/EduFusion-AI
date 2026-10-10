@@ -1,0 +1,81 @@
+{
+  "captured_at": "2026-10-09T07:48:07.399851+00:00",
+  "main_source_sha": "254b2d526ba573e8bb911bda6027bc0d710f42b6",
+  "scope": "Actual gateway helpers and provider routers; synthetic credentials and mocked DB/model/paid-provider edges; no live connectivity validation",
+  "probes": [
+    {
+      "component": "edupredict",
+      "headers_from_actual_edufusion_helper": true,
+      "header_names": [
+        "X-Service-Key",
+        "X-EduFusion-Role",
+        "X-EduFusion-Student-Id"
+      ],
+      "network": "local TestClient only",
+      "results": {
+        "matching_get": 200,
+        "matching_post": 200,
+        "get_writes": 0,
+        "post_writes": 1,
+        "response_equality": true,
+        "missing": 401,
+        "wrong": 401,
+        "forged_actor": 401,
+        "foreign_student": 403,
+        "unconfigured": 503
+      }
+    },
+    {
+      "component": "chat",
+      "headers_from_actual_edufusion_helper": true,
+      "header_names": [
+        "X-Service-Key"
+      ],
+      "network": "local TestClient only",
+      "results": {
+        "matching_headers": 200,
+        "public_only": true,
+        "history_contract": true,
+        "missing": 401,
+        "wrong": 401,
+        "forged_actor": 401,
+        "unconfigured": 503
+      }
+    },
+    {
+      "component": "quiz",
+      "headers_from_actual_edufusion_helper": true,
+      "header_names": [
+        "X-Service-Key"
+      ],
+      "network": "local TestClient only",
+      "results": {
+        "matching_headers": 200,
+        "missing": 401,
+        "wrong": 401,
+        "forged_actor": 401,
+        "internal_dns_host": 200,
+        "public_proxy_host": 400,
+        "unconfigured": 503
+      }
+    },
+    {
+      "component": "lecture",
+      "headers_from_actual_edufusion_helper": true,
+      "header_names": [
+        "X-Gateway-Key",
+        "X-Gateway-User"
+      ],
+      "network": "local TestClient only",
+      "results": {
+        "matching_create": 202,
+        "matching_detail": 200,
+        "missing": 401,
+        "wrong": 401,
+        "forged_actor": 401,
+        "provider_rotation_overlap": true,
+        "unconfigured": 503
+      }
+    }
+  ]
+}

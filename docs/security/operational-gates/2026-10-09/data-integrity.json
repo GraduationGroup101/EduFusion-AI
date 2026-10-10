@@ -1,0 +1,225 @@
+{
+  "academic_invariants": {
+    "application_owner_mismatch": 0,
+    "assessment_course_mismatch": 0,
+    "clock_out_of_bounds": 0,
+    "historical_application_count": 2,
+    "invalid_prediction_probability": 0,
+    "invalid_score_range": 0,
+    "negative_clicks": 0,
+    "scenario_owner_mismatch": 0,
+    "vle_course_mismatch": 0
+  },
+  "captured_at": "2026-10-08T21:27:51.876683+00:00",
+  "extra_float_digits": "1",
+  "fk_checks": [
+    {
+      "constraint_name": "academic_clocks_course_presentation_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "admin_actions_admin_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "assessments_course_presentation_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "chat_sessions_id_student_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "chat_sessions_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_id_student_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_sessions_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_oral_exam_turns_session_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_scenario_applications_enrollment_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_scenario_applications_id_student_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_student_scenarios_enrollment_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "edufusion_student_scenarios_id_student_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "enrollments_course_presentation_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "enrollments_id_student_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "predictions_enrollment_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "student_assessments_enrollment_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "student_assessments_id_assessment_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "students_user_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "student_vle_events_enrollment_id_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "student_vle_events_id_site_fkey",
+      "orphan_count": 0
+    },
+    {
+      "constraint_name": "vle_sites_course_presentation_id_fkey",
+      "orphan_count": 0
+    }
+  ],
+  "tables": [
+    {
+      "data_sha256": "1a537086e2697d5e6979d71e29b5fde1375b8091026fc4b4cc1cdbbcac0d4772",
+      "row_count": 22,
+      "table_name": "academic_clocks"
+    },
+    {
+      "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "row_count": 0,
+      "table_name": "admin_actions"
+    },
+    {
+      "data_sha256": "560720c097dd76303b75b23dbdccc217be1eeedddd284ab72167a4b6db2df696",
+      "row_count": 1,
+      "table_name": "app_users"
+    },
+    {
+      "data_sha256": "2b879a1d38a9914f602b0bc20727cc1f4e3d22d0fa2c126fd9339788535b7554",
+      "row_count": 206,
+      "table_name": "assessments"
+    },
+    {
+      "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "row_count": 0,
+      "table_name": "chat_sessions"
+    },
+    {
+      "data_sha256": "5ca4f9be17d49913a3a31b44275d5eae4dffc7e2b850e5e8b068dcf72abc8636",
+      "row_count": 22,
+      "table_name": "course_presentations"
+    },
+    {
+      "data_sha256": "ad227c753c6a3f0d445bdc179df2a18507b5aef6ad1a3f683adec2edfbea818b",
+      "row_count": 150,
+      "table_name": "demo_enrollments"
+    },
+    {
+      "data_sha256": "47bdef8ffd104f713729ba1643b730fadf3767e386faf10686cee4592ada3715",
+      "row_count": 5,
+      "table_name": "edufusion_chat_history"
+    },
+    {
+      "data_sha256": "e495043a3782e782b635e7ffda8c1079a706d88db305af4e7b61178739445a7c",
+      "row_count": 1,
+      "table_name": "edufusion_clock_commands"
+    },
+    {
+      "data_sha256": "bdf4bc9cb8621af9c870fd7cf73a4385a9721c24c4a6b5baf821af63fe4ec7bf",
+      "row_count": 11,
+      "table_name": "edufusion_lecture_jobs"
+    },
+    {
+      "data_sha256": "d45fedd5d8fe65d5e43c6801dfc2b975817f3850d3660fd4a60d641498d5b27c",
+      "row_count": 6,
+      "table_name": "edufusion_lecture_quizzes"
+    },
+    {
+      "data_sha256": "eb96388a556a4f7fe3bd87d884df728a0b7bf51cc72c4ae18738808148e815fc",
+      "row_count": 5,
+      "table_name": "edufusion_lecture_transcripts"
+    },
+    {
+      "data_sha256": "69088dba3330ef6adb9e99251e0156ef62108a122429b084e08a35e28aca105e",
+      "row_count": 23,
+      "table_name": "edufusion_oral_exam_sessions"
+    },
+    {
+      "data_sha256": "c8ec14e9109a092df47d0756f02371194a02a99af75eb85f8d304aea6050a4fa",
+      "row_count": 87,
+      "table_name": "edufusion_oral_exam_turns"
+    },
+    {
+      "data_sha256": "034b2399aafe7c2ed5c61718ecfd0467e36c8c8ee5d2bc577b267973cfbb4142",
+      "row_count": 2,
+      "table_name": "edufusion_scenario_applications"
+    },
+    {
+      "data_sha256": "d53862ad10f530855692df5759ad459aaa8f293c28e2f0328c16626ca9433856",
+      "row_count": 13,
+      "table_name": "edufusion_schema_migrations"
+    },
+    {
+      "data_sha256": "5d2c1c35357d2b11e8fef9fe5c62b142eed58731d58ec85f38ca8ac4922f8b2d",
+      "row_count": 2,
+      "table_name": "edufusion_student_scenarios"
+    },
+    {
+      "data_sha256": "28c319ba4355d14c8b0d33b4d878142c65c80731740509d3f2d9fa2aaf1f618a",
+      "row_count": 32606,
+      "table_name": "enrollments"
+    },
+    {
+      "data_sha256": "f825fe2d31184bd383232e29c959099f6f0c62064089dc642df9fde0730f21f5",
+      "row_count": 768,
+      "table_name": "predictions"
+    },
+    {
+      "data_sha256": "7d861bc6802bb241697c53f67686ebeb84197d74b74c2d902ed71429eb745b48",
+      "row_count": 847,
+      "table_name": "student_assessments"
+    },
+    {
+      "data_sha256": "3e72b2271efa48507e5802eefaced3cd19b5903c3f50df5cd5f6616da3ef550e",
+      "row_count": 28798,
+      "table_name": "students"
+    },
+    {
+      "data_sha256": "41f7b7cf8e143f2363c77b0d0f18d4c38182183a2c86e0b513a231f1630997e6",
+      "row_count": 49578,
+      "table_name": "student_vle_events"
+    },
+    {
+      "data_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "row_count": 0,
+      "table_name": "system_settings"
+    },
+    {
+      "data_sha256": "f1f9b8a77c9e28a8eff600d48291865c36767b1f5eabb85eee6119c75e4b1736",
+      "row_count": 6364,
+      "table_name": "vle_sites"
+    }
+  ],
+  "timezone": "UTC",
+  "transaction_read_only": "on"
+}

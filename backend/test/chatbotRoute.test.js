@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const { after, before, test } = require('node:test');
 const express = require('express');
@@ -10,7 +11,7 @@ const storePath = require.resolve('../src/db/appStore');
 const histories = new Map();
 require.cache[storePath] = { id: storePath, filename: storePath, loaded: true, exports: {
   getHistory: async (user, id) => histories.get(id) || [],
-  appendExchange: async (user, id, question, data) => histories.set(id, [...(histories.get(id) || []), { role: 'user', content: question }, { role: 'assistant', content: data.answer }]),
+  appendExchange: async (user, id, question, data, {scope} = {}) => histories.set(id, [...(histories.get(id) || []), { role: 'user', content: question, scope, provenance:'university_guest' }, { role: 'assistant', content: data.answer, scope, provenance:'university_guest' }]),
   deleteHistory: async (user, id) => histories.delete(id),
 } };
 const upstreamCalls = [];
@@ -110,7 +111,7 @@ test('proxies chat to the current guest API and forwards completed history', asy
   });
 
   const firstUpstream = JSON.parse(upstreamCalls.at(-1).options.body);
-  assert.equal(upstreamCalls.at(-1).url, 'https://final-iug-chat-botv3.onrender.com/api/chat/guest');
+  assert.equal(upstreamCalls.at(-1).url, 'https://final-iug-chat-botv3.onrender.com/api/chat/gateway');
   assert.match(firstUpstream.conversation_id, /^[a-f0-9]{64}$/);
   assert.deepEqual(firstUpstream.history, []);
 
@@ -155,4 +156,42 @@ test('reports live status from the current chatbot', async () => {
     upstream: { status: 'alive' },
   });
   assert.equal(upstreamCalls.at(-1).url, 'https://final-iug-chat-botv3.onrender.com/live');
+});
+
+test('general chatbot excludes private, academic and legacy exchanges and authenticates upstream', async () => {
+  const session = 'mixed-scope';
+  histories.set(session, [
+    {role:'user',content:'private academic question',scope:'academic',provenance:'edufusion_private'},
+    {role:'assistant',content:'private grades',scope:'academic',provenance:'edufusion_private',source:'edufusion_records'},
+    {role:'user',content:'legacy question'}, {role:'assistant',content:'legacy private answer'},
+    {role:'user',content:'public course question',scope:'general',provenance:'university_guest'},
+    {role:'assistant',content:'public course answer',scope:'general',provenance:'university_guest'},
+  ]);
+  const response = await originalFetch(`${baseUrl}/api/chatbot/chat`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'general follow up',session_id:session})});
+  assert.equal(response.status,200);
+  const call = upstreamCalls.at(-1);
+  assert.equal(call.options.headers['X-Service-Key'], process.env.CHATBOT_SERVICE_KEY);
+  assert.deepEqual(JSON.parse(call.options.body).history,[{user:'public course question',assistant:'public course answer'}]);
+  assert.doesNotMatch(call.options.body,/private grades|legacy private|private academic/);
+});
+
+test('general chat cannot read, overwrite or delete the reserved lecture namespace', async () => {
+  histories.set('lecture:owned', [{role:'assistant',content:'private lecture'}]);
+  const calls = upstreamCalls.length;
+  for (const method of ['GET','DELETE']) {
+    assert.equal((await originalFetch(`${baseUrl}/api/chatbot/history/lecture%3Aowned`, {method})).status,400);
+  }
+  assert.equal((await originalFetch(`${baseUrl}/api/chatbot/chat`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'hello',session_id:'lecture:owned'})})).status,400);
+  assert.equal(upstreamCalls.length,calls);
+  assert.deepEqual(histories.get('lecture:owned'),[{role:'assistant',content:'private lecture'}]);
+});
+
+test('missing chatbot service configuration never falls back to public guest access', async () => {
+  const key = process.env.CHATBOT_SERVICE_KEY, calls = upstreamCalls.length;
+  delete process.env.CHATBOT_SERVICE_KEY;
+  try {
+    const response = await originalFetch(`${baseUrl}/api/chatbot/chat`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'general question',session_id:'missing-key'})});
+    assert.equal(response.status,503);
+    assert.equal(upstreamCalls.length,calls);
+  } finally { process.env.CHATBOT_SERVICE_KEY=key; }
 });

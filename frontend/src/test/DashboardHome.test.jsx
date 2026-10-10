@@ -2,11 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, expect, it, vi } from 'vitest';
 import DashboardHome from '../pages/DashboardHome';
 import { dashboardService } from '../services/api';
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { username: 'Advisor', role: 'advisor' } }) }));
+const auth = vi.hoisted(() => ({ role: 'admin' }));
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { username: 'Staff', role: auth.role } }) }));
 vi.mock('../services/api', () => ({ dashboardService: {
   getStats: vi.fn(), getRecentPredictions: vi.fn(), getRiskDistribution: vi.fn(), getCourseStats: vi.fn(),
 } }));
 beforeEach(() => {
+  auth.role = 'admin';
+  vi.clearAllMocks();
   vi.stubGlobal('ResizeObserver', class {
     constructor(callback) { this.callback = callback; }
     observe() { this.callback([{ contentRect: { width: 800, height: 180 } }]); }
@@ -16,6 +19,15 @@ beforeEach(() => {
   dashboardService.getRecentPredictions.mockResolvedValue({ data: [{ id: 1, student_name: 'Zero Risk Student', risk_probability: 0, risk_level: 'Low', created_at: '2026-09-26' }] });
   dashboardService.getRiskDistribution.mockResolvedValue({ data: [{ risk_level: 'Low', count: 2 }] });
   dashboardService.getCourseStats.mockResolvedValue({ data: [{ code_module: 'DEMO', enrollments: 12, avg_risk: null }] });
+});
+it('advisor dashboard never requests cross-student academic records', async () => {
+  auth.role = 'advisor';
+  render(<DashboardHome />);
+  expect(await screen.findByText('My Workspace')).toBeInTheDocument();
+  expect(dashboardService.getStats).not.toHaveBeenCalled();
+  expect(dashboardService.getRecentPredictions).not.toHaveBeenCalled();
+  expect(dashboardService.getRiskDistribution).not.toHaveBeenCalled();
+  expect(dashboardService.getCourseStats).not.toHaveBeenCalled();
 });
 it('renders real charts and displays a zero probability as 0.0%', async () => {
   const { container } = render(<DashboardHome />);

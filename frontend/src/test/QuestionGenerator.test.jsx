@@ -1,0 +1,34 @@
+import {fireEvent,render,screen,waitFor} from '@testing-library/react';
+import {beforeEach,expect,it,vi} from 'vitest';
+import {QuestionGeneratorPage} from '../pages/Placeholders';
+import {questionGeneratorService as quiz} from '../services/api';
+import toast from 'react-hot-toast';
+vi.mock('../services/api',()=>({adminService:{},questionGeneratorService:{health:vi.fn(),generate:vi.fn()}}));
+vi.mock('react-hot-toast',()=>({default:{success:vi.fn(),error:vi.fn()}}));
+beforeEach(()=>{Element.prototype.scrollIntoView=vi.fn();vi.clearAllMocks();quiz.health.mockResolvedValue({data:{status:'ok'}});});
+it('bounds each count to ten whole questions and submits the displayed counts',async()=>{
+  quiz.generate.mockResolvedValue({data:{success:true,questions:'Q1: Test',filename:'lecture.txt'}});
+  const {container}=render(<QuestionGeneratorPage/>);
+  await screen.findByText('Service online');
+  fireEvent.change(screen.getByLabelText('Multiple Choice questions'),{target:{value:'50'}});
+  expect(screen.getByLabelText('Multiple Choice questions')).toHaveValue(10);
+  fireEvent.change(screen.getByLabelText('True / False questions'),{target:{value:'2.9'}});
+  expect(screen.getByLabelText('True / False questions')).toHaveValue(2);
+  fireEvent.change(screen.getByLabelText('Essay questions'),{target:{value:'-1'}});
+  expect(screen.getByLabelText('Essay questions')).toHaveValue(0);
+  const file=new File(['course facts'],'lecture.txt');
+  fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[file]}});
+  fireEvent.click(screen.getByRole('button',{name:'Generate 12 Questions'}));
+  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:10,num_tf:2,num_essay:0}));
+});
+it.each(['legacy.doc','legacy.ppt','empty.txt','oversized.txt'])('clears a previous lecture when selecting invalid %s',async(name)=>{
+  const {container}=render(<QuestionGeneratorPage/>);
+  const input=container.querySelector('input[type=file]');
+  fireEvent.change(input,{target:{files:[new File(['facts'],'lecture.txt')]}});
+  expect(screen.getByRole('button',{name:'Generate 13 Questions'})).toBeEnabled();
+  const content=name==='empty.txt'?'':name==='oversized.txt'?'x'.repeat(4*1024*1024+1):'bad';
+  fireEvent.change(input,{target:{files:[new File([content],name)]}});
+  expect(screen.getByRole('button',{name:'Generate 13 Questions'})).toBeDisabled();
+  expect(toast.error).toHaveBeenCalled();
+  expect(quiz.generate).not.toHaveBeenCalled();
+});

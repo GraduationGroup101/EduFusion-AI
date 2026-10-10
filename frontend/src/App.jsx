@@ -18,7 +18,7 @@ const AtRiskStudentsPage = namedPage(() => import('./pages/AdminPages'), 'AtRisk
 const ChatbotFilesPage = namedPage(() => import('./pages/AdminPages'), 'ChatbotFilesPage');
 const AIToolPage = namedPage(() => import('./pages/Placeholders'), 'AIToolPage');
 const QuestionGeneratorPage = namedPage(() => import('./pages/Placeholders'), 'QuestionGeneratorPage');
-const adminPage = (page) => <ProtectedRoute allowedRoles={['admin','advisor']}>{page}</ProtectedRoute>;
+const adminPage = (page) => <ProtectedRoute allowedRoles={['admin']}>{page}</ProtectedRoute>;
 
 // LectureScribe used to live at /dashboard/youtube. Old bookmarks and Oral Exam
 // deep links (?job=&tool=) keep their query and hash on the way to the new path.

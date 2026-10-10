@@ -7,6 +7,8 @@ const { text } = require('../lib/validation');
 const { ownerKey } = require('../lib/owner');
 const { requestUpstream, readJson, upstreamStatus } = require('../lib/upstream');
 const academic = require('../academicAssistant');
+const {toGuestHistory}=require('../lib/chatScope');
+const {providerHeaders}=require('../lib/providerAuth');
 
 const router = express.Router();
 
@@ -24,27 +26,12 @@ const configuredChatbotBase = String(
 const CHATBOT_BASE = LEGACY_CHATBOT_BASES.has(configuredChatbotBase)
   ? CURRENT_CHATBOT_BASE
   : configuredChatbotBase;
-const normalizeSessionId = (value) => value === undefined ? 'default' : text(value, 'Session ID', { max: 100 });
-const getConversationId = (user, sessionId) => crypto.createHash('sha256').update(`${ownerKey(user)}:${sessionId}`).digest('hex');
-
-const toGuestHistory = (messages) => {
-  const turns = [];
-
-  for (let index = 0; index < messages.length - 1; index += 1) {
-    const userMessage = messages[index];
-    const assistantMessage = messages[index + 1];
-
-    if (userMessage?.role === 'user' && assistantMessage?.role === 'assistant') {
-      turns.push({
-        user: String(userMessage.content || '').slice(0, 2000),
-        assistant: String(assistantMessage.content || '').slice(0, 20000),
-      });
-      index += 1;
-    }
-  }
-
-  return turns.filter((turn) => turn.user && turn.assistant).slice(-5);
+const normalizeSessionId = (value) => {
+  const id = value === undefined ? 'default' : text(value, 'Session ID', {max:100});
+  if (/^lecture:/i.test(id)) throw Object.assign(new Error('Lecture conversations belong to the lecture workspace'),{statusCode:400});
+  return id;
 };
+const getConversationId = (user, sessionId) => crypto.createHash('sha256').update(`${ownerKey(user)}:${sessionId}`).digest('hex');
 
 const upstreamErrorMessage = (data) => {
   if (typeof data?.error === 'string') return data.error;
@@ -69,15 +56,15 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
     // answered from EduFusion's records; the university chatbot never sees them.
     const local = await academic.respond({ user: req.user, question: trimmedQuestion, history });
     if (local) {
-      await appendExchange(req.user, sessionId, trimmedQuestion, local);
+      await appendExchange(req.user, sessionId, trimmedQuestion, local, {scope:'academic'});
       return res.json({ ...local, session_id: sessionId });
     }
 
     const response = await requestUpstream(req,
-      `${CHATBOT_BASE}/api/chat/guest`,
+      `${CHATBOT_BASE}/api/chat/gateway`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...providerHeaders('chatbot', req.user) },
         body: JSON.stringify({
           question: trimmedQuestion,
           conversation_id: getConversationId(req.user, sessionId),
@@ -98,7 +85,7 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
     const answer = data.answer || data.response;
     if (typeof answer !== 'string' || !answer.trim()) throw Object.assign(new Error('Invalid chatbot response'), { statusCode: 502 });
     data.answer = answer;
-    await appendExchange(req.user, sessionId, trimmedQuestion, data);
+    await appendExchange(req.user, sessionId, trimmedQuestion, data, {scope:'general'});
 
     return res.json({
       ...data,

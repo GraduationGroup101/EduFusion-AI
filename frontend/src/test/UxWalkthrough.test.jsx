@@ -23,6 +23,18 @@ beforeEach(() => {
   };
 });
 
+it('public signup offers no academic enrollment form or registration request', async () => {
+  const calls = [];
+  respond = config => { calls.push(config.url); return {}; };
+  render(<MemoryRouter initialEntries={['/register']}><AuthProvider><Auth mode="register" /></AuthProvider></MemoryRouter>);
+  expect(await screen.findByText('Registration is unavailable')).toBeInTheDocument();
+  expect(screen.queryByPlaceholderText('e.g. 120210627')).toBeNull();
+  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(calls.some(url => /register-student|registration-courses/.test(url))).toBe(false);
+  fireEvent.click(within(screen.getByRole('region', {name:'Registration availability'})).getByRole('button', {name:'Sign in'}));
+  expect(await screen.findByPlaceholderText('e.g. 120210627')).toBeInTheDocument();
+});
+
 it('keeps a question sent while the earlier conversation is still loading', async () => {
   let releaseHistory;
   respond = (config) => {

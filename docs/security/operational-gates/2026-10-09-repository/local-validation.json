@@ -1,0 +1,51 @@
+{
+  "captured_at": "2026-10-09T10:17:45.923183+00:00",
+  "main_source_sha": "254b2d526ba573e8bb911bda6027bc0d710f42b6",
+  "provider_local_heads": {
+    "quiz": "02de68ead80d3655ff37a68a9155808c10432d06",
+    "lecture": "67781364bd062d95a601eb4be4d0a5c132a78c26",
+    "edupredict": "8dcb44db04d4a734905eace59d1f8acea686cc6c",
+    "chat": "658574ec0795cbb695f2ec0c03b3b58cb793a515"
+  },
+  "provider_publication": {
+    "quiz": "new commit NOT PUSHED; CI NOT RUN",
+    "lecture": "new commits NOT PUSHED; CI NOT RUN"
+  },
+  "quiz": {
+    "python": "3.11.9",
+    "full_suite_passed": 26,
+    "pip_check": "PASS"
+  },
+  "lecture": {
+    "python": "3.11.9",
+    "full_suite_passed": 473,
+    "full_suite_skipped": 8,
+    "subtests_passed": 155,
+    "duration_seconds": 197.15,
+    "pip_check": "PASS",
+    "skips": {
+      "postgresql_store": 7,
+      "private_L01_L08_outputs": 1
+    },
+    "warning": "Starlette httpx deprecation",
+    "intermediate_run": {
+      "passed": 468,
+      "failed": 4,
+      "skipped": 9,
+      "subtests_passed": 155,
+      "seconds": 914.22,
+      "qualification": "Browser/font/temp failures retained; fixtures now await real synthetic jobs; final fresh full run passed. Cause of vanished temp export path remains UNVERIFIED."
+    }
+  },
+  "cross_repository_probes": "4 PASS; actual main helpers/provider routers; DB/model/paid-provider edges mocked; local TestClient only",
+  "backup_restore": "UNVERIFIED — requires authorized PostgreSQL access before production merge/deployment",
+  "migrations_added": 0,
+  "deployment": "No deployment invoked; no provider review-branch deployment record observed. Global external hosting history UNVERIFIED.",
+  "lecture_log_checksums_sha256": {
+    "lecture-phase0-full-local.log": "19abde23b1b89d7b6815350585b1820bc5aca997e08edf1c4eebeec4bc8deca5",
+    "lecture-phase0-python311.log": "fb8f138fc82f4e85299603af055a1ba7f8e3eb104136e432ced6ecbcffd9847b",
+    "lecture-phase0-python311-final.log": "b03418701082c14caf1b48062fe65d48c51b3edb61e518802c8257460e49e0dc",
+    "lecture-python311-pdf-diagnostic.log": "4ced5b75b3f3126bd9b82060f3477507e85d1153b92e6c9e7cb5150af1b1ad12",
+    "lecture-python310-pdf-control.log": "bbeb2af916c055559cc1ff6e4bb574a145c441fdc28b5abf3b54b2e380b783ca"
+  }
+}

@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const { before, after, beforeEach, test } = require('node:test');
 const { PGlite } = require('@electric-sql/pglite');
@@ -47,7 +48,7 @@ before(async () => {
         ? route : { answer: 'Grounded answer from the records.' };
       return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }));
     }
-    if (String(url).endsWith('/api/chat/guest')) return new Response(JSON.stringify({ answer: 'University answer', source: 'uploaded_files_all_llm' }));
+    if (String(url).endsWith('/api/chat/gateway')) return new Response(JSON.stringify({ answer: 'University answer', source: 'uploaded_files_all_llm' }));
     return new Response('{}', { status: 404 });
   };
   await new Promise((resolve) => { server = app.listen(0, '127.0.0.1', resolve); });
@@ -65,7 +66,7 @@ test('a student asking about their own risk is answered from EduFusion records, 
   assert.equal(response.status, 200);
   assert.equal(response.body.source, 'edufusion_records');
   assert.equal(response.body.answer, 'Grounded answer from the records.');
-  assert.equal(calls.some((c) => c.url.endsWith('/api/chat/guest')), false);
+  assert.equal(calls.some((c) => c.url.endsWith('/api/chat/gateway')), false);
   const records = JSON.parse(modelCalls().at(-1).messages.at(-1).content);
   assert.equal(records.audience, 'self');
   assert.equal(records.records[0].prediction.risk_level, 'HIGH');
@@ -107,7 +108,7 @@ test('general questions still go to the university chatbot, without a model call
   const response = await ask(studentToken(20240001), 'What programmes can I study?');
   assert.equal(response.body.answer, 'University answer');
   assert.equal(modelCalls().length, 0);
-  assert.equal(calls.some((c) => c.url === 'https://final-iug-chat-botv3.onrender.com/api/chat/guest'), true);
+  assert.equal(calls.some((c) => c.url === 'https://final-iug-chat-botv3.onrender.com/api/chat/gateway'), true);
 });
 
 test('without the model the student still gets their facts, in their language', async () => {

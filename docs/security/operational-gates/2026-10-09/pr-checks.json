@@ -1,0 +1,132 @@
+[
+  {
+    "repository": "GraduationGroup101/EduFusion-AI",
+    "baseRefName": "main",
+    "headRefName": "codex/phase-0-1-security-foundation",
+    "headRefOid": "3179ffe725aa33ccb95d51563d5c3db11068c522",
+    "isDraft": true,
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:19:03Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/37845558615/job/113545418485",
+        "name": "verify",
+        "startedAt": "2026-10-08T21:16:10Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      }
+    ],
+    "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/38"
+  },
+  {
+    "repository": "nezarYousef/EduPredict",
+    "baseRefName": "main",
+    "headRefName": "codex/phase-1-auth-and-read-only-predictions",
+    "headRefOid": "8dcb44db04d4a734905eace59d1f8acea686cc6c",
+    "isDraft": true,
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:13:08Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/nezarYousef/EduPredict/actions/runs/37845042647/job/113543698215",
+        "name": "Tests and equivalence (Python 3.11.9)",
+        "startedAt": "2026-10-08T21:11:52Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      }
+    ],
+    "url": "https://github.com/nezarYousef/EduPredict/pull/5"
+  },
+  {
+    "repository": "GraduationGroup101/question-generator-ai",
+    "baseRefName": "main",
+    "headRefName": "codex/phase-1-service-boundary",
+    "headRefOid": "f72f29a58a3d53ded14970edada963e52df6f3d6",
+    "isDraft": true,
+    "state": "OPEN",
+    "statusCheckRollup": [],
+    "url": "https://github.com/GraduationGroup101/question-generator-ai/pull/1"
+  },
+  {
+    "repository": "GraduationGroup101/LectureScribe-AI",
+    "baseRefName": "main",
+    "headRefName": "codex/phase-1-service-boundary",
+    "headRefOid": "f50ee8cc4919313d372aa2b2244eaf5646a7d2e6",
+    "isDraft": true,
+    "state": "OPEN",
+    "statusCheckRollup": [],
+    "url": "https://github.com/GraduationGroup101/LectureScribe-AI/pull/49"
+  },
+  {
+    "repository": "BasemDaqarem/Final-Iug-Chat-Bot",
+    "baseRefName": "main",
+    "headRefName": "codex/phase-1-service-boundary",
+    "headRefOid": "658574ec0795cbb695f2ec0c03b3b58cb793a515",
+    "isDraft": true,
+    "state": "OPEN",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:13:20Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/BasemDaqarem/Final-Iug-Chat-Bot/actions/runs/37845162401/job/113544099049",
+        "name": "tests",
+        "startedAt": "2026-10-08T21:12:50Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:13:13Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/BasemDaqarem/Final-Iug-Chat-Bot/actions/runs/37845138862/job/113544023961",
+        "name": "tests",
+        "startedAt": "2026-10-08T21:12:40Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:13:11Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/BasemDaqarem/Final-Iug-Chat-Bot/actions/runs/37845162401/job/113544098618",
+        "name": "production-smoke",
+        "startedAt": "2026-10-08T21:12:50Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:13:02Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/BasemDaqarem/Final-Iug-Chat-Bot/actions/runs/37845138862/job/113544023830",
+        "name": "production-smoke",
+        "startedAt": "2026-10-08T21:12:40Z",
+        "status": "COMPLETED",
+        "workflowName": "CI"
+      },
+      {
+        "__typename": "StatusContext",
+        "context": "Vercel",
+        "startedAt": "2026-10-08T21:12:48Z",
+        "state": "FAILURE",
+        "targetUrl": "https://vercel.com/teams/invite?commitId=658574ec0795cbb695f2ec0c03b3b58cb793a515&gitAvatarUrl=https%3A%2F%2Favatars.githubusercontent.com%2Fu%2F133004168%3Fv%3D4&gitUserId=133004168&gitUserLogin=nezarYousef&origin=github&repoId=1326968543&teamId=team_y2P6aSH7ZFzauQDKdvxgH3Z4&teamName=basemdaqarem%27s+projects"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-08T21:12:37Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://vercel.com/github",
+        "name": "Vercel Preview Comments",
+        "startedAt": "2026-10-08T21:12:37Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "url": "https://github.com/BasemDaqarem/Final-Iug-Chat-Bot/pull/10"
+  }
+]

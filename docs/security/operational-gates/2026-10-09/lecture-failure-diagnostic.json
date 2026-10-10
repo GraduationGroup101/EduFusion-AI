@@ -1,0 +1,107 @@
+{
+  "versions": {
+    "fastapi": "0.143.0",
+    "starlette": "1.7.0",
+    "opencv-python-headless": "5.0.0.93",
+    "numpy": "2.2.6",
+    "Pillow": "not installed"
+  },
+  "cases": {
+    "slide_return": {
+      "holds": [
+        [
+          0,
+          5,
+          ""
+        ],
+        [
+          6,
+          11,
+          ""
+        ],
+        [
+          12,
+          17,
+          ""
+        ]
+      ],
+      "states": 3,
+      "figures": 1,
+      "variants": [
+        [
+          [
+            6,
+            11,
+            "local added/edit"
+          ]
+        ]
+      ],
+      "appearances": [
+        [
+          0,
+          6,
+          12
+        ]
+      ],
+      "pair_relation": "edit"
+    },
+    "parked_halo": {
+      "holds": [
+        [
+          0,
+          5,
+          ""
+        ],
+        [
+          6,
+          11,
+          ""
+        ],
+        [
+          12,
+          161,
+          ""
+        ]
+      ],
+      "states": 3,
+      "figures": 1,
+      "variants": [
+        [
+          [
+            6,
+            11,
+            "local added/edit"
+          ]
+        ]
+      ],
+      "appearances": [
+        [
+          0,
+          6,
+          12
+        ]
+      ],
+      "pair_relation": "edit"
+    }
+  },
+  "route_inspection": {
+    "route_class_names": [
+      "APIRoute",
+      "Mount",
+      "_IncludedRouter"
+    ],
+    "old_paths_from_openapi_and_mounts": [
+      "/",
+      "/app",
+      "/app/jobs",
+      "/front",
+      "/health",
+      "/jobs",
+      "/jobs/{job_id}",
+      "/jobs/{job_id}/transcript"
+    ],
+    "health": 200,
+    "anonymous_jobs": 401,
+    "authenticated_jobs": 200
+  }
+}

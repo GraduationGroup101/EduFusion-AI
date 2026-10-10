@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const { before, after, beforeEach, test } = require('node:test');
 const { createHmac } = require('node:crypto');
@@ -7,7 +8,7 @@ const jwt = require('jsonwebtoken');
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'lecture-library-isolated-test-secret-at-least-32';
 process.env.LECTURESCRIBE_API_URL = 'https://provider.test';
-process.env.LECTURESCRIBE_GATEWAY_KEY = 'gateway-secret';
+process.env.LECTURESCRIBE_GATEWAY_KEY = 'test-only-lecture-gateway-key-000000';
 process.env.ORAL_EXAM_ENABLED = 'true';
 for (const key of ['GROQ_API_KEY', 'ORAL_EXAM_API_KEY', 'ELEVENLABS_API_KEY', 'ELEVENLABS_EN_VOICE_ID', 'ELEVENLABS_AR_VOICE_ID']) process.env[key] = 'test-only';
 const db = require('../src/db');
@@ -35,7 +36,7 @@ const stored = async (jobId) => (await database.query(
 const complete = (id, { cleaned = ARABIC_CLEANED, raw = ARABIC_RAW, detected = 'ar', format = 'source-language-v2', title = 'محاضرة الشبكات' } = {}) =>
   Object.assign(provider.jobs.get(id), { status: 'completed', detected_language: detected, format_version: format, title, transcripts: { cleaned, raw },
     result: { cleaned_transcript_path: cleaned ? '/srv/out/c.txt' : null, raw_transcript_path: '/srv/out/r.txt', audio_path: '/srv/a.mp3', cleaner_error: null } });
-const sign = (jobId, status, timestamp = String(Math.floor(Date.now() / 1000)), key = 'gateway-secret') =>
+const sign = (jobId, status, timestamp = String(Math.floor(Date.now() / 1000)), key = 'test-only-lecture-gateway-key-000000') =>
   ({ timestamp, signature: `sha256=${createHmac('sha256', key).update(`${timestamp}.${jobId}.${status}`).digest('hex')}` });
 const callback = (jobId, status, { timestamp, signature } = sign(jobId, status)) => request(server).post('/api/lecture-scribe/callback')
   .set('X-LectureScribe-Timestamp', timestamp).set('X-LectureScribe-Signature', signature).send({ event: 'job.finished', job_id: jobId, status });
@@ -101,7 +102,7 @@ test('submissions send the language explicitly with gateway headers and a callba
   const sent = provider.posts.at(-1);
   assert.deepEqual(sent.body, { youtube_url: 'https://www.youtube.com/watch?v=AAAAAAAAAAA', clean: true, language: 'auto', skip_audio_cache: false,
     use_cached_outputs: true, callback_url: 'https://api.example.test/api/lecture-scribe/callback' });
-  assert.equal(sent.headers['X-Gateway-Key'], 'gateway-secret'); assert.match(sent.headers['X-Gateway-User'], /^[0-9a-f]{40}$/);
+  assert.equal(sent.headers['X-Gateway-Key'], 'test-only-lecture-gateway-key-000000'); assert.match(sent.headers['X-Gateway-User'], /^[0-9a-f]{40}$/);
   assert.equal(response.body.title, 'Routing basics'); assert.equal(response.body.language, 'auto'); assert.equal(response.body.mode, 'formatted');
   assert.equal(typeof response.body.submitted_at, 'number'); assert.equal(response.body.status_url, undefined);
   const id = response.body.job_id;
@@ -109,7 +110,7 @@ test('submissions send the language explicitly with gateway headers and a callba
   assert.equal(response.status, 200); assert.equal(response.body.status, 'queued');
   assert.equal(response.body.request.language, 'auto'); assert.equal(response.body.language, 'auto');
   // Reads carry the gateway key too.
-  assert.equal(calls.find((c) => c.url === `https://provider.test/jobs/${id}`).options.headers['X-Gateway-Key'], 'gateway-secret');
+  assert.equal(calls.find((c) => c.url === `https://provider.test/jobs/${id}`).options.headers['X-Gateway-Key'], 'test-only-lecture-gateway-key-000000');
 });
 
 test('a lecture finishing while nobody watches is stored by the list sync and survives the provider forgetting it', async () => {

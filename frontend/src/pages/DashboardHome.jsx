@@ -57,6 +57,7 @@ export default function DashboardHome() {
           if (!cancelled) { setStudentSummary(data); setPredictions(data.predictions || []); }
           return;
         }
+        if (user?.role !== 'admin') return;
         const results = await Promise.allSettled([
           dashboardService.getStats(), dashboardService.getRecentPredictions(8),
           dashboardService.getRiskDistribution(), dashboardService.getCourseStats(),
@@ -77,6 +78,10 @@ export default function DashboardHome() {
   const errorNotice = loadError && <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm">
     <p>{loadError}</p><button onClick={() => setReload(value => value + 1)} className="mt-2 underline">Try again</button>
   </div>;
+
+  if (!['student', 'admin'].includes(user?.role)) {
+    return <div className="p-6"><PageHeader title="My Workspace" description="Your learning tools are available in the sidebar. Academic records require authorized access." /></div>;
+  }
 
   if (user?.role === 'student') {
     const highestRisk = studentSummary?.highestRisk;

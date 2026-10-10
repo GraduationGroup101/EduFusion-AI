@@ -1,3 +1,4 @@
+require('./helpers/serviceKeys');
 const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { PGlite } = require('@electric-sql/pglite');
@@ -88,25 +89,19 @@ test('migrations are repeatable and new student PINs are hashes',async()=>{
   assert.equal(login.status,200);assert.equal(login.body.user.role,'student');
 });
 
-test('registration courses are public and registration creates a usable student session', async () => {
+test('public registration cannot create or claim academic records', async () => {
+  const before = await protectedSnapshot();
   for (const token of [null, studentToken(), adminToken()]) {
-    let call = request(server).get('/api/auth/registration-courses');
+    let call = request(server).post('/api/auth/register-student').send(profile(135));
     if (token) call = call.set('Authorization', `Bearer ${token}`);
-    const courses = await call;
-    assert.equal(courses.status, 200);
-    assert.equal(courses.body.courses[0].code_module, 'DEMO');
-    assert.ok(courses.body.courses[0].assessment_count > 0);
+    assert.equal((await call).status, 403);
   }
-  const registered = await request(server).post('/api/auth/register-student').send(profile(135));
-  assert.equal(registered.status, 201);
-  assert.equal(registered.body.user.role, 'student');
-  const auth = `Bearer ${registered.body.token}`;
-  assert.equal((await request(server).get('/api/auth/me').set('Authorization', auth)).status, 200);
-  const dashboard = await request(server).get('/api/dashboard/student-summary').set('Authorization', auth);
-  assert.equal(dashboard.status, 200);
-  assert.equal(dashboard.body.totalEnrollments, 1);
-  assert.equal((await request(server).post('/api/auth/login').send({ username: '135', password: 'abcd1234' })).status, 200);
+  assert.deepEqual(await protectedSnapshot(), before);
+  const courses = await request(server).get('/api/auth/registration-courses');
+  assert.deepEqual(courses.body, { courses: [], registration_enabled: false });
+  assert.equal((await request(server).post('/api/auth/login').send({username:'123',password:'abcd1234'})).status, 200);
 });
+
 test('registration rolls back the student if enrollment fails',async()=>{
   await database.query('ALTER TABLE enrollments ADD CONSTRAINT injected_failure CHECK(id_student<>999)');
   await assert.rejects(registerStudentWithEnrollment(profile(999)));
@@ -163,9 +158,9 @@ test('invalid Unicode cannot alias a legacy credential or change it', async () =
   assert.equal((await database.query('SELECT pin_hash FROM students WHERE id_student=134')).rows[0].pin_hash,original);
   for(let attempt=0;attempt<2;attempt++) assert.equal((await request(server).post('/api/auth/login').send({username:'134',password:original})).status,200);
 });
-test('registration rejects nulls, unsafe PIN byte lengths and malformed numbers',async()=>{
+test('disabled registration rejects every input without academic writes',async()=>{
   for(const changes of [{pin:null},{pin:'é'.repeat(40)},{id_student:'125junk'},{gender:null}]){
-    const response=await request(server).post('/api/auth/register-student').send({...profile(125),...changes});assert.equal(response.status,400);
+    const response=await request(server).post('/api/auth/register-student').send({...profile(125),...changes});assert.equal(response.status,403);
   }
 });
 test('a valid session survives a database lookup outage',async()=>{
@@ -325,11 +320,15 @@ test('student prediction validates enrollment, uses the current cache, and force
   providerCalls = [];
   assert.equal((await request(server).get('/api/student/prediction?code_module=UNKNOWN&code_presentation=2026').set('Authorization', auth)).status, 404);
   assert.equal(providerCalls.length, 0);
-  const fresh = await request(server).get(path).set('Authorization', auth);
+  const fresh = await request(server).get(path).set('Authorization', auth)
+    .set('X-Service-Key','attacker').set('X-EduFusion-Role','admin').set('X-EduFusion-Student-Id','999');
   assert.equal(fresh.status, 200);
   assert.equal(fresh.body.risk_probability, 0.3);
   assert.equal(providerCalls.length, 1);
   assert.match(providerCalls[0].url, /code_module=DEMO&code_presentation=2026/);
+  assert.equal(providerCalls[0].options.headers['X-Service-Key'], process.env.EDUPREDICT_SERVICE_KEY);
+  assert.equal(providerCalls[0].options.headers['X-EduFusion-Role'], 'student');
+  assert.equal(providerCalls[0].options.headers['X-EduFusion-Student-Id'], '123');
   await database.query(`INSERT INTO predictions(enrollment_id,day_of_course,risk_probability,risk_level,at_risk,threshold_used)
     VALUES(1,60,0.2,'LOW',false,0.41)`);
   const cached = await request(server).get(path).set('Authorization', auth);
@@ -337,7 +336,10 @@ test('student prediction validates enrollment, uses the current cache, and force
   assert.equal(cached.body.cached, true);
   assert.equal(cached.body.risk_probability, 0.2);
   assert.equal(providerCalls.length, 1);
-  const forced = await request(server).get(`${path}&force=1`).set('Authorization', auth);
+  const ignored = await request(server).get(`${path}&force=1`).set('Authorization', auth);
+  assert.equal(ignored.body.risk_probability, 0.2);
+  assert.equal(providerCalls.length, 1);
+  const forced = await request(server).post(path).set('Authorization', auth);
   assert.equal(forced.status, 200);
   assert.equal(forced.body.risk_probability, 0.3);
   assert.equal(providerCalls.length, 2);
@@ -352,7 +354,7 @@ test('student prediction reports upstream failures safely and logs correlation c
     for (const [mode, status] of [['prediction-error', 503], ['prediction-dns', 503], ['prediction-timeout', 504],
       ['prediction-invalid', 502], ['prediction-unauthorized', 502], ['prediction-forbidden', 502]]) {
       providerMode = mode;
-      const response = await request(server).get(path).set('Authorization', auth);
+      const response = await request(server).post(path).set('Authorization', auth);
       assert.equal(response.status, status, mode);
       assert.match(response.headers['x-request-id'], /^[0-9a-f-]{36}$/);
       assert.match(response.body.error, /Prediction service is temporarily unavailable/);
@@ -414,8 +416,8 @@ test('provider authorization errors do not become user-session 401s',async()=>{
 test('question upload validates multipart size, file types and counts before generation',async()=>{
   const auth=`Bearer ${studentToken()}`;providerCalls=[];
   for(const withLength of [true,false]) {
-    const stream=Readable.from([Buffer.alloc(4*1024*1024+1)]);
-    stream.headers={'content-type':'multipart/form-data; boundary=test',...(withLength?{'content-length':String(4*1024*1024+1)}:{})};
+    const stream=Readable.from([Buffer.alloc(4*1024*1024+64*1024+1)]);
+    stream.headers={'content-type':'multipart/form-data; boundary=test',...(withLength?{'content-length':String(4*1024*1024+64*1024+1)}:{})};
     await assert.rejects(readForm(stream),{statusCode:413});
   }
   assert.equal(providerCalls.length,0);
@@ -423,53 +425,56 @@ test('question upload validates multipart size, file types and counts before gen
   assert.equal(response.status,400);assert.equal(providerCalls.length,0);
   response=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
   assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('num_mcq'),'1');
+  providerCalls=[];
+  for(const [name,count] of [['notes.doc','1'],['notes.ppt','1'],['notes.txt','11'],['notes.txt','50'],['notes.txt','-1'],['notes.txt','1.5']]) {
+    const rejected=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:name}).field('num_mcq',count).field('num_tf','0').field('num_essay','0');
+    assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
+  }
+  for(const [size,status] of [[4*1024*1024,200],[4*1024*1024+1,413]]) {
+    const boundary=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.alloc(size,65),{filename:'boundary.txt'}).field('num_mcq','10').field('num_tf','0').field('num_essay','0');
+    assert.equal(boundary.status,status);
+  }
+
 });
 
-test('scenario save, evaluation and delete preserve real scores; only explicit apply updates atomically',async()=>{
+const protectedSnapshot = async () => {
+  const result = {};
+  for (const table of ['students','enrollments','course_presentations','assessments','vle_sites',
+    'student_assessments','student_vle_events','predictions','academic_clocks','edufusion_scenario_applications']) {
+    result[table] = (await database.query(`SELECT * FROM ${table} ORDER BY 1`)).rows;
+  }
+  return result;
+};
+
+test('every hypothetical operation and retired actual route preserve all protected tables and historical applications',async()=>{
   const {enrollment_id:id}=await registerStudentWithEnrollment(profile(171));
   const auth=`Bearer ${studentToken(171)}`,path=`/api/student/scenarios/${id}`;
   await database.query('INSERT INTO student_assessments(enrollment_id,id_assessment,date_submitted,score) VALUES($1,2000000001,30,60)',[id]);
-  const actual=async()=>Number((await database.query('SELECT score FROM student_assessments WHERE enrollment_id=$1',[id])).rows[0].score);
-  const save=async()=>request(server).put(path).set('Authorization',auth).send({latest_tma_score:90,quiz_clicks:9,activity_days:3});
-  let saved=await save();assert.equal(saved.status,200);
+  await database.query("INSERT INTO edufusion_scenario_applications(revision,id_student,enrollment_id,before_data,scenario) VALUES('00000000-0000-4000-8000-000000000001',171,$1,'{}','{}')",[id]);
+  const before = await protectedSnapshot();
+  const saved=await request(server).put(path).set('Authorization',auth).send({latest_tma_score:90,quiz_clicks:9,activity_days:3});
+  assert.equal(saved.status,200);
   assert.equal((await request(server).get(`${path}/prediction`).set('Authorization',auth)).status,200);
-  assert.equal(await actual(),60);
-  let reloaded=(await request(server).get(path).set('Authorization',auth)).body.scenario.data;
-  assert.equal(reloaded.inputs.latest_tma_score,90);assert.equal(reloaded.prediction.risk_probability,0.1);assert.ok(reloaded.predicted_at);
-  assert.equal((await request(server).delete(path).set('Authorization',auth)).status,200);assert.equal(await actual(),60);
-  saved=await save();const revision=saved.body.scenario.revision;
-  assert.equal((await request(server).post(`${path}/actual`).set('Authorization',auth).send({confirm:true,revision})).status,409);
-  await request(server).get(`${path}/prediction`).set('Authorization',auth);
-  assert.equal((await request(server).post(`${path}/actual`).set('Authorization',auth).send({revision})).status,400);
-  assert.equal((await request(server).post(`${path}/actual`).set('Authorization',`Bearer ${studentToken()}`).send({confirm:true,revision})).status,404);
-  assert.equal(await actual(),60);
-  const applied=await request(server).post(`${path}/actual`).set('Authorization',auth).send({confirm:true,revision});
-  assert.equal(applied.status,200,JSON.stringify(applied.body));assert.equal(await actual(),90);
-  const clicks=async()=>Number((await database.query('SELECT SUM(sum_click) AS n FROM student_vle_events WHERE enrollment_id=$1',[id])).rows[0].n);
-  assert.equal(await clicks(),9);
-  assert.equal((await request(server).post(`${path}/actual`).set('Authorization',auth).send({confirm:true,revision})).body.already_applied,true);
-  assert.equal(await clicks(),9);
-  const audit=(await database.query('SELECT before_data FROM edufusion_scenario_applications WHERE revision=$1',[revision])).rows[0];
-  assert.equal(Number(audit.before_data.submissions[0].score),60);
-  assert.equal(Number((await database.query('SELECT risk_probability FROM predictions WHERE enrollment_id=$1',[id])).rows[0].risk_probability),0.1);
-  await request(server).delete(path).set('Authorization',auth);assert.equal(await actual(),90);
+  assert.equal((await request(server).patch(`${path}/plan`).set('Authorization',auth).send({adopted:true})).status,200);
+  for (const token of [studentToken(171), studentToken(), adminToken()]) {
+    const response = await request(server).post(`${path}/actual`).set('Authorization',`Bearer ${token}`).send({confirm:true,revision:saved.body.scenario.revision});
+    assert.equal(response.status,403);
+  }
+  const {applyActual} = require('../src/db/scenarioActual');
+  await assert.rejects(applyActual(171,id,saved.body.scenario.revision),{statusCode:403});
+  assert.equal((await request(server).delete(path).set('Authorization',auth)).status,200);
+  assert.deepEqual(await protectedSnapshot(),before);
 });
 
-test('Save as Actual rejects changed evidence and rolls back academic writes if prediction persistence fails',async()=>{
-  const {enrollment_id:id}=await registerStudentWithEnrollment(profile(172));
-  const auth=`Bearer ${studentToken(172)}`,path=`/api/student/scenarios/${id}`;
-  await database.query('INSERT INTO student_assessments(enrollment_id,id_assessment,date_submitted,score) VALUES($1,2000000001,30,60)',[id]);
-  const saved=await request(server).put(path).set('Authorization',auth).send({latest_tma_score:90,quiz_clicks:9});
-  const revision=saved.body.scenario.revision;
-  await request(server).get(`${path}/prediction`).set('Authorization',auth);
-  await database.query('UPDATE student_assessments SET score=61 WHERE enrollment_id=$1',[id]);
-  assert.equal((await request(server).post(`${path}/actual`).set('Authorization',auth).send({confirm:true,revision})).status,409);
-  await database.query('UPDATE student_assessments SET score=60 WHERE enrollment_id=$1',[id]);
-  const connect=pool.connect;
-  pool.connect=async()=>{const client=await connect();return {...client,query:async(sql,params)=>{if(sql.startsWith('INSERT INTO predictions'))throw new Error('injected prediction failure');return client.query(sql,params);}};};
-  try {assert.equal((await request(server).post(`${path}/actual`).set('Authorization',auth).send({confirm:true,revision})).status,503);}
-  finally{pool.connect=connect;}
-  assert.equal(Number((await database.query('SELECT score FROM student_assessments WHERE enrollment_id=$1',[id])).rows[0].score),60);
-  assert.equal((await database.query('SELECT * FROM student_vle_events WHERE enrollment_id=$1',[id])).rows.length,0);
-  assert.equal((await database.query('SELECT * FROM edufusion_scenario_applications WHERE revision=$1',[revision])).rows.length,0);
+test('advisor cannot read cross-student records or mutate clocks/predictions', async () => {
+  await database.query("INSERT INTO app_users(id,username,password_hash,role,is_active) VALUES(99,'advisor-test','test-only','advisor',true)");
+  const auth = `Bearer ${jwt.sign({id:99},process.env.JWT_SECRET)}`;
+  const before = await protectedSnapshot();
+  for (const path of ['/api/admin/students/123/prediction','/api/admin/students/at-risk','/api/admin/clock','/api/dashboard/stats']) {
+    assert.equal((await request(server).get(path).set('Authorization',auth)).status,403);
+  }
+  for (const path of ['/api/admin/clock/tick-all','/api/admin/predictions/run-demo']) {
+    assert.equal((await request(server).post(path).set('Authorization',auth).send({days:1})).status,403);
+  }
+  assert.deepEqual(await protectedSnapshot(),before);
 });

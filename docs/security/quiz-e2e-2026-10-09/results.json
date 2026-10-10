@@ -1,0 +1,719 @@
+{
+  "tested_frontend_revision": "74da53ce173779819642020e5ba004d543e5bbab",
+  "tested_backend_revision": "74da53ce173779819642020e5ba004d543e5bbab",
+  "quiz_deployment": {
+    "id": "dep-db4j90mi0phs73ct0jk0",
+    "status": "live",
+    "commit": {
+      "id": "d357100c56a7f3491b3265330bbfb8b1aa4de6b3",
+      "message": "Preserve Arabic temperature facts during metadata filtering",
+      "createdAt": "2026-10-09T18:37:02Z"
+    },
+    "createdAt": "2026-10-09T18:37:54.752004Z",
+    "finishedAt": "2026-10-09T18:38:31.884587Z"
+  },
+  "environment": {
+    "database": "127.0.0.1:15438/quiz_e2e",
+    "backend": "http://127.0.0.1:5000",
+    "frontend": "http://127.0.0.1:3000",
+    "quiz_url": "https://edufusion-quiz-generator.onrender.com",
+    "quiz_service_key": "present; backend memory only",
+    "model": "nvidia/nemotron-3-super-120b-a12b:free",
+    "provider": "openrouter",
+    "model_url": "https://openrouter.ai/api/v1/chat/completions"
+  },
+  "database": [
+    "quiz_e2e|127.0.0.1|15438",
+    "900101|Sara Ahmad (Quiz Test)|bcrypt|60",
+    "900102|Omar Khalil (Quiz Test)|bcrypt|60"
+  ],
+  "real_browser_generations": [
+    {
+      "name": "english-default-txt",
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 12.61,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Multiple Choice Questions ]\n\nQ1: What is the primary function of photosynthesis in plants?\nA) To break down glucose and release energy\nB) To convert sunlight into chemical energy stored in glucose\nC) To consume oxygen and produce carbon dioxide\nD) To regulate water loss through transpiration\nAnswer: B\n\nQ2: Where do the light-dependent reactions of photosynthesis take place?\nA) Stroma of the chloroplast\nB) Mitochondrial matrix\nC) Thylakoid membranes\nD) Cytoplasm\nAnswer: C\n\nQ3: Which of the following is a product of the Calvin cycle?\nA) Oxygen\nB) ATP\nC) NADPH\nD) Glucose\nAnswer: D\n\nQ4: What role do stomata play in photosynthesis?\nA) They produce chlorophyll pigments\nB) They generate ATP during light-dependent reactions\nC) They regulate gas exchange for carbon dioxide intake and oxygen release\nD) They split water molecules to release electrons\nAnswer: C\n\nQ5: How do chloroplasts and mitochondria differ in their primary functions?\nA) Both produce glucose using sunlight\nB) Chloroplasts break down glucose; mitochondria build it\nC) Chloroplasts convert light energy to chemical energy; mitochondria release energy from glucose\nD) Both occur in the cytoplasm and do not require membranes\nAnswer: C\n\n──────────────────────────────────────────────────\n\n[ True / False Questions ]\n\nQ1: Photosynthesis converts sunlight into chemical energy stored in glucose.\nAnswer: True\n\nQ2: The Calvin cycle occurs in the thylakoid membranes of chloroplasts.\nAnswer: False\n\nQ3: Cellular respiration breaks down glucose to release usable energy as ATP.\nAnswer: True\n\nQ4: Chlorophyll pigments capture light within mitochondria.\nAnswer: False\n\nQ5: Stomata regulate gas exchange, and water loss through transpiration can limit photosynthesis.\nAnswer: True\n\n──────────────────────────────────────────────────\n\n[ Essay Questions ]\n\nQ1: Describe the role of chlorophyll in photosynthesis and where it is located within the plant cell. \nModel Answer: Chlorophyll is a green pigment that captures light energy from the sun, which is essential for driving the photosynthetic process. It is located within the thylakoid membranes of chloroplasts in plant cells. By absorbing light, chlorophyll enables the light-dependent reactions to produce ATP and NADPH. These energy carriers are then used in the Calvin cycle to synthesize glucose. Without chlorophyll, plants could not convert solar energy into chemical energy.\n\nQ2: Explain how the light-dependent reactions and the Calvin cycle work together during photosynthesis. \nModel Answer: The light-dependent reactions occur in the thylakoid membranes and use light energy to split water, release oxygen, and generate ATP and NADPH. These products are then used in the Calvin cycle, which takes place in the stroma of the chloroplast. In the Calvin cycle, ATP and NADPH power the fixation of carbon dioxide into organic molecules like glucose. Together, these two stages convert light energy into stable chemical energy stored in sugars. This process allows plants to build biomass using inorganic inputs.\n\nQ3: Compare the functions of chloroplasts and mitochondria in plant cells, focusing on their roles in energy transformation. \nModel Answer: Chloroplasts convert light energy into chemical energy through photosynthesis, producing glucose and oxygen from carbon dioxide and water. Mitochondria break down glucose during cellular respiration to release ATP, consuming oxygen and producing carbon dioxide and water as byproducts. While chloroplasts store energy in sugars, mitochondria release that stored energy for cellular use. Both organelles are essential for energy transformation but operate in opposite directions—one builds energy-rich molecules, the other breaks them down. Together, they support the metabolic needs of plant cells.",
+        "filename": "english.txt",
+        "message": "Questions generated successfully."
+      },
+      "counts": [
+        5,
+        5,
+        3
+      ],
+      "question_count": 13
+    },
+    {
+      "name": "arabic-combined",
+      "file": "arabic.txt",
+      "counts": [
+        2,
+        2,
+        1
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 15.116,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 5,
+      "arabic_characters": 889,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Multiple Choice Questions ]\n\nQ1: ما هو المنتج الرئيسي لعملية البناء الضوئي في النباتات؟\nA) ثاني أكسيد الكربون\nB) الأكسجين\nC) الجلوكوز\nD) الماء\nAnswer: C\n\nQ2: في أي جزء من الخلية يحدث التفاعل الضوئي لعملية البناء الضوئي؟\nA) الميتوكوندريا\nB) النواة\nC) الغشاء الخلوي\nD) الغشاء الثيلاكويدي للبلاستيدات الخضراء\nAnswer: D\n\n──────────────────────────────────────────────────\n\n[ True / False Questions ]\n\nQ1: البناء الضوئي هو العملية التي تُحوِّل فيها النباتات الطاقة الضوئية إلى طاقة كيميائية.\nAnswer: True\n\nQ2: يحدث البناء الضوئي في الميتوكوندريا داخل خلايا النبات.\nAnswer: False\n\n──────────────────────────────────────────────────\n\n[ Essay Questions ]\n\nQ1: ما هو البناء الضوئي، وما أهميته للكائنات الحية على الأرض؟\n\nModel Answer: البناء الضوئي هو العملية التي تقوم بها النباتات والطحالب وبعض البكتيريا لتحويل الطاقة الضوئية إلى طاقة كيميائية على شكل جلوكوز، باستخدام ثاني أكسيد الكربون والماء في وجود الكلوروفيل. خلال هذه العملية، يُطلق الأكسجين كمنتج ثانوي، وهو ضروري لبقاء معظم الكائنات الحية الهوائية. يُعتبر البناء الضوئي أساس السلسلة الغذائية، حيث يوفر الطاقة والغذاء للمستهلكات الأولية ومن ثم للمستهلكات الثانوية والثالثية. كما يلعب دورًا محوريًا في تنظيم مستويات ثاني أكسيد الكربون في الغلاف الجوي، مما يسهم في التخفيف من آثار الاحتباس الحراري. بدون البناء الضوئي، لن يكون هناك أكسجين كافٍ للتنفس ولا غذاء كافٍ لدعم الحياة على كوكب الأرض كما نعرفها.",
+        "filename": "arabic.txt",
+        "message": "Questions generated successfully."
+      }
+    },
+    {
+      "name": "pdf-mcq",
+      "file": "english.pdf",
+      "counts": [
+        3,
+        0,
+        0
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 19.609,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 3,
+      "arabic_characters": 0,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Multiple Choice Questions ]\n\nQ1: Where do the light-dependent reactions of photosynthesis take place in the chloroplast? \nA) Stroma \nB) Thylakoid membranes \nC) Outer membrane \nD) Mitochondrial matrix \nAnswer: B \n\nQ2: What is the primary function of the Calvin cycle in photosynthesis? \nA) Splitting water to release oxygen \nB) Generating ATP and NADPH \nC) Fixing carbon dioxide into sugars using ATP and NADPH \nD) Breaking down glucose to produce ATP \nAnswer: C \n\nQ3: Which process occurs in mitochondria and involves the breakdown of glucose to produce ATP using oxygen? \nA) Photosynthesis \nB) Fermentation \nC) Aerobic respiration \nD) Transpiration \nAnswer: C",
+        "filename": "english.pdf",
+        "message": "Questions generated successfully."
+      }
+    },
+    {
+      "name": "docx-tf",
+      "file": "english.docx",
+      "counts": [
+        0,
+        4,
+        0
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 7.342,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 4,
+      "arabic_characters": 0,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ True / False Questions ]\n\nQ1: Photosynthesis converts sunlight into chemical energy stored in glucose. \nAnswer: True \n\nQ2: The Calvin cycle occurs in the thylakoid membranes of chloroplasts. \nAnswer: False \n\nQ3: Mitochondria carry out aerobic respiration, consuming oxygen and releasing carbon dioxide and water. \nAnswer: True \n\nQ4: Stomata regulate gas exchange, but water loss through transpiration enhances photosynthesis under all conditions. \nAnswer: False",
+        "filename": "english.docx",
+        "message": "Questions generated successfully."
+      }
+    },
+    {
+      "name": "pptx-essay",
+      "file": "english.pptx",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 9.351,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 2,
+      "arabic_characters": 0,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Essay Questions ]\n\nQ1: Explain how photosynthesis and cellular respiration are interconnected processes in plants, including the exchange of materials and energy transformations between them.\n\nModel Answer: Photosynthesis in chloroplasts converts light energy into chemical energy stored in glucose, using carbon dioxide and water while releasing oxygen. Cellular respiration in mitochondria breaks down glucose using oxygen to produce ATP, releasing carbon dioxide and water as byproducts. The oxygen produced by photosynthesis is used in respiration, and the carbon dioxide released by respiration is used in photosynthesis. This creates a continuous cycle of energy and matter within plant cells. Together, these processes allow plants to capture, store, and utilize energy for growth and metabolism.\n\nQ2: Describe the role of chloroplasts and mitochondria in energy conversion within plant cells, and explain how environmental factors can affect their functions.\n\nModel Answer: Chloroplasts capture light energy during photosynthesis to produce glucose and oxygen, while mitochondria break down glucose through cellular respiration to generate ATP for cellular activities. The efficiency of chloroplasts depends on light intensity, carbon dioxide concentration, and temperature, which influence the rate of photosynthesis. Stomatal opening regulates gas exchange but can limit photosynthesis if water loss through transpiration becomes excessive. Mitochondrial function relies on the availability of oxygen and glucose, which are products of photosynthesis. Environmental stressors such as drought or extreme temperatures can disrupt both organelles, reducing overall energy production in the plant.",
+        "filename": "english.pptx",
+        "message": "Questions generated successfully."
+      }
+    },
+    {
+      "name": "maximum-combined",
+      "file": "english.txt",
+      "counts": [
+        10,
+        10,
+        10
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 19.466,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 30,
+      "arabic_characters": 0,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Multiple Choice Questions ]\n\nQ1: What is the primary function of photosynthesis in plants? \nA) To break down glucose for energy \nB) To convert sunlight into chemical energy stored in glucose \nC) To release carbon dioxide into the atmosphere \nD) To absorb oxygen from the air \nAnswer: B\n\nQ2: Where do the light-dependent reactions of photosynthesis take place? \nA) Stroma of the chloroplast \nB) Cytoplasm of the cell \nC) Thylakoid membranes of the chloroplast \nD) Mitochondrial matrix \nAnswer: C\n\nQ3: What is released as a byproduct of the light-dependent reactions in photosynthesis? \nA) Carbon dioxide \nB) Glucose \nC) Oxygen \nD) ATP \nAnswer: C\n\nQ4: Which molecule is used to capture light energy in photosynthesis? \nA) Hemoglobin \nB) Chlorophyll \nC) Insulin \nD) Collagen \nAnswer: B\n\nQ5: In which part of the chloroplast does the Calvin cycle occur? \nA) Thylakoid lumen \nB) Stroma \nC) Inner mitochondrial membrane \nD) Nucleus \nAnswer: B\n\nQ6: What are the three main factors that affect the rate of photosynthesis? \nA) Soil pH, wind speed, and humidity \nB) Light intensity, carbon dioxide availability, and temperature \nC) Oxygen concentration, nitrogen levels, and water salinity \nD) Cell size, mitochondrial count, and ribosome density \nAnswer: B\n\nQ7: What is the role of stomata in photosynthesis? \nA) To produce ATP \nB) To regulate gas exchange \nC) To store glucose \nD) To synthesize chlorophyll \nAnswer: B\n\nQ8: What is the main purpose of cellular respiration? \nA) To store sunlight as chemical energy \nB) To break down glucose to release usable energy as ATP \nC) To produce oxygen for photosynthesis \nD) To fix carbon dioxide into sugars \nAnswer: B\n\nQ9: Where does aerobic cellular respiration primarily occur in eukaryotic cells? \nA) Chloroplast \nB) Nucleus \nC) Mitochondria \nD) Ribosome \nAnswer: C\n\nQ10: What does the principle of conservation of energy imply in biological systems? \nA) Energy is created during photosynthesis \nB) Energy is destroyed during respiration \nC) Energy is transformed from one form to another \nD) Energy is only stored in glucose \nAnswer: C\n\n──────────────────────────────────────────────────\n\n[ True / False Questions ]\n\nQ1: Photosynthesis converts sunlight into chemical energy stored in glucose. \nAnswer: True \n\nQ2: The Calvin cycle occurs in the thylakoid membranes of chloroplasts. \nAnswer: False \n\nQ3: Light-dependent reactions split water, release oxygen, and generate ATP and NADPH. \nAnswer: True \n\nQ4: Chlorophyll pigments are located in the mitochondria of plant cells. \nAnswer: False \n\nQ5: Stomata regulate gas exchange and can limit photosynthesis due to water loss through transpiration. \nAnswer: True \n\nQ6: Cellular respiration produces glucose as its main end product. \nAnswer: False \n\nQ7: Mitochondria carry out aerobic respiration, consuming oxygen and releasing carbon dioxide and water. \nAnswer: True \n\nQ8: Producers are at the top of food webs and consume energy from other organisms. \nAnswer: False \n\nQ9: The conservation of energy principle states that energy is transformed rather than created or destroyed. \nAnswer: True \n\nQ10: Chloroplasts and mitochondria have identical roles in cellular energy processes. \nAnswer: False\n\n──────────────────────────────────────────────────\n\n[ Essay Questions ]\n\nQ1: How do chloroplasts contribute to the process of photosynthesis in plant cells? \nModel Answer: Chloroplasts are organelles in plant cells that contain chlorophyll, which captures light energy from the sun. This energy is used to drive the light-dependent reactions of photosynthesis, where water is split and oxygen is released. The stroma of the chloroplast hosts the Calvin cycle, where carbon dioxide is fixed into sugars using ATP and NADPH. Thus, chloroplasts provide the structural and functional site for converting light energy into chemical energy stored in glucose.\n\nQ2: What role do stomata play in regulating photosynthesis and water balance in plants? \nModel Answer: Stomata are small openings on the surface of leaves that allow gas exchange, enabling carbon dioxide to enter for photosynthesis and oxygen to exit as a byproduct. However, when stomata open to take in CO₂, water vapor can escape through transpiration, which may lead to water loss. Plants must balance the need for CO₂ uptake with the risk of dehydration, especially in hot or dry conditions. Therefore, stomatal regulation is crucial for optimizing photosynthesis while minimizing water loss.\n\nQ3: Explain how the light-dependent reactions of photosynthesis produce ATP and NADPH. \nModel Answer: In the thylakoid membranes of chloroplasts, light energy excites electrons in chlorophyll, initiating a chain of redox reactions. As electrons move through the electron transport chain, protons are pumped into the thylakoid lumen, creating a gradient that drives ATP synthesis via chemiosmosis. Simultaneously, electrons reduce NADP⁺ to NADPH using the enzyme NADP⁺ reductase. These products, ATP and NADPH, are then used in the Calvin cycle to fix carbon dioxide into organic sugars.\n\nQ4: Describe the function of the Calvin cycle in photosynthesis and where it occurs. \nModel Answer: The Calvin cycle takes place in the stroma of chloroplasts and is responsible for fixing carbon dioxide into glucose using energy from ATP and NADPH. It does not require light directly but depends on the products of the light-dependent reactions. Through a series of enzyme-mediated reactions, CO₂ is incorporated into ribulose bisphosphate (RuBP), eventually producing glyceraldehyde-3-phosphate, which can be used to form glucose and other carbohydrates. This cycle is essential for converting inorganic carbon into usable organic molecules for the plant.\n\nQ5: How does cellular respiration in mitochondria release energy from glucose? \nModel Answer: Cellular respiration breaks down glucose in a series of metabolic steps, including glycolysis, the Krebs cycle, and the electron transport chain, to produce ATP. In the mitochondria, pyruvate from glycolysis is further oxidized in the Krebs cycle, generating electron carriers like NADH and FADH₂. These carriers donate electrons to the electron transport chain, creating a proton gradient that drives ATP synthesis through oxidative phosphorylation. Oxygen acts as the final electron acceptor, forming water, while carbon dioxide is released as a waste product.\n\nQ6: Why is oxygen consumed during cellular respiration, and what are the byproducts of this process? \nModel Answer: Oxygen serves as the final electron acceptor in the electron transport chain of aerobic respiration, allowing the continuous flow of electrons and efficient ATP production. Without oxygen, the chain would back up, halting energy production. The breakdown of glucose with oxygen results in the production of carbon dioxide and water as waste products. This process releases the energy stored in glucose in a usable form as ATP.\n\nQ7: How do producers support energy flow in ecosystems through photosynthesis? \nModel Answer: Producers, such as plants and algae, use photosynthesis to convert solar energy into chemical energy stored in glucose. This energy becomes available to other organisms when producers are consumed by herbivores, forming the base of food webs. As energy moves up trophic levels, it is transferred from one organism to another, though some is lost as heat at each step. Thus, photosynthesis by producers initiates the flow of energy through ecosystems, sustaining consumers and decomposers.\n\nQ8: What is the significance of energy conservation in the processes of photosynthesis and cellular respiration? \nModel Answer: The principle of conservation of energy states that energy cannot be created or destroyed, only transformed from one form to another. In photosynthesis, light energy is transformed into chemical energy stored in glucose. In cellular respiration, that chemical energy is released and converted into ATP, which powers cellular activities. Although energy changes form, the total amount remains constant, illustrating that both processes obey the law of energy conservation.\n\nQ9: Compare the locations and functions of chloroplasts and mitochondria in plant cells. \nModel Answer: Chloroplasts are found in the cytoplasm of plant cells and conduct photosynthesis, converting light energy into chemical energy stored in glucose. Mitochondria, also located in the cytoplasm, carry out cellular respiration, breaking down glucose to produce ATP using oxygen. While chloroplasts build energy-rich molecules, mitochondria break them down to release usable energy. Together, these organelles complement each other in managing the cell’s energy balance.\n\nQ10: How do environmental factors such as light intensity, carbon dioxide concentration, and temperature affect the rate of photosynthesis? \nModel Answer: The rate of photosynthesis increases with higher light intensity up to a point, as more energy is available for the light-dependent reactions. Elevated carbon dioxide levels can enhance the Calvin cycle by providing more substrate for carbon fixation, unless other factors become limiting. Temperature influences enzyme activity in both the light-dependent and light-independent reactions; rates rise with temperature until enzymes denature at excessive heat. Thus, photosynthesis is optimized when all three factors are within favorable ranges.",
+        "filename": "english.txt",
+        "message": "Questions generated successfully."
+      }
+    },
+    {
+      "name": "arabic-maximum",
+      "file": "arabic.txt",
+      "counts": [
+        10,
+        10,
+        10
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 32.109,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 30,
+      "arabic_characters": 6673,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Multiple Choice Questions ]\n\nQ1: ما هو العضية الخلوية التي يحدث فيها البناء الضوئي في الخلايا النباتية؟ \nA) الميتوكوندريا \nB) البلاستيدات الخضراء \nC) النواة \nD) الشبكة الإندوبلازمية \nAnswer: B \n\nQ2: ما هو الصبغ الرئيسي المسؤول عن امتصاص الضوء في البناء الضوئي؟ \nA) الهيموغلوبين \nB) الكلوروفيل أ \nC) الكاروتين \nD) الفلافين \nAnswer: B \n\nQ3: ما هي المنتجات النهائية لتفاعلات البناء الضوئي الضوئية؟ \nA) الجلوكوز والأكسجين \nB) ATP وNADPH \nC) ثاني أكسيد الكربون والماء \nD) الحمض النووي والبروتين \nAnswer: B \n\nQ4: ما هو المصدر الأولي للإلكترونات في التفاعلات الضوئية للبناء الضوئي؟ \nA) ثاني أكسيد الكربون \nB) الماء \nC) الجلوكوز \nD) الأكسجين \nAnswer: B \n\nQ5: ما هو المنتج الذي يُطلق إلى الجو كمنتج ثانوي للبناء الضوئي؟ \nA) ثاني أكسيد الكربون \nB) الأكسجين \nC) الميثان \nD) النيتروجين \nAnswer: B \n\nQ6: ما هو المركب الذي يُثبّت ثاني أكسيد الكربون في دورة كالفن؟ \nA) RuBP \nB) ATP \nC) NADPH \nD) الجلوكوز \nAnswer: A \n\nQ7: ما هو دور ATP وNADPH المنتجين في التفاعلات الضوئية؟ \nA) تخزين الطاقة على شكل نشا \nB) تقليل ثاني أكسيد الكربون إلى كربوهيدرات في دورة كالفن \nC) تفكيك الجلوكوز إلى طاقة \nD) نقل الأكسجين إلى الجذور \nAnswer: B \n\nQ8: ما هو الشرط الضروري لحدوث البناء الضوئي؟ \nA) وجود الأكسجين فقط \nB) وجود الضوء وثاني أكسيد الكربون والماء \nC) وجود التربة فقط \nD) وجود الجذور فقط \nAnswer: B \n\nQ9: ما هو المنتج الأولي لتثبيت الكربون في دورة كالفن؟ \nA) الجلوكوز \nB) حمض 3-фوسفوغليسيريك (3-PGA) \nC) السوكروز \nD) السليلوز \nAnswer: B \n\nQ10: ما هو الغرض من إغلاق الثغور في النبات خلال النهار الحار والجاف؟ \nA) زيادة امتصاص ثاني أكسيد الكربون \nB) تقليل فقد الماء بالتبخر \nC) تعزيز إنتاج الأكسجين \nD) تحفيز انقسام الخلايا \nAnswer: B\n\n──────────────────────────────────────────────────\n\n[ True / False Questions ]\n\nQ1: البناء الضوئي هو العملية التي تحول فيها النباتات الطاقة الضوئية إلى طاقة كيميائية.\nAnswer: True\n\nQ2: يحدث البناء الضوئي في الميتوكوندريا للخلية النباتية.\nAnswer: False\n\nQ3: ثاني أكسيد الكربون والماء هما المواد الخام المستخدمة في البناء الضوئي.\nAnswer: True\n\nQ4: الأكسجين يُنتج كناتج ثانوي أثناء مرحلة التفاعلات الضوئية من البناء الضوئي.\nAnswer: True\n\nQ5: الكلوروفيل يمتص الضوء الأخضر بكفاءة عالية لاستخدامه في البناء الضوئي.\nAnswer: False\n\nQ6: دورة كالفن تحدث في السدى وتستقبل ATP و NADPH من التفاعلات الضوئية.\nAnswer: True\n\nQ7: البناء الضوئي لا يحتاج إلى إنزيمات لأن العملية purely فيزيائية.\nAnswer: False\n\nQ8: زيادة شدة الضوء دائمًا تزيد من معدل البناء الضوئي دون حد.\nAnswer: False\n\nQ9: النباتات C4 لديها آلية لتقليل تأكسد rubisco وتركيز ثاني أكسيد الكربون حول الإنزيم.\nAnswer: True\n\nQ10: البناء الضوئي يحدث فقط في الأوراق ولا يحدث في الساقين حتى لو كانت خضراء.\nAnswer: False\n\n──────────────────────────────────────────────────\n\n[ Essay Questions ]\n\nQ1: ما هو البناء الضوئي وما أهميته للكائنات الحية؟ \nModel Answer: البناء الضوئي هو العملية التي تقوم بها النباتات والطحالب وبعض البكتيريا لتحويل الطاقة الضوئية إلى طاقة كيميائية على شكل جلوكوز، باستخدام ثاني أكسيد الكربون والماء في وجود الكلوروفيل. هذه العملية أساسية لأنها تنتج الأكسجين اللازم للتنفس الهوائي للكائنات الحية وتوفر المصدر الرئيسي للطاقة في معظم النظم البيئية. بدون البناء الضوئي، لن يتوفر الطعام ولا الأكسجين لمعظم أشكال الحياة على الأرض. كما أنه يلعب دورًا محوريًا في تنظيم مستويات ثاني أكسيد الكربون في الغلاف الجوي، مما يؤثر على المناخ العالمي.\n\nQ2: ما هي المراحل الرئيسية للبناء الضوئي وأين تحدث كل مرحلة داخل الخلية؟ \nModel Answer: يتكون البناء الضوئي من مرحلتين رئيسيتين: التفاعلات الضوئية والتفاعلات المظلمة (دورة كالفن). تحدث التفاعلات الضوئية في أغشية الثايلاكيد داخل البلاستيدات الخضراء، حيث يتم امتصاص الضوء وتحويله إلى طاقة كيميائية على شكل ATP وNADPH. تحدث التفاعلات المظلمة في الاستروما للبلاستيدات الخضراء، حيث يستخدم ATP وNADPH لثبيت ثاني أكسيد الكربون وتحويله إلى جلوكوز. لا تحتاج التفاعلات المظلمة إلى الضوء مباشرةً، لكنها تعتمد على منتجات التفاعلات الضوئية. thus، فإن كلا المرحلتين مترابطتين ومتتابعتين لضمان إنتاج الكربوهيدرات بكفاءة.\n\nQ3: ما دور الكلوروفيل في عملية البناء الضوئي؟ \nModel Answer: الكلوروفيل هو الصبغة الخضراء المسؤولة عن امتصاص الطاقة الضوئية، خاصة في أطوال الموجات الزرقاء والحمراء، بينما يعكس الضوء الأخضر مما يعطي النباتات لونها المميز. عند امتصاص الضوء، يثير الكلوروفيل الإلكترونات إلى مستوى طاقة أعلى، مما initiates سلسلة نقل الإلكترونات التي تؤدي إلى إنتاج ATP وNADPH. بدون الكلوروفيل، لا يمكن للنباتات امتصاص الطاقة الضوئية بكفاءة، وبالتالي لا يمكن إجراء البناء الضوئي. يوجد الكلوروفيل principalmente في أغشية الثايلاكيد داخل البلاستيدات الخضراء، حيث يكون مرتبطًا بالبروتينات formando مركبات ضوئية فعالة.\n\nQ4: ما الفرق بين التفاعلات الضوئية والتفاعلات المظلمة في البناء الضوئي؟ \nModel Answer: التفاعلات الضوئية تعتمد مباشرة على الضوء وتنتج ATP وNADPH وتطلق الأكسجين كمنتج ثانوي من تحليل الماء. تحدث هذه التفاعلات في أغشية الثايلاكيد وتحتاج إلى امتصاص الفوتونات بواسطة الصبغيات. أما التفاعلات المظلمة (دورة كالفن)، فهي لا تحتاج إلى الضوء مباشرةً، بل تستخدم ATP وNADPH الناتجة عن التفاعلات الضوئية لثبيت ثاني أكسيد الكربون وتحويله إلى جزيئات عضوية مثل الجلوكوز. تحدث التفاعلات المظلمة في الاستروما للبلاستيدات الخضراء. وبالتالي، فإن التفاعلات الضوئية تحول الطاقة الضوئية إلى طاقة كيميائية، بينما تستخدم التفاعلات المظلمة هذه الطاقة لتصنيع الكربوهيدرات.\n\nQ5: ما هو المنتج النهائي للبناء الضوئي وما هي المنتجات الثانوية التي تُطلق أثناء العملية؟ \nModel Answer: المنتج النهائي الرئيسي للبناء الضوئي هو الجلوكوز (C6H12O6)، وهو كربوهيدرات تستخدمه النبات كمصدر للطاقة أو لتخزينها على شكل نشا. المنتج الثانوي الرئيسي الذي يُطلق أثناء العملية هو الأكسجين (O2)، والذي ينتج من تحليل الماء خلال التفاعلات الضوئية. بالإضافة إلى ذلك، قد تنتج بعض المركبات الوسيطة مثل الفوسفات والسكريات الأحادية الأخرى حسب احتياجات الخلية. الأكسجين المُطلق ضروري للتنفس الهوائي للكائنات الحية الأخرى، بينما يشكل الجلوكوز قاعدة للسلاسل الغذائية في النظم البيئية. لذلك، فإن البناء الضوئي لا يوفر الطاقة فقط، بل يوازن الغازات في الغلاف الجوي.\n\nQ6: ما دور الماء في عملية البناء الضوئي وماذا يحدث له أثناء التفاعلات الضوئية؟ \nModel Answer: الماء هو أحد المتفاعلات الأساسية في البناء الضوئي، حيث يُحلل خلال التفاعلات الضوئية لتوفير الإلكترونات والبروتونات والأكسجين. عندما يمتص الكلوروفيل طاقة الضوء، يُستخدم طاقته لتفكيك جزيء الماء (H2O) إلى أيونات هيدروجين وإلكترونات وأكسجين جزيئي (O2). الإلكترونات المُطلقة تستبدل تلك التي فقدها الكلوروفيل بعد امتصاص الضوء، بينما تُستخدم الأيونات الهيدروجينية في توليد gradient بروتوني لتصنيع ATP. الأكسجين الناتج يُطلق إلى الغلاف الجوي كمنتج ثانوي. وبالتالي، فإن الماء ليس فقط مصدرًا للإلكترونات، بل هو أيضًا مصدر الأكسجين الذي نتنفسه.\n\nQ7: ما العوامل التي تؤثر على معدل البناء الضوئي وكيف تؤثر كل factor؟ \nModel Answer: معدل البناء الضوئي يتأثر بعدة عوامل رئيسية: شدة الضوء، تركيز ثاني أكسيد الكربون، ودرجة الحرارة. زيادة شدة الضوء تزيد معدل البناء الضوئي حتى تصل إلى نقطة التشبع، بعد которой لا يزيد المعدلurtherًا بسبب قيود أخرى. تركيز ثاني أكسيد الكربون أيضًا يحد من المعدل عند انخفاضه، حيث يزيد المعدل بزيادة التركيز حتى الوصول إلى التشبع. درجة الحرارة تؤثر على نشاط الإنزيمات المشاركة في الدورة Calvin؛ فمع ارتفاع الحرارة إلى درجة مثلى (عادةً 25-30 درجة لمعظم النباتات)، يزداد المعدل، لكنه ينخفض بسرعة عند تجاوز هذه الدرجة بسبب تحلل الإنزيمات. وبالتالي، فإن التوازن بين هذه العوامل يحدد كفاءة العملية.\n\nQ8: ما هي البلاستيدات الخضراء وما دورها في البناء الضوئي؟ \nModel Answer: البلاستيدات الخضراء هي عضيات خلوية موجودة في خلايا النباتات والطحالب، وهي موقع حدوث البناء الضوئي. تحتوي على أغشية ثايلاكيد مزدوجة تشكل أكياسًا مسطحة حيث تحدث التفاعلات الضوئية، وتحتوي على صبغيات مثل الكلوروفيل والكاروتينات. الستروما، وهو السائل داخل البلاستيدة، يحتوي على الإنزيمات اللازمة لدورة卡尔فن حيث يحدث تثبيت ثاني أكسيد الكربون وتكوين الجلوكوز. البلاستيدات الخضراء لها حمض نووي خاص بها ويمكنها التكاثر داخل الخلية، مما يشير إلى أصلها التطوري من البكتيريا الزرقاء عبر التكافل الداخلي. بدون البلاستيدات الخضراء، لا يمكن للنباتات إجراء البناء الضوئي وإنتاج طاقتها وغذائها.\n\nQ9: ما هو意义 écologique للبناء الضوئي على مستوى الكوكب؟ \nModel Answer: البناء الضوئي هو العملية الأساسية التي تدعم الحياة على الأرض من خلال إنتاج الأكسجين وتثبيت الكربون غير العضوي إلى شكل عضوي usable. إنه المصدر الرئيسي للأكسجين في الغلاف الجوي، حيث يُنتج حوالي 70% منه من قبل الطالبات البحرية والنباتات البرية. كما أنه يزيل ثاني أكسيد الكربون من الغلاف الجوي، مما يقلل من تأثير الاحتباس الحراري ويُنظم المناخ العالمي. بالإضافة إلى ذلك، يشكل البناء الضوئي قاعدة للسلاسل الغذائية، حيث ينتج الكتلة الحيوية التي تستهلكها الكائنات الحية الأخرى. وبالتالي، فإن أي اضطراب في البناء الضوئي يؤثر مباشرة على توازن الغازات الجوية وتوفر الغذاء واستقرار النظم البيئية.\n\nQ10: ما الفرق بين البناء الضوئي في النباتات والبكتيريا الزرقاء من حيث الموقع والآليات؟ \nModel Answer: في النباتات، يحدث البناء الضوئي داخل البلاستيدات الخضراء، حيث تكون التفاعلات الضوئية في أغشية الثايلاكيد والتفاعلات المظلمة في الاستروما. أما في البكتيريا الزرقاء (السيانوبكتيريا)، فإنها لا تحتوي على بلاستيدات خضراء، بل تحدث التفاعلات الضوئية والغشاء البلازمي أو في أغشية ثايلاكيد مُخصصة داخل الخلية، دون وجود عضيات مغطاة بغشاء. تستخدم كلاهما الكلوروفيل a كصبغة رئيسية، لكن البكتيريا الزرقاء قد تستخدم فيسيليبينات كصبغات إضافية لامتصاص الضوء في بيئات مائية عميقة. ومع ذلك، فإن كلا المجموعتين تنتج الأكسجين كمنتج ثانوي من تحليل الماء، وتستخدم مسار Calvin لثبيت ثاني أكسيد الكربون. الاختلاف الرئيسي يكمن في التنظيم الخلوي: حقيقيات النواة لديها عضيات مخصصة، بينما بدائيات النواة تؤدي العملية في أغشية داخلية بسيطة.",
+        "filename": "arabic.txt",
+        "message": "Questions generated successfully."
+      }
+    },
+    {
+      "name": "exact-file-limit",
+      "file": "english-4mb.txt",
+      "counts": [
+        1,
+        0,
+        0
+      ],
+      "url": "http://127.0.0.1:3000/api/question-generator/generate",
+      "status": 200,
+      "seconds": 72.699,
+      "loading_disabled": true,
+      "ui_questions_visible": true,
+      "question_count": 1,
+      "arabic_characters": 0,
+      "browser_service_key_present": false,
+      "browser_calls_only_local_backend": true,
+      "body": {
+        "success": true,
+        "questions": "\n\n[ Multiple Choice Questions ]\n\nQ1: Which process occurs in the stroma of chloroplasts and uses ATP and NADPH to fix carbon dioxide into sugars?\nA) Light-dependent reactions\nB) Calvin cycle\nC) Glycolysis\nD) Krebs cycle\nAnswer: B",
+        "filename": "english-4mb.txt",
+        "message": "Questions generated successfully."
+      }
+    }
+  ],
+  "ui_and_upload_failures": [
+    {
+      "name": "mobile-result",
+      "width": 390,
+      "document_width": 390,
+      "horizontal_overflow": false,
+      "generated_questions": true
+    },
+    {
+      "name": "missing-file",
+      "generate_disabled": true
+    },
+    {
+      "name": "count-cap-50",
+      "value": "10"
+    },
+    {
+      "name": "count-whole-number",
+      "value": "2"
+    },
+    {
+      "name": "reject-empty.txt",
+      "generate_disabled": true,
+      "old_file_retained": false
+    },
+    {
+      "name": "reject-oversized.txt",
+      "generate_disabled": true,
+      "old_file_retained": false
+    },
+    {
+      "name": "reject-legacy.doc",
+      "generate_disabled": true,
+      "old_file_retained": false
+    },
+    {
+      "name": "malformed-pdf",
+      "status": 422,
+      "body": {
+        "detail": "Could not extract text from file"
+      },
+      "error_visible": true,
+      "results_visible": false
+    },
+    {
+      "name": "no-session",
+      "status": 401,
+      "body": {
+        "error": "No token provided"
+      }
+    },
+    {
+      "name": "invalid-session",
+      "status": 401,
+      "body": {
+        "error": "Invalid token"
+      }
+    }
+  ],
+  "login_and_expiry": {
+    "first_login": {
+      "status": 200,
+      "user": {
+        "id": 900102,
+        "id_student": 900102,
+        "username": "900102",
+        "student_name": "Omar Khalil (Quiz Test)",
+        "role": "student"
+      }
+    },
+    "invalid_session_status": 401,
+    "redirected_to_login": true,
+    "restored_login": {
+      "status": 200,
+      "user": {
+        "id": 900102,
+        "id_student": 900102,
+        "username": "900102",
+        "student_name": "Omar Khalil (Quiz Test)",
+        "role": "student"
+      }
+    },
+    "quiz_url": "http://127.0.0.1:3000/dashboard/question-gen",
+    "fault_routing_present": false
+  },
+  "wrong_service_credentials": {
+    "name": "wrong-service-key-through-actual-gateway-and-live-render",
+    "bad_login_status": 401,
+    "good_login_status": 200,
+    "generation_status": 502,
+    "body": {
+      "detail": "Invalid service credentials"
+    },
+    "remains_signed_in": true,
+    "error_visible": true
+  },
+  "real_provider_rate_limit": {
+    "name": "real-live-provider-rate-limit",
+    "rows": [
+      {
+        "attempt": 1,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 2,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 3,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 4,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 5,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 6,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 7,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 8,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 9,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 10,
+        "status": 400,
+        "body": {
+          "detail": "File content does not match its extension '.txt'. Possible security issue."
+        }
+      },
+      {
+        "attempt": 11,
+        "status": 429,
+        "body": {
+          "detail": "Too many requests. Max 10 requests per 60 seconds."
+        }
+      }
+    ],
+    "error_visible": true
+  },
+  "real_gateway_rate_limit": {
+    "name": "actual-local-gateway-rate-limit",
+    "rows": [
+      {
+        "attempt": 1,
+        "status": 400
+      },
+      {
+        "attempt": 2,
+        "status": 400
+      },
+      {
+        "attempt": 3,
+        "status": 400
+      },
+      {
+        "attempt": 4,
+        "status": 400
+      },
+      {
+        "attempt": 5,
+        "status": 400
+      },
+      {
+        "attempt": 6,
+        "status": 400
+      },
+      {
+        "attempt": 7,
+        "status": 400
+      },
+      {
+        "attempt": 8,
+        "status": 400
+      },
+      {
+        "attempt": 9,
+        "status": 400
+      },
+      {
+        "attempt": 10,
+        "status": 400
+      },
+      {
+        "attempt": 11,
+        "status": 400
+      },
+      {
+        "attempt": 12,
+        "status": 400
+      },
+      {
+        "attempt": 13,
+        "status": 400
+      },
+      {
+        "attempt": 14,
+        "status": 400
+      },
+      {
+        "attempt": 15,
+        "status": 400
+      },
+      {
+        "attempt": 16,
+        "status": 400
+      },
+      {
+        "attempt": 17,
+        "status": 400
+      },
+      {
+        "attempt": 18,
+        "status": 400
+      },
+      {
+        "attempt": 19,
+        "status": 400
+      },
+      {
+        "attempt": 20,
+        "status": 400
+      },
+      {
+        "attempt": 21,
+        "status": 400
+      },
+      {
+        "attempt": 22,
+        "status": 400
+      },
+      {
+        "attempt": 23,
+        "status": 400
+      },
+      {
+        "attempt": 24,
+        "status": 400
+      },
+      {
+        "attempt": 25,
+        "status": 400
+      },
+      {
+        "attempt": 26,
+        "status": 400
+      },
+      {
+        "attempt": 27,
+        "status": 400
+      },
+      {
+        "attempt": 28,
+        "status": 400
+      },
+      {
+        "attempt": 29,
+        "status": 400
+      },
+      {
+        "attempt": 30,
+        "status": 400
+      },
+      {
+        "attempt": 31,
+        "status": 429
+      }
+    ],
+    "ui_status": 429,
+    "body": {
+      "error": "Too many requests. Please try again later."
+    },
+    "error_visible": true
+  },
+  "gateway_contract": [
+    {
+      "name": "missing-file",
+      "status": 400,
+      "body": {
+        "error": "Choose a nonempty PDF, DOCX, TXT or PPTX file"
+      }
+    },
+    {
+      "name": "legacy-doc",
+      "status": 400,
+      "body": {
+        "error": "Choose a nonempty PDF, DOCX, TXT or PPTX file"
+      }
+    },
+    {
+      "name": "above-count-limit",
+      "status": 400,
+      "body": {
+        "error": "num_mcq must be between 0 and 10"
+      }
+    },
+    {
+      "name": "negative-count",
+      "status": 400,
+      "body": {
+        "error": "num_mcq must be between 0 and 10"
+      }
+    },
+    {
+      "name": "fractional-count",
+      "status": 400,
+      "body": {
+        "error": "num_mcq must be an integer"
+      }
+    },
+    {
+      "name": "oversized-file",
+      "status": 413,
+      "body": {
+        "error": "Upload exceeds 4 MB"
+      }
+    }
+  ],
+  "provider_contract": [
+    {
+      "name": "above-limit",
+      "status": 422,
+      "body": {
+        "detail": [
+          {
+            "type": "less_than_equal",
+            "loc": [
+              "body",
+              "num_mcq"
+            ],
+            "msg": "Input should be less than or equal to 10",
+            "input": "11",
+            "ctx": {
+              "le": 10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "all-zero",
+      "status": 400,
+      "body": {
+        "detail": "Please select at least one question type."
+      }
+    }
+  ],
+  "controlled_faults": {
+    "unavailable": {
+      "status": 503,
+      "seconds": 0.22,
+      "body": {
+        "detail": "AI provider quota or capacity is unavailable"
+      },
+      "loading_disabled": true,
+      "error_visible": true,
+      "results_visible": false,
+      "remains_signed_in": true
+    },
+    "invalid_json": {
+      "status": 502,
+      "seconds": 0.185,
+      "body": {
+        "error": "Question generation is temporarily unavailable"
+      },
+      "loading_disabled": true,
+      "error_visible": true,
+      "results_visible": false,
+      "remains_signed_in": true
+    },
+    "deadline": {
+      "status": 504,
+      "seconds": 170.72,
+      "body": {
+        "error": "Question generation is temporarily unavailable"
+      },
+      "loading_disabled": true,
+      "error_visible": true,
+      "results_visible": false,
+      "remains_signed_in": true
+    },
+    "health_delay": {
+      "name": "controlled-health-delay",
+      "injected_delay_seconds": 25,
+      "status": 200,
+      "seconds": 25.682,
+      "initially_checking": true,
+      "checking_after_old_deadline": true,
+      "service_online": true,
+      "source_revision": "74da53ce173779819642020e5ba004d543e5bbab"
+    }
+  },
+  "responsive": [
+    {
+      "name": "mobile",
+      "width": 390,
+      "document_width": 390,
+      "horizontal_overflow": false,
+      "results_visible": true
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "document_width": 768,
+      "horizontal_overflow": false,
+      "results_visible": true
+    },
+    {
+      "name": "desktop",
+      "width": 1440,
+      "document_width": 1440,
+      "horizontal_overflow": false,
+      "results_visible": true
+    }
+  ],
+  "secret_audit": {
+    "tracked_files_with_provider_secrets": [],
+    "browser_assets": [
+      {
+        "path": "/",
+        "provider_secret_present": false
+      },
+      {
+        "path": "/src/services/api.js",
+        "provider_secret_present": false
+      },
+      {
+        "path": "/src/pages/Placeholders.jsx",
+        "provider_secret_present": false
+      },
+      {
+        "path": "/@vite/client",
+        "provider_secret_present": false
+      }
+    ],
+    "provider_key_configuration": "server side only",
+    "browser_key_headers_in_generation_requests": false
+  },
+  "ci": {
+    "EduFusion-AI": {
+      "conclusion": "success",
+      "headSha": "74da53ce173779819642020e5ba004d543e5bbab",
+      "status": "completed",
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/37974645182",
+      "verification_summary": [
+        "verify\tRun npm ci\t2026-10-09T18:38:20.5303535Z found 0 vulnerabilities",
+        "verify\tRun npm audit --omit=dev --audit-level=high --prefix backend\t2026-10-09T18:41:00.1144392Z found 0 vulnerabilities",
+        "verify\tRun npm audit --omit=dev --audit-level=high --prefix frontend\t2026-10-09T18:41:00.6814530Z found 0 vulnerabilities"
+      ]
+    },
+    "question-generator-ai": {
+      "conclusion": "success",
+      "headSha": "d357100c56a7f3491b3265330bbfb8b1aa4de6b3",
+      "status": "completed",
+      "url": "https://github.com/nezarYousef/question-generator-ai/actions/runs/37974536747",
+      "verification_summary": [
+        "tests\tRun python -m pytest -q tests\t2026-10-09T18:37:45.6497018Z 57 passed, 1 warning in 3.47s"
+      ]
+    }
+  }
+}
