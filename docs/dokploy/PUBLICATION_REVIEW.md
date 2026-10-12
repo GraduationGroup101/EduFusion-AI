@@ -92,3 +92,5 @@ Proposed next action: approve publication of only repositories whose native trig
 - https://render.com/docs/service-previews and https://render.com/docs/deploys — previews and native branch deployment behavior.
 - https://docs.github.com/en/actions/reference/runners/github-hosted-runners — hosted runner limits; optional ML builds may exceed standard disk.
 - https://docs.dokploy.com/docs/core/docker-compose — separately controlled Compose units; no deployment performed.
+
+October 12 controlled publication: only EduFusion, Predict and Quiz branches were published at the approved SHAs. EduFusion/Predict remote Linux CI passed; Quiz read access is blocked. Lecture/Chat remain unpublished; operational Phase 0 and complete staging remain blocked. Later local-only coverage was not pushed. Current evidence: LINUX_CI_PUBLICATION_REPORT.md.

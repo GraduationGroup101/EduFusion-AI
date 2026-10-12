@@ -1,0 +1,173 @@
+{
+  "runs": [
+    {
+      "id": 38253942679,
+      "name": "Container validation",
+      "head_sha": "8fbcfb47ca979a19220b29a3e8b91d61029b61c0",
+      "event": "push",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/38253942679",
+      "started": "2026-10-12T13:11:21Z",
+      "updated": "2026-10-12T13:12:25Z"
+    },
+    {
+      "id": 38253942695,
+      "name": "CI",
+      "head_sha": "8fbcfb47ca979a19220b29a3e8b91d61029b61c0",
+      "event": "push",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/38253942695",
+      "started": "2026-10-12T13:11:21Z",
+      "updated": "2026-10-12T13:14:18Z"
+    },
+    {
+      "id": 38253949270,
+      "name": "Container validation",
+      "head_sha": "0d38aaba0912998d33053fe8365c69e1f6ba22e7",
+      "event": "push",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/nezarYousef/EduPredict/actions/runs/38253949270",
+      "started": "2026-10-12T13:11:24Z",
+      "updated": "2026-10-12T13:12:10Z"
+    },
+    {
+      "id": 38253949137,
+      "name": "CI",
+      "head_sha": "0d38aaba0912998d33053fe8365c69e1f6ba22e7",
+      "event": "push",
+      "conclusion": "success",
+      "status": "completed",
+      "url": "https://github.com/nezarYousef/EduPredict/actions/runs/38253949137",
+      "started": "2026-10-12T13:11:24Z",
+      "updated": "2026-10-12T13:12:18Z"
+    }
+  ],
+  "render": [
+    {
+      "status": "fulfilled",
+      "value": {
+        "id": "srv-d998dagk1i2s73dqt2jg",
+        "latest": [
+          {
+            "id": "dep-db595eivcj2c73efilsg",
+            "status": "live",
+            "sha": "202e095c9ceaa937899ec4bad72a060bd7113492",
+            "created": "2026-10-10T19:32:10.926513Z"
+          }
+        ]
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "id": "srv-d998b91o3t8c73f1mtr0",
+        "latest": [
+          {
+            "id": "dep-db0vn1dg1s2s73fsmje0",
+            "status": "live",
+            "sha": "8475d0e4f98f52bd5f5ce71d2f1c8cf9651a15e4",
+            "created": "2026-10-04T07:08:53.479442Z"
+          }
+        ]
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "id": "srv-d8fdf6mk1jcs73e3e69g",
+        "latest": [
+          {
+            "id": "dep-db5957avcj2c73efigr0",
+            "status": "live",
+            "sha": "b92197d1851e514c901176a94762836495698d8f",
+            "created": "2026-10-10T19:31:41.482761Z"
+          }
+        ]
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "id": "srv-db4e6dm0tbcc73e33oj0",
+        "latest": [
+          {
+            "id": "dep-db4j90mi0phs73ct0jk0",
+            "status": "live",
+            "sha": "d357100c56a7f3491b3265330bbfb8b1aa4de6b3",
+            "created": "2026-10-09T18:37:54.752004Z"
+          }
+        ]
+      }
+    }
+  ],
+  "vercel": [
+    {
+      "status": "fulfilled",
+      "value": {
+        "id": "prj_PsoErVahCA8VVLNCA2huChK6VzwP",
+        "latest": {
+          "id": "dpl_8VkdhPX5iLbbQ68Gn7KMavxQMacy",
+          "url": "edufusion-backend-pbei5a7u3-nizar9.vercel.app",
+          "createdAt": 1791097703496,
+          "readyState": "READY",
+          "target": "production"
+        },
+        "branch_deployments": {
+          "pagination": {
+            "count": 0
+          },
+          "deployments": []
+        }
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "id": "prj_aqAemybB4GB9RlGnG9JTEeeV3WWI",
+        "latest": {
+          "id": "dpl_8ZtTjX27LVQNj9ToTFnjh8SAg85m",
+          "url": "edufusion-frontend-fxbmlew9a-nizar9.vercel.app",
+          "createdAt": 1791097703509,
+          "readyState": "READY",
+          "target": "production"
+        },
+        "branch_deployments": {
+          "pagination": {
+            "count": 0
+          },
+          "deployments": []
+        }
+      }
+    }
+  ],
+  "quiz": {
+    "published_sha": "2ba7c4676d0623ab459991d83deb157071f8aca9",
+    "status": "UNVERIFIED",
+    "connector": "404 for private repository",
+    "gh_auth_status_exit": 1,
+    "gh_run_list_exit": 4,
+    "minimum_setup": "Complete gh auth login --hostname github.com --git-protocol https --web locally; no credentials in chat"
+  },
+  "measured_idle_ci": {
+    "backend": {
+      "memory_mib": 38.41,
+      "cpu_percent": 0
+    },
+    "frontend": {
+      "memory_mib": 3.391,
+      "cpu_percent": 0
+    },
+    "postgres18": {
+      "memory_mib": 29.64,
+      "cpu_percent": 5.85
+    }
+  },
+  "unpublished_coverage": [
+    "Compose internal-network and named-volume replacement persistence",
+    "Provider real process startup/health/resource probes"
+  ],
+  "restrictions": "No more pushes after user steering; no merges, deployments, images published, production changes or real data used"
+}

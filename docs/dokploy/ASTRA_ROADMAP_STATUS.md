@@ -30,3 +30,5 @@ Networks and volumes are environment-scoped, not student/tenant-scoped. Future a
 Execution order remains: finish evidence/continuity and live security boundaries → Phase 2 schema/delivery gates → Phase 3 identity/usage → complete Phase 4 staging → Phase 5 approved migration → Phase 6 workspaces/retrieval → Phase 7 documents → Phase 8 retirement. The current early subset is preparation, not a reordered milestone.
 
 October 12 review adds a deployment-only Lecture schema-initialization opt-out, preserving legacy unset behavior. This enforces the requested no-DDL-on-container-start policy; it introduces no new schema or Phase 2 migration. Current evidence and unresolved gates: PUBLICATION_REVIEW.md.
+
+October 12 controlled publication: only EduFusion, Predict and Quiz branches were published at the approved SHAs. EduFusion/Predict remote Linux CI passed; Quiz read access is blocked. Lecture/Chat remain unpublished; operational Phase 0 and complete staging remain blocked. Later local-only coverage was not pushed. Current evidence: LINUX_CI_PUBLICATION_REPORT.md.

@@ -33,12 +33,12 @@ jobs:
       - run: docker build -f frontend/Dockerfile --build-arg SOURCE_REVISION=$GITHUB_SHA -t edufusion-frontend:$GITHUB_SHA .
       - name: Isolated PostgreSQL and application startup (no migrations)
         run: |
-          docker network create --internal edufusion-ci-fixture
-          docker run -d --name postgres-fixture --network edufusion-ci-fixture --memory 512m --cpus 1 -e POSTGRES_PASSWORD=synthetic-ci-only -e POSTGRES_DB=fixture --health-cmd 'pg_isready -U postgres -d fixture' --health-interval 2s postgres:18-bookworm
-          python deploy/scripts/wait-container.py postgres-fixture
-          docker run -d --name backend-fixture --network edufusion-ci-fixture --network-alias backend --memory 1536m --cpus 1.5 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp -e DATABASE_URL=postgresql://postgres:synthetic-ci-only@postgres-fixture/fixture -e DB_SSL=false -e TRUST_PROXY=2 -e JWT_SECRET=synthetic-container-fixture-secret-00000000 edufusion-backend:$GITHUB_SHA
-          docker run -d --name frontend-fixture --network edufusion-ci-fixture --memory 256m --cpus 0.5 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /var/run edufusion-frontend:$GITHUB_SHA
-          python deploy/scripts/wait-container.py backend-fixture frontend-fixture
+          export BACKEND_TEST_IMAGE=edufusion-backend:$GITHUB_SHA
+          export FRONTEND_TEST_IMAGE=edufusion-frontend:$GITHUB_SHA
+          docker pull postgres:18-bookworm
+          docker compose -p edufusion-ci --env-file /dev/null -f deploy/tests/ci.compose.yaml up -d --pull never
+          python deploy/scripts/wait-container.py postgres-fixture backend-fixture frontend-fixture
+          python deploy/tests/check_fixture_topology.py
           docker exec -i backend-fixture node < deploy/tests/container_gateway_smoke.cjs
           docker exec -i postgres-fixture psql -v ON_ERROR_STOP=1 -U postgres -d fixture < deploy/tests/assert_empty_schema.sql
           set +e
@@ -46,6 +46,16 @@ jobs:
           result=$?
           set -e
           test "$result" = 1
+      - name: Synthetic PG18 volume survives container replacement
+        run: |
+          docker exec postgres-fixture psql -v ON_ERROR_STOP=1 -U postgres -d fixture -c "CREATE TABLE ci_persistence_probe(id integer PRIMARY KEY, label text NOT NULL); INSERT INTO ci_persistence_probe VALUES (1,'synthetic-only');"
+          export BACKEND_TEST_IMAGE=edufusion-backend:$GITHUB_SHA
+          export FRONTEND_TEST_IMAGE=edufusion-frontend:$GITHUB_SHA
+          docker compose -p edufusion-ci --env-file /dev/null -f deploy/tests/ci.compose.yaml up -d --no-deps --force-recreate --pull never postgres-fixture
+          python deploy/scripts/wait-container.py postgres-fixture
+          test "$(docker exec postgres-fixture psql -tA -U postgres -d fixture -c 'SELECT label FROM ci_persistence_probe WHERE id=1')" = synthetic-only
+      - name: Production image sizes (bytes; uncompressed local images)
+        run: docker image inspect --format '{{.RepoTags}} {{.Size}}' edufusion-backend:$GITHUB_SHA edufusion-frontend:$GITHUB_SHA edufusion-migrations:$GITHUB_SHA
       - name: Disposable runtime resource snapshot (not a load benchmark)
         run: docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' backend-fixture frontend-fixture postgres-fixture
       - name: Clean only this job's fixtures
@@ -53,6 +63,7 @@ jobs:
         run: |
           docker rm -f backend-fixture frontend-fixture postgres-fixture || true
           docker network rm edufusion-ci-fixture || true
+          docker volume rm edufusion-ci-pg-fixture || true
   qdrant-image:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

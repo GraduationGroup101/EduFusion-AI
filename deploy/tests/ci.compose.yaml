@@ -1,0 +1,51 @@
+# Disposable GitHub Actions fixture only; no production configuration or data.
+services:
+  postgres-fixture:
+    image: postgres:18-bookworm
+    container_name: postgres-fixture
+    mem_limit: 512m
+    cpus: 1
+    environment:
+      POSTGRES_PASSWORD: synthetic-ci-only
+      POSTGRES_DB: fixture
+    networks: [fixture]
+    volumes: [fixture-pg:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U postgres -d fixture]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  backend-fixture:
+    image: ${BACKEND_TEST_IMAGE:?CI image required}
+    container_name: backend-fixture
+    mem_limit: 1536m
+    cpus: 1.5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    environment:
+      DATABASE_URL: postgresql://postgres:synthetic-ci-only@postgres-fixture/fixture
+      DB_SSL: 'false'
+      TRUST_PROXY: '2'
+      JWT_SECRET: synthetic-container-fixture-secret-00000000
+    networks:
+      fixture:
+        aliases: [backend]
+  frontend-fixture:
+    image: ${FRONTEND_TEST_IMAGE:?CI image required}
+    container_name: frontend-fixture
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp, /var/cache/nginx, /var/run]
+    networks: [fixture]
+networks:
+  fixture:
+    name: edufusion-ci-fixture
+    internal: true
+volumes:
+  fixture-pg:
+    name: edufusion-ci-pg-fixture
