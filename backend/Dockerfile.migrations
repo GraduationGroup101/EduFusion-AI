@@ -1,0 +1,12 @@
+# Separate operator-only image. Never selected by the application Compose manifests.
+FROM node:24-bookworm-slim
+WORKDIR /app
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY backend/scripts ./scripts
+COPY backend/src ./src
+COPY backend/migrations ./migrations
+COPY backend/learning-migrations ./learning-migrations
+USER node
+# No migration runs by default. Exact command, DB scope, backup and approval required.
+CMD ["node", "-e", "console.error('Explicit migration authorization and command required');process.exit(1)"]

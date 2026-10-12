@@ -1,0 +1,13 @@
+{
+  "timestamp": "2026-10-12T07:22:22.750Z",
+  "docker_engine": "UNAVAILABLE",
+  "wsl_linux_distributions": "NONE observed",
+  "compose": {
+    "version": "5.6.0",
+    "sha256": "8aeaa0055e660e12cf07cd70680dc8333957fe6718528b91ec3da084eab62483",
+    "source": "https://github.com/docker/compose/releases/tag/v5.6.0",
+    "usage": "config --quiet only; no containers started"
+  },
+  "postgres_fixture": "Isolated Windows PostgreSQL18.4 loopback fixture; stopped after tests",
+  "linux_runtime": "UNVERIFIED"
+}

@@ -1,0 +1,16 @@
+FROM node:24-bookworm-slim
+ARG SOURCE_REVISION
+LABEL org.opencontainers.image.revision=$SOURCE_REVISION
+ENV NODE_ENV=production PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 LECTURE_STUDY_PYTHON=/opt/venv/bin/python HF_HOME=/var/lib/lecture-models
+RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv && rm -rf /var/lib/apt/lists/*
+WORKDIR /app/backend
+COPY backend/package.json backend/package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY services/lecture-study/requirements.txt /app/services/lecture-study/requirements.txt
+RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /app/services/lecture-study/requirements.txt
+COPY backend/src ./src
+COPY backend/scripts/lectureStudyWorker.js ./scripts/lectureStudyWorker.js
+COPY services/lecture-study /app/services/lecture-study
+RUN mkdir -p /var/lib/lecture-models && chown node:node /var/lib/lecture-models
+USER node
+CMD ["node", "scripts/lectureStudyWorker.js"]

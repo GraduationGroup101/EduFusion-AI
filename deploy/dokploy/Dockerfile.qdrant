@@ -1,0 +1,9 @@
+# Pin QDRANT_BASE to the restored source-compatible release digest before building.
+ARG QDRANT_BASE=qdrant/qdrant:v1.18.2
+FROM ${QDRANT_BASE}
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
+RUN groupadd --gid 10001 edufusion-qdrant && useradd --uid 10001 --gid 10001 edufusion-qdrant \
+    && mkdir -p /qdrant/storage /qdrant/snapshots && chown -R 10001:10001 /qdrant/storage /qdrant/snapshots
+USER 10001:10001
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 CMD curl -fsS http://127.0.0.1:6333/readyz >/dev/null || exit 1

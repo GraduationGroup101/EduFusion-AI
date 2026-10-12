@@ -1,0 +1,84 @@
+{
+  "time": "2026-10-12T07:21:36.457Z",
+  "tool": "Docker Compose v5.6.0 standalone; no engine",
+  "mode": "synthetic interpolation, no service env-file resolution, no runtime",
+  "results": [
+    {
+      "repository": "main",
+      "file": "backend.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "main",
+      "file": "frontend.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "main",
+      "file": "lecture-study-worker.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "main",
+      "file": "mongo.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "main",
+      "file": "postgres.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "main",
+      "file": "qdrant.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "lecture",
+      "file": "lecture.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "lecture",
+      "file": "visual-worker.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "chat",
+      "file": "chatbot.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "predict",
+      "file": "predict.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    },
+    {
+      "repository": "quiz",
+      "file": "quiz.compose.yaml",
+      "exit": 0,
+      "out": "",
+      "err": ""
+    }
+  ]
+}

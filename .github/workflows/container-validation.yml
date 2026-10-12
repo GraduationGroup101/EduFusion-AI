@@ -1,0 +1,36 @@
+name: Container validation
+on:
+  pull_request:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: containers-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install PyYAML==6.0.3
+      - run: python -m unittest discover -s deploy/tests -v
+      - run: docker build -f backend/Dockerfile --build-arg SOURCE_REVISION=$GITHUB_SHA -t edufusion-backend:$GITHUB_SHA .
+      - run: docker build -f backend/Dockerfile.migrations -t edufusion-migrations:$GITHUB_SHA .
+      - run: docker build -f frontend/Dockerfile --build-arg SOURCE_REVISION=$GITHUB_SHA -t edufusion-frontend:$GITHUB_SHA .
+      - name: Startup without schema or migrations
+        run: |
+          docker run -d --name backend-fixture --network none --read-only --tmpfs /tmp -e DATABASE_URL=postgresql://fixture:fixture@127.0.0.1/fixture -e DB_SSL=false -e JWT_SECRET=synthetic-container-fixture-secret-00000000 edufusion-backend:$GITHUB_SHA
+          docker run -d --name frontend-fixture --network none --read-only --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /var/run edufusion-frontend:$GITHUB_SHA
+          python deploy/scripts/wait-container.py backend-fixture frontend-fixture
+          docker exec backend-fixture node -e "require('node:assert').equal(require('node:fs').existsSync('/app/scripts/migrate.js'),false)"
+      - name: Clean synthetic containers
+        if: always()
+        run: docker rm -f backend-fixture frontend-fixture || true

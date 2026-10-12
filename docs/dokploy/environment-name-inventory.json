@@ -1,0 +1,820 @@
+{
+  "scope": "Static literal environment names from tracked application code only; no values or environment files read. Dynamic access and deployment-only variables require template/config review.",
+  "repositories": {
+    "main": {
+      "ADMIN_API_KEY": [
+        "backend/src/routes/admin.js"
+      ],
+      "APP_REVISION": [
+        "backend/src/app.js"
+      ],
+      "CHATBOT_API_URL": [
+        "backend/scripts/renderKeepAlive.js",
+        "backend/src/routes/chatbot.js"
+      ],
+      "CHATBOT_HEALTH_URL": [
+        "backend/scripts/renderKeepAlive.js"
+      ],
+      "CHATBOT_SERVICE_KEY": [
+        "docs/security/operational-gates/2026-10-09/operational-contract-probe.py"
+      ],
+      "DATABASE_URL": [
+        "backend/scripts/renderKeepAlive.js",
+        "backend/src/db/index.js",
+        "backend/src/lectureStudy/database.js"
+      ],
+      "DB_LOG_QUERIES": [
+        "backend/src/db/index.js"
+      ],
+      "DB_QUERY_RETRIES": [
+        "backend/src/db/index.js"
+      ],
+      "DB_SSL": [
+        "backend/src/db/index.js"
+      ],
+      "DB_SSL_CA": [
+        "backend/src/db/index.js"
+      ],
+      "DEMO_ADMIN_PASSWORD": [
+        "backend/scripts/seed.js"
+      ],
+      "EDUPREDICT_API_URL": [
+        "backend/scripts/renderKeepAlive.js",
+        "backend/src/routes/admin.js",
+        "backend/src/routes/services.js",
+        "backend/src/routes/student.js"
+      ],
+      "EDUPREDICT_HEALTH_URL": [
+        "backend/scripts/renderKeepAlive.js"
+      ],
+      "EDUPREDICT_SERVICE_KEY": [
+        "docs/security/operational-gates/2026-10-09/operational-contract-probe.py"
+      ],
+      "ELEVENLABS_API_KEY": [
+        "backend/src/oralExam/voice.js"
+      ],
+      "ELEVENLABS_AR_VOICE_ID": [
+        "backend/src/oralExam/voice.js"
+      ],
+      "ELEVENLABS_EN_VOICE_ID": [
+        "backend/src/oralExam/voice.js"
+      ],
+      "FRONTEND_URL": [
+        "backend/scripts/verifyOralExam.js"
+      ],
+      "GATEWAY_KEYS": [
+        "docs/security/operational-gates/2026-10-09/operational-contract-probe.py",
+        "docs/security/operational-gates/2026-10-09/operational-lecture-diagnostic.py"
+      ],
+      "GROQ_API_KEY": [
+        "backend/src/academicAssistant/index.js",
+        "backend/src/lectureTools/index.js"
+      ],
+      "JWT_SECRET": [
+        "backend/scripts/verifyOralExam.js",
+        "backend/src/middleware/auth.js",
+        "backend/src/oralExam/realtime.js",
+        "backend/src/routes/auth.js"
+      ],
+      "KEEP_ALIVE_TIMEOUT_MS": [
+        "backend/scripts/renderKeepAlive.js"
+      ],
+      "LEARNING_BACKUP_KEY": [
+        "backend/scripts/backupLearning.js"
+      ],
+      "LEARNING_DATABASE_URL": [
+        "backend/src/lectureStudy/database.js",
+        "backend/src/routes/lectureStudy.js"
+      ],
+      "LEARNING_DB_SSL": [
+        "backend/src/lectureStudy/database.js"
+      ],
+      "LEARNING_DB_SSL_CA": [
+        "backend/src/lectureStudy/database.js"
+      ],
+      "LECTURESCRIBE_API_URL": [
+        "backend/src/lib/lectureScribe.js"
+      ],
+      "LECTURESCRIBE_HEALTH_URL": [
+        "backend/scripts/renderKeepAlive.js"
+      ],
+      "LECTURE_STUDY_EMBEDDINGS": [
+        "services/lecture-study/engine.py",
+        "services/lecture-study/test_engine.py"
+      ],
+      "LECTURE_STUDY_ENABLED": [
+        "backend/src/lectureStudy/database.js"
+      ],
+      "LECTURE_STUDY_GPU_LAYERS": [
+        "services/lecture-study/engine.py"
+      ],
+      "LECTURE_STUDY_MAX_DB_MB": [
+        "backend/src/lectureStudy/database.js",
+        "backend/src/lectureStudy/store.js"
+      ],
+      "LECTURE_STUDY_MODEL": [
+        "services/lecture-study/engine.py"
+      ],
+      "LECTURE_STUDY_OLLAMA_URL": [
+        "services/lecture-study/engine.py"
+      ],
+      "LECTURE_STUDY_PYTHON": [
+        "backend/scripts/lectureStudyWorker.js"
+      ],
+      "LECTURE_SYNC_BUDGET_MS": [
+        "backend/scripts/syncLectureJobs.js"
+      ],
+      "NODE_ENV": [
+        "backend/scripts/seed.js",
+        "backend/scripts/verifyOralExam.js",
+        "backend/scripts/verifyOralExamProxy.js",
+        "backend/src/oralExam/opening.js",
+        "backend/src/routes/auth.js"
+      ],
+      "ORAL_EXAM_CORE_CONCEPTS": [
+        "backend/src/oralExam/grading.js"
+      ],
+      "ORAL_EXAM_DIAGNOSTICS": [
+        "backend/src/oralExam/realtime.js"
+      ],
+      "ORAL_EXAM_ENABLED": [
+        "backend/scripts/verifyOralExam.js",
+        "backend/src/oralExam/config.js"
+      ],
+      "ORAL_EXAM_FIXTURE_LEGACY_CLAIM": [
+        "backend/scripts/verifyOralExam.js"
+      ],
+      "ORAL_EXAM_FIXTURE_PORT": [
+        "backend/scripts/verifyOralExam.js"
+      ],
+      "ORAL_EXAM_FIXTURE_REPORTS": [
+        "backend/scripts/verifyOralExam.js"
+      ],
+      "ORAL_EXAM_FIXTURE_SLOW_ANSWERS": [
+        "backend/scripts/verifyOralExam.js"
+      ],
+      "ORAL_EXAM_PREPARE_FIRST": [
+        "backend/src/oralExam/opening.js"
+      ],
+      "PORT": [
+        "backend/src/index.js"
+      ],
+      "QUESTION_GENERATOR_API_URL": [
+        "backend/src/routes/questionGenerator.js",
+        "backend/src/routes/services.js"
+      ],
+      "QUESTION_GENERATOR_SERVICE_KEY": [
+        "docs/security/operational-gates/2026-10-09/operational-contract-probe.py"
+      ],
+      "QUIZ_ALLOWED_HOSTS": [
+        "docs/security/operational-gates/2026-10-09/operational-contract-probe.py"
+      ],
+      "RENDER": [
+        "backend/src/app.js"
+      ],
+      "RENDER_GIT_COMMIT": [
+        "backend/src/app.js"
+      ],
+      "TRUST_PROXY": [
+        "backend/src/app.js"
+      ],
+      "VERCEL": [
+        "backend/src/app.js"
+      ],
+      "VERCEL_GIT_COMMIT_SHA": [
+        "backend/src/app.js"
+      ]
+    },
+    "lecture": {
+      "CHROME_PATH": [
+        "visual_notes/export_pdf.py"
+      ],
+      "DATABASE_URL": [
+        "visual_notes/store.py"
+      ],
+      "FFMPEG_BIN": [
+        "url_to_mp3.py"
+      ],
+      "GATEWAY_KEYS": [
+        "api.py"
+      ],
+      "KEEPALIVE_GRACE_SECONDS": [
+        "api.py"
+      ],
+      "OLLAMA_LOCAL_FALLBACK": [
+        "MainCode_FasterWhisper.py"
+      ],
+      "OPENROUTER_API_KEY": [
+        "clean_with_Llama.py",
+        "openrouter_transcription.py",
+        "visual_notes/evals/repro/stages.py",
+        "visual_notes/slide_understanding.py",
+        "visual_notes/transcription.py",
+        "visual_notes/worker.py"
+      ],
+      "OPENROUTER_API_URL": [
+        "clean_with_Llama.py"
+      ],
+      "OPENROUTER_APP_NAME": [
+        "clean_with_Llama.py",
+        "openrouter_transcription.py",
+        "visual_notes/slide_understanding.py",
+        "visual_notes/transcription.py"
+      ],
+      "OPENROUTER_AUDIO_CHUNK_SECONDS": [
+        "openrouter_transcription.py"
+      ],
+      "OPENROUTER_MODEL": [
+        "clean_with_Llama.py"
+      ],
+      "OPENROUTER_REASONING_EFFORT": [
+        "clean_with_Llama.py"
+      ],
+      "OPENROUTER_SITE_URL": [
+        "clean_with_Llama.py",
+        "openrouter_transcription.py",
+        "visual_notes/slide_understanding.py",
+        "visual_notes/transcription.py"
+      ],
+      "OPENROUTER_TRANSCRIPTION_MODEL": [
+        "openrouter_transcription.py",
+        "visual_notes/transcription.py"
+      ],
+      "OPENROUTER_TRANSCRIPTION_TIMEOUT_SECONDS": [
+        "openrouter_transcription.py"
+      ],
+      "OPENROUTER_VISION_MODEL": [
+        "visual_notes/slide_understanding.py"
+      ],
+      "PATH": [
+        "url_to_mp3.py"
+      ],
+      "PORT": [
+        "visual_notes/render_server.py"
+      ],
+      "RENDER": [
+        "api.py",
+        "visual_notes/api.py"
+      ],
+      "RENDER_EXTERNAL_URL": [
+        "api.py"
+      ],
+      "VISUAL_NOTES_DATABASE_URL": [
+        "visual_notes/store.py"
+      ],
+      "VISUAL_NOTES_DATA_DIR": [
+        "visual_notes/api.py"
+      ],
+      "VISUAL_NOTES_JOBS_DIR": [
+        "visual_notes/api.py"
+      ],
+      "VISUAL_NOTES_RENDER_TRIAL": [
+        "visual_notes/render_server.py"
+      ],
+      "VISUAL_NOTES_TRIAL_VIDEO_ID": [
+        "visual_notes/render_trial.py"
+      ],
+      "VISUAL_NOTES_WORKER_DATA_DIR": [
+        "visual_notes/render_trial.py"
+      ],
+      "WHISPER_BACKEND": [
+        "MainCode_FasterWhisper.py"
+      ],
+      "WHISPER_COMPUTE_TYPE": [
+        "MainCode_FasterWhisper.py"
+      ],
+      "WHISPER_DEVICE": [
+        "MainCode_FasterWhisper.py"
+      ],
+      "WHISPER_LOCAL_FALLBACK": [
+        "MainCode_FasterWhisper.py"
+      ],
+      "WHISPER_MODEL_PATH": [
+        "MainCode_FasterWhisper.py"
+      ],
+      "WHISPER_MODEL_SIZE": [
+        "MainCode_FasterWhisper.py"
+      ]
+    },
+    "chat": {
+      "ADMIN_BOOTSTRAP_ID": [
+        "app/config.py"
+      ],
+      "ADMIN_BOOTSTRAP_NAME": [
+        "app/config.py"
+      ],
+      "ADMIN_BOOTSTRAP_PASSWORD": [
+        "app/config.py"
+      ],
+      "ADMISSION_TABLE_MAX_CHUNKS": [
+        "app/config.py"
+      ],
+      "ALLOW_PUBLIC_REGISTRATION": [
+        "app/config.py"
+      ],
+      "ANSWER_REGENERATION_ENABLED": [
+        "app/config.py"
+      ],
+      "API_CORS_ORIGINS": [
+        "app/config.py"
+      ],
+      "API_ENV": [
+        "app/config.py"
+      ],
+      "API_HOST": [
+        "app/config.py"
+      ],
+      "API_PORT": [
+        "app/config.py"
+      ],
+      "CACHE_EMBED_MAXSIZE": [
+        "app/config.py"
+      ],
+      "CACHE_EMBED_TTL": [
+        "app/config.py"
+      ],
+      "CACHE_ENABLED": [
+        "app/config.py"
+      ],
+      "CHALLENGE_TURN_STRUCTURAL_DETECTION": [
+        "app/config.py"
+      ],
+      "CHATBOT_SERVICE_KEY": [
+        "app/api/service_auth.py"
+      ],
+      "CHAT_API_KEY": [
+        "app/config.py"
+      ],
+      "CHAT_API_MODEL": [
+        "app/config.py"
+      ],
+      "CHAT_API_URL": [
+        "app/config.py"
+      ],
+      "CHAT_FALLBACK_KEY": [
+        "app/config.py"
+      ],
+      "CHAT_FALLBACK_MODEL": [
+        "app/config.py"
+      ],
+      "CHAT_FALLBACK_URL": [
+        "app/config.py"
+      ],
+      "CHAT_PROVIDER_SORT": [
+        "app/config.py"
+      ],
+      "CLARIFICATION_DEADLOCK_RELEASE": [
+        "app/config.py"
+      ],
+      "CLARIFICATION_KEEPS_RETRIEVAL_ANCHORS": [
+        "app/config.py"
+      ],
+      "CLARIFICATION_MIN_CONFIDENCE": [
+        "app/config.py"
+      ],
+      "COMPARISON_DETERMINISTIC_FALLBACK": [
+        "app/config.py"
+      ],
+      "COMPARISON_MULTIPART_TOKEN_BUDGET": [
+        "app/config.py"
+      ],
+      "COMPOUND_CONTEXT_CHARS": [
+        "app/config.py"
+      ],
+      "CONTEXT_UNIT_MAX_SHARE": [
+        "app/config.py"
+      ],
+      "CONTEXT_UNIT_MIN_CHARS": [
+        "app/config.py"
+      ],
+      "COVERAGE_TOP_K": [
+        "app/config.py"
+      ],
+      "DIRECT_CONTEXT_CHARS": [
+        "app/config.py"
+      ],
+      "ELIGIBILITY_SHORTFALL_PHRASING": [
+        "app/config.py"
+      ],
+      "EMBED_API_KEY": [
+        "app/config.py"
+      ],
+      "EMBED_API_URL": [
+        "app/config.py"
+      ],
+      "EMBED_DIMENSIONS": [
+        "app/config.py"
+      ],
+      "EMBED_INDEX_TIMEOUT_SECONDS": [
+        "app/config.py"
+      ],
+      "EMBED_MODEL": [
+        "app/config.py"
+      ],
+      "EMBED_PASSAGE_TASK": [
+        "app/config.py"
+      ],
+      "EMBED_PREFIX_FALLBACK_FATAL": [
+        "app/config.py"
+      ],
+      "EMBED_PROFILE_VERSION": [
+        "app/config.py"
+      ],
+      "EMBED_QUERY_TASK": [
+        "app/config.py"
+      ],
+      "EMBED_QUERY_TIMEOUT_SECONDS": [
+        "app/config.py"
+      ],
+      "EMBED_TPM_BUDGET": [
+        "app/config.py"
+      ],
+      "EVIDENCE_GATE_MODE": [
+        "app/config.py"
+      ],
+      "EVIDENCE_MAP_RETRY_ENABLED": [
+        "app/config.py"
+      ],
+      "FAILED_TURN_STATE_EXCLUSION": [
+        "app/config.py"
+      ],
+      "FALSE_ABSENCE_IS_GATING": [
+        "app/config.py"
+      ],
+      "FILE_GOVERNANCE_CACHE_TTL_SECONDS": [
+        "app/config.py"
+      ],
+      "FILE_GOVERNANCE_RETRY_SECONDS": [
+        "app/config.py"
+      ],
+      "FILE_GOVERNANCE_SNAPSHOT_PATH": [
+        "app/config.py"
+      ],
+      "HIERARCHICAL_CHUNKING_ENABLED": [
+        "app/config.py"
+      ],
+      "HISTORY_ASSISTANT_TEXT_CHARS": [
+        "app/config.py"
+      ],
+      "HISTORY_TURNS_IN_PROMPT": [
+        "app/config.py"
+      ],
+      "INDEPENDENT_TURN_STATE_ISOLATION": [
+        "app/config.py"
+      ],
+      "INDEX_BACKEND": [
+        "app/config.py"
+      ],
+      "INDEX_CACHE_DIR": [
+        "app/config.py"
+      ],
+      "JWT_EXPIRE_HOURS": [
+        "app/config.py"
+      ],
+      "JWT_SECRET": [
+        "app/config.py"
+      ],
+      "LEGACY_UNCATALOGUED_FILES_PUBLIC": [
+        "app/config.py"
+      ],
+      "LEXICAL_DOMAIN_STOPWORDS": [
+        "app/config.py"
+      ],
+      "LIST_CONTEXT_CHARS": [
+        "app/config.py"
+      ],
+      "LLM_COVERAGE_MAX_TOKENS": [
+        "app/config.py"
+      ],
+      "LLM_MAX_RETRIES": [
+        "app/config.py"
+      ],
+      "LLM_MAX_RETRY_WAIT_SECONDS": [
+        "app/config.py"
+      ],
+      "LLM_MAX_TOKENS": [
+        "app/config.py"
+      ],
+      "LLM_MULTIPART_MAX_TOKENS": [
+        "app/config.py"
+      ],
+      "LLM_REASONING_EFFORT": [
+        "app/config.py"
+      ],
+      "LLM_REQUEST_TIMEOUT_SECONDS": [
+        "app/config.py"
+      ],
+      "LLM_SEED": [
+        "app/config.py"
+      ],
+      "LOG_LEVEL": [
+        "app/config.py"
+      ],
+      "MAX_CONTEXT_CHARS": [
+        "app/config.py"
+      ],
+      "MEMORY_FRESH_MINUTES": [
+        "app/config.py"
+      ],
+      "MEMORY_MIN_SIM": [
+        "app/config.py"
+      ],
+      "MEMORY_MISSING_TIMESTAMP_FRESH": [
+        "app/config.py"
+      ],
+      "MEMORY_SIMILARITY_USES_STANDALONE_QUERY": [
+        "app/config.py"
+      ],
+      "METADATA_FILTER_MIN_CONFIDENT": [
+        "app/config.py"
+      ],
+      "MONGO_DB_NAME": [
+        "app/config.py"
+      ],
+      "MONGO_URI": [
+        "app/config.py"
+      ],
+      "OUTBOUND_ALLOWED_HOSTS": [
+        "app/config.py"
+      ],
+      "PARENT_EXPANSION_MAX_CHUNKS": [
+        "app/config.py"
+      ],
+      "PORT": [
+        "server.py"
+      ],
+      "PROMPT_EVIDENCE_ADJACENT_TO_QUESTION": [
+        "app/config.py"
+      ],
+      "PROMPT_EVIDENCE_CONDITIONAL_SOURCE_POLICY": [
+        "app/config.py"
+      ],
+      "PROMPT_WIRE_DUMP_DIR": [
+        "app/config.py"
+      ],
+      "QDRANT_API_KEY": [
+        "app/config.py"
+      ],
+      "QDRANT_BATCH_SIZE": [
+        "app/config.py"
+      ],
+      "QDRANT_COLLECTION": [
+        "app/config.py"
+      ],
+      "QDRANT_COLLECTION_ALIAS": [
+        "app/config.py"
+      ],
+      "QDRANT_EXACT_SEARCH": [
+        "app/config.py"
+      ],
+      "QDRANT_FAIL_OPEN": [
+        "app/config.py"
+      ],
+      "QDRANT_PARITY_MAX_POINTS": [
+        "app/config.py"
+      ],
+      "QDRANT_PRIVATE_NETWORK": [
+        "app/config.py"
+      ],
+      "QDRANT_SHADOW_SCORE_TOLERANCE": [
+        "app/config.py"
+      ],
+      "QDRANT_STORE_TEXT": [
+        "app/config.py"
+      ],
+      "QDRANT_TIMEOUT_SECONDS": [
+        "app/config.py"
+      ],
+      "QDRANT_TLS_VERIFY": [
+        "app/config.py"
+      ],
+      "QDRANT_URL": [
+        "app/config.py"
+      ],
+      "QUERY_CORPUS_NAME_EXPANSION": [
+        "app/config.py"
+      ],
+      "RAG_EXCLUDE_COLLECTIONS": [
+        "app/config.py"
+      ],
+      "RAG_MAX_INFLIGHT": [
+        "app/config.py"
+      ],
+      "RAG_STREAM_QUEUE_MAXSIZE": [
+        "app/config.py"
+      ],
+      "RATE_LIMIT_CHAT_PER_MIN": [
+        "app/config.py"
+      ],
+      "RATE_LIMIT_LOGIN_PER_MIN": [
+        "app/config.py"
+      ],
+      "RATE_LIMIT_MAX_IDENTITIES": [
+        "app/config.py"
+      ],
+      "RAW_QUESTION_WAVE_ENABLED": [
+        "app/config.py"
+      ],
+      "RERANK_CANDIDATES": [
+        "app/config.py"
+      ],
+      "RERANK_CIRCUIT_COOLDOWN_SECONDS": [
+        "app/config.py"
+      ],
+      "RERANK_CIRCUIT_FAILURES": [
+        "app/config.py"
+      ],
+      "RERANK_ENABLED": [
+        "app/config.py"
+      ],
+      "RERANK_MODEL": [
+        "app/config.py"
+      ],
+      "RERANK_TIMEOUT_SECONDS": [
+        "app/config.py"
+      ],
+      "RERANK_URL": [
+        "app/config.py"
+      ],
+      "RESULT_SET_MAX_INTERPOSED_TURNS": [
+        "app/config.py"
+      ],
+      "RETRIEVAL_FLOOR_RESCUE_TOP_N": [
+        "app/config.py"
+      ],
+      "RUNTIME_DB_NAME": [
+        "app/config.py"
+      ],
+      "SELF_CONSISTENCY_GUARD_ENABLED": [
+        "app/config.py"
+      ],
+      "SELF_CONTRADICTION_IS_GATING": [
+        "app/config.py"
+      ],
+      "SEMANTIC_DIRECT_ANSWER_CORPUS_PROBE": [
+        "app/config.py"
+      ],
+      "SEMANTIC_DIRECT_ANSWER_CORPUS_PROBE_FLOOR": [
+        "app/config.py"
+      ],
+      "SEMANTIC_DIRECT_ANSWER_MAX_CHARS": [
+        "app/config.py"
+      ],
+      "SEMANTIC_DIRECT_ANSWER_MIN_CONFIDENCE": [
+        "app/config.py"
+      ],
+      "SEMANTIC_DIRECT_ANSWER_OUT_OF_SCOPE": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_API_KEY": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_API_URL": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_MAX_TOKENS": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_MIN_CONFIDENCE": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_MODE": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_MODEL": [
+        "app/config.py"
+      ],
+      "SEMANTIC_PLANNER_REASONING_EFFORT": [
+        "app/config.py"
+      ],
+      "SEMANTIC_RAG_ENABLED": [
+        "app/config.py"
+      ],
+      "SESSION_BACKEND": [
+        "app/config.py"
+      ],
+      "SIM_THRESHOLD": [
+        "app/config.py"
+      ],
+      "STRUCTURED_PROJECTION_UNITS": [
+        "app/config.py"
+      ],
+      "TRACE_INCLUDE_QUERY_TEXT": [
+        "app/config.py"
+      ],
+      "UNSCOPED_PROGRAM_CATALOG_ENABLED": [
+        "app/config.py"
+      ],
+      "UNSUPPORTED_MONEY_IS_GATING": [
+        "app/config.py"
+      ],
+      "UPLOADED_DB_NAME": [
+        "app/config.py"
+      ],
+      "VECTOR_BACKEND": [
+        "app/config.py"
+      ],
+      "VERCEL": [
+        "app/api/__init__.py"
+      ],
+      "WHATSAPP_ACCESS_TOKEN": [
+        "app/config.py"
+      ],
+      "WHATSAPP_API_VERSION": [
+        "app/config.py"
+      ],
+      "WHATSAPP_APP_SECRET": [
+        "app/config.py"
+      ],
+      "WHATSAPP_GRAPH_URL": [
+        "app/config.py"
+      ],
+      "WHATSAPP_MAX_BODY_BYTES": [
+        "app/config.py"
+      ],
+      "WHATSAPP_PHONE_NUMBER_ID": [
+        "app/config.py"
+      ],
+      "WHATSAPP_RATE_LIMIT_PER_DAY": [
+        "app/config.py"
+      ],
+      "WHATSAPP_RATE_LIMIT_PER_MIN": [
+        "app/config.py"
+      ],
+      "WHATSAPP_REQUEST_TIMEOUT_SECONDS": [
+        "app/config.py"
+      ],
+      "WHATSAPP_VERIFY_TOKEN": [
+        "app/config.py"
+      ]
+    },
+    "predict": {
+      "ADMIN_API_KEY": [
+        "deliverable/api/api_support.py"
+      ],
+      "DATABASE_URL": [
+        "deliverable/api/db.py"
+      ],
+      "EDUPREDICT_SERVICE_KEY": [
+        "deliverable/api/service_auth.py"
+      ]
+    },
+    "quiz": {
+      "ALLOWED_EXTENSIONS": [
+        "api/config.py"
+      ],
+      "ALLOWED_ORIGINS": [
+        "api/config.py"
+      ],
+      "HOST": [
+        "api/config.py"
+      ],
+      "MAX_FILE_SIZE_MB": [
+        "api/config.py"
+      ],
+      "POPPLER_PATH": [
+        "core/text_extractor.py"
+      ],
+      "PORT": [
+        "api/config.py"
+      ],
+      "QUESTION_GENERATOR_SERVICE_KEY": [
+        "api/service_auth.py"
+      ],
+      "QUIZ_AI_API_KEY": [
+        "core/model_provider.py"
+      ],
+      "QUIZ_AI_MODEL": [
+        "core/model_provider.py"
+      ],
+      "QUIZ_AI_PROVIDER": [
+        "core/model_provider.py"
+      ],
+      "QUIZ_AI_URL": [
+        "core/model_provider.py"
+      ],
+      "QUIZ_ALLOWED_HOSTS": [
+        "api/config.py"
+      ],
+      "RATE_LIMIT_REQUESTS": [
+        "api/config.py"
+      ],
+      "RATE_LIMIT_WINDOW": [
+        "api/config.py"
+      ],
+      "RENDER": [
+        "api/config.py",
+        "core/model_provider.py"
+      ],
+      "RENDER_EXTERNAL_HOSTNAME": [
+        "api/config.py"
+      ],
+      "TESSERACT_CMD": [
+        "core/text_extractor.py"
+      ],
+      "UPLOAD_DIR": [
+        "api/config.py"
+      ]
+    }
+  }
+}

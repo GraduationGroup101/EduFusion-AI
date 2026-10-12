@@ -1,0 +1,36 @@
+services:
+  qdrant:
+    restart: unless-stopped
+    image: ${QDRANT_IMAGE:?Set QDRANT_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 1536m
+    cpus: 1
+    stop_grace_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    security_opt:
+    - no-new-privileges:true
+    networks:
+      chatdata:
+        aliases:
+        - qdrant
+    volumes:
+    - qdrant-data:/qdrant/storage
+    - qdrant-snapshots:/qdrant/snapshots
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in the reviewed
+        Dokploy environment}
+networks:
+  chatdata:
+    external: true
+    name: ${CHAT_DATA_NETWORK:?Set CHAT_DATA_NETWORK in the reviewed Dokploy environment}
+volumes:
+  qdrant-data:
+    external: true
+    name: ${QDRANT_DATA_VOLUME:?Set QDRANT_DATA_VOLUME in the reviewed Dokploy environment}
+  qdrant-snapshots:
+    external: true
+    name: ${QDRANT_SNAPSHOTS_VOLUME:?Set QDRANT_SNAPSHOTS_VOLUME in the reviewed Dokploy
+      environment}

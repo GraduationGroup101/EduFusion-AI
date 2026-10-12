@@ -1,0 +1,94 @@
+{
+  "recorded": "2026-10-12T07:24:17.994Z",
+  "scope": "Local synthetic validation. No remote CI dispatch or Linux Docker execution.",
+  "results": [
+    {
+      "name": "main-python",
+      "exit_code": 0,
+      "seconds": 1.14,
+      "log": "main-python.log"
+    },
+    {
+      "name": "quiz-contract",
+      "exit_code": 0,
+      "seconds": 6.19,
+      "log": "quiz-contract.log"
+    },
+    {
+      "name": "lecture-contract",
+      "exit_code": 0,
+      "seconds": 7.23,
+      "log": "lecture-contract.log"
+    },
+    {
+      "name": "predict-contract",
+      "exit_code": 0,
+      "seconds": 9.23,
+      "log": "predict-contract.log"
+    },
+    {
+      "name": "chat-contract",
+      "exit_code": 0,
+      "seconds": 10.25,
+      "log": "chat-contract.log"
+    },
+    {
+      "name": "quiz-suite",
+      "exit_code": 0,
+      "seconds": 14.27,
+      "log": "quiz-suite.log"
+    },
+    {
+      "name": "predict-suite",
+      "exit_code": 0,
+      "seconds": 37.23,
+      "log": "predict-suite.log"
+    },
+    {
+      "name": "predict-equivalence",
+      "exit_code": 0,
+      "seconds": 61.02,
+      "log": "predict-equivalence.log"
+    },
+    {
+      "name": "chat-suite",
+      "exit_code": 0,
+      "seconds": 63.06,
+      "log": "chat-suite.log"
+    },
+    {
+      "name": "lecture-suite",
+      "exit_code": 0,
+      "seconds": 206.39,
+      "log": "lecture-suite.log"
+    }
+  ],
+  "postgres18": [
+    {
+      "name": "lecture-postgres18",
+      "exit_code": 0,
+      "seconds": 19.17,
+      "log": "lecture-postgres18.log"
+    }
+  ],
+  "additional": {
+    "main_check": "exit0; 279 backend tests; 176 frontend tests; lint/build pass",
+    "preparation": "18 tests pass",
+    "runtime_paths": "3 tests pass",
+    "compose": "11 config validations pass"
+  },
+  "log_sha256": {
+    "main-check.log": "c11016dc8b1d28574e5a8f1400e1e2bc828e849b5e4dad6a2f6e77e538794b1b",
+    "main-python.log": "a7ce159d1004f439d22b998ec5095c6ddd1ec9a889c4906e37ca2c9a9ac9989d",
+    "lecture-suite.log": "e6b04a49ea5aee80d5970a5c20adde788506b1928b59345fb6cdb8691eb1232f",
+    "lecture-postgres18.log": "febb1b4640e3767a96a82f46b7476382b1bb7681701996546ae3f1bac731fff6",
+    "chat-suite.log": "68c8f8b78201863872c69657966c7616d5f0adf45c8b4bcc118e692dfc615c1b",
+    "predict-suite.log": "28df777ffd9c1dbf3b625fc9ba4f8f2ac4cf7d31687ac1fbcb3b43cb0b0c0b54",
+    "predict-equivalence.log": "b19b4106c656ec538777343edda3f1d82287d176c53da752dbac02d6c787423d",
+    "quiz-suite.log": "cfdf3c1896d1547bff3c6aca29e32d3a0a40378476201cdadff33445effc9fb8",
+    "lecture-contract.log": "1cd3a758f78204b4c097de664684b91c48e1c6809114bf81b948c65632005520",
+    "chat-contract.log": "9803ac5b8c07549b640b2953971b1863a9b2259b1c782103b08e062f68008fe2",
+    "predict-contract.log": "21e095198bd3826151994d8b9bdd68b59a3d0a03152e3b1bbb7a1558d33b4eb3",
+    "quiz-contract.log": "7b6fb446f9667aa28d21722a637b3f5c56c805e794fa75daacd7063e29cbb544"
+  }
+}

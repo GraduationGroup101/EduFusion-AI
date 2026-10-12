@@ -1,0 +1,238 @@
+{
+  "lecture": {
+    "commit": "50c0079b9e42416fecf05a682859cedb5342fde2",
+    "files": [
+      {
+        "status": "A",
+        "path": ".github/workflows/container-validation.yml"
+      },
+      {
+        "status": "A",
+        "path": ".github/workflows/dokploy-release.yml.disabled"
+      },
+      {
+        "status": "M",
+        "path": "Dockerfile"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.dokploy"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.dokploy.dockerignore"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.dokploy.tests"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.dokploy.tests.dockerignore"
+      },
+      {
+        "status": "M",
+        "path": "MainCode_FasterWhisper.py"
+      },
+      {
+        "status": "M",
+        "path": "api.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/LINUX_PDF_READINESS.md"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/README.md"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/lecture.compose.yaml"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/lecture.env.example"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/target.example.json"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/visual-worker.compose.yaml"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/visual-worker.env.example"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/apply_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/check_release_ci.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/render_release.py"
+      },
+      {
+        "status": "A",
+        "path": "runtime_paths.py"
+      },
+      {
+        "status": "A",
+        "path": "tests/test_runtime_paths.py"
+      }
+    ]
+  },
+  "chat": {
+    "commit": "bf56e241172055bd93b1c4519c8e5dd130e5c6c9",
+    "files": [
+      {
+        "status": "A",
+        "path": ".github/workflows/container-validation.yml"
+      },
+      {
+        "status": "A",
+        "path": ".github/workflows/dokploy-release.yml.disabled"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.dokploy"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.dokploy.dockerignore"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/README.md"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/chatbot.compose.yaml"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/chatbot.env.example"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/target.example.json"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/apply_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/check_release_ci.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/render_release.py"
+      }
+    ]
+  },
+  "predict": {
+    "commit": "7922832e8329c5d6743c29e0fb3be9ca7ac92e9f",
+    "files": [
+      {
+        "status": "A",
+        "path": ".dockerignore"
+      },
+      {
+        "status": "A",
+        "path": ".github/workflows/container-validation.yml"
+      },
+      {
+        "status": "A",
+        "path": ".github/workflows/dokploy-release.yml.disabled"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/README.md"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/predict.compose.yaml"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/predict.env.example"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/target.example.json"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/apply_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/check_release_ci.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/render_release.py"
+      }
+    ]
+  },
+  "quiz": {
+    "commit": "91f3dcc58a37f2a9a9c8b9c443ce9cc1be1e88e7",
+    "files": [
+      {
+        "status": "M",
+        "path": ".dockerignore"
+      },
+      {
+        "status": "A",
+        "path": ".github/workflows/container-validation.yml"
+      },
+      {
+        "status": "A",
+        "path": ".github/workflows/dokploy-release.yml.disabled"
+      },
+      {
+        "status": "M",
+        "path": "Dockerfile"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/README.md"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/quiz.compose.yaml"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/quiz.env.example"
+      },
+      {
+        "status": "A",
+        "path": "deploy/dokploy/target.example.json"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/apply_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/check_release_ci.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/render_release.py"
+      }
+    ]
+  }
+}

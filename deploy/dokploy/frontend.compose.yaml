@@ -1,0 +1,39 @@
+services:
+  frontend:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 256
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: ${FRONTEND_IMAGE:?Set FRONTEND_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 256m
+    cpus: 0.5
+    read_only: true
+    tmpfs:
+    - /tmp:rw,noexec,nosuid,size=32m
+    - /var/cache/nginx:rw,noexec,nosuid,size=32m
+    - /var/run:rw,noexec,nosuid,size=4m
+    networks:
+    - edge
+    - gateway
+    expose:
+    - '8080'
+    labels:
+      traefik.enable: 'true'
+      traefik.docker.network: ${EDGE_NETWORK:?Set EDGE_NETWORK in the reviewed Dokploy
+        environment}
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?Set EDGE_NETWORK in the reviewed Dokploy environment}
+  gateway:
+    external: true
+    name: ${GATEWAY_NETWORK:?Set GATEWAY_NETWORK in the reviewed Dokploy environment}

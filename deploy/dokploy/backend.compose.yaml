@@ -1,0 +1,86 @@
+services:
+  backend:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 256
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: ${BACKEND_IMAGE:?Set BACKEND_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 1536m
+    cpus: 1.5
+    read_only: true
+    tmpfs:
+    - /tmp:rw,noexec,nosuid,size=256m
+    networks:
+      gateway:
+        aliases:
+        - backend
+      providers:
+        aliases:
+        - backend
+      postgres: {}
+    expose:
+    - '5000'
+    environment:
+      NODE_ENV: production
+      PORT: '5000'
+      TRUST_PROXY: '2'
+      DB_SSL: 'false'
+      DB_LOG_QUERIES: 'false'
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in the reviewed Dokploy environment}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the reviewed Dokploy environment}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?Set ADMIN_API_KEY in the reviewed Dokploy environment}
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in the reviewed Dokploy environment}
+      EDUPREDICT_SERVICE_KEY: ${EDUPREDICT_SERVICE_KEY:?Set EDUPREDICT_SERVICE_KEY
+        in the reviewed Dokploy environment}
+      QUESTION_GENERATOR_SERVICE_KEY: ${QUESTION_GENERATOR_SERVICE_KEY:?Set QUESTION_GENERATOR_SERVICE_KEY
+        in the reviewed Dokploy environment}
+      CHATBOT_SERVICE_KEY: ${CHATBOT_SERVICE_KEY:?Set CHATBOT_SERVICE_KEY in the reviewed
+        Dokploy environment}
+      LECTURESCRIBE_GATEWAY_KEY: ${LECTURESCRIBE_GATEWAY_KEY:?Set LECTURESCRIBE_GATEWAY_KEY
+        in the reviewed Dokploy environment}
+      EDUPREDICT_API_URL: http://predict:8000
+      QUESTION_GENERATOR_API_URL: http://quiz:10000
+      CHATBOT_API_URL: http://chatbot:8000
+      LECTURESCRIBE_API_URL: http://lecture:10000
+      LECTURESCRIBE_CALLBACK_URL: ${LECTURESCRIBE_CALLBACK_URL:?Set LECTURESCRIBE_CALLBACK_URL
+        in the reviewed Dokploy environment}
+      ORAL_EXAM_ENABLED: ${ORAL_EXAM_ENABLED:?Set ORAL_EXAM_ENABLED in the reviewed
+        Dokploy environment}
+      ORAL_EXAM_API_KEY: ${ORAL_EXAM_API_KEY:?Set ORAL_EXAM_API_KEY in the reviewed
+        Dokploy environment}
+      ORAL_EXAM_API_BASE_URL: ${ORAL_EXAM_API_BASE_URL:?Set ORAL_EXAM_API_BASE_URL
+        in the reviewed Dokploy environment}
+      ORAL_EXAM_MODEL: ${ORAL_EXAM_MODEL:?Set ORAL_EXAM_MODEL in the reviewed Dokploy
+        environment}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:?Set ELEVENLABS_API_KEY in the reviewed
+        Dokploy environment}
+      ELEVENLABS_EN_VOICE_ID: ${ELEVENLABS_EN_VOICE_ID:?Set ELEVENLABS_EN_VOICE_ID
+        in the reviewed Dokploy environment}
+      ELEVENLABS_AR_VOICE_ID: ${ELEVENLABS_AR_VOICE_ID:?Set ELEVENLABS_AR_VOICE_ID
+        in the reviewed Dokploy environment}
+      GROQ_API_KEY: ${GROQ_API_KEY:?Set GROQ_API_KEY in the reviewed Dokploy environment}
+      ORAL_EXAM_PROVIDER_SORT: ${ORAL_EXAM_PROVIDER_SORT:-throughput}
+      ORAL_EXAM_PREPARE_FIRST: ${ORAL_EXAM_PREPARE_FIRST:-true}
+      LECTURE_STUDY_ENABLED: ${LECTURE_STUDY_ENABLED:?Set LECTURE_STUDY_ENABLED in
+        the reviewed Dokploy environment}
+      LEARNING_DATABASE_URL: ${LEARNING_DATABASE_URL:-}
+      LEARNING_DB_SSL: 'false'
+networks:
+  gateway:
+    external: true
+    name: ${GATEWAY_NETWORK:?Set GATEWAY_NETWORK in the reviewed Dokploy environment}
+  providers:
+    external: true
+    name: ${PROVIDER_NETWORK:?Set PROVIDER_NETWORK in the reviewed Dokploy environment}
+  postgres:
+    external: true
+    name: ${POSTGRES_NETWORK:?Set POSTGRES_NETWORK in the reviewed Dokploy environment}
