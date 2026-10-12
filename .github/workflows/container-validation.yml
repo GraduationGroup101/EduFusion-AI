@@ -2,8 +2,13 @@ name: Container validation
 on:
   pull_request:
   push:
-    branches: [main, staging]
+    branches: [main, staging, codex/dokploy-staging-preparation]
   workflow_dispatch:
+    inputs:
+      optional_worker:
+        type: boolean
+        default: false
+        description: Build optional study-worker image only; no worker execution
 permissions:
   contents: read
 concurrency:
@@ -12,25 +17,64 @@ concurrency:
 jobs:
   containers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: '3.11'
+          python-version: "3.11"
       - run: pip install PyYAML==6.0.3
       - run: python -m unittest discover -s deploy/tests -v
+      - run: python deploy/scripts/ci_configuration.py
       - run: docker build -f backend/Dockerfile --build-arg SOURCE_REVISION=$GITHUB_SHA -t edufusion-backend:$GITHUB_SHA .
       - run: docker build -f backend/Dockerfile.migrations -t edufusion-migrations:$GITHUB_SHA .
       - run: docker build -f frontend/Dockerfile --build-arg SOURCE_REVISION=$GITHUB_SHA -t edufusion-frontend:$GITHUB_SHA .
-      - name: Startup without schema or migrations
+      - name: Isolated PostgreSQL and application startup (no migrations)
         run: |
-          docker run -d --name backend-fixture --network none --read-only --tmpfs /tmp -e DATABASE_URL=postgresql://fixture:fixture@127.0.0.1/fixture -e DB_SSL=false -e JWT_SECRET=synthetic-container-fixture-secret-00000000 edufusion-backend:$GITHUB_SHA
-          docker run -d --name frontend-fixture --network none --read-only --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /var/run edufusion-frontend:$GITHUB_SHA
+          docker network create --internal edufusion-ci-fixture
+          docker run -d --name postgres-fixture --network edufusion-ci-fixture --memory 512m --cpus 1 -e POSTGRES_PASSWORD=synthetic-ci-only -e POSTGRES_DB=fixture --health-cmd 'pg_isready -U postgres -d fixture' --health-interval 2s postgres:18-bookworm
+          python deploy/scripts/wait-container.py postgres-fixture
+          docker run -d --name backend-fixture --network edufusion-ci-fixture --network-alias backend --memory 1536m --cpus 1.5 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp -e DATABASE_URL=postgresql://postgres:synthetic-ci-only@postgres-fixture/fixture -e DB_SSL=false -e TRUST_PROXY=2 -e JWT_SECRET=synthetic-container-fixture-secret-00000000 edufusion-backend:$GITHUB_SHA
+          docker run -d --name frontend-fixture --network edufusion-ci-fixture --memory 256m --cpus 0.5 --cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /var/run edufusion-frontend:$GITHUB_SHA
           python deploy/scripts/wait-container.py backend-fixture frontend-fixture
-          docker exec backend-fixture node -e "require('node:assert').equal(require('node:fs').existsSync('/app/scripts/migrate.js'),false)"
-      - name: Clean synthetic containers
+          docker exec -i backend-fixture node < deploy/tests/container_gateway_smoke.cjs
+          docker exec -i postgres-fixture psql -v ON_ERROR_STOP=1 -U postgres -d fixture < deploy/tests/assert_empty_schema.sql
+          set +e
+          docker run --rm --network none edufusion-migrations:$GITHUB_SHA
+          result=$?
+          set -e
+          test "$result" = 1
+      - name: Disposable runtime resource snapshot (not a load benchmark)
+        run: docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' backend-fixture frontend-fixture postgres-fixture
+      - name: Clean only this job's fixtures
         if: always()
-        run: docker rm -f backend-fixture frontend-fixture || true
+        run: |
+          docker rm -f backend-fixture frontend-fixture postgres-fixture || true
+          docker network rm edufusion-ci-fixture || true
+  qdrant-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: docker build -f deploy/dokploy/Dockerfile.qdrant --build-arg QDRANT_BASE=qdrant/qdrant:v1.18.2 -t qdrant-fixture:$GITHUB_SHA .
+      - name: Non-root store-image health only (source-version compatibility remains a release gate)
+        run: |
+          docker run -d --name qdrant-fixture --network none --memory 1536m --cpus 1 --security-opt no-new-privileges:true -e QDRANT__SERVICE__API_KEY=synthetic-ci-only qdrant-fixture:$GITHUB_SHA
+          python3 deploy/scripts/wait-container.py qdrant-fixture
+      - name: Cleanup only this fixture
+        if: always()
+        run: docker rm -f qdrant-fixture || true
+  optional-worker-image:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.optional_worker }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Build only; no model download at runtime, provider calls or worker start
+        run: docker build -f backend/Dockerfile.lecture-worker --build-arg SOURCE_REVISION=$GITHUB_SHA -t study-worker-fixture:$GITHUB_SHA .

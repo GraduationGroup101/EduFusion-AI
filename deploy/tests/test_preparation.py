@@ -36,6 +36,7 @@ class PreparationTests(unittest.TestCase):
         text=(ROOT/'backend/Dockerfile').read_text()
         self.assertIn('CMD ["node", "src/index.js"]',text)
         self.assertNotIn('COPY backend/scripts',text)
+        self.assertIn('COPY backend/migrations ./migrations',text)
     def test_same_origin_websockets_and_long_requests(self):
         text=(ROOT/'frontend/nginx.conf').read_text()
         self.assertIn('proxy_set_header Upgrade $http_upgrade',text)

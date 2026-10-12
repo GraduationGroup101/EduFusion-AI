@@ -44,3 +44,7 @@ Runtime updates must not restart PG/Mongo/Qdrant. A provider state schema or mod
 Production automation is a later policy change: protected environment review initially, then optional controlled approvals only after rollback/drain/backup and source-data invariance are demonstrated. Migrations are separate authorized jobs using backend/Dockerfile.migrations; its default command refuses to run. The runtime contains no migration runner, and no workflow invokes migrations or seed scripts.
 
 References: [Dokploy auto deploy](https://docs.dokploy.com/docs/core/auto-deploy), [CI-built images](https://docs.dokploy.com/docs/core/applications/going-production), [Compose API](https://docs.dokploy.com/docs/api/compose). These capabilities are prepared for future activation; no production connection was made.
+
+## October 12 publication review
+
+See [PUBLICATION_REVIEW.md](PUBLICATION_REVIEW.md) for the current publication verdict, review fixes and Linux CI limitations. New container CI runs on codex/dokploy-staging-preparation; no production deployment workflow is enabled. Lecture Dokploy sets VISUAL_NOTES_AUTO_INIT_SCHEMA=false; its existing schema must be prepared/restored separately.

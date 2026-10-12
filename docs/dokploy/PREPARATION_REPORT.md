@@ -84,3 +84,7 @@ Recommend **8vCPU /32GB RAM /400GB NVMe**, with off-VPS CI builds and measured h
 Preserve the verified October10 encrypted snapshot and independent copy. Recurring daily encrypted backups, independent download/checksum, monthly Linux restore and alert delivery are still pending. Render expiry is October28 19:34:52UTC; decide continuity by October21 and verify it by October26. If the target is not accepted, seek a separately approved extension of the existing Render database rather than an unsafe rushed cutover.
 
 ASTRA_ROADMAP_STATUS.md retains original Phases0–8 and dependencies. Phase0 operational recovery/continuity and Phase1 live configuration are incomplete; Phase2 schema/delivery, Phase3 identity/usage and Phase6 workspaces remain future work. Networks/volumes are environment-scoped and support later unified identity, Personal/Organization workspaces, RBAC, subscriptions/quotas and scoped knowledge without per-tenant infrastructure. No new business abstractions were introduced.
+
+## October 12 publication review
+
+See [PUBLICATION_REVIEW.md](PUBLICATION_REVIEW.md) for the current publication verdict, review fixes and Linux CI limitations. New container CI runs on codex/dokploy-staging-preparation; no production deployment workflow is enabled. Lecture Dokploy sets VISUAL_NOTES_AUTO_INIT_SCHEMA=false; its existing schema must be prepared/restored separately.

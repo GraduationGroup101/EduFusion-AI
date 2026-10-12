@@ -1,7 +1,11 @@
 {
   "lecture": {
-    "commit": "50c0079b9e42416fecf05a682859cedb5342fde2",
+    "commit": "79e718fb9a6a95f66861354876fceb7006f78a8a",
     "files": [
+      {
+        "status": "M",
+        "path": ".github/workflows/ci.yml"
+      },
       {
         "status": "A",
         "path": ".github/workflows/container-validation.yml"
@@ -76,7 +80,27 @@
       },
       {
         "status": "A",
+        "path": "deploy/scripts/ci_configuration.py"
+      },
+      {
+        "status": "A",
         "path": "deploy/scripts/render_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/scripts/wait-container.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_ci_configuration.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_release_transport.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_runtime_packaging.py"
       },
       {
         "status": "A",
@@ -85,11 +109,19 @@
       {
         "status": "A",
         "path": "tests/test_runtime_paths.py"
+      },
+      {
+        "status": "A",
+        "path": "tests/test_store_startup_policy.py"
+      },
+      {
+        "status": "M",
+        "path": "visual_notes/store.py"
       }
     ]
   },
   "chat": {
-    "commit": "bf56e241172055bd93b1c4519c8e5dd130e5c6c9",
+    "commit": "9547285e78f1b83976fa6918c88cda51ce508c4d",
     "files": [
       {
         "status": "A",
@@ -98,6 +130,14 @@
       {
         "status": "A",
         "path": ".github/workflows/dokploy-release.yml.disabled"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.container-tests"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.container-tests.dockerignore"
       },
       {
         "status": "A",
@@ -133,16 +173,40 @@
       },
       {
         "status": "A",
+        "path": "deploy/scripts/ci_configuration.py"
+      },
+      {
+        "status": "A",
         "path": "deploy/scripts/render_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_ci_configuration.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_publication.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_release_transport.py"
+      },
+      {
+        "status": "M",
+        "path": "vercel.json"
       }
     ]
   },
   "predict": {
-    "commit": "7922832e8329c5d6743c29e0fb3be9ca7ac92e9f",
+    "commit": "0d38aaba0912998d33053fe8365c69e1f6ba22e7",
     "files": [
       {
         "status": "A",
         "path": ".dockerignore"
+      },
+      {
+        "status": "M",
+        "path": ".github/workflows/ci.yml"
       },
       {
         "status": "A",
@@ -155,6 +219,14 @@
       {
         "status": "A",
         "path": "Dockerfile"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.container-tests"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.container-tests.dockerignore"
       },
       {
         "status": "A",
@@ -182,16 +254,32 @@
       },
       {
         "status": "A",
+        "path": "deploy/scripts/ci_configuration.py"
+      },
+      {
+        "status": "A",
         "path": "deploy/scripts/render_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_ci_configuration.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_release_transport.py"
       }
     ]
   },
   "quiz": {
-    "commit": "91f3dcc58a37f2a9a9c8b9c443ce9cc1be1e88e7",
+    "commit": "2ba7c4676d0623ab459991d83deb157071f8aca9",
     "files": [
       {
         "status": "M",
         "path": ".dockerignore"
+      },
+      {
+        "status": "M",
+        "path": ".github/workflows/ci.yml"
       },
       {
         "status": "A",
@@ -204,6 +292,14 @@
       {
         "status": "M",
         "path": "Dockerfile"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.container-tests"
+      },
+      {
+        "status": "A",
+        "path": "Dockerfile.container-tests.dockerignore"
       },
       {
         "status": "A",
@@ -231,7 +327,19 @@
       },
       {
         "status": "A",
+        "path": "deploy/scripts/ci_configuration.py"
+      },
+      {
+        "status": "A",
         "path": "deploy/scripts/render_release.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_ci_configuration.py"
+      },
+      {
+        "status": "A",
+        "path": "deploy/tests/test_release_transport.py"
       }
     ]
   }
