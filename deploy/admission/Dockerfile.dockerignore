@@ -1,0 +1,5 @@
+**
+!deploy/
+!deploy/admission/
+!deploy/admission/Dockerfile
+!deploy/admission/nginx.conf

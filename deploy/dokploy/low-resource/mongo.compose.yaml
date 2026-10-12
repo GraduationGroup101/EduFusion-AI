@@ -1,0 +1,53 @@
+# Restricted synthetic staging estimate; not production capacity acceptance.
+services:
+  mongo:
+    restart: unless-stopped
+    image: ${MONGO_IMAGE:?Set MONGO_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 512m
+    cpus: 0.5
+    stop_grace_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    networks:
+      chatdata:
+        aliases:
+        - mongo
+    volumes:
+    - mongo-data:/data/db
+    - mongo-config:/data/configdb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?Set MONGO_INITDB_ROOT_USERNAME
+        in the reviewed Dokploy environment}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?Set MONGO_INITDB_ROOT_PASSWORD
+        in the reviewed Dokploy environment}
+    command:
+    - mongod
+    - --auth
+    - --wiredTigerCacheSizeGB
+    - '0.25'
+    healthcheck:
+      test:
+      - CMD
+      - mongosh
+      - --quiet
+      - --eval
+      - 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    memswap_limit: 512m
+networks:
+  chatdata:
+    external: true
+    name: ${CHAT_DATA_NETWORK:?Set CHAT_DATA_NETWORK in the reviewed Dokploy environment}
+volumes:
+  mongo-data:
+    external: true
+    name: ${MONGO_DATA_VOLUME:?Set MONGO_DATA_VOLUME in the reviewed Dokploy environment}
+  mongo-config:
+    external: true
+    name: ${MONGO_CONFIG_VOLUME:?Set MONGO_CONFIG_VOLUME in the reviewed Dokploy environment}

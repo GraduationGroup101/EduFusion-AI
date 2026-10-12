@@ -1,0 +1,47 @@
+# Restricted synthetic staging estimate; not production capacity acceptance.
+services:
+  quiz:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 256
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: ${QUIZ_IMAGE:?Set QUIZ_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 640m
+    cpus: 1
+    read_only: true
+    tmpfs:
+    - /tmp:rw,noexec,nosuid,size=256m
+    - /app/uploads:rw,noexec,nosuid,size=128m,mode=1777
+    networks:
+      providers:
+        aliases:
+        - quiz
+    expose:
+    - '10000'
+    environment:
+      PORT: '10000'
+      QUIZ_ALLOWED_HOSTS: quiz
+      MAX_FILE_SIZE_MB: '4'
+      ALLOWED_ORIGINS: ''
+      QUESTION_GENERATOR_SERVICE_KEY: ${QUESTION_GENERATOR_SERVICE_KEY:?Set QUESTION_GENERATOR_SERVICE_KEY
+        in the reviewed Dokploy environment}
+      QUIZ_AI_PROVIDER: ${QUIZ_AI_PROVIDER:?Set QUIZ_AI_PROVIDER in the reviewed Dokploy
+        environment}
+      QUIZ_AI_URL: ${QUIZ_AI_URL:?Set QUIZ_AI_URL in the reviewed Dokploy environment}
+      QUIZ_AI_MODEL: ${QUIZ_AI_MODEL:?Set QUIZ_AI_MODEL in the reviewed Dokploy environment}
+      QUIZ_AI_API_KEY: ${QUIZ_AI_API_KEY:?Set QUIZ_AI_API_KEY in the reviewed Dokploy
+        environment}
+    memswap_limit: 640m
+networks:
+  providers:
+    external: true
+    name: ${PROVIDER_NETWORK:?Set PROVIDER_NETWORK in the reviewed Dokploy environment}

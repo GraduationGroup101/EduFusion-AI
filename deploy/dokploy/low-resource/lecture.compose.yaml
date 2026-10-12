@@ -1,0 +1,71 @@
+# Restricted synthetic staging estimate; not production capacity acceptance.
+services:
+  lecture:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 512
+    stop_grace_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: ${LECTURE_IMAGE:?Set LECTURE_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 1536m
+    cpus: 1.5
+    shm_size: 512m
+    networks:
+      providers:
+        aliases:
+        - lecture
+      visualdb: {}
+    expose:
+    - '10000'
+    volumes:
+    - lecture-state:/var/lib/lecturescribe
+    - visual-state:/var/lib/visual-notes
+    environment:
+      VISUAL_NOTES_AUTO_INIT_SCHEMA: 'false'
+      GATEWAY_KEYS: ${GATEWAY_KEYS:?Set GATEWAY_KEYS in the reviewed Dokploy environment}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in the reviewed
+        Dokploy environment}
+      WHISPER_BACKEND: ${WHISPER_BACKEND:?Set WHISPER_BACKEND in the reviewed Dokploy
+        environment}
+      WHISPER_LOCAL_FALLBACK: ${WHISPER_LOCAL_FALLBACK:?Set WHISPER_LOCAL_FALLBACK
+        in the reviewed Dokploy environment}
+      OLLAMA_LOCAL_FALLBACK: ${OLLAMA_LOCAL_FALLBACK:?Set OLLAMA_LOCAL_FALLBACK in
+        the reviewed Dokploy environment}
+      VISUAL_NOTES_DATABASE_URL: ${VISUAL_NOTES_DATABASE_URL:?Set VISUAL_NOTES_DATABASE_URL
+        in the reviewed Dokploy environment}
+      LECTURE_STATE_DIR: /var/lib/lecturescribe
+      VISUAL_NOTES_DATA_DIR: /var/lib/visual-notes/data
+      VISUAL_NOTES_JOBS_DIR: /var/lib/visual-notes/jobs
+      VISUAL_NOTES_WORKER_DATA_DIR: /var/lib/visual-notes/work
+      CHROME_PATH: /usr/bin/chromium
+      VISUAL_NOTES_TEAM_KEY: ${VISUAL_NOTES_TEAM_KEY:?Set VISUAL_NOTES_TEAM_KEY in
+        the reviewed Dokploy environment}
+      KEEPALIVE_DISABLED: 'true'
+      CALLBACK_ALLOW_HTTP: ${CALLBACK_ALLOW_HTTP:?Review private callback transport}
+      JOB_MAX_ACTIVE: '1'
+    env_file:
+    - .env
+    memswap_limit: 1536m
+networks:
+  providers:
+    external: true
+    name: ${PROVIDER_NETWORK:?Set PROVIDER_NETWORK in the reviewed Dokploy environment}
+  visualdb:
+    external: true
+    name: ${VISUAL_DB_NETWORK:?Set VISUAL_DB_NETWORK in the reviewed Dokploy environment}
+volumes:
+  lecture-state:
+    external: true
+    name: ${LECTURE_STATE_VOLUME:?Set LECTURE_STATE_VOLUME in the reviewed Dokploy
+      environment}
+  visual-state:
+    external: true
+    name: ${VISUAL_STATE_VOLUME:?Set VISUAL_STATE_VOLUME in the reviewed Dokploy environment}

@@ -42,7 +42,7 @@ def workflow_errors(text):
     return errors
 
 def check(root,compose):
-    files=sorted((root/'deploy/dokploy').glob('*.compose.yaml'))
+    files=sorted((root/'deploy/dokploy').rglob('*.compose.yaml'))
     if not files:raise ValueError('No manifests found')
     workflow=(root/'.github/workflows/container-validation.yml').read_text()
     failures=workflow_errors(workflow)

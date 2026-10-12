@@ -1,0 +1,67 @@
+{
+  "host": {
+    "vcpu": 4,
+    "ram_mib": 8192,
+    "disk_gb": 75
+  },
+  "scope": "restricted synthetic staging; estimates pending runtime validation",
+  "units": [
+    {
+      "service": "frontend",
+      "repo": "main",
+      "memory_mib": 64,
+      "cpus": 0.25
+    },
+    {
+      "service": "backend",
+      "repo": "main",
+      "memory_mib": 384,
+      "cpus": 1
+    },
+    {
+      "service": "postgres",
+      "repo": "main",
+      "memory_mib": 768,
+      "cpus": 1
+    },
+    {
+      "service": "mongo",
+      "repo": "main",
+      "memory_mib": 512,
+      "cpus": 0.5
+    },
+    {
+      "service": "qdrant",
+      "repo": "main",
+      "memory_mib": 512,
+      "cpus": 0.5
+    },
+    {
+      "service": "lecture",
+      "repo": "lecture",
+      "memory_mib": 1536,
+      "cpus": 1.5
+    },
+    {
+      "service": "chatbot",
+      "repo": "chat",
+      "memory_mib": 640,
+      "cpus": 1
+    },
+    {
+      "service": "predict",
+      "repo": "predict",
+      "memory_mib": 512,
+      "cpus": 0.75
+    },
+    {
+      "service": "quiz",
+      "repo": "quiz",
+      "memory_mib": 640,
+      "cpus": 1
+    }
+  ],
+  "admission_memory_mib": 64,
+  "application_ceiling_mib": 5632,
+  "control_plane_and_host_headroom_mib": 2560
+}

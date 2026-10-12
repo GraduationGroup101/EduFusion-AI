@@ -1,0 +1,52 @@
+{
+  "checked_at": "2026-10-12",
+  "quiz_access": {
+    "gh_authenticated": false,
+    "gh_run_list_exit": 4,
+    "connector": "404",
+    "conclusion": "UNVERIFIED",
+    "published_sha": "2ba7c4676d0623ab459991d83deb157071f8aca9"
+  },
+  "storage": {
+    "live_postgres_bytes": 28915391,
+    "live_public_table_bytes": 20250624,
+    "live_tables": 24,
+    "live_migration013": false,
+    "live_ledger_entries": 13,
+    "verified_snapshot_dump_bytes": 1199641,
+    "verified_ciphertext_bytes": 1301139,
+    "verified_rows": 119517,
+    "restore_seconds": 10.859,
+    "lecture_exports": "UNVERIFIED",
+    "mongo_exports": "UNVERIFIED",
+    "qdrant_exports": "UNVERIFIED"
+  },
+  "browser": {
+    "targeted_tests": 37,
+    "subtests": 12,
+    "warnings": 1,
+    "seconds": 106.5,
+    "platform": "Windows; not Linux container acceptance",
+    "prior_intermittency_root_cause": "UNVERIFIED"
+  },
+  "profile": {
+    "units": 10,
+    "ceiling_mib": 5632,
+    "headroom_mib_at_8192": 2560,
+    "runtime_peaks": "UNVERIFIED"
+  },
+  "restrictions": {
+    "pushed": false,
+    "merged": false,
+    "deployed": false,
+    "production_changes": false
+  },
+  "local_validation": {
+    "packaging_tests": 63,
+    "compose_manifests": 21,
+    "actionlint_workflows": 5,
+    "python_script_compilation": "PASS",
+    "shell_syntax": "PASS",
+    "new_container_tests": "UNVERIFIED; not published/executed"
+  }
+}

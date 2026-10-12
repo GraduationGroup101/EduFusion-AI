@@ -1,6 +1,6 @@
 # LectureScribe Linux/PDF readiness — 2026-10-12
 
-Status: packaging prepared; Linux acceptance BLOCKED pending execution.
+Status: packaging prepared; Linux acceptance BLOCKED pending execution. Current Oct12 evidence and full-suite intermittency limits are in PRE_VPS_READINESS.md; the earlier successful broad run below is historical. Fresh targeted unchanged browser/PDF suites passed37 tests/12 subtests in106.50s on Windows. A later broad run had1 failure/3 errors; isolated success does not resolve that root cause. No provider branch was pushed.
 
 The legacy Render image lacked Chromium even though visual_notes/export_pdf.py uses ChromeSession. Dockerfile.dokploy supplies Debian Chromium, Noto fonts, Node, ffmpeg and websocket-client, with CHROME_PATH=/usr/bin/chromium. It runs as UID10001 with a 512MB shared-memory allocation. Existing rendering logic, layouts and model behavior are unchanged. The legacy Dockerfile only gains runtime_paths.py so existing builds remain import-compatible.
 

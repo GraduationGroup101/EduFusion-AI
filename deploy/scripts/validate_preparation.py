@@ -49,7 +49,7 @@ def violations(document):
 
 def validate_tree(root):
     failures=[]
-    files=list((root/'deploy'/'dokploy').glob('*.compose.yaml'))
+    files=list((root/'deploy'/'dokploy').rglob('*.compose.yaml'))
     for file in files:
         failures.extend(str(file.relative_to(root))+': '+x for x in violations(yaml.safe_load(file.read_text())))
         template=file.with_name(file.name.replace('.compose.yaml','.env.example'))

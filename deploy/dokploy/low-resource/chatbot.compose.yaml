@@ -1,0 +1,96 @@
+# Restricted synthetic staging estimate; not production capacity acceptance.
+services:
+  chatbot:
+    restart: unless-stopped
+    init: true
+    security_opt:
+    - no-new-privileges:true
+    cap_drop:
+    - ALL
+    pids_limit: 256
+    stop_grace_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    image: ${CHATBOT_IMAGE:?Set CHATBOT_IMAGE in the reviewed Dokploy environment}
+    mem_limit: 640m
+    cpus: 1
+    read_only: true
+    tmpfs:
+    - /tmp:rw,noexec,nosuid,size=128m
+    networks:
+      providers:
+        aliases:
+        - chatbot
+      chatdata: {}
+    expose:
+    - '8000'
+    volumes:
+    - chat-index:/var/lib/chatbot/index
+    environment:
+      API_ENV: production
+      ALLOW_PUBLIC_REGISTRATION: 'false'
+      LEGACY_UNCATALOGUED_FILES_PUBLIC: 'false'
+      TRACE_INCLUDE_QUERY_TEXT: 'false'
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:?Set API_CORS_ORIGINS in the reviewed Dokploy
+        environment}
+      CHATBOT_SERVICE_KEY: ${CHATBOT_SERVICE_KEY:?Set CHATBOT_SERVICE_KEY in the reviewed
+        Dokploy environment}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the reviewed Dokploy environment}
+      MONGO_URI: ${MONGO_URI:?Set MONGO_URI in the reviewed Dokploy environment}
+      MONGO_DB_NAME: ${MONGO_DB_NAME:?Set MONGO_DB_NAME in the reviewed Dokploy environment}
+      UPLOADED_DB_NAME: ${UPLOADED_DB_NAME:?Set UPLOADED_DB_NAME in the reviewed Dokploy
+        environment}
+      RUNTIME_DB_NAME: ${RUNTIME_DB_NAME:?Set RUNTIME_DB_NAME in the reviewed Dokploy
+        environment}
+      SESSION_BACKEND: ${SESSION_BACKEND:?Set SESSION_BACKEND in the reviewed Dokploy
+        environment}
+      INDEX_BACKEND: ${INDEX_BACKEND:?Set INDEX_BACKEND in the reviewed Dokploy environment}
+      VECTOR_BACKEND: ${VECTOR_BACKEND:?Set VECTOR_BACKEND in the reviewed Dokploy
+        environment}
+      CHAT_API_URL: ${CHAT_API_URL:?Set CHAT_API_URL in the reviewed Dokploy environment}
+      CHAT_API_KEY: ${CHAT_API_KEY:?Set CHAT_API_KEY in the reviewed Dokploy environment}
+      CHAT_API_MODEL: ${CHAT_API_MODEL:?Set CHAT_API_MODEL in the reviewed Dokploy
+        environment}
+      EMBED_API_URL: ${EMBED_API_URL:?Set EMBED_API_URL in the reviewed Dokploy environment}
+      EMBED_API_KEY: ${EMBED_API_KEY:?Set EMBED_API_KEY in the reviewed Dokploy environment}
+      EMBED_MODEL: ${EMBED_MODEL:?Set EMBED_MODEL in the reviewed Dokploy environment}
+      EMBED_DIMENSIONS: ${EMBED_DIMENSIONS:?Set EMBED_DIMENSIONS in the reviewed Dokploy
+        environment}
+      EMBED_PROFILE_VERSION: ${EMBED_PROFILE_VERSION:?Set EMBED_PROFILE_VERSION in
+        the reviewed Dokploy environment}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in the reviewed Dokploy
+        environment}
+      QDRANT_COLLECTION: ${QDRANT_COLLECTION:?Set QDRANT_COLLECTION in the reviewed
+        Dokploy environment}
+      QDRANT_COLLECTION_ALIAS: ${QDRANT_COLLECTION_ALIAS:?Set QDRANT_COLLECTION_ALIAS
+        in the reviewed Dokploy environment}
+      INDEX_CACHE_DIR: /var/lib/chatbot/index
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_PRIVATE_NETWORK: 'true'
+      QDRANT_TLS_VERIFY: 'true'
+      RERANK_ENABLED: ${RERANK_ENABLED:?Set RERANK_ENABLED in the reviewed Dokploy
+        environment}
+      RERANK_MODEL: ${RERANK_MODEL:-jina-reranker-v2-base-multilingual}
+      OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:?Set OUTBOUND_ALLOWED_HOSTS
+        in the reviewed Dokploy environment}
+      RAG_MAX_INFLIGHT: '1'
+      PROMPT_WIRE_DUMP_DIR: ''
+      ADMIN_BOOTSTRAP_ID: ''
+      ADMIN_BOOTSTRAP_PASSWORD: ''
+    env_file:
+    - .env
+    memswap_limit: 640m
+networks:
+  providers:
+    external: true
+    name: ${PROVIDER_NETWORK:?Set PROVIDER_NETWORK in the reviewed Dokploy environment}
+  chatdata:
+    external: true
+    name: ${CHAT_DATA_NETWORK:?Set CHAT_DATA_NETWORK in the reviewed Dokploy environment}
+volumes:
+  chat-index:
+    external: true
+    name: ${CHAT_INDEX_VOLUME:?Set CHAT_INDEX_VOLUME in the reviewed Dokploy environment}

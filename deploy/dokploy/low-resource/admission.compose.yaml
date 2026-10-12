@@ -1,0 +1,27 @@
+services:
+  admission:
+    image: ${ADMISSION_IMAGE:?Set reviewed immutable admission image}
+    restart: unless-stopped
+    init: true
+    read_only: true
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m
+      - /var/cache/nginx:rw,noexec,nosuid,size=8m
+      - /var/run:rw,noexec,nosuid,size=4m
+    expose: ['10000', '11000']
+    networks:
+      providers:
+        aliases: [admission]
+    logging:
+      driver: json-file
+      options: {max-size: 5m, max-file: '2'}
+networks:
+  providers:
+    external: true
+    name: ${PROVIDER_NETWORK:?Set staging provider network}

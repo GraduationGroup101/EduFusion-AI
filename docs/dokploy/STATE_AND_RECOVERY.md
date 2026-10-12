@@ -54,3 +54,5 @@ Provider consistency: stop/drain writers and capture an aligned multi-store chec
 Render expiry: **2026-10-28T19:34:52.070797Z**. Select the eventual private same-VPS PostgreSQL 18 target as Astra approved. If a complete Linux restore/cutover rehearsal and single-writer release are not accepted by October 21, seek separate approval to retain/upgrade the **existing** Render database temporarily. Verify continuity no later than October 26 19:34 UTC. Do not rely on a deletion grace period for service availability and do not rush Phase 2 identity/schema changes into the move.
 
 References: [PostgreSQL pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html), [Mongo backup tool](https://www.mongodb.com/docs/database-tools/mongodump/), [Qdrant snapshots](https://qdrant.tech/documentation/operations/snapshots/), [Dokploy backups](https://docs.dokploy.com/docs/core/backups), [Render expiry](https://render.com/docs/free).
+
+Oct12 current access/size evidence and exact recurring procedure: RECURRING_RECOVERY.md. Fresh metadata confirms main database28,915,391bytes and unchanged Oct28 expiry; no new native export or provider-state capture was performed.

@@ -74,7 +74,7 @@ jobs:
       - run: docker build -f deploy/dokploy/Dockerfile.qdrant --build-arg QDRANT_BASE=qdrant/qdrant:v1.18.2 -t qdrant-fixture:$GITHUB_SHA .
       - name: Non-root store-image health only (source-version compatibility remains a release gate)
         run: |
-          docker run -d --name qdrant-fixture --network none --memory 1536m --cpus 1 --security-opt no-new-privileges:true -e QDRANT__SERVICE__API_KEY=synthetic-ci-only qdrant-fixture:$GITHUB_SHA
+          docker run -d --name qdrant-fixture --network none --memory 512m --memory-swap 512m --cpus .5 --security-opt no-new-privileges:true -e QDRANT__SERVICE__API_KEY=synthetic-ci-only qdrant-fixture:$GITHUB_SHA
           python3 deploy/scripts/wait-container.py qdrant-fixture
       - name: Cleanup only this fixture
         if: always()
@@ -89,3 +89,29 @@ jobs:
           persist-credentials: false
       - name: Build only; no model download at runtime, provider calls or worker start
         run: docker build -f backend/Dockerfile.lecture-worker --build-arg SOURCE_REVISION=$GITHUB_SHA -t study-worker-fixture:$GITHUB_SHA .
+
+  low-resource-admission:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+      - run: pip install PyYAML==6.0.3
+      - run: python -m unittest discover -s deploy/tests -p 'test_low_resource.py' -v
+      - run: docker build -f deploy/admission/Dockerfile --build-arg SOURCE_REVISION=$GITHUB_SHA -t admission-fixture:$GITHUB_SHA .
+      - name: Private fake providers, shared concurrency and rejected authentication
+        run: |
+          docker network create --internal admission-ci-fixture
+          docker run -d --name admission-fixture --network admission-ci-fixture --network-alias admission --memory 64m --memory-swap 64m --cpus .25 --read-only --tmpfs /tmp:rw,noexec,nosuid,size=8m --cap-drop ALL --security-opt no-new-privileges:true admission-fixture:$GITHUB_SHA
+          docker run --rm --name fake-providers-fixture --network admission-ci-fixture --network-alias quiz --network-alias lecture --memory 128m --read-only --tmpfs /tmp:rw,noexec,nosuid,size=8m --cap-drop ALL --security-opt no-new-privileges:true --user 1000:1000 -v "$PWD/deploy/tests/admission_smoke.py:/test.py:ro" python:3.12-alpine python -B /test.py
+          docker stats --no-stream admission-fixture
+          docker image inspect admission-fixture:$GITHUB_SHA --format '{{.Size}}'
+      - name: Cleanup only this job's fixtures
+        if: always()
+        run: |
+          docker rm -f admission-fixture fake-providers-fixture || true
+          docker network rm admission-ci-fixture || true

@@ -1,0 +1,65 @@
+[
+  {
+    "service": "frontend",
+    "repository": "https://github.com/GraduationGroup101/EduFusion-AI",
+    "source_sha": "d705db0352d7d1df60801d306ea50a1fff29ee27",
+    "source_path": "deploy/dokploy/frontend.compose.yaml",
+    "source_sha256": "c7bfad16c87632dfc8c084e0bf349082f8c8d73109233809b15d6061a9eea1be"
+  },
+  {
+    "service": "backend",
+    "repository": "https://github.com/GraduationGroup101/EduFusion-AI",
+    "source_sha": "d705db0352d7d1df60801d306ea50a1fff29ee27",
+    "source_path": "deploy/dokploy/backend.compose.yaml",
+    "source_sha256": "c1c63ece23426e12c6f80bc05b520a23fe6d7973bed69b99b29b6ff7908cf66f"
+  },
+  {
+    "service": "postgres",
+    "repository": "https://github.com/GraduationGroup101/EduFusion-AI",
+    "source_sha": "d705db0352d7d1df60801d306ea50a1fff29ee27",
+    "source_path": "deploy/dokploy/postgres.compose.yaml",
+    "source_sha256": "942a3c14c7f948fec0efc943b544fc0d848f9fa192585b1077e58ba3d08e8e9e"
+  },
+  {
+    "service": "mongo",
+    "repository": "https://github.com/GraduationGroup101/EduFusion-AI",
+    "source_sha": "d705db0352d7d1df60801d306ea50a1fff29ee27",
+    "source_path": "deploy/dokploy/mongo.compose.yaml",
+    "source_sha256": "72764d8cdc95c86747b9931216740924a1a5738f06a3769b4686e899213eb90b"
+  },
+  {
+    "service": "qdrant",
+    "repository": "https://github.com/GraduationGroup101/EduFusion-AI",
+    "source_sha": "d705db0352d7d1df60801d306ea50a1fff29ee27",
+    "source_path": "deploy/dokploy/qdrant.compose.yaml",
+    "source_sha256": "3a3e691534d87aaf5807b47b0cc364e69def2fcffeb12b8c2ae64b74bed29b4f"
+  },
+  {
+    "service": "lecture",
+    "repository": "https://github.com/GraduationGroup101/LectureScribe-AI",
+    "source_sha": "79e718fb9a6a95f66861354876fceb7006f78a8a",
+    "source_path": "deploy/dokploy/lecture.compose.yaml",
+    "source_sha256": "4fbc4ecbcb08af3c107e982f902c63645213a5b832c586164131d35c72896c5c"
+  },
+  {
+    "service": "chatbot",
+    "repository": "https://github.com/BasemDaqarem/Final-Iug-Chat-Bot",
+    "source_sha": "9547285e78f1b83976fa6918c88cda51ce508c4d",
+    "source_path": "deploy/dokploy/chatbot.compose.yaml",
+    "source_sha256": "cedad4db5b9783dcbaa2a37750cbcb8ab0876f191c8ed3a1179ed856fd6280fc"
+  },
+  {
+    "service": "predict",
+    "repository": "https://github.com/nezarYousef/EduPredict",
+    "source_sha": "5de4792d937bc96e7b442a52d6fd1417795ce637",
+    "source_path": "deploy/dokploy/predict.compose.yaml",
+    "source_sha256": "c3330f006529a169b625db6b9009e3430a4cd812d39d3b9fd4543e679a0716b9"
+  },
+  {
+    "service": "quiz",
+    "repository": "https://github.com/nezarYousef/question-generator-ai",
+    "source_sha": "48895118464561018f3aa5c689585ebdd1977d2e",
+    "source_path": "deploy/dokploy/quiz.compose.yaml",
+    "source_sha256": "d9f95f38aef3574b16e2dc6b71e5a8d2825282f6ff93c2d349b14d8e1a9342eb"
+  }
+]

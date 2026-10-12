@@ -18,8 +18,9 @@ services:
   backend-fixture:
     image: ${BACKEND_TEST_IMAGE:?CI image required}
     container_name: backend-fixture
-    mem_limit: 1536m
-    cpus: 1.5
+    mem_limit: 384m
+    memswap_limit: 384m
+    cpus: 1
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -28,6 +29,7 @@ services:
       DATABASE_URL: postgresql://postgres:synthetic-ci-only@postgres-fixture/fixture
       DB_SSL: 'false'
       TRUST_PROXY: '2'
+      NODE_OPTIONS: --max-old-space-size=256
       JWT_SECRET: synthetic-container-fixture-secret-00000000
     networks:
       fixture:
@@ -35,8 +37,9 @@ services:
   frontend-fixture:
     image: ${FRONTEND_TEST_IMAGE:?CI image required}
     container_name: frontend-fixture
-    mem_limit: 256m
-    cpus: 0.5
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.25
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
