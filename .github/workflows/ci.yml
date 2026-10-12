@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, codex/dokploy-staging-preparation]
+    branches: [main, codex/dokploy-staging-preparation, codex/phase-2-schema-safety]
 permissions:
   contents: read
 concurrency:

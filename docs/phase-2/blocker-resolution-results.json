@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-13",
+  "branch": "codex/phase-2-schema-safety",
+  "reviewed": "9a7eda7251a0f72b4561cb674cc86999b0d7e145",
+  "unpublished_parent": "458483f3ade079d982764d948c9a54b254f90086",
+  "secure_main": "202e095c9ceaa937899ec4bad72a060bd7113492",
+  "published": false,
+  "new_migrations": [],
+  "native": {
+    "postgres": "18.4",
+    "os": "Windows",
+    "node": "22.18",
+    "tests": 42,
+    "pass": 41,
+    "fail": 0,
+    "skip": 1,
+    "skip_reason": "18.6 Bookworm Linux OS/libc/collation requires actual fixture container",
+    "cluster_stopped": true
+  },
+  "repository": {
+    "command": "npm run check",
+    "exit": 0,
+    "backend": {
+      "pass": 285,
+      "fail": 0,
+      "skip": 2
+    },
+    "frontend": {
+      "pass": 178,
+      "files": 22
+    },
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "deployment_tests": 43,
+  "lecture_study_tests": 15,
+  "offline_compose_manifests": 16,
+  "actionlint": "PASS",
+  "linux_ci": {
+    "status": "NOT_RUN",
+    "runner": "ubuntu-24.04",
+    "image": "postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c",
+    "private_snapshot_used": false
+  },
+  "known_trigger_publication_verdict": "SAFE TO PUSH subject to separate approval and fresh metadata check",
+  "phase2_acceptance": "BLOCKED",
+  "changed_files": [
+    ".github/workflows/ci.yml",
+    ".github/workflows/container-validation.yml",
+    ".github/workflows/dokploy-release.yml.disabled",
+    ".github/workflows/schema-safety.yml",
+    "backend/integration/schemaReviewGates.test.js",
+    "backend/integration/schemaSafety.test.js",
+    "backend/package.json",
+    "backend/schema/production-contract.json",
+    "backend/schema/staging-role-policy.sql",
+    "backend/schema/staging-runtime-grants.sql",
+    "backend/src/db/schemaContract.js",
+    "backend/vercel.json",
+    "deploy/scripts/check_release_ci.py",
+    "deploy/tests/ci.compose.yaml",
+    "deploy/tests/test_publication.py",
+    "deploy/tests/test_release_gate.py",
+    "deploy/tests/test_schema_ci.py",
+    "docs/dokploy/ASTRA_ROADMAP_STATUS.md",
+    "docs/dokploy/ENVIRONMENT_AND_CICD.md",
+    "docs/phase-2/MIGRATION_RUNBOOK.md",
+    "docs/phase-2/PHASE_2_IMPLEMENTATION_REPORT.md",
+    "docs/phase-2/PREPUBLICATION_BLOCKERS_RESOLUTION.md",
+    "docs/phase-2/blocker-resolution-results.json",
+    "frontend/vercel.json",
+    "vercel.json"
+  ],
+  "production_sql_executed": false,
+  "private_backup_or_key_accessed": false,
+  "hosting_metadata_read_only": true
+}

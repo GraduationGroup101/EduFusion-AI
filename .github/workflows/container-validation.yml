@@ -2,7 +2,7 @@ name: Container validation
 on:
   pull_request:
   push:
-    branches: [main, staging, codex/dokploy-staging-preparation]
+    branches: [main, staging, codex/dokploy-staging-preparation, codex/phase-2-schema-safety]
   workflow_dispatch:
     inputs:
       optional_worker:
@@ -35,7 +35,7 @@ jobs:
         run: |
           export BACKEND_TEST_IMAGE=edufusion-backend:$GITHUB_SHA
           export FRONTEND_TEST_IMAGE=edufusion-frontend:$GITHUB_SHA
-          docker pull postgres:18-bookworm
+          docker pull postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
           docker compose -p edufusion-ci --env-file /dev/null -f deploy/tests/ci.compose.yaml up -d --pull never
           python deploy/scripts/wait-container.py postgres-fixture backend-fixture frontend-fixture
           python deploy/tests/check_fixture_topology.py

@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/phase-0-1-security-foundation": false,
-      "codex/dokploy-staging-preparation": false
+      "codex/dokploy-staging-preparation": false,
+      "codex/phase-2-schema-safety": false
     }
   }
 }

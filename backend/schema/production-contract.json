@@ -3874,56 +3874,88 @@
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.academic_clocks.id"
     },
     {
       "name": "admin_actions_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.admin_actions.id"
     },
     {
       "name": "app_users_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.app_users.id"
     },
     {
       "name": "course_presentations_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.course_presentations.id"
     },
     {
       "name": "enrollments_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.enrollments.id"
     },
     {
       "name": "predictions_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.predictions.id"
     },
     {
       "name": "student_assessments_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.student_assessments.id"
     },
     {
       "name": "student_vle_events_id_seq",
       "type": "bigint",
       "increment": "1",
       "cache": "1",
-      "cycle": false
+      "cycle": false,
+      "start": "1",
+      "min": "1",
+      "max": "9223372036854775807",
+      "owned_by": "public.student_vle_events.id"
     }
   ]
 }

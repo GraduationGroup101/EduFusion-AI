@@ -42,3 +42,6 @@ Oct12 pre-VPS continuation: user-selected 4vCPU/8GB/75GB restricted synthetic pr
 
 
 2026-10-12 Phase2 continuation: dedicated codex/phase-2-schema-safety from unpublished Dokploy parent458483f3ade079d982764d948c9a54b254f90086. Main014 and separate-learning005 affect ledger metadata only; old SQL/source records remain intact. Native PG18.4/protected restore tests pass; Linux18.6/CI enforcement and target ownership/login gates are open. Phase0 continuity/provider recovery is not waived. No Phase3/6 work, push, merge or deployment; original Phases0–8 and dependency order preserved.
+
+
+2026-10-13 Phase2 local blocker resolution: exact branch preview exclusions, effective privilege rejection, full sequence-definition checks and source-compatible synthetic Linux CI are prepared and native regressions pass. See [evidence and remaining gates](../phase-2/PREPUBLICATION_BLOCKERS_RESOLUTION.md). Linux CI at the new SHA, protected snapshot Linux restore, real target LOGIN/ownership and Phase0 operational gates remain open. No publication, deployment, production SQL or Phase3/6 work occurred; milestone order is unchanged.

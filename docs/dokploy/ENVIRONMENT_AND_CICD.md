@@ -25,7 +25,7 @@ Frontend has no secret template: all API/Oral/Chat/Lecture routes are built as /
 
 Every repository adds **Container validation** on pull_request, main/staging push and workflow_dispatch. It builds locally on the runner, checks the relevant native runtime and never pushes an image or calls Dokploy. Existing **CI** remains the functional gate (including Lecture PG18 and Predict exact parity). No pipeline was dispatched remotely in this task; the branches are local and production auto-deploy settings were not changed.
 
-Inactive **dokploy-release.yml.disabled** templates are not recognized as Actions workflows. They prepare the future manual publishing path: protected staging/production environment → exact source SHA → successful trusted CI and Container validation on that SHA → per-service GHCR image tagged sha-<commit> → provenance/SBOM → immutable image@sha256 Compose artifact. The executable artifact renderer refuses database/worker targets, multi-service input and mutable image references. It never contacts Dokploy. Publication itself requires later activation/registry authorization.
+Inactive **dokploy-release.yml.disabled** templates are not recognized as Actions workflows. They prepare the future manual publishing path: protected staging/production environment → exact source SHA → successful trusted CI, Container validation and (for EduFusion) PostgreSQL schema safety on that SHA → per-service GHCR image tagged sha-<commit> → provenance/SBOM → immutable image@sha256 Compose artifact. The executable artifact renderer refuses database/worker targets, multi-service input and mutable image references. It never contacts Dokploy. Publication itself requires later activation/registry authorization.
 
 The first staging and production apply remain explicit operator actions. Keep automatic deploy/previews/webhooks OFF. Production GitHub environments require reviewers and restricted branch rules. Registry credentials are server-side, scoped and separately approved. Pin actions/base images to reviewed commits/digests before release certification; source Docker tags alone are not a bit-reproducible build guarantee.
 
@@ -33,7 +33,7 @@ The first staging and production apply remain explicit operator actions. Keep au
 
 Keep independent GitHub connections for EduFusion, Lecture, the **verified accessible private nezarYousef Quiz fork**, Predict and Basem Chat. Main frontend/backend share a repository but have separate Dockerfiles/Compose units and path-based build decisions. A backend-only change must not rebuild the frontend or restart stores; shared lock/config changes explicitly select all affected images.
 
-After complete staging/recovery acceptance, a reviewed workflow_run adapter may respond to trusted same-repository staging branch CI completion. It must require both gate workflows for the exact SHA, reject fork/PR-origin payloads, serialize per environment/service, publish immutable artifacts, and only then promote one target. Direct push webhooks bypassing CI are not acceptable. Recheck the staging head before promotion to prevent a stale run overwriting a newer release.
+After complete staging/recovery acceptance, a reviewed workflow_run adapter may respond to trusted same-repository staging branch CI completion. It must require all relevant gate workflows for the exact SHA (EduFusion: unit, container and schema safety), reject fork/PR-origin payloads, serialize per environment/service, publish immutable artifacts, and only then promote one target. Direct push webhooks bypassing CI are not acceptable. Recheck the staging head before promotion to prevent a stale run overwriting a newer release.
 
 Native Dokploy choices:
 1. Independent GitHub-backed Compose units with automatic deploy OFF initially; operators select a reviewed release ref containing the immutable generated manifest. Future automatic deployment may watch a protected deployment branch written **only after CI**, not an arbitrary feature/production branch.
@@ -48,3 +48,6 @@ References: [Dokploy auto deploy](https://docs.dokploy.com/docs/core/auto-deploy
 ## October 12 publication review
 
 See [PUBLICATION_REVIEW.md](PUBLICATION_REVIEW.md) for the current publication verdict, review fixes and Linux CI limitations. New container CI runs on codex/dokploy-staging-preparation; no production deployment workflow is enabled. Lecture Dokploy sets VISUAL_NOTES_AUTO_INIT_SCHEMA=false; its existing schema must be prepared/restored separately.
+
+
+October 13 Phase2 follow-up: the dormant EduFusion release checker now requires schema-safety.yml at the exact trusted push/dispatch SHA as well as ci.yml and container-validation.yml. No release workflow, branch protection, registry publication or auto-deployment was activated. See [local blocker resolution](../phase-2/PREPUBLICATION_BLOCKERS_RESOLUTION.md).

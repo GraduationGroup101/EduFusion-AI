@@ -17,7 +17,7 @@
     "migrate:pins": "node scripts/migratePins.js",
     "seed": "node scripts/seed.js",
     "cleanup": "node scripts/cleanup.js",
-    "test:schema": "node --test integration/schemaSafety.test.js",
+    "test:schema": "node --test --test-concurrency=1 integration/schemaSafety.test.js integration/schemaReviewGates.test.js",
     "schema:manifest": "node -e \"console.log(JSON.stringify(require('./src/db/migrationManifest').loadManifest().files.map(({name,sha256})=>({name,sha256}))))\""
   },
   "dependencies": {

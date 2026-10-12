@@ -123,11 +123,12 @@ test('PostgreSQL 18 schema, upgrades, locks, recovery and least-privilege contra
       const {pool,name}=await fresh();await pool.query(fs.readFileSync(path.join(root,'schema/staging-role-policy.sql'),'utf8'));
       await migrate({pool,apply:true,expectedDatabase:name,bootstrap:true,role:'edufusion_schema_owner'});
       await pool.query(fs.readFileSync(path.join(root,'schema/staging-runtime-grants.sql'),'utf8'));
-      await pool.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(1001,'Synthetic','pin'); INSERT INTO course_presentations(code_module,code_presentation,module_presentation_length) VALUES('SYN','2026',240); INSERT INTO enrollments(id_student,course_presentation_id) VALUES(1001,1)");
+      await pool.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(1001,'Synthetic','pin'); INSERT INTO course_presentations(code_module,code_presentation,module_presentation_length) VALUES('SYN','2026',240); INSERT INTO enrollments(id_student,course_presentation_id) VALUES(1001,1); INSERT INTO academic_clocks(course_presentation_id,max_day,current_day) VALUES(1,240,60)");
       const client=await pool.connect();
       try { for(const role of ['edufusion_runtime','edufusion_predict']){
         await client.query('SET ROLE '+role);
         await client.query('SELECT * FROM prediction_base_view LIMIT 0');
+        assert.equal((await client.query('UPDATE academic_clocks SET current_day=current_day+1,last_tick_at=NOW(),updated_at=NOW() WHERE course_presentation_id=1')).rowCount,1);
         for(const sql of ['UPDATE student_assessments SET score=99','DELETE FROM student_vle_events','INSERT INTO students(id_student) VALUES(7777)','UPDATE enrollments SET final_result=\'Pass\'','DELETE FROM edufusion_scenario_applications','UPDATE edufusion_schema_migrations SET sha256=repeat(\'0\',64)','CREATE TABLE public.unapproved(id int)','SELECT setval(\'predictions_id_seq\',1)']) await assert.rejects(client.query(sql),{code:'42501'});
         if(role==='edufusion_runtime'){
           await client.query("UPDATE students SET pin_hash='synthetic-upgraded',pin_format='bcrypt' WHERE id_student=1001");

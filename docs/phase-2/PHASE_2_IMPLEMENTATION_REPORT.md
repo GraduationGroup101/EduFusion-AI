@@ -1,5 +1,7 @@
 # Phase 2 local implementation and acceptance report — 2026-10-12
 
+October 13 local follow-up: [pre-publication blocker resolution](PREPUBLICATION_BLOCKERS_RESOLUTION.md) supersedes the publication/privilege/sequence/CI gaps found after this historical report. Original evidence below is retained; it does not certify the new SHA.
+
 **Verdict: local implementation and available native validation PASS; staging/release approval BLOCKED.** No production write, migration, secret retrieval, setting/deployment change, push or merge occurred. Read-only live metadata/aggregate queries were the only production database operations. Phase2 is not fully accepted: Linux/CI enforcement, target credential/ownership and operational gates remain open.
 
 ## Exact source and dependencies

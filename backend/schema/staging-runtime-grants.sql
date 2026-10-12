@@ -1,4 +1,5 @@
--- Apply explicitly after bootstrap, as the schema owner/cluster administrator.
+-- Apply explicitly after bootstrap/adoption, as the isolated cluster administrator.
+-- Run policy -> this file -> policy in ONE transaction to audit all final effective rights.
 -- Group roles only; passwords/login provisioning and existing production ownership need separate approval.
 GRANT SELECT ON academic_clocks,admin_actions,app_users,assessments,chat_sessions,course_presentations,demo_enrollments,
  edufusion_chat_history,edufusion_clock_commands,edufusion_lecture_jobs,edufusion_lecture_quizzes,edufusion_lecture_transcripts,

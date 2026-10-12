@@ -1,5 +1,7 @@
 name: PostgreSQL 18 schema safety
 on:
+  push:
+    branches: [main, codex/phase-2-schema-safety]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -11,11 +13,12 @@ concurrency:
 jobs:
   synthetic-postgres:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       postgres:
-        image: postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+        image: postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
         env:
+          POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=libc --locale=en_US.UTF8
           POSTGRES_DB: phase2_synthetic
           POSTGRES_USER: phase2_fixture_admin
           POSTGRES_PASSWORD: synthetic-ci-only-not-a-production-secret
@@ -27,6 +30,16 @@ jobs:
       PHASE2_TEST_DATABASE_URL: postgresql://phase2_fixture_admin:synthetic-ci-only-not-a-production-secret@127.0.0.1:5432/phase2_synthetic
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Record exact checked out source
+        run: |
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
+          git rev-parse HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -34,5 +47,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --prefix backend
       - run: npm run schema:manifest --prefix backend
-      - run: npm run test:schema --prefix backend
-# Synthetic data only. No environment, production secrets, backup import, image publish or deploy step.
+      - name: Bootstrap, upgrade, rollback, roles, collation and synthetic restore
+        env:
+          PG_FIXTURE_CONTAINER: ${{ job.services.postgres.id }}
+        run: npm run test:schema --prefix backend
+# Synthetic data only. No production secrets, backup import, image publish or deploy step.

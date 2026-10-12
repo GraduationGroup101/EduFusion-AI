@@ -25,7 +25,16 @@ const assertProductionSchema = async (query, { integrity=false }={}) => {
   for (const expected of contract.views) {
     if (normalize(views.find((row) => row.name === expected.name)?.definition) !== normalize(expected.definition)) throw failure('SCHEMA_VIEW_DRIFT');
   }
-  const sequences = (await query("SELECT sequencename AS name, data_type AS type, increment_by::text AS increment, cache_size::text AS cache, cycle FROM pg_sequences WHERE schemaname='public'")).rows;
+  const sequences = (await query(`SELECT s.sequencename AS name, s.data_type AS type, s.increment_by::text AS increment, s.cache_size::text AS cache, s.cycle,
+    s.start_value::text AS start,s.min_value::text AS min,s.max_value::text AS max,
+    (SELECT n.nspname||'.'||t.relname||'.'||a.attname FROM pg_depend d
+      JOIN pg_class t ON t.oid=d.refobjid JOIN pg_namespace n ON n.oid=t.relnamespace
+      JOIN pg_attribute a ON a.attrelid=t.oid AND a.attnum=d.refobjsubid
+      WHERE d.classid='pg_class'::regclass AND d.refclassid='pg_class'::regclass
+        AND d.objid=seq.oid AND d.deptype IN ('a','i')) AS owned_by
+    FROM pg_sequences s JOIN pg_namespace sn ON sn.nspname=s.schemaname
+      JOIN pg_class seq ON seq.relnamespace=sn.oid AND seq.relname=s.sequencename
+    WHERE s.schemaname='public'`)).rows;
   for (const expected of contract.sequences) {
     const actual = sequences.find((row) => row.name === expected.name);
     if (!actual || Object.keys(expected).some((key) => actual[key] !== expected[key])) throw failure('SCHEMA_SEQUENCE_DRIFT');

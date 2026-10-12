@@ -76,7 +76,7 @@ jobs:
           name: release-${{ inputs.service }}-${{ inputs.sha }}
           path: release.compose.yaml
 # No hosting API or webhook is called. Initial staging/production apply remains a reviewed manual action.
-# Future automatic staging: add a trusted workflow_run trigger, retain BOTH exact-SHA gates,
+# Future automatic staging: add a trusted workflow_run trigger, retain all THREE exact-SHA gates (unit/container/schema),
 # then apply this generated artifact to its one approved raw Compose target via compose.update
 # (composeFile only, no env field), followed by compose.deploy and a bounded health/contract check.
 # The dormant deploy/scripts/apply_release.py adapter requires installed-version validation and separate activation approval.

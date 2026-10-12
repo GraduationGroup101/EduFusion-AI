@@ -2,7 +2,7 @@
 
 ## Scope and approval
 
-Local preparation and isolated validation only. No command below authorizes production operations. No push/PR/deployment is authorized. This branch depends on unpublished Dokploy parent 458483f3ade079d982764d948c9a54b254f90086. Do not cherry-pick strict readiness without its schema manifests. Before later publication, verify new-branch preview safety separately; existing preparation-branch exclusions do not certify codex/phase-2-schema-safety.
+Local preparation and isolated validation only. No command below authorizes production operations. No push/PR/deployment is authorized. This branch depends on unpublished Dokploy parent 458483f3ade079d982764d948c9a54b254f90086. Do not cherry-pick strict readiness without its schema manifests. The October 13 follow-up adds/tests exact Phase2 exclusions in all three Vercel configurations and rechecks known hosting triggers; see [blocker resolution](PREPUBLICATION_BLOCKERS_RESOLUTION.md). Publication still requires separate approval and a fresh trigger check.
 
 Runtime starts node src/index.js, with no migration runner installed. Operator image backend/Dockerfile.migrations refuses to run by default. Never put migrations in npm start, Docker entrypoints, health checks or deployment hooks.
 
@@ -50,7 +50,13 @@ npm --prefix backend run migrate -- --apply --bootstrap --expected-database eduf
 
 Replace the expected name only with the approved isolated database's exact name. Operator SET ROLE must be permitted. Bootstrap executes the pinned actual schema-only DDL; records 13 filenames as baseline_snapshot, executes 014 as executed. It does not replay incomplete prototype SQL, import academic rows, seed enrollments or reset production sequences. All schema/ledger changes are one transaction.
 
-Explicitly review/apply backend/schema/staging-runtime-grants.sql in one transaction after bootstrap. Runtime writes existing tool state, PIN migration columns and authorized clock columns only; Predict writes real prediction results and authorized clock columns. Neither group writes grades/activity/enrollments/source identities, scenario applications, DDL or ledger. Runtime cannot write predictions; Predict cannot read student PINs. These are service-level trust boundaries, not per-student RLS.
+After bootstrap or protected legacy adoption, review and execute the policy, grants and final effective audit in ONE transaction as the isolated administrator:
+
+~~~sh
+psql --no-psqlrc --single-transaction --set ON_ERROR_STOP=1 --file backend/schema/staging-role-policy.sql --file backend/schema/staging-runtime-grants.sql --file backend/schema/staging-role-policy.sql
+~~~
+
+Do not treat GRANT-only provisioning as privilege verification. The policy rejects effective rights outside the explicit allowlist, including inherited/PUBLIC/column grants, delegation, sequences, schema access, unsafe defaults/functions and runtime database CREATE/TEMP. Existing unsafe grants stop the transaction; no automatic ACL cleanup is performed. Diagnose their origin and obtain separately reviewed remediation before retrying. The pre-existing scoped PUBLIC database revocation remains limited to this isolated database. Runtime/Predict membership in other roles is forbidden; actual LOGIN sessions must be audited separately. Runtime writes existing tool state, PIN migration columns and authorized clock columns only; Predict writes real prediction results and authorized clock columns. Neither group writes grades/activity/enrollments/source identities, scenario applications, DDL or ledger. Runtime cannot write predictions; Predict cannot read student PINs. These are service-level trust boundaries, not per-student RLS.
 
 Empty schema readiness is not a functional student database. Use approved synthetic fixtures, never replace production with an empty academic/provider store.
 
@@ -88,7 +94,7 @@ Existing unhashed ledger is BLOCKED by LEARNING_LEGACY_AUDIT_REQUIRED; no adopti
 
 ## Readiness / compatibility
 
-DB_SCHEMA_PROFILE=production is required in production; compatible is only test/development and production environment validation rejects it. Readiness verifies required/unknown filenames, SHA/provenance/verified_at, exact original column types/defaults/nullability, constraint definitions/validation, index definitions/validity, view definition and sequence type/increment/cache/cycle, plus workflow columns. Sequence bounds/OWNED BY/state are additionally verified by manual catalog/restore evidence. All checks read metadata or SELECT LIMIT0.
+DB_SCHEMA_PROFILE=production is required in production; compatible is only test/development and production environment validation rejects it. Readiness verifies required/unknown filenames, SHA/provenance/verified_at, exact original column types/defaults/nullability, constraint definitions/validation, index definitions/validity, view definition and sequence type/START/MINVALUE/MAXVALUE/increment/cache/cycle/OWNED BY relation and column, plus workflow columns. Ordinary last_value/is_called advancement is intentionally excluded from readiness. Sequence recovery state, non-reuse and actual role ownership remain separate restore/operator checks. All checks read metadata or SELECT LIMIT0.
 
 New backend returns503 until 014/adoption succeeds. Schema operation must precede new backend admission. Old secured main202e095 ignores additive ledger columns/014 and retains compatible queries; its legacy migration runner must NOT run on rollback. Request IDs are UUID headers; existing JSON/statuses remain stable. Frontend403/503 preserves sessions, while401 retains existing behavior.
 
@@ -103,17 +109,17 @@ PR37/013 is absent/unapplied. After014, adding earlier013 is rejected. Future Ph
 
 ## Reproducible future Linux tests (NOT executed here)
 
-New .github/workflows/schema-safety.yml: PR/main or manual dispatch only, Ubuntu24.04/Node24/pinned PG18.6, synthetic disposable stores. No push trigger, production secrets, backups, image publishing or deployment. Separate publication/preview-safety approval is required.
+New .github/workflows/schema-safety.yml: main/Phase2-review-branch push, PR to main or manual dispatch, Ubuntu24.04/Node24 and immutable PG18.6 **Bookworm**. It verifies Debian12/glibc2.36/UTF8/libc en_US.UTF8/current collation, source SHA, bootstrap/adoption, checksum/failure rollback, roles and a synthetic custom-format restore with English/Arabic comparisons and ordering. Native archive tools execute inside the fixture container. No production secrets, protected backup, image publishing or deployment. Separate publication approval is required. The dormant release design requires successful exact-SHA unit, container AND schema CI; it remains disabled and branch protection is unchanged.
 
 On an approved isolated Linux Docker host, using dedicated names and an unused local port:
 
 ~~~sh
-docker run --detach --name edufusion-phase2-synthetic-pg --publish 127.0.0.1:55432:5432 --env POSTGRES_DB=phase2_synthetic --env POSTGRES_USER=phase2_fixture_admin --env POSTGRES_PASSWORD=synthetic-local-only --health-cmd 'pg_isready -U phase2_fixture_admin -d phase2_synthetic' --health-interval 5s --health-timeout 5s --health-retries 12 postgres:18.6@sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336
+docker run --detach --name edufusion-phase2-synthetic-pg --publish 127.0.0.1:55432:5432 --env POSTGRES_DB=phase2_synthetic --env POSTGRES_USER=phase2_fixture_admin --env POSTGRES_PASSWORD=synthetic-local-only --health-cmd 'pg_isready -U phase2_fixture_admin -d phase2_synthetic' --health-interval 5s --health-timeout 5s --health-retries 12 --env POSTGRES_INITDB_ARGS='--encoding=UTF8 --locale-provider=libc --locale=en_US.UTF8' postgres:18.6-bookworm@sha256:afc7e2d441324c0388fa80c3d24f733b4194a4eb7f47dd8ee2b08eb1a24a647c
 docker inspect --format '{{.State.Health.Status}}' edufusion-phase2-synthetic-pg
-PHASE2_TEST_DATABASE_URL=postgresql://phase2_fixture_admin:synthetic-local-only@127.0.0.1:55432/phase2_synthetic npm --prefix backend run test:schema
+PG_FIXTURE_CONTAINER=edufusion-phase2-synthetic-pg PHASE2_TEST_DATABASE_URL=postgresql://phase2_fixture_admin:synthetic-local-only@127.0.0.1:55432/phase2_synthetic npm --prefix backend run test:schema
 docker stop edufusion-phase2-synthetic-pg
 ~~~
 
-Wait until healthy before tests. Stop/retain that fixture pending evidence review; no blanket volume/container deletion. This URL is synthetic/local only. The suite rejects remote hosts and non-phase2_synthetic names; never aim it at restored academic records.
+Wait until healthy before tests. Stop/retain that fixture pending evidence review; no blanket volume/container deletion. This URL is synthetic/local only. The suite rejects remote hosts and non-phase2_synthetic names; never aim it at restored academic records. Synthetic restore uses --no-owner/--no-acl and verifies groups/grants separately; it is NOT a protected-production-snapshot or login/ownership rehearsal. The Linux OS/collation subtest is skipped only for explicitly selected native Windows fixture binaries; CI supplies PG_FIXTURE_CONTAINER so this gate must execute.
 
 Linux18.6 libc/collation restore, Node24 containers, private networking/volume permissions, TLS/WSS/provider handoffs and CI enforcement are separate remaining gates. Windows18.4 native tests or PGlite do not certify them.
