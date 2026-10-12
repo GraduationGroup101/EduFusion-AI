@@ -1,0 +1,66 @@
+{
+  "dateUTC": "2026-10-12T18:29:24.034Z",
+  "scope": "Astra Phase4 early preparation; tests-only; no publication or production changes",
+  "linuxRuntimeAvailable": false,
+  "ghAuthenticated": false,
+  "remoteReviewRefs": "absent",
+  "localProviderCommits": {
+    "lecture": "efd32fc1fb2547964cf605f202f4338ae29711d5",
+    "chat": "30fec14ea5ea144f9dc1b3cde4f15550a8cdb8f8"
+  },
+  "publication": {
+    "lecture": "BLOCKED current actual hosting triggers unavailable",
+    "chat": "BLOCKED actual Render/Basem Vercel access unavailable; branch exclusion locally valid"
+  },
+  "tests": {
+    "lectureBoundary": {
+      "passed": 72,
+      "subtests": 3,
+      "seconds": 4.69
+    },
+    "lectureBrowser": {
+      "passed": 64,
+      "skipped": 1,
+      "subtests": 28,
+      "seconds": 285.71,
+      "platform": "Windows"
+    },
+    "chatTargeted": {
+      "passed": 25,
+      "skipped": 1,
+      "seconds": 3.17
+    },
+    "chatFullFiltered": {
+      "passed": 736,
+      "failed": 6,
+      "errors": 31,
+      "skipped": 2,
+      "seconds": 17.25,
+      "verdict": "Not green; omitted corpus/evaluation/metadata fixtures"
+    },
+    "preparation": {
+      "lecture": 11,
+      "chat": 8,
+      "main": 32,
+      "actionlint": "PASS",
+      "bashSyntax": "PASS"
+    },
+    "linux": "UNVERIFIED; workflows prepared only"
+  },
+  "backup": {
+    "snapshotStarted": "2026-10-10T20:31:49.350890+00:00",
+    "backupCompleted": "2026-10-10T20:38:42.986829+00:00",
+    "ciphertextBytes": 1301139,
+    "sha256": "062d462fcb4b12c6943194e10bbed67cb1a86c506c48229bfbe4653502c45611",
+    "unchangedChecksum": true,
+    "expiry": "2026-10-28T19:34:52.070797Z",
+    "newBackupTaken": false
+  },
+  "resource": {
+    "profileCeilingMiB": 5632,
+    "nominalHostHeadroomMiB": 2560,
+    "lectureLinuxPeak": null,
+    "chatLinuxPeak": null
+  },
+  "logsOutsideGit": "C:/Users/HP/.codex/visualizations/2026/10/08/01a11c54-bb27-7ef3-82f5-3babfe0b3ae6/dokploy-preparation/remaining-linux-gates-2026-10-12"
+}

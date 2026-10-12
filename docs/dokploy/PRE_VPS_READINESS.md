@@ -67,3 +67,6 @@ Before first complete isolated stage:
 - Temporary Render DB continuity if necessary. No production merge/migration/release/DNS change is included.
 
 PR37 recommendation: keep unmerged and outside staging dependency. Exact two conflicts, additive migration013, limiter identity normalization and active-WebSocket revocation caveats are in PR37_REVIEW.md. No new identity architecture was implemented.
+
+
+2026-10-12 remaining-provider follow-up: user selected tests-only and declined Windows WSL/Docker setup. Both provider branches remain unpublished. Focused reproducible browser/store checks and current publication/recovery blockers are in [REMAINING_LINUX_GATES.md](REMAINING_LINUX_GATES.md). The user reports Quiz Linux CI passed; no new independent Quiz verification or later local-HEAD certification is implied. No roadmap phase was advanced by test preparation.

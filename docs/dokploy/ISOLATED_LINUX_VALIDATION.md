@@ -1,5 +1,7 @@
 # Isolated Linux validation of unpublished providers — prepared, not executed
 
+Current execution instructions and local revisions: [REMAINING_LINUX_GATES.md](REMAINING_LINUX_GATES.md). The commit-specific export list below is historical preparation evidence; use the latest screened context manifests and follow-up commits recorded in the current report.
+
 The current machine has WSL default version 2, no installed distribution and no Docker executable. Browser access also fails its request-header policy check. Lecture/Chat hosting triggers remain unverified. Neither review branch was pushed.
 
 Use a dedicated Ubuntu 24.04 WSL2 distribution or an existing explicitly authorized disposable Ubuntu VM, with Docker Engine and Compose from official packages. Do not create paid resources or install Dokploy for these tests. Installing a distribution/Docker and allocating host resources is a separate local setup checkpoint; no installation or reboot was performed here. Follow [Microsoft WSL install](https://learn.microsoft.com/en-us/windows/wsl/install) and [Docker Ubuntu packages](https://docs.docker.com/engine/install/ubuntu/). Avoid convenience scripts and blanket security-profile changes.
@@ -18,3 +20,8 @@ Run deploy/scripts/validate_unpublished_providers.sh with the two filtered conte
 Record exit codes, exact source hashes, base/dependency versions, image size, build duration and container memory/CPU; retain logs outside Git after privacy review. The prepared Lecture container workflow provides a separate disposable PG18 fixture and read-only schema-opening check; reproduce that step inside the dedicated VM only with newly generated synthetic DB credentials. Do not use any exported production DB or provider state.
 
 A WSL result is useful portability evidence but cannot certify the eventual VPS AppArmor/kernel, TLS/WSS, restored store permissions, backup timing or peak workload. Those remain target-host acceptance gates. Do not destroy this VM or prune Docker data as cleanup without checking that all affected objects are this task's disposable fixtures.
+
+
+2026-10-12 remaining-provider follow-up: user selected tests-only and declined Windows WSL/Docker setup. Both provider branches remain unpublished. Focused reproducible browser/store checks and current publication/recovery blockers are in [REMAINING_LINUX_GATES.md](REMAINING_LINUX_GATES.md). The user reports Quiz Linux CI passed; no new independent Quiz verification or later local-HEAD certification is implied. No roadmap phase was advanced by test preparation.
+
+The latest code-only export additionally retains the committed public lectures.csv catalogue used by the synthetic PDF CLI, legacy Dockerfile/.dockerignore test metadata, and the new diagnostic fixture code. No recorded transcripts, deploy_data assets, exports or private .env are transferred. Main validate_provider_state.sh adds disposable Mongo/Qdrant/PG18 and volume/startup checks; all commands and exact scope are in REMAINING_LINUX_GATES.md.
