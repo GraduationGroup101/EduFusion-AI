@@ -54,10 +54,10 @@ test('unmigrated database reproduces student 503 while admin succeeds; migration
   assert.equal((await login('migration-admin', 'admin-test-password')).status, 200);
   assert.equal((await request(app).get('/api/ready')).status, 503);
 
-  await migrate();
-  await migrate();
+  await migrate({ apply:true, fixture:true });
+  await migrate({ apply:true, fixture:true });
   assert.equal((await request(app).get('/api/ready')).status, 200);
-  assert.equal((await database.query('SELECT count(*)::int AS count FROM edufusion_schema_migrations')).rows[0].count,13);
+  assert.equal((await database.query('SELECT count(*)::int AS count FROM edufusion_schema_migrations')).rows[0].count,14);
   assert.equal((await database.query('SELECT pin_hash FROM students WHERE id_student=101')).rows[0].pin_hash, 'student-test-pin');
 
   assert.equal((await login('101', 'wrong-password')).status, 401);

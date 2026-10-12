@@ -1,0 +1,190 @@
+{
+  "date": "2026-10-12",
+  "branch": "codex/phase-2-schema-safety",
+  "reviewed_parent": "458483f3ade079d982764d948c9a54b254f90086",
+  "merged_main_ancestor": "202e095c9ceaa937899ec4bad72a060bd7113492",
+  "runtime": {
+    "node": "22.18.0",
+    "postgres_native": "18.4 Windows",
+    "production_metadata": "18.6 Debian",
+    "ci_target": "Node24 Ubuntu24.04 PostgreSQL18.6"
+  },
+  "checks": [
+    {
+      "name": "npm run check",
+      "status": "PASS",
+      "backend": {
+        "total": 286,
+        "pass": 285,
+        "skip": 1,
+        "fail": 0,
+        "skip_reason": "Native PostgreSQL suite explicitly run separately"
+      },
+      "frontend": {
+        "files": 22,
+        "pass": 178,
+        "fail": 0
+      },
+      "lint": "PASS",
+      "build": "PASS",
+      "log": "repository-check-final.log"
+    },
+    {
+      "name": "Native PostgreSQL 18 safety integration",
+      "status": "PASS",
+      "tests": 8,
+      "pass": 8,
+      "fail": 0,
+      "skip": 0,
+      "duration_ms": 12387.0747,
+      "log": "schema-safety-final.log"
+    },
+    {
+      "name": "October10 protected restore and upgrade",
+      "status": "PASS",
+      "evidence": {
+        "status": "PASS",
+        "tested_source_snapshot": "2026-10-10T20:31:49.350890Z",
+        "ciphertext_sha256": "062d462fcb4b12c6943194e10bbed67cb1a86c506c48229bfbe4653502c45611",
+        "package_integrity": "PASS",
+        "source_vs_restore_table_hashes_counts": "PASS",
+        "source_vs_restore_foreign_keys": "PASS",
+        "server_version": "18.4",
+        "tables": 24,
+        "original_total_rows": 119517,
+        "old_ledger_preserved": 13,
+        "new_ledger": 14,
+        "all_23_nonledger_table_counts_hashes_unchanged": true,
+        "all_eight_sequence_states_unchanged": true,
+        "historical_applications_unchanged": 2,
+        "idempotent_rerun": "PASS",
+        "academic_data_written_by_migration": false,
+        "applications_started": false,
+        "provider_calls": false,
+        "production_connections": false,
+        "windows_locale_limitation": "Linux libc/collation rehearsal remains required",
+        "private_credentials_removed": true,
+        "cluster_stopped": true
+      },
+      "log": "final-restored-upgrade.log"
+    },
+    {
+      "name": "Actual EduPredict feature queries under proposed role",
+      "status": "PASS",
+      "synthetic": true,
+      "model_sha256": "29dcd923ff9024a9966f84c8c9f5ff5fca71d0f6daf94d75fc498a9d2ae35757",
+      "provider_revision": "b0ef6f1c16457c9a4b5e67f18105aecec7774c3c",
+      "provider_changes": false,
+      "log": "predict-query-compatibility.log"
+    },
+    {
+      "name": "Existing EduPredict regressions",
+      "status": "PASS",
+      "tests": 149,
+      "fail": 0,
+      "warnings": 1,
+      "duration_seconds": 15.89,
+      "command": "python -c \"import sys,pytest; sys.path.insert(0,'api'); raise SystemExit(pytest.main(['-q','tests']))\" (cwd deliverable)",
+      "log": "edupredict-offline-api-path.log",
+      "initial_collection_failure": "Harness used wrong module path; corrected invocation only, no provider changes"
+    },
+    {
+      "name": "Existing lecture-study Python regressions",
+      "status": "PASS",
+      "tests": 15,
+      "log": "lecture-study-python.log"
+    },
+    {
+      "name": "Existing deployment preparation tests",
+      "status": "PASS",
+      "tests": 32,
+      "log": "deploy-preparation-tests.log"
+    },
+    {
+      "name": "Backend/frontend production dependency npm audit",
+      "status": "PASS",
+      "known_vulnerabilities": 0,
+      "scope": "Installed production dependency audit at execution time, not a security guarantee",
+      "logs": [
+        "audit-backend.log",
+        "audit-frontend.log"
+      ]
+    },
+    {
+      "name": "Linux Docker/Node24/PG18.6 workflow execution",
+      "status": "BLOCKED",
+      "reason": "No Docker/WSL/authorized Linux host; no branch publication authorized"
+    },
+    {
+      "name": "Linux libc en_US.UTF8 collation18.6 restore",
+      "status": "BLOCKED",
+      "reason": "Windows18.4 restore cannot reproduce source Debian libc2.36"
+    },
+    {
+      "name": "Required GitHub check/branch-protection enforcement",
+      "status": "UNVERIFIED",
+      "reason": "No live repository settings changed"
+    },
+    {
+      "name": "Target LOGIN/secrets/old-object owner transfer",
+      "status": "BLOCKED",
+      "reason": "Only synthetic SET ROLE/provisioning tests authorized; real staging has not been provisioned"
+    },
+    {
+      "name": "actionlint",
+      "status": "PASS",
+      "scope": "All enabled workflows; -shellcheck= -pyflakes= (those external analyzers not executed)"
+    },
+    {
+      "name": "Offline Compose",
+      "status": "PASS",
+      "manifests": 16,
+      "scope": "Synthetic placeholder config, no runtime/hosting operation"
+    },
+    {
+      "name": "git diff --check",
+      "status": "PASS"
+    },
+    {
+      "name": "Applied SQL/original roadmap preservation",
+      "status": "PASS",
+      "main_historical_files": 13,
+      "learning_historical_files": 4
+    },
+    {
+      "name": "Proposed source/secret/artifact review",
+      "status": "PASS",
+      "files_scanned": 60,
+      "findings": [],
+      "scope": "Full proposed text files plus metadata-only baseline; no backups/real row fixtures/private keys; heuristic secret scan and manual source review, not proof of absence of every possible secret."
+    },
+    {
+      "name": "Synthetic local cluster final shutdown",
+      "status": "PASS",
+      "pg_ctl_status": "No server running (exit3); original PID absent",
+      "pg_isready_exit": 2,
+      "scope": "Task-owned loopback59308 only; stale PID file/data retained; other Windows PostgreSQL service untouched",
+      "clean_shutdown": "Not observed at final stop; kernel lifetime ended earlier"
+    }
+  ],
+  "logs_directory": "C:/Users/HP/.codex/visualizations/2026/10/08/01a11c54-bb27-7ef3-82f5-3babfe0b3ae6/phase-2-schema-safety",
+  "production": {
+    "read_only_catalog_and_aggregate_queries": true,
+    "writes": false,
+    "migrations": false,
+    "settings_changed": false,
+    "deployed": false,
+    "secret_values_retrieved": false
+  },
+  "git": {
+    "pushed": false,
+    "merged": false
+  },
+  "data": {
+    "real_student_rows_in_git_or_ci": false,
+    "old_sql_files_changed": false,
+    "scenario_application_repair": false,
+    "provider_calls_from_restore": false
+  },
+  "retained_evidence": "Protected native rehearsal clusters are stopped; encrypted October10 archive/key and independent copy were not changed."
+}

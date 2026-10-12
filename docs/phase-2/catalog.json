@@ -1,0 +1,314 @@
+{
+  "captured_date": "2026-10-12",
+  "source": "Render read-only transaction; no record contents",
+  "audit_role": "edufusion_db_user",
+  "database": "edufusion_db_w4xx",
+  "migrations": [
+    {
+      "applied_at": "2026-09-27T12:11:29.931001+00:00",
+      "name": "001_core.sql"
+    },
+    {
+      "applied_at": "2026-09-27T12:11:29.931001+00:00",
+      "name": "002_gateway_state.sql"
+    },
+    {
+      "applied_at": "2026-09-27T12:11:29.931001+00:00",
+      "name": "003_clock_commands.sql"
+    },
+    {
+      "applied_at": "2026-09-27T12:11:29.931001+00:00",
+      "name": "004_pin_format.sql"
+    },
+    {
+      "applied_at": "2026-09-28T19:40:07.032129+00:00",
+      "name": "005_oral_exam.sql"
+    },
+    {
+      "applied_at": "2026-09-29T20:45:24.169706+00:00",
+      "name": "006_lecture_tools.sql"
+    },
+    {
+      "applied_at": "2026-09-30T17:33:53.28405+00:00",
+      "name": "007_oral_exam_connection.sql"
+    },
+    {
+      "applied_at": "2026-09-30T17:33:53.28405+00:00",
+      "name": "007_oral_exam_conversation.sql"
+    },
+    {
+      "applied_at": "2026-09-30T17:33:53.28405+00:00",
+      "name": "008_oral_exam_connection_attempt.sql"
+    },
+    {
+      "applied_at": "2026-10-01T06:17:28.622424+00:00",
+      "name": "010_scenario_applications.sql"
+    },
+    {
+      "applied_at": "2026-10-01T16:54:29.134449+00:00",
+      "name": "011_oral_exam_evaluation.sql"
+    },
+    {
+      "applied_at": "2026-10-01T22:10:55.228256+00:00",
+      "name": "012_lecture_library.sql"
+    },
+    {
+      "applied_at": "2026-10-01T19:15:36.690899+00:00",
+      "name": "012_oral_exam_grounding.sql"
+    }
+  ],
+  "relations": [
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "academic_clocks",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "academic_clocks_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "admin_actions",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "admin_actions_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "app_users",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "app_users_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "assessments",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "chat_sessions",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "course_presentations",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "course_presentations_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "demo_enrollments",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_chat_history",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_clock_commands",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_lecture_jobs",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_lecture_quizzes",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_lecture_transcripts",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_oral_exam_sessions",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_oral_exam_turns",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_scenario_applications",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_schema_migrations",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "edufusion_student_scenarios",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "enrollments",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "enrollments_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "v",
+      "name": "prediction_base_view",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "predictions",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "predictions_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "student_assessments",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "student_assessments_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "student_vle_events",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "S",
+      "name": "student_vle_events_id_seq",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "students",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "system_settings",
+      "owner": "edufusion_db_user",
+      "rls": false
+    },
+    {
+      "acl": null,
+      "kind": "r",
+      "name": "vle_sites",
+      "owner": "edufusion_db_user",
+      "rls": false
+    }
+  ],
+  "role_flags": [
+    {
+      "bypass_rls": false,
+      "create_db": true,
+      "create_role": true,
+      "login": true,
+      "name": "edufusion_db_user",
+      "superuser": false
+    }
+  ],
+  "schema_acl": null,
+  "version": "PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+  "views": [
+    {
+      "definition": " SELECT e.id AS enrollment_id,\n    s.id_student,\n    cp.code_module,\n    cp.code_presentation,\n    cp.module_presentation_length AS course_length,\n    e.gender,\n    e.disability,\n    e.age_band,\n    e.highest_education,\n    e.imd_band,\n    e.num_of_prev_attempts,\n    e.studied_credits,\n    count(a.id_assessment) AS module_total_assessments\n   FROM (((enrollments e\n     JOIN students s ON ((s.id_student = e.id_student)))\n     JOIN course_presentations cp ON ((cp.id = e.course_presentation_id)))\n     LEFT JOIN assessments a ON ((a.course_presentation_id = cp.id)))\n  GROUP BY e.id, s.id_student, cp.code_module, cp.code_presentation, cp.module_presentation_length, e.gender, e.disability, e.age_band, e.highest_education, e.imd_band, e.num_of_prev_attempts, e.studied_credits;",
+      "schemaname": "public",
+      "viewname": "prediction_base_view",
+      "viewowner": "edufusion_db_user"
+    }
+  ],
+  "sequence_definitions_file": "catalog-sequences-and-acls.json"
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "legacyNames": [
+    "001_lecture_study.sql",
+    "002_retry_budget.sql",
+    "003_usage_ledger.sql",
+    "004_member_removal.sql"
+  ],
+  "duplicatePrefixes": {},
+  "baseline": null,
+  "migrations": [
+    {
+      "name": "001_lecture_study.sql",
+      "sha256": "a96ecbfcfdfa33a7c960eb639b5d1f8ebb7e2925176367cdc278a9efdc761476"
+    },
+    {
+      "name": "002_retry_budget.sql",
+      "sha256": "1bf78eb01c02e3b0b9256c7ec6ba3f8057f4a460abfda284eb0963cd9147cc53"
+    },
+    {
+      "name": "003_usage_ledger.sql",
+      "sha256": "fed35e6f0a37b9eb5b8d174f8769cca95ec39675a4e08eb2f9968173add56a8f"
+    },
+    {
+      "name": "004_member_removal.sql",
+      "sha256": "704d1b54d477c89b64d207dea9bdbef6ca94e56c9deb1b23334aab866c6c022f"
+    },
+    {
+      "name": "005_schema_integrity.sql",
+      "sha256": "baf50fd8224a8a43747a31d8e456eff4996232bcf7f63f8668cc443c16612c8f"
+    }
+  ]
+}

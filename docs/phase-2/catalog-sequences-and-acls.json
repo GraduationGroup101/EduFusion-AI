@@ -1,0 +1,124 @@
+{
+  "public_database_acl": [
+    {
+      "grantee": "PUBLIC",
+      "privilege": "TEMPORARY"
+    },
+    {
+      "grantee": "PUBLIC",
+      "privilege": "CONNECT"
+    },
+    {
+      "grantee": "edufusion_db_user",
+      "privilege": "CREATE"
+    },
+    {
+      "grantee": "edufusion_db_user",
+      "privilege": "TEMPORARY"
+    },
+    {
+      "grantee": "edufusion_db_user",
+      "privilege": "CONNECT"
+    }
+  ],
+  "public_schema_acl": [
+    {
+      "grantee": "edufusion_db_user",
+      "privilege": "USAGE"
+    },
+    {
+      "grantee": "edufusion_db_user",
+      "privilege": "CREATE"
+    }
+  ],
+  "sequences": [
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "academic_clocks_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "admin_actions_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "app_users_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "course_presentations_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "enrollments_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "predictions_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "student_assessments_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    },
+    {
+      "cache": "1",
+      "cycle": false,
+      "increment": "1",
+      "max": "9223372036854775807",
+      "min": "1",
+      "name": "student_vle_events_id_seq",
+      "owner": "edufusion_db_user",
+      "start": "1",
+      "type": "bigint"
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 const { getAllowedOrigins } = require('./lib/corsOrigins');
 const validateEnvironment = (env = process.env) => {
   const issues = [];
+  try { require('./db/config').databaseConfig(env); require('./db/config').integer(env, 'PORT', 5000, 1, 65535); } catch(error) { issues.push(error.message); }
+  if (env.DB_SCHEMA_PROFILE && (!['production','compatible'].includes(env.DB_SCHEMA_PROFILE) || (env.NODE_ENV==='production' && env.DB_SCHEMA_PROFILE!=='production'))) issues.push('Invalid DB_SCHEMA_PROFILE');
   try { getAllowedOrigins(env); } catch (error) { issues.push(error.message); }
   if (!env.DATABASE_URL) issues.push('DATABASE_URL is required');
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32 || /^(change[-_ ]?this|replace[-_ ]?with|your[-_ ]|changeme|secret$)/i.test(env.JWT_SECRET)) issues.push('JWT_SECRET must be a unique secret of at least 32 characters');
@@ -8,7 +10,7 @@ const validateEnvironment = (env = process.env) => {
     if (!env[key]) continue;
     try {
       const url = new URL(env[key]);
-      if (key === 'DATABASE_URL' ? !['postgres:','postgresql:'].includes(url.protocol) : !['http:','https:'].includes(url.protocol)) issues.push(`Invalid ${key} protocol`);
+      if (key === 'DATABASE_URL' ? (!['postgres:','postgresql:'].includes(url.protocol) || !url.hostname || url.pathname.length<2) : (!['http:','https:'].includes(url.protocol) || Boolean(url.username || url.password))) issues.push(`Invalid ${key} protocol`);
     } catch { issues.push(`Invalid ${key}`); }
   }
   if (env.DB_SSL !== undefined && !['true','false'].includes(env.DB_SSL)) issues.push('DB_SSL must be true or false');

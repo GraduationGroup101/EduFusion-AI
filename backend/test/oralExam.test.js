@@ -37,7 +37,7 @@ before(async()=>{
   // Serialize transactions on the embedded single connection, as in lecture tests.
   let tail=Promise.resolve();
   db.pool.connect=async()=>{const previous=tail;let release;tail=new Promise(r=>{release=r;});await previous;return {query:db.pool.query,release};};
-  await require('../scripts/migrate').migrate();
+  await require('../scripts/migrate').migrate({ apply:true, fixture:true });
   await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(900,'Oral student','hash'),(901,'Other student','hash')");
   server=app.listen(0,'127.0.0.1');await once(server,'listening');
   realtime=attachRealtime(server,{closingTimeoutMs:50,examiner:{...examiner,evaluate:async()=>{},next:async(_s,text,signal,options)=>nextOverride?nextOverride(_s,text,signal,options):({assessment:text===null?null:assessment,next:text===null?question:{...question,question:'Why is path selection useful?',question_type:'follow_up'}}),
@@ -415,7 +415,7 @@ test('existing learning chunks are reused only for a current member',async()=>{
   learning.query=db.pool.query;learning.transaction=db.transaction;
   process.env.LECTURE_STUDY_ENABLED='true';process.env.LEARNING_DATABASE_URL='postgresql://test@localhost/learning';
   try{
-    await require('../scripts/migrateLearning').migrate();
+    await require('../scripts/migrateLearning').migrate({ apply:true, fixture:true });
     const lectureId=randomUUID();
     await database.query("INSERT INTO study_lectures(id,source_key,youtube_url,language,title,status) VALUES($1,$2,'https://youtu.be/abcdefghijk','en','Owned lecture','ready')",[lectureId,randomUUID()]);
     await database.query("INSERT INTO study_members(owner_key,lecture_id) VALUES('student:900',$1)",[lectureId]);

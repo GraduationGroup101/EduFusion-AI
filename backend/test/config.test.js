@@ -19,3 +19,15 @@ test('hosted deployments without the LectureScribe gateway key are warned that u
   }
   assert.deepEqual(environmentWarnings({}), []);
 });
+
+test('database and port integers fail with variable names only; defaults preserve current behavior', () => {
+  const env={DATABASE_URL:'postgresql://localhost/synthetic',JWT_SECRET:'a-valid-random-secret-for-testing-only'};
+  for(const key of ['PORT','DB_POOL_MAX','DB_CONNECT_TIMEOUT_MS','DB_IDLE_TIMEOUT_MS','DB_QUERY_RETRIES'])assert.throws(()=>validateEnvironment({...env,[key]:'private-invalid-value'}),error=>error.message.includes(key)&&!error.message.includes('private-invalid-value'));
+  assert.throws(()=>validateEnvironment({...env,DB_POOL_MAX:'0'}),/DB_POOL_MAX/);
+  assert.throws(()=>validateEnvironment({...env,DATABASE_URL:'postgresql://localhost'}),/DATABASE_URL/);
+  assert.throws(()=>validateEnvironment({...env,CHATBOT_API_URL:'https://user:private-password@example.test'}),error=>error.message.includes('CHATBOT_API_URL')&&!error.message.includes('private-password'));
+});
+
+test('production cannot select the development schema compatibility profile',()=>{
+  assert.throws(()=>validateEnvironment({NODE_ENV:'production',DB_SCHEMA_PROFILE:'compatible',DATABASE_URL:'postgresql://localhost/synthetic',JWT_SECRET:'a-valid-random-secret-for-testing-only'}),/DB_SCHEMA_PROFILE/);
+});

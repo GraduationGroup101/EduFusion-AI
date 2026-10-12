@@ -16,7 +16,7 @@ before(async()=>{
  database=await PGlite.create();
  db.pool.query=async(sql,params=[])=>{const r=!params.length&&sql.split(';').length>2?(await database.exec(sql)).at(-1):await database.query(sql,params);return {rows:r.rows||[],rowCount:r.affectedRows||r.rows?.length||0};};
  let tail=Promise.resolve();db.pool.connect=async()=>{const previous=tail;let release;tail=new Promise(r=>release=r);await previous;return {query:db.pool.query,release};};
- await require('../scripts/migrate').migrate();await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(941,'Initial recovery fixture','hash')");
+ await require('../scripts/migrate').migrate({ apply:true, fixture:true });await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(941,'Initial recovery fixture','hash')");
  server=require('node:http').createServer();server.listen(0,'127.0.0.1');await once(server,'listening');
  realtime=require('../src/oralExam/realtime').attachRealtime(server,{authenticate:async()=>({user,expires:Date.now()+3600000}),examiner,
  voice:{speak:async()=>Buffer.from('ID3fixture'),transcriber:()=>({opened:Promise.resolve(),send:()=>true,close(){}})}});

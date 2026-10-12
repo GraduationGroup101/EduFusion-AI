@@ -27,7 +27,7 @@ before(async () => {
   };
   let tail=Promise.resolve();
   db.pool.connect=async()=>{const previous=tail;let release;tail=new Promise(r=>{release=r;});await previous;return {query:db.pool.query,release};};
-  await require('../scripts/migrate').migrate();
+  await require('../scripts/migrate').migrate({ apply:true, fixture:true });
   await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(990,'Reliability fixture','hash')");
   server=require('../src/app').listen(0,'127.0.0.1');
   await once(server,'listening');

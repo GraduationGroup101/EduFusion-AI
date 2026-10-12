@@ -17,6 +17,7 @@ const createCorsOptions = (env = process.env) => {
   const allowed = getAllowedOrigins(env);
   return {
     credentials: true,
+    exposedHeaders: ['X-Request-ID'],
     origin(origin, callback) {
       const accepted = !origin || allowed.has(origin);
       if (!accepted) {

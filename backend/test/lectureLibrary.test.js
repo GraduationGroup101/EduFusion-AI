@@ -49,7 +49,7 @@ before(async () => {
   };
   let tail = Promise.resolve();
   db.pool.connect = async () => { const previous = tail; let release; tail = new Promise((r) => { release = r; }); await previous; return { query: db.pool.query, release }; };
-  await migrate();
+  await migrate({ apply:true, fixture:true });
   await database.query(`INSERT INTO students(id_student,student_name,email,pin_hash) VALUES
     (800,'Amal Haddad','amal@example.test','h'),(801,'Badr','badr@example.test','h'),(802,'Carim',NULL,'h'),(803,'Dina',NULL,'h'),
     (804,'Ehab',NULL,'h'),(805,'Fadi',NULL,'h'),(806,'Ghada',NULL,'h'),(807,'Hala',NULL,'h'),(808,'Iyad',NULL,'h'),(809,'Jana',NULL,'h')`);

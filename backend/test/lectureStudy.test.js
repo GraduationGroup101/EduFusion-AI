@@ -54,7 +54,7 @@ before(async () => {
     try{await db.query('BEGIN');const result=await work({query:db.query});await db.query('COMMIT');return result;}
     catch(error){await db.query('ROLLBACK');throw error;}finally{release();}
   };
-  await coreMigrate();await migrate();await migrate();
+  await coreMigrate({ apply:true, fixture:true });await migrate({ apply:true, fixture:true });await migrate({ apply:true, fixture:true });
   await academic.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(10,'First','hash'),(11,'Second','hash'),(12,'Admin visibility fixture','hash')");
   await academic.query("INSERT INTO app_users(id,username,password_hash,role) VALUES(1,'Test Admin','hash','admin'),(2,'Test Advisor','hash','advisor')");
   await academic.query("INSERT INTO course_presentations(code_module,code_presentation,module_presentation_length) VALUES('AAA','2026J',200)");
@@ -68,8 +68,8 @@ after(async()=>{
   await academic.close();await core.pool.end();
 });
 test('learning migrations are isolated and repeatable; disabled feature leaves old endpoints available',async()=>{
-  assert.equal((await academic.query('SELECT COUNT(*)::int n FROM edufusion_schema_migrations')).rows[0].n,13);
-  assert.equal((await learning.query('SELECT COUNT(*)::int n FROM study_schema_migrations')).rows[0].n,4);
+  assert.equal((await academic.query('SELECT COUNT(*)::int n FROM edufusion_schema_migrations')).rows[0].n,14);
+  assert.equal((await learning.query('SELECT COUNT(*)::int n FROM study_schema_migrations')).rows[0].n,5);
   process.env.LECTURE_STUDY_ENABLED='false';
   try{
     const status=await call('get','/status');assert.equal(status.body.enabled,false);

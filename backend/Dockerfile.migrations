@@ -6,6 +6,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY backend/scripts ./scripts
 COPY backend/src ./src
 COPY backend/migrations ./migrations
+COPY backend/schema ./schema
 COPY backend/learning-migrations ./learning-migrations
 USER node
 # No migration runs by default. Exact command, DB scope, backup and approval required.

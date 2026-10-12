@@ -36,3 +36,11 @@ it('keeps the clock idempotency key after an uncertain result', async () => {
   await adminService.tickAllClocks(1);
   expect(keys[0]).toBe(keys[1]);expect(sessionStorage.length).toBe(0);
 });
+
+it.each([403,503])('a %s denial/outage preserves the signed-in session',async status=>{
+  const adapter=api.defaults.adapter,warn=vi.spyOn(console,'warn').mockImplementation(()=>{});
+  localStorage.setItem('token','synthetic-session');localStorage.setItem('user',JSON.stringify({id:1001,role:'student'}));
+  api.defaults.adapter=async config=>{throw Object.assign(new Error('synthetic failure'),{config,response:{status,data:{error:'Service unavailable'}}});};
+  try{await expect(api.get('/student/prediction')).rejects.toThrow('synthetic failure');expect(localStorage.getItem('token')).toBe('synthetic-session');expect(JSON.parse(localStorage.getItem('user')).id).toBe(1001);}
+  finally{api.defaults.adapter=adapter;warn.mockRestore();localStorage.clear();}
+});

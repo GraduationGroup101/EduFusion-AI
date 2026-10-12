@@ -18,7 +18,7 @@ const optional = async (work, fallback) => {
     if (![UNDEFINED_TABLE, UNDEFINED_COLUMN].includes(error?.code)) throw error;
     if (!warned.has(error.code)) {
       warned.add(error.code);
-      console.warn(`Lecture library ${error.code === UNDEFINED_TABLE ? 'cache' : 'metadata'} unavailable: run \`npm run migrate --prefix backend\` to apply 006_lecture_tools.sql and 012_lecture_library.sql`);
+      console.warn(`Lecture library ${error.code === UNDEFINED_TABLE ? 'cache' : 'metadata'} unavailable: review the schema manifest and use the explicitly approved migration command for 006_lecture_tools.sql and 012_lecture_library.sql`);
     }
     return typeof fallback === 'function' ? fallback(error) : fallback;
   }

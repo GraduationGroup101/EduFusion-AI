@@ -30,7 +30,7 @@ before(async () => {
   database = new PGlite();
   pool.query = execute;
   pool.connect = async () => { const previous = tail; let release; tail = new Promise((r) => { release = r; }); await previous; return { query: execute, release }; };
-  await migrate(); await seed();
+  await migrate({ apply:true, fixture:true }); await seed();
   await registerStudentWithEnrollment(profile(20240001, 'Sara Ahmad'));
   await registerStudentWithEnrollment(profile(20240002, 'Omar Khalil'));
   await registerStudentWithEnrollment(profile(20240003, 'Omar Haddad'));

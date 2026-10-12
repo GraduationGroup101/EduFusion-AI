@@ -46,7 +46,7 @@ before(async () => {
     await previous;
     return {query:execute,release};
   };
-  await migrate(); await migrate(); await seed();
+  await migrate({ apply:true, fixture:true }); await migrate({ apply:true, fixture:true }); await seed();
   await registerStudentWithEnrollment(profile());
   await database.query('INSERT INTO student_assessments(enrollment_id,id_assessment,date_submitted,score) VALUES(1,2000000001,30,50)');
   await database.query('INSERT INTO student_vle_events(enrollment_id,id_site,date,sum_click) VALUES(1,2000000001,1,5)');
@@ -82,7 +82,7 @@ before(async () => {
 after(async () => { if(server) await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }); global.fetch=originalFetch;pool.query=originalQuery;pool.connect=originalConnect;await database.close();await pool.end(); });
 
 test('migrations are repeatable and new student PINs are hashes',async()=>{
-  assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM edufusion_schema_migrations')).rows[0].n,13);
+  assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM edufusion_schema_migrations')).rows[0].n,14);
   const student=(await database.query('SELECT * FROM students WHERE id_student=123')).rows[0];
   assert.notEqual(student.pin_hash,'abcd1234');assert.equal(await bcrypt.compare('abcd1234',student.pin_hash),true);
   const login=await request(server).post('/api/auth/login').send({username:'123',password:'abcd1234'});

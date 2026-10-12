@@ -35,3 +35,8 @@ Future approval path: resolve against then-current main in a dedicated security/
 Rollback of a future approved additive migration: leave the columns and ledger in place; do not down-migrate/delete data or edit applied SQL. Be aware that an older backend ignores account deactivation and revocation: it is not a safe authentication rollback for newly revoked accounts. Fence auth/traffic and retain a secured compatible previous release or roll forward, with explicit approval. Initial Dokploy staging uses already merged security code and does not need migration013.
 
 Evidence: [PR37](https://github.com/GraduationGroup101/EduFusion-AI/pull/37), [PG18 ALTER TABLE](https://www.postgresql.org/docs/18/sql-altertable.html).
+
+
+## Phase2 ordering update (local only)
+
+Candidate014 adds ledger metadata only, not executed on production. Production has13 entries/no013. After014 adoption, inserting earlier013 is rejected. Phase3 review must reconcile every ledger, rebase PR37/preserve Phase1/resolve conflicts, and choose a later unique filename only if013 is unapplied everywhere. Do not renumber applied history or waive ordering checks. No PR37/student lifecycle implementation in Phase2.

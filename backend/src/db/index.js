@@ -6,7 +6,8 @@ const TRANSIENT_CONNECTION_CODES = new Set([
   '57P01', '57P02', '57P03',
   'ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT',
 ]);
-const QUERY_RETRIES = Math.min(5, Math.max(0, Number.parseInt(process.env.DB_QUERY_RETRIES || '2', 10) || 0));
+const databaseSettings = require('./config').databaseConfig();
+const QUERY_RETRIES = databaseSettings.queryRetries;
 
 const connectionUrl = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null;
 // pg's connection-string SSL flags override the ssl object. Keep verification
@@ -18,15 +19,15 @@ const pool = new Pool({
     rejectUnauthorized: true,
     ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') } : {}),
   },
-  max: 10,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 30000,
+  max: databaseSettings.max,
+  idleTimeoutMillis: databaseSettings.idleTimeoutMillis,
+  connectionTimeoutMillis: databaseSettings.connectionTimeoutMillis,
   keepAlive: true,
   keepAliveInitialDelayMillis: 10000,
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
+  console.error('Unexpected error on idle client', { code: err.code || err.name });
 });
 
 const isTransientConnectionError = (error) => {

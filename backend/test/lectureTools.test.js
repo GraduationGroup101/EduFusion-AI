@@ -28,7 +28,7 @@ before(async () => {
   };
   let tail = Promise.resolve();
   db.pool.connect = async () => { const previous = tail; let release; tail = new Promise((r) => { release = r; }); await previous; return { query: db.pool.query, release }; };
-  await migrate();
+  await migrate({ apply:true, fixture:true });
   await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(700,'First','hash'),(701,'Second','hash'),(702,'Third','hash')");
   await database.query("INSERT INTO app_users(username,password_hash,role) VALUES('admin','hash','admin')");
   global.fetch = async (url, options = {}) => {

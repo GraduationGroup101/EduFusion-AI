@@ -1,0 +1,153 @@
+{
+  "date": "2026-10-12",
+  "scope": "read-only live aggregate metadata; not a consistent native backup",
+  "database_properties": {
+    "collation": "en_US.UTF8",
+    "collation_version": "2.36",
+    "ctype": "en_US.UTF8",
+    "encoding": "UTF8",
+    "locale_provider": "c"
+  },
+  "sequence_states": [
+    {
+      "is_called": true,
+      "last_value": "22",
+      "name": "academic_clocks_id_seq"
+    },
+    {
+      "is_called": false,
+      "last_value": "1",
+      "name": "admin_actions_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "13",
+      "name": "app_users_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "22",
+      "name": "course_presentations_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "32606",
+      "name": "enrollments_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "4182",
+      "name": "predictions_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "847",
+      "name": "student_assessments_id_seq"
+    },
+    {
+      "is_called": true,
+      "last_value": "49578",
+      "name": "student_vle_events_id_seq"
+    }
+  ],
+  "students_linked_to_app_users": "0",
+  "table_counts": [
+    {
+      "name": "academic_clocks",
+      "rows": "22"
+    },
+    {
+      "name": "admin_actions",
+      "rows": "0"
+    },
+    {
+      "name": "app_users",
+      "rows": "1"
+    },
+    {
+      "name": "assessments",
+      "rows": "206"
+    },
+    {
+      "name": "chat_sessions",
+      "rows": "0"
+    },
+    {
+      "name": "course_presentations",
+      "rows": "22"
+    },
+    {
+      "name": "demo_enrollments",
+      "rows": "150"
+    },
+    {
+      "name": "edufusion_chat_history",
+      "rows": "5"
+    },
+    {
+      "name": "edufusion_clock_commands",
+      "rows": "1"
+    },
+    {
+      "name": "edufusion_lecture_jobs",
+      "rows": "11"
+    },
+    {
+      "name": "edufusion_lecture_quizzes",
+      "rows": "6"
+    },
+    {
+      "name": "edufusion_lecture_transcripts",
+      "rows": "5"
+    },
+    {
+      "name": "edufusion_oral_exam_sessions",
+      "rows": "23"
+    },
+    {
+      "name": "edufusion_oral_exam_turns",
+      "rows": "87"
+    },
+    {
+      "name": "edufusion_scenario_applications",
+      "rows": "2"
+    },
+    {
+      "name": "edufusion_schema_migrations",
+      "rows": "13"
+    },
+    {
+      "name": "edufusion_student_scenarios",
+      "rows": "2"
+    },
+    {
+      "name": "enrollments",
+      "rows": "32606"
+    },
+    {
+      "name": "predictions",
+      "rows": "768"
+    },
+    {
+      "name": "student_assessments",
+      "rows": "847"
+    },
+    {
+      "name": "students",
+      "rows": "28798"
+    },
+    {
+      "name": "student_vle_events",
+      "rows": "49578"
+    },
+    {
+      "name": "system_settings",
+      "rows": "0"
+    },
+    {
+      "name": "vle_sites",
+      "rows": "6364"
+    }
+  ],
+  "timezone": "UTC"
+}

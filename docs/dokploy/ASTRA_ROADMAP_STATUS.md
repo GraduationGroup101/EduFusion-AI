@@ -1,12 +1,14 @@
 # Astra roadmap preservation — 2026-10-12
 
+**Latest authorization:** local Phase2 schema safety is now explicitly authorized. Historical infrastructure-only statements below describe earlier tasks. The original roadmap/dependencies remain intact; [Phase2 report](../phase-2/PHASE_2_IMPLEMENTATION_REPORT.md) governs new local preparation, not production execution.
+
 This is an early infrastructure-preparation subset of **Phase 4**, authorized to prepare staging ahead of the October 28 database expiry. It does not supersede the approved roadmap. The authoritative original contains Phases **0–8**, not only 0–6; all are retained below. Original: the accompanying ASTRA_ORIGINAL_PLAN.md (content preserved; terminal blank lines normalized) (including the October 9 same-VPS PostgreSQL decision).
 
 | Original phase | Status | Dependencies / acceptance gates preserved |
 |---|---|---|
 | 0 Evidence and continuity | Ongoing / blocked operationally | Main PostgreSQL snapshot and independent encrypted restore verified; provider state, recurring recovery, expiry decision and target Linux restore remain open. |
 | 1 Academic/service boundaries | Merged implementation; production mixed-version / blocked | No Save as Actual, no academic enrollment fabrication, authenticated scoped providers, public-history filtering. Live matching configuration and protected ingress still required. |
-| 2 Production-schema and delivery safety | Future / not implemented | Additive reconciliation, real restored-schema tests, migration ledger/checksums and permissions. No SQL changes in this task. |
+| 2 Production-schema and delivery safety | **Authorized local implementation / staging approval blocked** | Actual schema/checksums/explicit operations and native restored-schema tests prepared. Linux18.6, CI enforcement, target ownership/login and operational prerequisites remain open. |
 | 3 Canonical identity and usage controls | Future / not implemented | Verified students.user_id mapping, legacy ownership compatibility, revocation, code-defined permissions and durable usage reservations. |
 | 4 Packaging and observability | **Early preparation ready for review; execution blocked** | Docker/Compose, private networks, state volumes, independent CI builds, restricted synthetic staging plan. Full completion requires Linux builds, all enabled features through TLS/WSS, state recovery and alerts. |
 | 5 Rehearsal and infrastructure migration | Future / not authorized | All-store recovery, writer fencing, measured RTO, single target writer set, separate traffic switch approval. |
@@ -37,3 +39,6 @@ Oct12 pre-VPS continuation: user-selected 4vCPU/8GB/75GB restricted synthetic pr
 
 
 2026-10-12 remaining-provider follow-up: user selected tests-only and declined Windows WSL/Docker setup. Both provider branches remain unpublished. Focused reproducible browser/store checks and current publication/recovery blockers are in [REMAINING_LINUX_GATES.md](REMAINING_LINUX_GATES.md). The user reports Quiz Linux CI passed; no new independent Quiz verification or later local-HEAD certification is implied. No roadmap phase was advanced by test preparation.
+
+
+2026-10-12 Phase2 continuation: dedicated codex/phase-2-schema-safety from unpublished Dokploy parent458483f3ade079d982764d948c9a54b254f90086. Main014 and separate-learning005 affect ledger metadata only; old SQL/source records remain intact. Native PG18.4/protected restore tests pass; Linux18.6/CI enforcement and target ownership/login gates are open. Phase0 continuity/provider recovery is not waived. No Phase3/6 work, push, merge or deployment; original Phases0–8 and dependency order preserved.

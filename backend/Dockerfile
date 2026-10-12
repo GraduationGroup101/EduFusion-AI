@@ -11,6 +11,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY backend/package.json ./
 COPY backend/src ./src
 COPY backend/migrations ./migrations
+COPY backend/schema ./schema
 # Readiness lists these immutable SQL filenames; no runner is included or executed.
 USER node
 EXPOSE 5000

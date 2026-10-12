@@ -18,7 +18,7 @@ let database;const original={query:db.pool.query,connect:db.pool.connect,fetch:g
 before(async()=>{
   database=await PGlite.create();db.pool.query=async(sql,params=[])=>{const r=!params.length&&sql.split(';').length>2?(await database.exec(sql)).at(-1):await database.query(sql,params);return {rows:r.rows||[],rowCount:r.affectedRows||r.rows?.length||0};};
   let tail=Promise.resolve();db.pool.connect=async()=>{const previous=tail;let release;tail=new Promise(r=>release=r);await previous;return {query:db.pool.query,release};};
-  await require('../scripts/migrate').migrate();await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(940,'Grounding fixture','hash')");
+  await require('../scripts/migrate').migrate({ apply:true, fixture:true });await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(940,'Grounding fixture','hash')");
 });
 after(async()=>{db.pool.query=original.query;db.pool.connect=original.connect;global.fetch=original.fetch;await database.close();await db.pool.end();});
 test('rubric is a closed selection of complete source units, not arbitrary quoted substrings',()=>{

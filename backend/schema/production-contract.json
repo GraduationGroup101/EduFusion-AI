@@ -1,0 +1,3929 @@
+{
+  "columns": [
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('academic_clocks_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "academic_clocks",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "course_presentation_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "academic_clocks",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "0",
+      "column_name": "current_day",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "academic_clocks",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "max_day",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "academic_clocks",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "false",
+      "column_name": "is_running",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "academic_clocks",
+      "udt_name": "bool"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "5",
+      "column_name": "speed_minutes_per_day",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 6,
+      "table_name": "academic_clocks",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "last_tick_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "academic_clocks",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "updated_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "table_name": "academic_clocks",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('admin_actions_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "admin_actions",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "admin_user_id",
+      "data_type": "bigint",
+      "is_nullable": "YES",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "admin_actions",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "action_type",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "admin_actions",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "target_table",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "admin_actions",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "target_id",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "admin_actions",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "details",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "admin_actions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "admin_actions",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('app_users_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "app_users",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "username",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "app_users",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "password_hash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "app_users",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": 20,
+      "column_default": null,
+      "column_name": "role",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "app_users",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "true",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "app_users",
+      "udt_name": "bool"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "app_users",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_assessment",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "assessments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "course_presentation_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "assessments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 20,
+      "column_default": null,
+      "column_name": "assessment_type",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "assessments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "date",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "assessments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "weight",
+      "data_type": "numeric",
+      "is_nullable": "YES",
+      "numeric_precision": 6,
+      "numeric_scale": 2,
+      "ordinal_position": 5,
+      "table_name": "assessments",
+      "udt_name": "numeric"
+    },
+    {
+      "character_maximum_length": 150,
+      "column_default": null,
+      "column_name": "session_id",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "chat_sessions",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "user_id",
+      "data_type": "bigint",
+      "is_nullable": "YES",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "chat_sessions",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "chat_sessions",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "chat_sessions",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "expires_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "chat_sessions",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('course_presentations_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "course_presentations",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 10,
+      "column_default": null,
+      "column_name": "code_module",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "course_presentations",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 10,
+      "column_default": null,
+      "column_name": "code_presentation",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "course_presentations",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "module_presentation_length",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "course_presentations",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "enrollment_id",
+      "data_type": "bigint",
+      "is_nullable": "YES",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "demo_enrollments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "demo_enrollments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "course_presentation_id",
+      "data_type": "bigint",
+      "is_nullable": "YES",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "demo_enrollments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "owner_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_chat_history",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "session_id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_chat_history",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "'[]'::jsonb",
+      "column_name": "messages",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "edufusion_chat_history",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_chat_history",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_chat_history",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "owner_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_clock_commands",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "request_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_clock_commands",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "command",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "edufusion_clock_commands",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "result",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_clock_commands",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_clock_commands",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "owner_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_lecture_jobs",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "job_id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_lecture_jobs",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "job",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "edufusion_lecture_jobs",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_lecture_jobs",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_lecture_quizzes",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "owner_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_lecture_quizzes",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "job_id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "edufusion_lecture_quizzes",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "language",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_lecture_quizzes",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "questions",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_lecture_quizzes",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "edufusion_lecture_quizzes",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "job_id",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "kind",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "video_id",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "title",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "content",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "language",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "mode",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "detected_language",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "format_version",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 10,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "youtube_url",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "table_name": "edufusion_lecture_transcripts",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "owner_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "user_id",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "request_key",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "source",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "material_title",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "context",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "language",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "'ready'::text",
+      "column_name": "status",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 10,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "started_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "expires_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 12,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "ended_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 13,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "termination_reason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 14,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "evaluation",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 15,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "'pending'::text",
+      "column_name": "evaluation_status",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 16,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "lease_token",
+      "data_type": "uuid",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 17,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "lease_until",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 18,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 19,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 20,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "lease_client_id",
+      "data_type": "uuid",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 21,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "0",
+      "column_name": "evaluation_attempts",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 22,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "evaluation_error",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 23,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "lease_client_attempt",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 24,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "core_evaluation",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 25,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "'[]'::jsonb",
+      "column_name": "technical_interruptions",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 26,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "feedback_token",
+      "data_type": "uuid",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 27,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "feedback_until",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 28,
+      "table_name": "edufusion_oral_exam_sessions",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "session_id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "sequence",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "question",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "concept",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "question_type",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "difficulty",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "citations",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "transcript",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "assessment",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 10,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "follow_up_reason",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 12,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "answered_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 13,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "'[]'::jsonb",
+      "column_name": "exchanges",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 14,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "category",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 15,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "concept_key",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 16,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "parent_sequence",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 17,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "transition",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 18,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "grading_criteria",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 19,
+      "table_name": "edufusion_oral_exam_turns",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "revision",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_scenario_applications",
+      "udt_name": "uuid"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "edufusion_scenario_applications",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "enrollment_id",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "edufusion_scenario_applications",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "clock_timestamp()",
+      "column_name": "applied_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_scenario_applications",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "before_data",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "edufusion_scenario_applications",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "scenario",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "edufusion_scenario_applications",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "name",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "edufusion_schema_migrations",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "applied_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "edufusion_schema_migrations",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "edufusion_student_scenarios",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "enrollment_id",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "edufusion_student_scenarios",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "data",
+      "data_type": "jsonb",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "edufusion_student_scenarios",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "edufusion_student_scenarios",
+      "udt_name": "timestamptz"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('enrollments_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "enrollments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "enrollments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "course_presentation_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "enrollments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 5,
+      "column_default": null,
+      "column_name": "gender",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "region",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "highest_education",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 50,
+      "column_default": null,
+      "column_name": "imd_band",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 50,
+      "column_default": null,
+      "column_name": "age_band",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "num_of_prev_attempts",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 9,
+      "table_name": "enrollments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "studied_credits",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 10,
+      "table_name": "enrollments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": 5,
+      "column_default": null,
+      "column_name": "disability",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 30,
+      "column_default": null,
+      "column_name": "final_result",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 12,
+      "table_name": "enrollments",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "date_registration",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 13,
+      "table_name": "enrollments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "date_unregistration",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 14,
+      "table_name": "enrollments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 15,
+      "table_name": "enrollments",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('predictions_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "predictions",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "enrollment_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "predictions",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "day_of_course",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "predictions",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "risk_probability",
+      "data_type": "numeric",
+      "is_nullable": "NO",
+      "numeric_precision": 6,
+      "numeric_scale": 4,
+      "ordinal_position": 4,
+      "table_name": "predictions",
+      "udt_name": "numeric"
+    },
+    {
+      "character_maximum_length": 20,
+      "column_default": null,
+      "column_name": "risk_level",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "predictions",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "at_risk",
+      "data_type": "boolean",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "predictions",
+      "udt_name": "bool"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "threshold_used",
+      "data_type": "numeric",
+      "is_nullable": "NO",
+      "numeric_precision": 6,
+      "numeric_scale": 4,
+      "ordinal_position": 7,
+      "table_name": "predictions",
+      "udt_name": "numeric"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "recommended_action",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 8,
+      "table_name": "predictions",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "explanation",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 9,
+      "table_name": "predictions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "model_confidence",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 10,
+      "table_name": "predictions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "data_completeness",
+      "data_type": "jsonb",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 11,
+      "table_name": "predictions",
+      "udt_name": "jsonb"
+    },
+    {
+      "character_maximum_length": 30,
+      "column_default": "'model'::character varying",
+      "column_name": "source",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 12,
+      "table_name": "predictions",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 13,
+      "table_name": "predictions",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('student_assessments_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "student_assessments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "enrollment_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "student_assessments",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_assessment",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "student_assessments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "date_submitted",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "student_assessments",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "false",
+      "column_name": "is_banked",
+      "data_type": "boolean",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "student_assessments",
+      "udt_name": "bool"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "score",
+      "data_type": "numeric",
+      "is_nullable": "YES",
+      "numeric_precision": 5,
+      "numeric_scale": 2,
+      "ordinal_position": 6,
+      "table_name": "student_assessments",
+      "udt_name": "numeric"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "nextval('student_vle_events_id_seq'::regclass)",
+      "column_name": "id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "student_vle_events",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "enrollment_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "student_vle_events",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_site",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 3,
+      "table_name": "student_vle_events",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "date",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "student_vle_events",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "sum_click",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 5,
+      "table_name": "student_vle_events",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_student",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "students",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "user_id",
+      "data_type": "bigint",
+      "is_nullable": "YES",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "students",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 150,
+      "column_default": null,
+      "column_name": "student_name",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "students",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": 150,
+      "column_default": null,
+      "column_name": "email",
+      "data_type": "character varying",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 4,
+      "table_name": "students",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "pin_hash",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 5,
+      "table_name": "students",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "created_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 6,
+      "table_name": "students",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "'legacy'::text",
+      "column_name": "pin_format",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 7,
+      "table_name": "students",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "key",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 1,
+      "table_name": "system_settings",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "value",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 2,
+      "table_name": "system_settings",
+      "udt_name": "text"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": "now()",
+      "column_name": "updated_at",
+      "data_type": "timestamp without time zone",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "system_settings",
+      "udt_name": "timestamp"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "id_site",
+      "data_type": "integer",
+      "is_nullable": "NO",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 1,
+      "table_name": "vle_sites",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "course_presentation_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "numeric_precision": 64,
+      "numeric_scale": 0,
+      "ordinal_position": 2,
+      "table_name": "vle_sites",
+      "udt_name": "int8"
+    },
+    {
+      "character_maximum_length": 100,
+      "column_default": null,
+      "column_name": "activity_type",
+      "data_type": "character varying",
+      "is_nullable": "NO",
+      "numeric_precision": null,
+      "numeric_scale": null,
+      "ordinal_position": 3,
+      "table_name": "vle_sites",
+      "udt_name": "varchar"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "week_from",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 4,
+      "table_name": "vle_sites",
+      "udt_name": "int4"
+    },
+    {
+      "character_maximum_length": null,
+      "column_default": null,
+      "column_name": "week_to",
+      "data_type": "integer",
+      "is_nullable": "YES",
+      "numeric_precision": 32,
+      "numeric_scale": 0,
+      "ordinal_position": 5,
+      "table_name": "vle_sites",
+      "udt_name": "int4"
+    }
+  ],
+  "constraints": [
+    {
+      "definition": "CHECK ((current_day <= max_day))",
+      "name": "academic_clocks_check",
+      "table": "academic_clocks",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id) ON DELETE CASCADE",
+      "name": "academic_clocks_course_presentation_id_fkey",
+      "table": "academic_clocks",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (course_presentation_id)",
+      "name": "academic_clocks_course_presentation_id_key",
+      "table": "academic_clocks",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL course_presentation_id",
+      "name": "academic_clocks_course_presentation_id_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((current_day >= 0))",
+      "name": "academic_clocks_current_day_check",
+      "table": "academic_clocks",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL current_day",
+      "name": "academic_clocks_current_day_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "academic_clocks_id_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL is_running",
+      "name": "academic_clocks_is_running_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((max_day > 0))",
+      "name": "academic_clocks_max_day_check",
+      "table": "academic_clocks",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL max_day",
+      "name": "academic_clocks_max_day_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "academic_clocks_pkey",
+      "table": "academic_clocks",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL speed_minutes_per_day",
+      "name": "academic_clocks_speed_minutes_per_day_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL updated_at",
+      "name": "academic_clocks_updated_at_not_null",
+      "table": "academic_clocks",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL action_type",
+      "name": "admin_actions_action_type_not_null",
+      "table": "admin_actions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (admin_user_id) REFERENCES app_users(id) ON DELETE SET NULL",
+      "name": "admin_actions_admin_user_id_fkey",
+      "table": "admin_actions",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "admin_actions_created_at_not_null",
+      "table": "admin_actions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "admin_actions_id_not_null",
+      "table": "admin_actions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "admin_actions_pkey",
+      "table": "admin_actions",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "app_users_created_at_not_null",
+      "table": "app_users",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "app_users_id_not_null",
+      "table": "app_users",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL is_active",
+      "name": "app_users_is_active_not_null",
+      "table": "app_users",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL password_hash",
+      "name": "app_users_password_hash_not_null",
+      "table": "app_users",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "app_users_pkey",
+      "table": "app_users",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((role)::text = ANY (ARRAY[('student'::character varying)::text, ('admin'::character varying)::text, ('advisor'::character varying)::text])))",
+      "name": "app_users_role_check",
+      "table": "app_users",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL role",
+      "name": "app_users_role_not_null",
+      "table": "app_users",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (username)",
+      "name": "app_users_username_key",
+      "table": "app_users",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL username",
+      "name": "app_users_username_not_null",
+      "table": "app_users",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL assessment_type",
+      "name": "assessments_assessment_type_not_null",
+      "table": "assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id) ON DELETE CASCADE",
+      "name": "assessments_course_presentation_id_fkey",
+      "table": "assessments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL course_presentation_id",
+      "name": "assessments_course_presentation_id_not_null",
+      "table": "assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_assessment",
+      "name": "assessments_id_assessment_not_null",
+      "table": "assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id_assessment)",
+      "name": "assessments_pkey",
+      "table": "assessments",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "chat_sessions_created_at_not_null",
+      "table": "chat_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE",
+      "name": "chat_sessions_id_student_fkey",
+      "table": "chat_sessions",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (session_id)",
+      "name": "chat_sessions_pkey",
+      "table": "chat_sessions",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL session_id",
+      "name": "chat_sessions_session_id_not_null",
+      "table": "chat_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (user_id) REFERENCES app_users(id) ON DELETE CASCADE",
+      "name": "chat_sessions_user_id_fkey",
+      "table": "chat_sessions",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (code_module, code_presentation)",
+      "name": "course_presentations_code_module_code_presentation_key",
+      "table": "course_presentations",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL code_module",
+      "name": "course_presentations_code_module_not_null",
+      "table": "course_presentations",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL code_presentation",
+      "name": "course_presentations_code_presentation_not_null",
+      "table": "course_presentations",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "course_presentations_id_not_null",
+      "table": "course_presentations",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((module_presentation_length > 0))",
+      "name": "course_presentations_module_presentation_length_check",
+      "table": "course_presentations",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL module_presentation_length",
+      "name": "course_presentations_module_presentation_length_not_null",
+      "table": "course_presentations",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "course_presentations_pkey",
+      "table": "course_presentations",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL expires_at",
+      "name": "edufusion_chat_history_expires_at_not_null",
+      "table": "edufusion_chat_history",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL messages",
+      "name": "edufusion_chat_history_messages_not_null",
+      "table": "edufusion_chat_history",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL owner_key",
+      "name": "edufusion_chat_history_owner_key_not_null",
+      "table": "edufusion_chat_history",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (owner_key, session_id)",
+      "name": "edufusion_chat_history_pkey",
+      "table": "edufusion_chat_history",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL session_id",
+      "name": "edufusion_chat_history_session_id_not_null",
+      "table": "edufusion_chat_history",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL updated_at",
+      "name": "edufusion_chat_history_updated_at_not_null",
+      "table": "edufusion_chat_history",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL command",
+      "name": "edufusion_clock_commands_command_not_null",
+      "table": "edufusion_clock_commands",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "edufusion_clock_commands_created_at_not_null",
+      "table": "edufusion_clock_commands",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL owner_key",
+      "name": "edufusion_clock_commands_owner_key_not_null",
+      "table": "edufusion_clock_commands",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (owner_key, request_key)",
+      "name": "edufusion_clock_commands_pkey",
+      "table": "edufusion_clock_commands",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL request_key",
+      "name": "edufusion_clock_commands_request_key_not_null",
+      "table": "edufusion_clock_commands",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL result",
+      "name": "edufusion_clock_commands_result_not_null",
+      "table": "edufusion_clock_commands",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "edufusion_lecture_jobs_created_at_not_null",
+      "table": "edufusion_lecture_jobs",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL job_id",
+      "name": "edufusion_lecture_jobs_job_id_not_null",
+      "table": "edufusion_lecture_jobs",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL job",
+      "name": "edufusion_lecture_jobs_job_not_null",
+      "table": "edufusion_lecture_jobs",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL owner_key",
+      "name": "edufusion_lecture_jobs_owner_key_not_null",
+      "table": "edufusion_lecture_jobs",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (owner_key, job_id)",
+      "name": "edufusion_lecture_jobs_pkey",
+      "table": "edufusion_lecture_jobs",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "edufusion_lecture_quizzes_created_at_not_null",
+      "table": "edufusion_lecture_quizzes",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "edufusion_lecture_quizzes_id_not_null",
+      "table": "edufusion_lecture_quizzes",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL job_id",
+      "name": "edufusion_lecture_quizzes_job_id_not_null",
+      "table": "edufusion_lecture_quizzes",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL language",
+      "name": "edufusion_lecture_quizzes_language_not_null",
+      "table": "edufusion_lecture_quizzes",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL owner_key",
+      "name": "edufusion_lecture_quizzes_owner_key_not_null",
+      "table": "edufusion_lecture_quizzes",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "edufusion_lecture_quizzes_pkey",
+      "table": "edufusion_lecture_quizzes",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL questions",
+      "name": "edufusion_lecture_quizzes_questions_not_null",
+      "table": "edufusion_lecture_quizzes",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL content",
+      "name": "edufusion_lecture_transcripts_content_not_null",
+      "table": "edufusion_lecture_transcripts",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL job_id",
+      "name": "edufusion_lecture_transcripts_job_id_not_null",
+      "table": "edufusion_lecture_transcripts",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((kind = ANY (ARRAY['raw'::text, 'cleaned'::text])))",
+      "name": "edufusion_lecture_transcripts_kind_check",
+      "table": "edufusion_lecture_transcripts",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL kind",
+      "name": "edufusion_lecture_transcripts_kind_not_null",
+      "table": "edufusion_lecture_transcripts",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (job_id, kind)",
+      "name": "edufusion_lecture_transcripts_pkey",
+      "table": "edufusion_lecture_transcripts",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL updated_at",
+      "name": "edufusion_lecture_transcripts_updated_at_not_null",
+      "table": "edufusion_lecture_transcripts",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((id_student IS NULL) <> (user_id IS NULL)))",
+      "name": "edufusion_oral_exam_sessions_check",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((owner_key =\nCASE\n    WHEN (id_student IS NOT NULL) THEN ('student:'::text || id_student)\n    ELSE ('user:'::text || user_id)\nEND))",
+      "name": "edufusion_oral_exam_sessions_check1",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((((started_at IS NULL) AND (expires_at IS NULL)) OR (expires_at = (started_at + '00:10:00'::interval))))",
+      "name": "edufusion_oral_exam_sessions_check2",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((status <> 'active'::text) OR ((started_at IS NOT NULL) AND (ended_at IS NULL))))",
+      "name": "edufusion_oral_exam_sessions_check3",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((ended_at IS NULL) OR (started_at IS NULL) OR ((ended_at >= started_at) AND (ended_at <= expires_at))))",
+      "name": "edufusion_oral_exam_sessions_check4",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL context",
+      "name": "edufusion_oral_exam_sessions_context_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "edufusion_oral_exam_sessions_created_at_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL evaluation_attempts",
+      "name": "edufusion_oral_exam_sessions_evaluation_attempts_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((evaluation_status = ANY (ARRAY['pending'::text, 'ready'::text, 'failed'::text])))",
+      "name": "edufusion_oral_exam_sessions_evaluation_status_check",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL evaluation_status",
+      "name": "edufusion_oral_exam_sessions_evaluation_status_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "edufusion_oral_exam_sessions_id_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE",
+      "name": "edufusion_oral_exam_sessions_id_student_fkey",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((language = ANY (ARRAY['en'::text, 'ar'::text])))",
+      "name": "edufusion_oral_exam_sessions_language_check",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL language",
+      "name": "edufusion_oral_exam_sessions_language_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL material_title",
+      "name": "edufusion_oral_exam_sessions_material_title_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL owner_key",
+      "name": "edufusion_oral_exam_sessions_owner_key_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (owner_key, request_key)",
+      "name": "edufusion_oral_exam_sessions_owner_key_request_key_key",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "edufusion_oral_exam_sessions_pkey",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL request_key",
+      "name": "edufusion_oral_exam_sessions_request_key_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL source",
+      "name": "edufusion_oral_exam_sessions_source_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((status = ANY (ARRAY['ready'::text, 'active'::text, 'completed'::text, 'timed_out'::text, 'aborted'::text, 'failed'::text])))",
+      "name": "edufusion_oral_exam_sessions_status_check",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL status",
+      "name": "edufusion_oral_exam_sessions_status_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL technical_interruptions",
+      "name": "edufusion_oral_exam_sessions_technical_interruptions_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL updated_at",
+      "name": "edufusion_oral_exam_sessions_updated_at_not_null",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (user_id) REFERENCES app_users(id) ON DELETE CASCADE",
+      "name": "edufusion_oral_exam_sessions_user_id_fkey",
+      "table": "edufusion_oral_exam_sessions",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((category = ANY (ARRAY['core'::text, 'follow_up'::text, 'bonus'::text])))",
+      "name": "edufusion_oral_exam_turns_category_check",
+      "table": "edufusion_oral_exam_turns",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL citations",
+      "name": "edufusion_oral_exam_turns_citations_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL concept",
+      "name": "edufusion_oral_exam_turns_concept_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "edufusion_oral_exam_turns_created_at_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((difficulty = ANY (ARRAY['foundation'::text, 'application'::text, 'analysis'::text])))",
+      "name": "edufusion_oral_exam_turns_difficulty_check",
+      "table": "edufusion_oral_exam_turns",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL difficulty",
+      "name": "edufusion_oral_exam_turns_difficulty_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL exchanges",
+      "name": "edufusion_oral_exam_turns_exchanges_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "edufusion_oral_exam_turns_id_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "edufusion_oral_exam_turns_pkey",
+      "table": "edufusion_oral_exam_turns",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL question",
+      "name": "edufusion_oral_exam_turns_question_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((question_type = ANY (ARRAY['initial'::text, 'next_topic'::text, 'follow_up'::text, 'bonus'::text])))",
+      "name": "edufusion_oral_exam_turns_question_type_check",
+      "table": "edufusion_oral_exam_turns",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL question_type",
+      "name": "edufusion_oral_exam_turns_question_type_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((sequence > 0))",
+      "name": "edufusion_oral_exam_turns_sequence_check",
+      "table": "edufusion_oral_exam_turns",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL sequence",
+      "name": "edufusion_oral_exam_turns_sequence_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (session_id) REFERENCES edufusion_oral_exam_sessions(id) ON DELETE CASCADE",
+      "name": "edufusion_oral_exam_turns_session_id_fkey",
+      "table": "edufusion_oral_exam_turns",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL session_id",
+      "name": "edufusion_oral_exam_turns_session_id_not_null",
+      "table": "edufusion_oral_exam_turns",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (session_id, sequence)",
+      "name": "edufusion_oral_exam_turns_session_id_sequence_key",
+      "table": "edufusion_oral_exam_turns",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((grading_criteria IS NULL) OR (jsonb_typeof(grading_criteria) = 'array'::text)))",
+      "name": "oral_exam_grading_criteria_array",
+      "table": "edufusion_oral_exam_turns",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL applied_at",
+      "name": "edufusion_scenario_applications_applied_at_not_null",
+      "table": "edufusion_scenario_applications",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL before_data",
+      "name": "edufusion_scenario_applications_before_data_not_null",
+      "table": "edufusion_scenario_applications",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)",
+      "name": "edufusion_scenario_applications_enrollment_id_fkey",
+      "table": "edufusion_scenario_applications",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL enrollment_id",
+      "name": "edufusion_scenario_applications_enrollment_id_not_null",
+      "table": "edufusion_scenario_applications",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student)",
+      "name": "edufusion_scenario_applications_id_student_fkey",
+      "table": "edufusion_scenario_applications",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_student",
+      "name": "edufusion_scenario_applications_id_student_not_null",
+      "table": "edufusion_scenario_applications",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (revision)",
+      "name": "edufusion_scenario_applications_pkey",
+      "table": "edufusion_scenario_applications",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL revision",
+      "name": "edufusion_scenario_applications_revision_not_null",
+      "table": "edufusion_scenario_applications",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL scenario",
+      "name": "edufusion_scenario_applications_scenario_not_null",
+      "table": "edufusion_scenario_applications",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL applied_at",
+      "name": "edufusion_schema_migrations_applied_at_not_null",
+      "table": "edufusion_schema_migrations",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL name",
+      "name": "edufusion_schema_migrations_name_not_null",
+      "table": "edufusion_schema_migrations",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (name)",
+      "name": "edufusion_schema_migrations_pkey",
+      "table": "edufusion_schema_migrations",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL data",
+      "name": "edufusion_student_scenarios_data_not_null",
+      "table": "edufusion_student_scenarios",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE",
+      "name": "edufusion_student_scenarios_enrollment_id_fkey",
+      "table": "edufusion_student_scenarios",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL enrollment_id",
+      "name": "edufusion_student_scenarios_enrollment_id_not_null",
+      "table": "edufusion_student_scenarios",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE",
+      "name": "edufusion_student_scenarios_id_student_fkey",
+      "table": "edufusion_student_scenarios",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_student",
+      "name": "edufusion_student_scenarios_id_student_not_null",
+      "table": "edufusion_student_scenarios",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id_student, enrollment_id)",
+      "name": "edufusion_student_scenarios_pkey",
+      "table": "edufusion_student_scenarios",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL updated_at",
+      "name": "edufusion_student_scenarios_updated_at_not_null",
+      "table": "edufusion_student_scenarios",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id) ON DELETE CASCADE",
+      "name": "enrollments_course_presentation_id_fkey",
+      "table": "enrollments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL course_presentation_id",
+      "name": "enrollments_course_presentation_id_not_null",
+      "table": "enrollments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "enrollments_created_at_not_null",
+      "table": "enrollments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "enrollments_id_not_null",
+      "table": "enrollments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (id_student, course_presentation_id)",
+      "name": "enrollments_id_student_course_presentation_id_key",
+      "table": "enrollments",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE",
+      "name": "enrollments_id_student_fkey",
+      "table": "enrollments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_student",
+      "name": "enrollments_id_student_not_null",
+      "table": "enrollments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "enrollments_pkey",
+      "table": "enrollments",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL at_risk",
+      "name": "predictions_at_risk_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "predictions_created_at_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL day_of_course",
+      "name": "predictions_day_of_course_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (enrollment_id, day_of_course)",
+      "name": "predictions_enrollment_id_day_of_course_key",
+      "table": "predictions",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE",
+      "name": "predictions_enrollment_id_fkey",
+      "table": "predictions",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL enrollment_id",
+      "name": "predictions_enrollment_id_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "predictions_id_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "predictions_pkey",
+      "table": "predictions",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((risk_level)::text = ANY (ARRAY[('LOW'::character varying)::text, ('MEDIUM'::character varying)::text, ('HIGH'::character varying)::text])))",
+      "name": "predictions_risk_level_check",
+      "table": "predictions",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL risk_level",
+      "name": "predictions_risk_level_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL risk_probability",
+      "name": "predictions_risk_probability_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL source",
+      "name": "predictions_source_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL threshold_used",
+      "name": "predictions_threshold_used_not_null",
+      "table": "predictions",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL date_submitted",
+      "name": "student_assessments_date_submitted_not_null",
+      "table": "student_assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE",
+      "name": "student_assessments_enrollment_id_fkey",
+      "table": "student_assessments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (enrollment_id, id_assessment)",
+      "name": "student_assessments_enrollment_id_id_assessment_key",
+      "table": "student_assessments",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL enrollment_id",
+      "name": "student_assessments_enrollment_id_not_null",
+      "table": "student_assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_assessment) REFERENCES assessments(id_assessment) ON DELETE CASCADE",
+      "name": "student_assessments_id_assessment_fkey",
+      "table": "student_assessments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_assessment",
+      "name": "student_assessments_id_assessment_not_null",
+      "table": "student_assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "student_assessments_id_not_null",
+      "table": "student_assessments",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "student_assessments_pkey",
+      "table": "student_assessments",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (((score >= (0)::numeric) AND (score <= (100)::numeric)))",
+      "name": "student_assessments_score_check",
+      "table": "student_assessments",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL created_at",
+      "name": "students_created_at_not_null",
+      "table": "students",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_student",
+      "name": "students_id_student_not_null",
+      "table": "students",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL pin_format",
+      "name": "students_pin_format_not_null",
+      "table": "students",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id_student)",
+      "name": "students_pkey",
+      "table": "students",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (user_id) REFERENCES app_users(id) ON DELETE SET NULL",
+      "name": "students_user_id_fkey",
+      "table": "students",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (user_id)",
+      "name": "students_user_id_key",
+      "table": "students",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL date",
+      "name": "student_vle_events_date_not_null",
+      "table": "student_vle_events",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE",
+      "name": "student_vle_events_enrollment_id_fkey",
+      "table": "student_vle_events",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL enrollment_id",
+      "name": "student_vle_events_enrollment_id_not_null",
+      "table": "student_vle_events",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id",
+      "name": "student_vle_events_id_not_null",
+      "table": "student_vle_events",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (id_site) REFERENCES vle_sites(id_site) ON DELETE CASCADE",
+      "name": "student_vle_events_id_site_fkey",
+      "table": "student_vle_events",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_site",
+      "name": "student_vle_events_id_site_not_null",
+      "table": "student_vle_events",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "student_vle_events_pkey",
+      "table": "student_vle_events",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK ((sum_click >= 0))",
+      "name": "student_vle_events_sum_click_check",
+      "table": "student_vle_events",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL sum_click",
+      "name": "student_vle_events_sum_click_not_null",
+      "table": "student_vle_events",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL key",
+      "name": "system_settings_key_not_null",
+      "table": "system_settings",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (key)",
+      "name": "system_settings_pkey",
+      "table": "system_settings",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL updated_at",
+      "name": "system_settings_updated_at_not_null",
+      "table": "system_settings",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL value",
+      "name": "system_settings_value_not_null",
+      "table": "system_settings",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL activity_type",
+      "name": "vle_sites_activity_type_not_null",
+      "table": "vle_sites",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id) ON DELETE CASCADE",
+      "name": "vle_sites_course_presentation_id_fkey",
+      "table": "vle_sites",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL course_presentation_id",
+      "name": "vle_sites_course_presentation_id_not_null",
+      "table": "vle_sites",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "NOT NULL id_site",
+      "name": "vle_sites_id_site_not_null",
+      "table": "vle_sites",
+      "type": "n",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id_site)",
+      "name": "vle_sites_pkey",
+      "table": "vle_sites",
+      "type": "p",
+      "validated": true
+    }
+  ],
+  "indexes": [
+    {
+      "indexdef": "CREATE UNIQUE INDEX academic_clocks_course_presentation_id_key ON public.academic_clocks USING btree (course_presentation_id)",
+      "indexname": "academic_clocks_course_presentation_id_key",
+      "schemaname": "public",
+      "tablename": "academic_clocks",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX academic_clocks_pkey ON public.academic_clocks USING btree (id)",
+      "indexname": "academic_clocks_pkey",
+      "schemaname": "public",
+      "tablename": "academic_clocks",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX admin_actions_pkey ON public.admin_actions USING btree (id)",
+      "indexname": "admin_actions_pkey",
+      "schemaname": "public",
+      "tablename": "admin_actions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX app_users_pkey ON public.app_users USING btree (id)",
+      "indexname": "app_users_pkey",
+      "schemaname": "public",
+      "tablename": "app_users",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX app_users_username_key ON public.app_users USING btree (username)",
+      "indexname": "app_users_username_key",
+      "schemaname": "public",
+      "tablename": "app_users",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX assessments_pkey ON public.assessments USING btree (id_assessment)",
+      "indexname": "assessments_pkey",
+      "schemaname": "public",
+      "tablename": "assessments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX chat_sessions_pkey ON public.chat_sessions USING btree (session_id)",
+      "indexname": "chat_sessions_pkey",
+      "schemaname": "public",
+      "tablename": "chat_sessions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX course_presentations_code_module_code_presentation_key ON public.course_presentations USING btree (code_module, code_presentation)",
+      "indexname": "course_presentations_code_module_code_presentation_key",
+      "schemaname": "public",
+      "tablename": "course_presentations",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX course_presentations_pkey ON public.course_presentations USING btree (id)",
+      "indexname": "course_presentations_pkey",
+      "schemaname": "public",
+      "tablename": "course_presentations",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_chat_expiry_idx ON public.edufusion_chat_history USING btree (expires_at)",
+      "indexname": "edufusion_chat_expiry_idx",
+      "schemaname": "public",
+      "tablename": "edufusion_chat_history",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_chat_history_pkey ON public.edufusion_chat_history USING btree (owner_key, session_id)",
+      "indexname": "edufusion_chat_history_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_chat_history",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_clock_commands_pkey ON public.edufusion_clock_commands USING btree (owner_key, request_key)",
+      "indexname": "edufusion_clock_commands_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_clock_commands",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_lecture_jobs_job_idx ON public.edufusion_lecture_jobs USING btree (job_id)",
+      "indexname": "edufusion_lecture_jobs_job_idx",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_jobs",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_jobs_pkey ON public.edufusion_lecture_jobs USING btree (owner_key, job_id)",
+      "indexname": "edufusion_lecture_jobs_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_jobs",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_lecture_jobs_saved_idx ON public.edufusion_lecture_jobs USING btree (created_at DESC)",
+      "indexname": "edufusion_lecture_jobs_saved_idx",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_jobs",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_lecture_quizzes_owner_idx ON public.edufusion_lecture_quizzes USING btree (owner_key, job_id, created_at DESC)",
+      "indexname": "edufusion_lecture_quizzes_owner_idx",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_quizzes",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_quizzes_pkey ON public.edufusion_lecture_quizzes USING btree (id)",
+      "indexname": "edufusion_lecture_quizzes_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_quizzes",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_transcripts_pkey ON public.edufusion_lecture_transcripts USING btree (job_id, kind)",
+      "indexname": "edufusion_lecture_transcripts_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_transcripts",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_lecture_transcripts_reuse_idx ON public.edufusion_lecture_transcripts USING btree (video_id, format_version, mode, updated_at DESC)",
+      "indexname": "edufusion_lecture_transcripts_reuse_idx",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_transcripts",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_lecture_transcripts_video_idx ON public.edufusion_lecture_transcripts USING btree (video_id, updated_at DESC)",
+      "indexname": "edufusion_lecture_transcripts_video_idx",
+      "schemaname": "public",
+      "tablename": "edufusion_lecture_transcripts",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_oral_exam_expiry ON public.edufusion_oral_exam_sessions USING btree (expires_at) WHERE (status = 'active'::text)",
+      "indexname": "edufusion_oral_exam_expiry",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_sessions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_one_active ON public.edufusion_oral_exam_sessions USING btree (owner_key) WHERE (status = 'active'::text)",
+      "indexname": "edufusion_oral_exam_one_active",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_sessions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_oral_exam_owner ON public.edufusion_oral_exam_sessions USING btree (owner_key, created_at DESC)",
+      "indexname": "edufusion_oral_exam_owner",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_sessions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_sessions_owner_key_request_key_key ON public.edufusion_oral_exam_sessions USING btree (owner_key, request_key)",
+      "indexname": "edufusion_oral_exam_sessions_owner_key_request_key_key",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_sessions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_sessions_pkey ON public.edufusion_oral_exam_sessions USING btree (id)",
+      "indexname": "edufusion_oral_exam_sessions_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_sessions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_turns_pkey ON public.edufusion_oral_exam_turns USING btree (id)",
+      "indexname": "edufusion_oral_exam_turns_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_turns",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_turns_session_id_sequence_key ON public.edufusion_oral_exam_turns USING btree (session_id, sequence)",
+      "indexname": "edufusion_oral_exam_turns_session_id_sequence_key",
+      "schemaname": "public",
+      "tablename": "edufusion_oral_exam_turns",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_scenario_applications_pkey ON public.edufusion_scenario_applications USING btree (revision)",
+      "indexname": "edufusion_scenario_applications_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_scenario_applications",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_schema_migrations_pkey ON public.edufusion_schema_migrations USING btree (name)",
+      "indexname": "edufusion_schema_migrations_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_schema_migrations",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX edufusion_student_scenarios_pkey ON public.edufusion_student_scenarios USING btree (id_student, enrollment_id)",
+      "indexname": "edufusion_student_scenarios_pkey",
+      "schemaname": "public",
+      "tablename": "edufusion_student_scenarios",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_enrollments_student_idx ON public.enrollments USING btree (id_student)",
+      "indexname": "edufusion_enrollments_student_idx",
+      "schemaname": "public",
+      "tablename": "enrollments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX enrollments_id_student_course_presentation_id_key ON public.enrollments USING btree (id_student, course_presentation_id)",
+      "indexname": "enrollments_id_student_course_presentation_id_key",
+      "schemaname": "public",
+      "tablename": "enrollments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX enrollments_pkey ON public.enrollments USING btree (id)",
+      "indexname": "enrollments_pkey",
+      "schemaname": "public",
+      "tablename": "enrollments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_predictions_current_idx ON public.predictions USING btree (enrollment_id, day_of_course, created_at DESC)",
+      "indexname": "edufusion_predictions_current_idx",
+      "schemaname": "public",
+      "tablename": "predictions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_predictions_enrollment_day ON public.predictions USING btree (enrollment_id, day_of_course DESC)",
+      "indexname": "idx_predictions_enrollment_day",
+      "schemaname": "public",
+      "tablename": "predictions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX predictions_enrollment_id_day_of_course_key ON public.predictions USING btree (enrollment_id, day_of_course)",
+      "indexname": "predictions_enrollment_id_day_of_course_key",
+      "schemaname": "public",
+      "tablename": "predictions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX predictions_pkey ON public.predictions USING btree (id)",
+      "indexname": "predictions_pkey",
+      "schemaname": "public",
+      "tablename": "predictions",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_assessments_enrollment_day_idx ON public.student_assessments USING btree (enrollment_id, date_submitted)",
+      "indexname": "edufusion_assessments_enrollment_day_idx",
+      "schemaname": "public",
+      "tablename": "student_assessments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_student_assessments_enrollment_day ON public.student_assessments USING btree (enrollment_id, date_submitted)",
+      "indexname": "idx_student_assessments_enrollment_day",
+      "schemaname": "public",
+      "tablename": "student_assessments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX student_assessments_enrollment_id_id_assessment_key ON public.student_assessments USING btree (enrollment_id, id_assessment)",
+      "indexname": "student_assessments_enrollment_id_id_assessment_key",
+      "schemaname": "public",
+      "tablename": "student_assessments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX student_assessments_pkey ON public.student_assessments USING btree (id)",
+      "indexname": "student_assessments_pkey",
+      "schemaname": "public",
+      "tablename": "student_assessments",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX edufusion_vle_enrollment_day_idx ON public.student_vle_events USING btree (enrollment_id, date)",
+      "indexname": "edufusion_vle_enrollment_day_idx",
+      "schemaname": "public",
+      "tablename": "student_vle_events",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_student_vle_enrollment_day ON public.student_vle_events USING btree (enrollment_id, date)",
+      "indexname": "idx_student_vle_enrollment_day",
+      "schemaname": "public",
+      "tablename": "student_vle_events",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_student_vle_site ON public.student_vle_events USING btree (id_site)",
+      "indexname": "idx_student_vle_site",
+      "schemaname": "public",
+      "tablename": "student_vle_events",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX student_vle_events_pkey ON public.student_vle_events USING btree (id)",
+      "indexname": "student_vle_events_pkey",
+      "schemaname": "public",
+      "tablename": "student_vle_events",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX students_pkey ON public.students USING btree (id_student)",
+      "indexname": "students_pkey",
+      "schemaname": "public",
+      "tablename": "students",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX students_user_id_key ON public.students USING btree (user_id)",
+      "indexname": "students_user_id_key",
+      "schemaname": "public",
+      "tablename": "students",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX system_settings_pkey ON public.system_settings USING btree (key)",
+      "indexname": "system_settings_pkey",
+      "schemaname": "public",
+      "tablename": "system_settings",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX vle_sites_pkey ON public.vle_sites USING btree (id_site)",
+      "indexname": "vle_sites_pkey",
+      "schemaname": "public",
+      "tablename": "vle_sites",
+      "tablespace": null
+    }
+  ],
+  "views": [
+    {
+      "name": "prediction_base_view",
+      "definition": " SELECT e.id AS enrollment_id,\n    s.id_student,\n    cp.code_module,\n    cp.code_presentation,\n    cp.module_presentation_length AS course_length,\n    e.gender,\n    e.disability,\n    e.age_band,\n    e.highest_education,\n    e.imd_band,\n    e.num_of_prev_attempts,\n    e.studied_credits,\n    count(a.id_assessment) AS module_total_assessments\n   FROM (((enrollments e\n     JOIN students s ON ((s.id_student = e.id_student)))\n     JOIN course_presentations cp ON ((cp.id = e.course_presentation_id)))\n     LEFT JOIN assessments a ON ((a.course_presentation_id = cp.id)))\n  GROUP BY e.id, s.id_student, cp.code_module, cp.code_presentation, cp.module_presentation_length, e.gender, e.disability, e.age_band, e.highest_education, e.imd_band, e.num_of_prev_attempts, e.studied_credits;"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "academic_clocks_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "admin_actions_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "app_users_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "course_presentations_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "enrollments_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "predictions_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "student_assessments_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    },
+    {
+      "name": "student_vle_events_id_seq",
+      "type": "bigint",
+      "increment": "1",
+      "cache": "1",
+      "cycle": false
+    }
+  ]
+}

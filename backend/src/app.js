@@ -6,6 +6,7 @@ const { createCorsOptions } = require('./lib/corsOrigins');
 const app = express();
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? ((process.env.VERCEL || process.env.RENDER) ? 1 : 0)));
 app.disable('x-powered-by');
+app.use(require('./middleware/requestId').requestId);
 app.use(cors(createCorsOptions()));
 app.use((req, res, next) => { res.set('X-Content-Type-Options','nosniff'); res.set('Cache-Control','no-store'); next(); });
 app.use(express.json({ limit: '128kb' }));
@@ -21,7 +22,7 @@ app.get('/api/ready', async (req,res) => {
     await assertDatabaseReady();
     res.json({status:'ready'});
   } catch (error) {
-    logAccountError('database_readiness', error);
+    logAccountError('database_readiness', error, req.requestId);
     res.status(503).json({error:'Database or migrations are unavailable'});
   }
 });
@@ -29,7 +30,7 @@ app.use('/api', (req,res) => res.status(404).json({error:'Endpoint not found'}))
 app.use((error,req,res,next) => {
   if(res.headersSent) return next(error);
   const status = error.statusCode || error.status || 500;
-  if(status>=500) console.error('Request failed:', error.code || error.name);
+  if(status>=500) console.error('Request failed:', { code: error.code || error.name, requestId:req.requestId });
   return res.status(status).json({error: status===413 ? 'Request is too large' : status===400 ? 'Invalid request' : 'Something went wrong'});
 });
 module.exports = app;

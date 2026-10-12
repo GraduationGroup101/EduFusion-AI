@@ -1,0 +1,848 @@
+{
+  "source": "Exact unchanged 13 historical SQL files in an isolated PostgreSQL 18.4 database",
+  "old_bootstrap_tables": 20,
+  "production_tables": 24,
+  "missing_tables": [
+    "admin_actions",
+    "chat_sessions",
+    "demo_enrollments",
+    "system_settings"
+  ],
+  "old_bootstrap_views": [],
+  "missing_columns": [
+    {
+      "table": "academic_clocks",
+      "column": "is_running"
+    },
+    {
+      "table": "academic_clocks",
+      "column": "speed_minutes_per_day"
+    },
+    {
+      "table": "admin_actions",
+      "column": "id"
+    },
+    {
+      "table": "admin_actions",
+      "column": "admin_user_id"
+    },
+    {
+      "table": "admin_actions",
+      "column": "action_type"
+    },
+    {
+      "table": "admin_actions",
+      "column": "target_table"
+    },
+    {
+      "table": "admin_actions",
+      "column": "target_id"
+    },
+    {
+      "table": "admin_actions",
+      "column": "details"
+    },
+    {
+      "table": "admin_actions",
+      "column": "created_at"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "session_id"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "user_id"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "id_student"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "created_at"
+    },
+    {
+      "table": "chat_sessions",
+      "column": "expires_at"
+    },
+    {
+      "table": "demo_enrollments",
+      "column": "enrollment_id"
+    },
+    {
+      "table": "demo_enrollments",
+      "column": "id_student"
+    },
+    {
+      "table": "demo_enrollments",
+      "column": "course_presentation_id"
+    },
+    {
+      "table": "enrollments",
+      "column": "created_at"
+    },
+    {
+      "table": "predictions",
+      "column": "source"
+    },
+    {
+      "table": "students",
+      "column": "user_id"
+    },
+    {
+      "table": "system_settings",
+      "column": "key"
+    },
+    {
+      "table": "system_settings",
+      "column": "value"
+    },
+    {
+      "table": "system_settings",
+      "column": "updated_at"
+    },
+    {
+      "table": "vle_sites",
+      "column": "week_from"
+    },
+    {
+      "table": "vle_sites",
+      "column": "week_to"
+    }
+  ],
+  "different_columns": [
+    {
+      "table": "academic_clocks",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "academic_clocks",
+      "column": "course_presentation_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "academic_clocks",
+      "column": "last_tick_at",
+      "differences": {
+        "data_type": {
+          "production": "timestamp without time zone",
+          "original_bootstrap": "timestamp with time zone"
+        },
+        "udt_name": {
+          "production": "timestamp",
+          "original_bootstrap": "timestamptz"
+        }
+      }
+    },
+    {
+      "table": "academic_clocks",
+      "column": "updated_at",
+      "differences": {
+        "data_type": {
+          "production": "timestamp without time zone",
+          "original_bootstrap": "timestamp with time zone"
+        },
+        "udt_name": {
+          "production": "timestamp",
+          "original_bootstrap": "timestamptz"
+        }
+      }
+    },
+    {
+      "table": "app_users",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "app_users",
+      "column": "username",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 100,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "app_users",
+      "column": "role",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 20,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "app_users",
+      "column": "created_at",
+      "differences": {
+        "data_type": {
+          "production": "timestamp without time zone",
+          "original_bootstrap": "timestamp with time zone"
+        },
+        "udt_name": {
+          "production": "timestamp",
+          "original_bootstrap": "timestamptz"
+        }
+      }
+    },
+    {
+      "table": "assessments",
+      "column": "course_presentation_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "assessments",
+      "column": "assessment_type",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 20,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "assessments",
+      "column": "weight",
+      "differences": {
+        "numeric_precision": {
+          "production": 6,
+          "original_bootstrap": null
+        },
+        "numeric_scale": {
+          "production": 2,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "course_presentations",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "course_presentations",
+      "column": "code_module",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 10,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "course_presentations",
+      "column": "code_presentation",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 10,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "course_presentation_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "gender",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 5,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "region",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 100,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "highest_education",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 100,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "imd_band",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 50,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "age_band",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 50,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "num_of_prev_attempts",
+      "differences": {
+        "is_nullable": {
+          "production": "YES",
+          "original_bootstrap": "NO"
+        },
+        "column_default": {
+          "production": null,
+          "original_bootstrap": "0"
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "studied_credits",
+      "differences": {
+        "is_nullable": {
+          "production": "YES",
+          "original_bootstrap": "NO"
+        },
+        "column_default": {
+          "production": null,
+          "original_bootstrap": "60"
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "disability",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 5,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "enrollments",
+      "column": "final_result",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "is_nullable": {
+          "production": "YES",
+          "original_bootstrap": "NO"
+        },
+        "column_default": {
+          "production": null,
+          "original_bootstrap": "'Registered'::text"
+        },
+        "character_maximum_length": {
+          "production": 30,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "predictions",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "predictions",
+      "column": "enrollment_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "predictions",
+      "column": "risk_probability",
+      "differences": {
+        "numeric_precision": {
+          "production": 6,
+          "original_bootstrap": null
+        },
+        "numeric_scale": {
+          "production": 4,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "predictions",
+      "column": "risk_level",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 20,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "predictions",
+      "column": "threshold_used",
+      "differences": {
+        "is_nullable": {
+          "production": "NO",
+          "original_bootstrap": "YES"
+        },
+        "numeric_precision": {
+          "production": 6,
+          "original_bootstrap": null
+        },
+        "numeric_scale": {
+          "production": 4,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "predictions",
+      "column": "created_at",
+      "differences": {
+        "data_type": {
+          "production": "timestamp without time zone",
+          "original_bootstrap": "timestamp with time zone"
+        },
+        "udt_name": {
+          "production": "timestamp",
+          "original_bootstrap": "timestamptz"
+        }
+      }
+    },
+    {
+      "table": "student_assessments",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "student_assessments",
+      "column": "enrollment_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "student_assessments",
+      "column": "is_banked",
+      "differences": {
+        "is_nullable": {
+          "production": "YES",
+          "original_bootstrap": "NO"
+        }
+      }
+    },
+    {
+      "table": "student_assessments",
+      "column": "score",
+      "differences": {
+        "numeric_precision": {
+          "production": 5,
+          "original_bootstrap": null
+        },
+        "numeric_scale": {
+          "production": 2,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "student_vle_events",
+      "column": "id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "student_vle_events",
+      "column": "enrollment_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "students",
+      "column": "student_name",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "is_nullable": {
+          "production": "YES",
+          "original_bootstrap": "NO"
+        },
+        "character_maximum_length": {
+          "production": 150,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "students",
+      "column": "email",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 150,
+          "original_bootstrap": null
+        }
+      }
+    },
+    {
+      "table": "students",
+      "column": "pin_hash",
+      "differences": {
+        "is_nullable": {
+          "production": "YES",
+          "original_bootstrap": "NO"
+        }
+      }
+    },
+    {
+      "table": "students",
+      "column": "created_at",
+      "differences": {
+        "data_type": {
+          "production": "timestamp without time zone",
+          "original_bootstrap": "timestamp with time zone"
+        },
+        "udt_name": {
+          "production": "timestamp",
+          "original_bootstrap": "timestamptz"
+        }
+      }
+    },
+    {
+      "table": "vle_sites",
+      "column": "course_presentation_id",
+      "differences": {
+        "data_type": {
+          "production": "bigint",
+          "original_bootstrap": "integer"
+        },
+        "udt_name": {
+          "production": "int8",
+          "original_bootstrap": "int4"
+        },
+        "numeric_precision": {
+          "production": 64,
+          "original_bootstrap": 32
+        }
+      }
+    },
+    {
+      "table": "vle_sites",
+      "column": "activity_type",
+      "differences": {
+        "data_type": {
+          "production": "character varying",
+          "original_bootstrap": "text"
+        },
+        "udt_name": {
+          "production": "varchar",
+          "original_bootstrap": "text"
+        },
+        "character_maximum_length": {
+          "production": 100,
+          "original_bootstrap": null
+        }
+      }
+    }
+  ],
+  "old_bootstrap_indexes": 39,
+  "production_indexes": 49
+}

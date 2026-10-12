@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "legacyNames": [
+    "001_core.sql",
+    "002_gateway_state.sql",
+    "003_clock_commands.sql",
+    "004_pin_format.sql",
+    "005_oral_exam.sql",
+    "006_lecture_tools.sql",
+    "007_oral_exam_connection.sql",
+    "007_oral_exam_conversation.sql",
+    "008_oral_exam_connection_attempt.sql",
+    "010_scenario_applications.sql",
+    "011_oral_exam_evaluation.sql",
+    "012_lecture_library.sql",
+    "012_oral_exam_grounding.sql"
+  ],
+  "duplicatePrefixes": {
+    "007": [
+      "007_oral_exam_connection.sql",
+      "007_oral_exam_conversation.sql"
+    ],
+    "012": [
+      "012_lecture_library.sql",
+      "012_oral_exam_grounding.sql"
+    ]
+  },
+  "baseline": {
+    "file": "production-baseline.sql",
+    "sha256": "13f5ddb8c52dea7b3863e895298ff9bd55cd024faa4e506e38e321197e049de6"
+  },
+  "migrations": [
+    {
+      "name": "001_core.sql",
+      "sha256": "c3df91834623ad30c0540ff8da2ff357da5f6b1df6e4630569093648d918c213"
+    },
+    {
+      "name": "002_gateway_state.sql",
+      "sha256": "a15c4930c511b4b0c16126d7ac4acb7868c3f3ae046cb892d77407ec80a0e586"
+    },
+    {
+      "name": "003_clock_commands.sql",
+      "sha256": "7d23030d755b8f0b9cbc43a0128e18052dc016b6761f65f22ab5d510e8caf5c5"
+    },
+    {
+      "name": "004_pin_format.sql",
+      "sha256": "0d39eb0b65b9dbf0ef32b4b32cb52bdd8c98faa9ec9ea76158e4552926c649ad"
+    },
+    {
+      "name": "005_oral_exam.sql",
+      "sha256": "fa1aed557d0022a7700bb640928cb5f2c6d0916d2052f956d2b88844a72d5d9c"
+    },
+    {
+      "name": "006_lecture_tools.sql",
+      "sha256": "c516cf0da6e2073e3ae370bede8916b50918ad564a2171216e196112986fd89d"
+    },
+    {
+      "name": "007_oral_exam_connection.sql",
+      "sha256": "448bcb2fcc96b7ea02c2df1686a1add56bfb60ff57719c8e8a13a177f15375bb"
+    },
+    {
+      "name": "007_oral_exam_conversation.sql",
+      "sha256": "0cf3aaa36447d8b4b1d33fd1c115e367035370b57b5923593fbd5eedc273b751"
+    },
+    {
+      "name": "008_oral_exam_connection_attempt.sql",
+      "sha256": "1126a9e4754237e19c49d3e88c5c125037ffa1b07789d05b447e4d52d3585ed3"
+    },
+    {
+      "name": "010_scenario_applications.sql",
+      "sha256": "c84f4deab36ada0ad48e94c48c5203795be7c99ad76c5b9b8e532d64dd05c9dd"
+    },
+    {
+      "name": "011_oral_exam_evaluation.sql",
+      "sha256": "870b20753df20d29d4d6ab6a84755b4f284084fd7e801d4d3bb054606b4c09e0"
+    },
+    {
+      "name": "012_lecture_library.sql",
+      "sha256": "5d774c31d4df410c2f938b886ee88931e3d97e6c6051bf33e8976c6fa719b46f"
+    },
+    {
+      "name": "012_oral_exam_grounding.sql",
+      "sha256": "19dae0339131cb9a8c8b1ef4ef20d2d0cf232609d5238c88fe2435d689000e90"
+    },
+    {
+      "name": "014_schema_integrity.sql",
+      "sha256": "b6564d7add0fdb0e397b42bbec5a3521cc0e598391fd81529c5175a5f9fab02e"
+    }
+  ]
+}

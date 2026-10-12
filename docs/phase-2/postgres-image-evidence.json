@@ -1,0 +1,87 @@
+{
+  "checked_date": "2026-10-12",
+  "tag": "18.6",
+  "images": [
+    {
+      "architecture": "amd64",
+      "os": "linux",
+      "digest": "sha256:885953109528ad3dfc90362b1a6f50a78620b5315be19f187753d267e484dc5b"
+    },
+    {
+      "architecture": "ppc64le",
+      "os": "linux",
+      "digest": "sha256:58fff7c2d8fad6acec136b663c917c56f33ec82ef1ca32aefc94e1b0687bfbf2"
+    },
+    {
+      "architecture": "386",
+      "os": "linux",
+      "digest": "sha256:05464a702a665b5cc80c5b5d842ffd31c5503be58274f4c8cf96c50d3fa4d7a3"
+    },
+    {
+      "architecture": "s390x",
+      "os": "linux",
+      "digest": "sha256:3b1b1289edf5a217a154b5e64c4eba5844f393b9b81e08995a043c5a9acdf81b"
+    },
+    {
+      "architecture": "arm",
+      "os": "linux",
+      "digest": "sha256:06bfcdeb7719e2730a9852ff32a4b487aa01efaad7844833262955b1d1f88aea"
+    },
+    {
+      "architecture": "arm64",
+      "os": "linux",
+      "digest": "sha256:a63b24165ea0eacced7585766d790ac08bbaefe10a1841f87783a4505d29a69c"
+    },
+    {
+      "architecture": "arm",
+      "os": "linux",
+      "digest": "sha256:f999d2cde93ef81bd1dcbcd245c7bf767adbca02dbe6c92a661a9f852de705d9"
+    },
+    {
+      "architecture": "riscv64",
+      "os": "linux",
+      "digest": "sha256:2337683c7a1556e93a8472ecb3c23a86d8d4c34daa534ef6ea0af23c082037f2"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:a0694154be01f273c26b7be37257b9388aef3c3843c51f4484fb7df248ec508c"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:9d0bd7eeaee4c65b0222fe2fb0e91de08f5121a321be78131f12b92f1021621b"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:2aa0f3ec573a73a04926158ac131db33c271b32990e2922fd96f548ef6f3e57a"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:2c3cdda80eceaf969f7f1671182328968c8f24b50e541c1c008592f884239eab"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:e74003681cd9cc6b004ed45e384cef11d839e46f1f0cc05a427ec8d6f5987077"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:29017ab82e7806066ce0e7bf5b5f683a3e010aa411a45dde9676888b58c6cb58"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:65b00dacb9bc36aa1f33d704277072ab690e79cbc083e6f7259325ce77dfc881"
+    },
+    {
+      "architecture": "unknown",
+      "os": "unknown",
+      "digest": "sha256:441c79f80b21b9981f1ccadc5f2d9e54eb17e9cbef4446b48ddf09fa615cf37b"
+    }
+  ],
+  "tag_digest": "sha256:74935e72241653ca55e0414067e6d8763aceb8a810eb51b452253ec3dcfc4336"
+}

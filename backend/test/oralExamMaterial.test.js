@@ -36,7 +36,7 @@ before(async()=>{
   };
   let tail=Promise.resolve();
   db.pool.connect=async()=>{const previous=tail;let release;tail=new Promise(r=>{release=r;});await previous;return {query:db.pool.query,release};};
-  await require('../scripts/migrate').migrate();
+  await require('../scripts/migrate').migrate({ apply:true, fixture:true });
   for(let id=910;id<=940;id++)await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES($1,'Upload student','hash')",[id]);
 });
 after(async()=>{db.pool.query=original.query;db.pool.connect=original.connect;await database.close();await db.pool.end();});

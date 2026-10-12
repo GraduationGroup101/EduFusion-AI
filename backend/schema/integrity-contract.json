@@ -1,0 +1,57 @@
+{
+  "columns": [
+    {
+      "table_name": "edufusion_schema_migrations",
+      "column_name": "provenance",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "edufusion_schema_migrations",
+      "column_name": "sha256",
+      "data_type": "text",
+      "udt_name": "text",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    },
+    {
+      "table_name": "edufusion_schema_migrations",
+      "column_name": "verified_at",
+      "data_type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null,
+      "numeric_precision": null,
+      "numeric_scale": null
+    }
+  ],
+  "constraints": [
+    {
+      "table": "edufusion_schema_migrations",
+      "name": "edufusion_migration_provenance_check",
+      "definition": "CHECK (((provenance IS NULL) OR (provenance = ANY (ARRAY['executed'::text, 'legacy_attested'::text, 'baseline_snapshot'::text]))))",
+      "validated": true
+    },
+    {
+      "table": "edufusion_schema_migrations",
+      "name": "edufusion_migration_sha256_check",
+      "definition": "CHECK (((sha256 IS NULL) OR (sha256 ~ '^[0-9a-f]{64}$'::text)))",
+      "validated": true
+    },
+    {
+      "table": "edufusion_schema_migrations",
+      "name": "edufusion_migration_verification_check",
+      "definition": "CHECK ((((sha256 IS NULL) AND (provenance IS NULL) AND (verified_at IS NULL)) OR ((sha256 IS NOT NULL) AND (provenance IS NOT NULL) AND (verified_at IS NOT NULL))))",
+      "validated": true
+    }
+  ]
+}

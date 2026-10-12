@@ -1,0 +1,345 @@
+[
+  {
+    "indexdef": "CREATE UNIQUE INDEX academic_clocks_course_presentation_id_key ON public.academic_clocks USING btree (course_presentation_id)",
+    "indexname": "academic_clocks_course_presentation_id_key",
+    "schemaname": "public",
+    "tablename": "academic_clocks",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX academic_clocks_pkey ON public.academic_clocks USING btree (id)",
+    "indexname": "academic_clocks_pkey",
+    "schemaname": "public",
+    "tablename": "academic_clocks",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX admin_actions_pkey ON public.admin_actions USING btree (id)",
+    "indexname": "admin_actions_pkey",
+    "schemaname": "public",
+    "tablename": "admin_actions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX app_users_pkey ON public.app_users USING btree (id)",
+    "indexname": "app_users_pkey",
+    "schemaname": "public",
+    "tablename": "app_users",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX app_users_username_key ON public.app_users USING btree (username)",
+    "indexname": "app_users_username_key",
+    "schemaname": "public",
+    "tablename": "app_users",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX assessments_pkey ON public.assessments USING btree (id_assessment)",
+    "indexname": "assessments_pkey",
+    "schemaname": "public",
+    "tablename": "assessments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX chat_sessions_pkey ON public.chat_sessions USING btree (session_id)",
+    "indexname": "chat_sessions_pkey",
+    "schemaname": "public",
+    "tablename": "chat_sessions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX course_presentations_code_module_code_presentation_key ON public.course_presentations USING btree (code_module, code_presentation)",
+    "indexname": "course_presentations_code_module_code_presentation_key",
+    "schemaname": "public",
+    "tablename": "course_presentations",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX course_presentations_pkey ON public.course_presentations USING btree (id)",
+    "indexname": "course_presentations_pkey",
+    "schemaname": "public",
+    "tablename": "course_presentations",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_chat_expiry_idx ON public.edufusion_chat_history USING btree (expires_at)",
+    "indexname": "edufusion_chat_expiry_idx",
+    "schemaname": "public",
+    "tablename": "edufusion_chat_history",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_chat_history_pkey ON public.edufusion_chat_history USING btree (owner_key, session_id)",
+    "indexname": "edufusion_chat_history_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_chat_history",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_clock_commands_pkey ON public.edufusion_clock_commands USING btree (owner_key, request_key)",
+    "indexname": "edufusion_clock_commands_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_clock_commands",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_lecture_jobs_job_idx ON public.edufusion_lecture_jobs USING btree (job_id)",
+    "indexname": "edufusion_lecture_jobs_job_idx",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_jobs",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_jobs_pkey ON public.edufusion_lecture_jobs USING btree (owner_key, job_id)",
+    "indexname": "edufusion_lecture_jobs_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_jobs",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_lecture_jobs_saved_idx ON public.edufusion_lecture_jobs USING btree (created_at DESC)",
+    "indexname": "edufusion_lecture_jobs_saved_idx",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_jobs",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_lecture_quizzes_owner_idx ON public.edufusion_lecture_quizzes USING btree (owner_key, job_id, created_at DESC)",
+    "indexname": "edufusion_lecture_quizzes_owner_idx",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_quizzes",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_quizzes_pkey ON public.edufusion_lecture_quizzes USING btree (id)",
+    "indexname": "edufusion_lecture_quizzes_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_quizzes",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_transcripts_pkey ON public.edufusion_lecture_transcripts USING btree (job_id, kind)",
+    "indexname": "edufusion_lecture_transcripts_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_transcripts",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_lecture_transcripts_reuse_idx ON public.edufusion_lecture_transcripts USING btree (video_id, format_version, mode, updated_at DESC)",
+    "indexname": "edufusion_lecture_transcripts_reuse_idx",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_transcripts",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_lecture_transcripts_video_idx ON public.edufusion_lecture_transcripts USING btree (video_id, updated_at DESC)",
+    "indexname": "edufusion_lecture_transcripts_video_idx",
+    "schemaname": "public",
+    "tablename": "edufusion_lecture_transcripts",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_oral_exam_expiry ON public.edufusion_oral_exam_sessions USING btree (expires_at) WHERE (status = 'active'::text)",
+    "indexname": "edufusion_oral_exam_expiry",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_sessions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_one_active ON public.edufusion_oral_exam_sessions USING btree (owner_key) WHERE (status = 'active'::text)",
+    "indexname": "edufusion_oral_exam_one_active",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_sessions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_oral_exam_owner ON public.edufusion_oral_exam_sessions USING btree (owner_key, created_at DESC)",
+    "indexname": "edufusion_oral_exam_owner",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_sessions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_sessions_owner_key_request_key_key ON public.edufusion_oral_exam_sessions USING btree (owner_key, request_key)",
+    "indexname": "edufusion_oral_exam_sessions_owner_key_request_key_key",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_sessions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_sessions_pkey ON public.edufusion_oral_exam_sessions USING btree (id)",
+    "indexname": "edufusion_oral_exam_sessions_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_sessions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_turns_pkey ON public.edufusion_oral_exam_turns USING btree (id)",
+    "indexname": "edufusion_oral_exam_turns_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_turns",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_turns_session_id_sequence_key ON public.edufusion_oral_exam_turns USING btree (session_id, sequence)",
+    "indexname": "edufusion_oral_exam_turns_session_id_sequence_key",
+    "schemaname": "public",
+    "tablename": "edufusion_oral_exam_turns",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_scenario_applications_pkey ON public.edufusion_scenario_applications USING btree (revision)",
+    "indexname": "edufusion_scenario_applications_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_scenario_applications",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_schema_migrations_pkey ON public.edufusion_schema_migrations USING btree (name)",
+    "indexname": "edufusion_schema_migrations_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_schema_migrations",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX edufusion_student_scenarios_pkey ON public.edufusion_student_scenarios USING btree (id_student, enrollment_id)",
+    "indexname": "edufusion_student_scenarios_pkey",
+    "schemaname": "public",
+    "tablename": "edufusion_student_scenarios",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_enrollments_student_idx ON public.enrollments USING btree (id_student)",
+    "indexname": "edufusion_enrollments_student_idx",
+    "schemaname": "public",
+    "tablename": "enrollments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX enrollments_id_student_course_presentation_id_key ON public.enrollments USING btree (id_student, course_presentation_id)",
+    "indexname": "enrollments_id_student_course_presentation_id_key",
+    "schemaname": "public",
+    "tablename": "enrollments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX enrollments_pkey ON public.enrollments USING btree (id)",
+    "indexname": "enrollments_pkey",
+    "schemaname": "public",
+    "tablename": "enrollments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_predictions_current_idx ON public.predictions USING btree (enrollment_id, day_of_course, created_at DESC)",
+    "indexname": "edufusion_predictions_current_idx",
+    "schemaname": "public",
+    "tablename": "predictions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX idx_predictions_enrollment_day ON public.predictions USING btree (enrollment_id, day_of_course DESC)",
+    "indexname": "idx_predictions_enrollment_day",
+    "schemaname": "public",
+    "tablename": "predictions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX predictions_enrollment_id_day_of_course_key ON public.predictions USING btree (enrollment_id, day_of_course)",
+    "indexname": "predictions_enrollment_id_day_of_course_key",
+    "schemaname": "public",
+    "tablename": "predictions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX predictions_pkey ON public.predictions USING btree (id)",
+    "indexname": "predictions_pkey",
+    "schemaname": "public",
+    "tablename": "predictions",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_assessments_enrollment_day_idx ON public.student_assessments USING btree (enrollment_id, date_submitted)",
+    "indexname": "edufusion_assessments_enrollment_day_idx",
+    "schemaname": "public",
+    "tablename": "student_assessments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX idx_student_assessments_enrollment_day ON public.student_assessments USING btree (enrollment_id, date_submitted)",
+    "indexname": "idx_student_assessments_enrollment_day",
+    "schemaname": "public",
+    "tablename": "student_assessments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX student_assessments_enrollment_id_id_assessment_key ON public.student_assessments USING btree (enrollment_id, id_assessment)",
+    "indexname": "student_assessments_enrollment_id_id_assessment_key",
+    "schemaname": "public",
+    "tablename": "student_assessments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX student_assessments_pkey ON public.student_assessments USING btree (id)",
+    "indexname": "student_assessments_pkey",
+    "schemaname": "public",
+    "tablename": "student_assessments",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX edufusion_vle_enrollment_day_idx ON public.student_vle_events USING btree (enrollment_id, date)",
+    "indexname": "edufusion_vle_enrollment_day_idx",
+    "schemaname": "public",
+    "tablename": "student_vle_events",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX idx_student_vle_enrollment_day ON public.student_vle_events USING btree (enrollment_id, date)",
+    "indexname": "idx_student_vle_enrollment_day",
+    "schemaname": "public",
+    "tablename": "student_vle_events",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE INDEX idx_student_vle_site ON public.student_vle_events USING btree (id_site)",
+    "indexname": "idx_student_vle_site",
+    "schemaname": "public",
+    "tablename": "student_vle_events",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX student_vle_events_pkey ON public.student_vle_events USING btree (id)",
+    "indexname": "student_vle_events_pkey",
+    "schemaname": "public",
+    "tablename": "student_vle_events",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX students_pkey ON public.students USING btree (id_student)",
+    "indexname": "students_pkey",
+    "schemaname": "public",
+    "tablename": "students",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX students_user_id_key ON public.students USING btree (user_id)",
+    "indexname": "students_user_id_key",
+    "schemaname": "public",
+    "tablename": "students",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX system_settings_pkey ON public.system_settings USING btree (key)",
+    "indexname": "system_settings_pkey",
+    "schemaname": "public",
+    "tablename": "system_settings",
+    "tablespace": null
+  },
+  {
+    "indexdef": "CREATE UNIQUE INDEX vle_sites_pkey ON public.vle_sites USING btree (id_site)",
+    "indexname": "vle_sites_pkey",
+    "schemaname": "public",
+    "tablename": "vle_sites",
+    "tablespace": null
+  }
+]
