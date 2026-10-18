@@ -10,13 +10,14 @@ const getAllowedOrigins = (env = process.env) => {
     }
     return url.origin;
   });
-  return new Set(['http://localhost:3000', 'http://localhost:5173', ...origins]);
+  // Local dev servers are trusted only outside production.
+  const development = env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://localhost:5173'];
+  return new Set([...development, ...origins]);
 };
 
 const createCorsOptions = (env = process.env) => {
   const allowed = getAllowedOrigins(env);
   return {
-    credentials: true,
     origin(origin, callback) {
       const accepted = !origin || allowed.has(origin);
       if (!accepted) {

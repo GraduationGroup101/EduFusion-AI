@@ -3,6 +3,8 @@ const { pool, transaction } = require('../src/db');
 const seed = async () => {
   if (process.env.NODE_ENV === 'production') throw new Error('Demo seed is disabled in production');
   if (!process.env.DEMO_ADMIN_PASSWORD) throw new Error('Set DEMO_ADMIN_PASSWORD to seed an administrator');
+  // bcrypt only reads 72 bytes; sign-in rejects longer passwords instead of truncating them.
+  if (Buffer.byteLength(process.env.DEMO_ADMIN_PASSWORD, 'utf8') > 72) throw new Error('DEMO_ADMIN_PASSWORD must be at most 72 UTF-8 bytes');
   const hash = await bcrypt.hash(process.env.DEMO_ADMIN_PASSWORD, 12);
   await transaction(async (client) => {
     await client.query("INSERT INTO app_users(username,password_hash,role) VALUES('demo-admin',$1,'admin') ON CONFLICT(username) DO NOTHING", [hash]);

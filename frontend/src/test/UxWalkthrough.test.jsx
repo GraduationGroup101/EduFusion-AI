@@ -31,7 +31,7 @@ it('public signup offers no academic enrollment form or registration request', a
   expect(screen.queryByPlaceholderText('e.g. 120210627')).toBeNull();
   expect(screen.queryByRole('combobox')).toBeNull();
   expect(calls.some(url => /register-student|registration-courses/.test(url))).toBe(false);
-  fireEvent.click(within(screen.getByRole('region', {name:'Registration availability'})).getByRole('button', {name:'Sign in'}));
+  fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', {name:'Sign in'}));
   expect(await screen.findByPlaceholderText('e.g. 120210627')).toBeInTheDocument();
 });
 
@@ -56,12 +56,12 @@ it('keeps a question sent while the earlier conversation is still loading', asyn
 });
 
 it('explains a wrong PIN inside the sign-in form and clears it when the student edits', async () => {
-  respond = (config) => (config.url === '/auth/login' ? { status: 401, data: { error: 'Invalid credentials' } } : {});
+  respond = (config) => (config.url === '/auth/login' ? { status: 401, data: { error: 'Invalid credentials', code: 'invalid_credentials' } } : {});
   render(<MemoryRouter initialEntries={['/login']}><AuthProvider><Auth mode="login" /></AuthProvider></MemoryRouter>);
   fireEvent.change(screen.getByPlaceholderText('e.g. 120210627'), { target: { value: '20240001' } });
   fireEvent.change(screen.getByPlaceholderText('Enter your PIN or password'), { target: { value: 'wrong' } });
   fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: /Sign in/ }));
-  expect((await screen.findByRole('alert')).textContent).toMatch(/student ID or PIN is not correct/);
+  expect((await screen.findByRole('alert')).textContent).toMatch(/ID or PIN is not correct/);
   fireEvent.change(screen.getByPlaceholderText('Enter your PIN or password'), { target: { value: 'again' } });
   expect(screen.queryByRole('alert')).toBeNull();
 });

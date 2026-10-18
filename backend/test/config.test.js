@@ -1,14 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { validateEnvironment, environmentWarnings } = require('../src/config');
-test('startup rejects example secrets and invalid transport settings', () => {
-  const env = { DATABASE_URL: 'postgresql://localhost/edufusion', JWT_SECRET: 'a-valid-random-secret-for-testing-only' };
+test('startup rejects invalid transport and session cookie settings', () => {
+  const env = { DATABASE_URL: 'postgresql://localhost/edufusion' };
   assert.doesNotThrow(() => validateEnvironment(env));
-  for (const JWT_SECRET of ['secret', 'replace-with-a-random-secret-at-least-32-characters']) {
-    assert.throws(() => validateEnvironment({ ...env, JWT_SECRET }), /JWT_SECRET/);
-  }
   assert.throws(() => validateEnvironment({ ...env, DB_SSL: 'disabled' }), /DB_SSL/);
   assert.throws(() => validateEnvironment({ ...env, DATABASE_URL: 'https://example.test' }), /DATABASE_URL/);
+  assert.throws(() => validateEnvironment({ ...env, SESSION_COOKIE_SECURE: 'yes' }), /SESSION_COOKIE_SECURE/);
+  assert.throws(() => validateEnvironment({ ...env, NODE_ENV: 'production', SESSION_COOKIE_SECURE: 'false' }), /Secure/);
+  assert.doesNotThrow(() => validateEnvironment({ ...env, NODE_ENV: 'production' }));
 });
 
 test('hosted deployments without the LectureScribe gateway key are warned that unwatched lectures can be lost', () => {

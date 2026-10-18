@@ -1,114 +1,254 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
-const { verifyStudentPin } = require('../lib/studentPin');
+const { compareHash, rejectAfterHashDelay, verifyStudentPin } = require('../lib/studentPin');
 const { text } = require('../lib/validation');
 const {
   findStudentById,
   findUserByUsername,
+  findUserCredentialsById,
+  listRegisterableCoursePresentations,
+  updateStudentPin,
+  updateUserPassword,
 } = require('../db/queries');
 const { authenticate } = require('../middleware/auth');
 const { logAccountError } = require('../lib/accountError');
+const { googleConfig } = require('../lib/googleOAuth');
+const { listUserIdentities } = require('../db/identities');
+const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
+const {
+  clearSessionCookie,
+  createSession,
+  listUserSessions,
+  revokeSession,
+  revokeUserSession,
+  revokeUserSessions,
+} = require('../lib/session');
 
 const router = express.Router();
-const loginLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 10 : 100,
-  message: { error: 'Too many login attempts, please try again later' },
+
+// Only local development and tests get the relaxed budget; any other
+// environment, including a misconfigured one, is strict.
+const relaxedLimits = ['development', 'test'].includes(process.env.NODE_ENV);
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const tooMany = { error: 'Too many attempts. Please wait a few minutes and try again.', code: 'rate_limited' };
+const limiter = (prefix, limit, options = {}) => rateLimit({
+  windowMs: FIFTEEN_MINUTES,
+  limit: relaxedLimits ? 100 : limit,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany,
+  store: new PostgresRateLimitStore(prefix),
+  // A counter outage must not lock every user out; the credential checks
+  // behind the limiter still run, and the failure is logged.
+  passOnStoreError: true,
+  ...options,
 });
 
-router.post('/login', loginLimiter, async (req, res) => {
+// Both login limiters count only failed attempts, so a class signing in from
+// one campus address is not locked out. The per-account budget stops rotating
+// IP addresses from guessing one student's PIN.
+const loginLimiter = limiter('login-ip', 10, { skipSuccessfulRequests: true });
+const accountLoginLimiter = limiter('login-account', 10, {
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => (typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase().slice(0, 100) : ''),
+});
+const credentialLimiter = limiter('credential-change', 10, {
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `${req.user.role}:${req.user.id}`,
+});
+
+const MAX_SECRET_BYTES = 72;
+// A sign-in with Google within this window counts as proof of identity, which
+// is how a student who forgot their PIN sets a new one.
+const RECENT_GOOGLE_SIGN_IN_MS = 10 * 60 * 1000;
+const recentlyVerifiedWithGoogle = (session) => session.auth_method === 'google'
+  && Date.now() - new Date(session.created_at).getTime() < RECENT_GOOGLE_SIGN_IN_MS;
+
+const publicUser = (user) => (user.role === 'student'
+  ? {
+    id: user.id_student,
+    id_student: user.id_student,
+    username: String(user.id_student),
+    student_name: user.student_name,
+    role: 'student',
+  }
+  : { id: user.id, username: user.username, role: user.role });
+
+const invalidCredentials = (res) => res.status(401).json({ error: 'Invalid credentials', code: 'invalid_credentials' });
+const accountDisabled = (res) => res.status(403).json({ error: 'This account is disabled', code: 'account_disabled' });
+
+const parseStudentId = (value) => (/^\d{1,10}$/.test(value) && Number(value) > 0 && Number(value) <= 2147483647 ? Number(value) : null);
+
+router.post('/login', loginLimiter, accountLoginLimiter, async (req, res) => {
   let stage = 'validate_credentials';
   try {
-    const username = text(req.body?.username, 'Username', { max: 100 });
+    const username = text(req.body?.username, 'Username', { max: 100 }).trim();
     const password = text(req.body?.password, 'Password', { max: 100000, trim: false });
-
+    const persistent = req.body?.remember === true;
     if (!username || !password) {
-      return res.status(400).json({ error: 'Username and password are required' });
+      return res.status(400).json({ error: 'Username and password are required', code: 'missing_fields' });
     }
 
-    const cleanUsername = username.trim();
     stage = 'application_account_lookup';
-    const user = await findUserByUsername(cleanUsername);
-    if (!user) {
-      const numericStudentId = /^\d+$/.test(cleanUsername) && Number.isSafeInteger(Number(cleanUsername)) && Number(cleanUsername) > 0 && Number(cleanUsername) <= 2147483647 ? Number(cleanUsername) : NaN;
-      if (!Number.isNaN(numericStudentId)) {
-        stage = 'student_account_lookup';
-        const student = await findStudentById(numericStudentId);
-        stage = 'student_pin_verification';
-        if (student && await verifyStudentPin(student, password)) {
-          stage = 'student_token_creation';
-          const token = jwt.sign(
-            {
-              id_student: student.id_student,
-              username: String(student.id_student),
-              role: 'student',
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: '24h' }
-          );
-
-          return res.json({
-            token,
-            user: {
-              id: student.id_student,
-              id_student: student.id_student,
-              username: String(student.id_student),
-              student_name: student.student_name,
-              role: 'student',
-            },
-            message: 'Login successful',
-          });
-        }
-      }
-
-      return res.status(401).json({ error: 'Invalid credentials' });
+    const staff = await findUserByUsername(username);
+    let account = null;
+    if (staff) {
+      // The password is checked before the account status, so whether an
+      // account exists or is disabled is only revealed to its owner.
+      stage = 'application_password_verification';
+      if (await compareHash(password, String(staff.password_hash ?? ''))) account = staff;
+    } else {
+      const studentId = parseStudentId(username);
+      stage = 'student_account_lookup';
+      const student = studentId ? await findStudentById(studentId) : null;
+      stage = 'student_pin_verification';
+      // A miss is made as slow as a wrong PIN, so timing does not reveal
+      // which student IDs exist.
+      if (!student) await rejectAfterHashDelay(password);
+      else if (await verifyStudentPin(student, password)) account = { ...student, role: 'student' };
     }
 
-    if (!user.is_active) {
-      return res.status(401).json({ error: 'Account is deactivated' });
-    }
+    if (!account) return invalidCredentials(res);
+    if (!account.is_active) return accountDisabled(res);
 
-    stage = 'application_password_verification';
-    const isValid = await bcrypt.compare(password, user.password_hash);
-    if (!isValid) {
-      return res.status(401).json({ error: 'Invalid credentials' });
-    }
-
-    stage = 'application_token_creation';
-    const token = jwt.sign(
-      { id: user.id, username: user.username, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '24h' }
-    );
-
-    res.json({
-      token,
-      user: { id: user.id, username: user.username, role: user.role },
-      message: 'Login successful',
-    });
+    stage = 'session_creation';
+    await createSession(req, res, account, { persistent });
+    res.json({ user: publicUser(account) });
   } catch (err) {
     logAccountError(stage, err);
-    res.status(err.statusCode || 503).json({
-      error: err.statusCode === 400 ? err.message : 'Account service is temporarily unavailable',
-    });
+    res.status(err.statusCode === 400 ? 400 : 503).json(err.statusCode === 400
+      ? { error: err.message, code: 'invalid_request' }
+      : { error: 'Account service is temporarily unavailable', code: 'unavailable' });
   }
 });
 
-// Personal identity/onboarding is a later phase. This old public boundary
-// must not create or claim institutional student/enrollment source records.
-router.get('/registration-courses', (_req,res) => res.json({courses:[],registration_enabled:false}));
-router.post('/register-student', (_req,res) => res.status(403).json({
-  error:'Public student registration is unavailable. Use your existing account or contact your institution.'
-}));
-
-router.get('/me', authenticate, (req, res) => {
-  res.json({ user: req.user });
+// Public password/PIN registration stays closed: new students can only sign up
+// with a verified Google identity, and only when GOOGLE_SIGNUP_ENABLED=true.
+router.get('/providers', (_req, res) => {
+  const google = googleConfig();
+  res.json({ google: google.enabled, google_signup: google.signupEnabled });
 });
 
-router.post('/logout', authenticate, (req, res) => {
-  res.json({ message: 'Logged out successfully' });
+router.get('/registration-courses', async (_req, res) => {
+  if (!googleConfig().signupEnabled) return res.json({ courses: [], registration_enabled: false });
+  try {
+    res.json({ courses: await listRegisterableCoursePresentations(), registration_enabled: true });
+  } catch (err) {
+    logAccountError('registration_courses_lookup', err);
+    res.status(503).json({ error: 'Failed to load registration courses', code: 'unavailable' });
+  }
+});
+router.post('/register-student', (_req,res) => res.status(403).json({
+  error:'Public student registration is unavailable. Use your existing account or contact your institution.',
+  code:'registration_closed',
+}));
+
+router.use('/google', require('./authGoogle'));
+
+router.get('/me', authenticate, async (req, res) => {
+  try {
+    res.json({
+      user: publicUser(req.user),
+      session: {
+        id: req.authSession.id,
+        auth_method: req.authSession.auth_method,
+        persistent: req.authSession.persistent,
+        recently_verified: recentlyVerifiedWithGoogle(req.authSession),
+      },
+      linked_providers: await listUserIdentities(req.user),
+    });
+  } catch (err) {
+    logAccountError('session_profile', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
+});
+
+router.post('/logout', authenticate, async (req, res) => {
+  try {
+    await revokeSession(req.authSession.id);
+    clearSessionCookie(res);
+    res.json({ message: 'Signed out' });
+  } catch (err) {
+    logAccountError('session_revocation', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
+});
+
+router.post('/logout-all', authenticate, async (req, res) => {
+  try {
+    await revokeUserSessions(req.user);
+    clearSessionCookie(res);
+    res.json({ message: 'Signed out on every device' });
+  } catch (err) {
+    logAccountError('session_revocation', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
+});
+
+router.get('/sessions', authenticate, async (req, res) => {
+  try {
+    const sessions = await listUserSessions(req.user);
+    res.json({ sessions: sessions.map((session) => ({ ...session, current: session.id === req.authSession.id })) });
+  } catch (err) {
+    logAccountError('session_listing', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
+});
+
+router.delete('/sessions/:id', authenticate, async (req, res) => {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(req.params.id)) {
+    return res.status(404).json({ error: 'Session not found', code: 'not_found' });
+  }
+  try {
+    if (!await revokeUserSession(req.user, req.params.id)) {
+      return res.status(404).json({ error: 'Session not found', code: 'not_found' });
+    }
+    if (req.params.id === req.authSession.id) clearSessionCookie(res);
+    res.json({ message: 'Session signed out' });
+  } catch (err) {
+    logAccountError('session_revocation', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
+});
+
+const newSecret = (value, { name, min }) => {
+  const secret = text(value, name, { min, max: 1000, trim: false });
+  if (Buffer.byteLength(secret, 'utf8') > MAX_SECRET_BYTES) {
+    throw Object.assign(new Error(`${name} must be at most ${MAX_SECRET_BYTES} bytes`), { statusCode: 400 });
+  }
+  return secret;
+};
+
+// Changes the signed-in user's PIN (students) or password (staff), then signs
+// out every other session so a leaked old secret stops working everywhere.
+router.post('/change-credential', authenticate, credentialLimiter, async (req, res) => {
+  let stage = 'validate_credential_change';
+  try {
+    const student = req.user.role === 'student';
+    const next = newSecret(req.body?.new_secret, student ? { name: 'PIN', min: 6 } : { name: 'Password', min: 12 });
+    const current = typeof req.body?.current_secret === 'string' ? req.body.current_secret : '';
+
+    if (!recentlyVerifiedWithGoogle(req.authSession)) {
+      stage = 'current_credential_verification';
+      const verified = student
+        ? await verifyStudentPin(await findStudentById(req.user.id_student), current)
+        : await compareHash(current, String((await findUserCredentialsById(req.user.id))?.password_hash ?? ''));
+      if (!verified) {
+        return res.status(401).json({ error: 'Current credential is incorrect', code: 'invalid_current_credential' });
+      }
+    }
+
+    stage = 'credential_update';
+    if (student) await updateStudentPin(req.user.id_student, next);
+    else await updateUserPassword(req.user.id, next);
+    await revokeUserSessions(req.user, { exceptId: req.authSession.id });
+    res.json({ message: student ? 'PIN updated' : 'Password updated' });
+  } catch (err) {
+    if (err.statusCode === 400) return res.status(400).json({ error: err.message, code: 'invalid_request' });
+    logAccountError(stage, err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
 });
 
 module.exports = router;
+module.exports.publicUser = publicUser;

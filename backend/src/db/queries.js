@@ -1,5 +1,5 @@
-const { readQuery, transaction } = require('./index');
-const bcrypt = require('bcryptjs');
+const { query, readQuery, transaction } = require('./index');
+const { hashPin } = require('../lib/studentPin');
 const { badRequest, integer, registration } = require('../lib/validation');
 
 const findUserByUsername = async (username) => {
@@ -10,7 +10,7 @@ const findUserByUsername = async (username) => {
 };
 
 const findStudentById = async (idStudent) => {
-  const result = await readQuery('SELECT id_student, student_name, pin_hash, pin_format FROM students WHERE id_student = $1',
+  const result = await readQuery('SELECT id_student, student_name, pin_hash, pin_format, is_active FROM students WHERE id_student = $1',
     [idStudent]
   );
   return result.rows[0] || null;
@@ -35,15 +35,19 @@ const listRegisterableCoursePresentations = async () => {
   return result.rows;
 };
 
-const registerStudentWithEnrollment = async (values) => {
+// `afterInsert(client, registered)` runs inside the same transaction, so work
+// that must succeed together with the new account (e.g. linking a sign-in
+// identity) rolls back with it.
+const registerStudentWithEnrollment = async (values, { afterInsert } = {}) => {
   values = registration(values);
   const idStudent = integer(values.id_student, 'Student ID', 1);
   const coursePresentationId = integer(values.course_presentation_id, 'Course', 1);
-  const pinHash = await bcrypt.hash(values.pin, 12);
+  const pinHash = await hashPin(values.pin);
+  const pinFormat = pinHash.startsWith('bcrypt-sha256$') ? 'bcrypt-sha256' : 'bcrypt';
   try {
     return await transaction(async (client) => {
       const existing = await client.query('SELECT id_student FROM students WHERE id_student = $1', [idStudent]);
-      if (existing.rowCount) throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409 });
+      if (existing.rowCount) throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409, code: 'student_exists' });
       const course = await client.query(
         `SELECT cp.id, cp.code_module, cp.code_presentation
          FROM course_presentations cp
@@ -53,8 +57,8 @@ const registerStudentWithEnrollment = async (values) => {
       );
       if (!course.rows[0]) throw badRequest('Selected course is not available for registration');
       await client.query(
-        "INSERT INTO students (id_student, student_name, email, pin_hash, pin_format) VALUES ($1, $2, $3, $4, 'bcrypt')",
-        [idStudent, values.student_name, values.email || null, pinHash]
+        'INSERT INTO students (id_student, student_name, email, pin_hash, pin_format) VALUES ($1, $2, $3, $4, $5)',
+        [idStudent, values.student_name, values.email || null, pinHash, pinFormat]
       );
       const enrollment = await client.query(
         `INSERT INTO enrollments (id_student, course_presentation_id, gender, region, highest_education,
@@ -63,11 +67,15 @@ const registerStudentWithEnrollment = async (values) => {
         [idStudent, coursePresentationId, values.gender, values.region, values.highest_education, values.imd_band,
          values.age_band, values.num_of_prev_attempts, values.studied_credits, values.disability, values.date_registration]
       );
-      return { id_student: idStudent, enrollment_id: enrollment.rows[0].enrollment_id,
+      const registered = { id_student: idStudent, enrollment_id: enrollment.rows[0].enrollment_id,
         code_module: course.rows[0].code_module, code_presentation: course.rows[0].code_presentation };
+      if (afterInsert) await afterInsert(client, registered);
+      return registered;
     });
   } catch (error) {
-    if (error.code === '23505') throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409 });
+    if (error.code === '23505' && error.constraint !== 'auth_identities_provider_provider_subject_key') {
+      throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409, code: 'student_exists' });
+    }
     throw error;
   }
 };
@@ -80,7 +88,7 @@ const getUserById = async (id) => {
 };
 
 const getStudentUserById = async (idStudent) => {
-  const result = await readQuery('SELECT id_student, student_name, created_at FROM students WHERE id_student = $1',
+  const result = await readQuery('SELECT id_student, student_name, email, created_at, is_active FROM students WHERE id_student = $1',
     [idStudent]
   );
   const student = result.rows[0];
@@ -91,9 +99,24 @@ const getStudentUserById = async (idStudent) => {
     username: String(student.id_student),
     student_name: student.student_name,
     role: 'student',
-    is_active: true,
+    is_active: student.is_active,
     created_at: student.created_at,
   };
+};
+
+const findUserCredentialsById = async (id) => {
+  const result = await readQuery('SELECT id, password_hash FROM app_users WHERE id = $1', [id]);
+  return result.rows[0] || null;
+};
+
+const updateStudentPin = async (idStudent, pin) => {
+  const pinHash = await hashPin(pin);
+  const pinFormat = pinHash.startsWith('bcrypt-sha256$') ? 'bcrypt-sha256' : 'bcrypt';
+  await query('UPDATE students SET pin_hash = $1, pin_format = $2 WHERE id_student = $3', [pinHash, pinFormat, idStudent]);
+};
+
+const updateUserPassword = async (id, password) => {
+  await query('UPDATE app_users SET password_hash = $1 WHERE id = $2', [await hashPin(password), id]);
 };
 
 const getDashboardStats = async () => {
@@ -552,6 +575,9 @@ module.exports = {
   registerStudentWithEnrollment,
   getUserById,
   getStudentUserById,
+  findUserCredentialsById,
+  updateStudentPin,
+  updateUserPassword,
   getDashboardStats,
   getStudentDashboardSummary,
   getStudentBehaviorData,

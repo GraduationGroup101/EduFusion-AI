@@ -10,6 +10,14 @@ const hashPin = async (value) => Buffer.byteLength(value, 'utf8') > 72
 const compareHash = (password, stored) => stored.startsWith('bcrypt-sha256$')
   ? bcrypt.compare(prehash(password), stored.slice('bcrypt-sha256$'.length))
   : Buffer.byteLength(password, 'utf8') <= 72 && bcrypt.compare(password, stored);
+// A cost-12 hash of a random value nobody knows. Comparing against it when an
+// account does not exist keeps a miss as slow as a wrong password, so response
+// time does not reveal which usernames or student IDs are registered.
+const DUMMY_HASH = '$2b$12$a8AzVXlPMcygjRFqkdHrCulpdzL40DgBmHtUkQAnue/rC6zctf.2a';
+const rejectAfterHashDelay = async (password) => {
+  await bcrypt.compare(typeof password === 'string' ? password : '', DUMMY_HASH);
+  return false;
+};
 
 const verifyStudentPin = async (student, password) => {
   const stored = String(student.pin_hash ?? '');
@@ -35,4 +43,4 @@ const verifyStudentPin = async (student, password) => {
     ? compareHash(password, now) : false;
 };
 
-module.exports = { verifyStudentPin, hashPin, isHash };
+module.exports = { verifyStudentPin, hashPin, isHash, compareHash, rejectAfterHashDelay };

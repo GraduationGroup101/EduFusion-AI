@@ -4,7 +4,6 @@ const { before, after, beforeEach, test } = require('node:test');
 const { createHmac } = require('node:crypto');
 const { PGlite } = require('@electric-sql/pglite');
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'lecture-library-isolated-test-secret-at-least-32';
 process.env.LECTURESCRIBE_API_URL = 'https://provider.test';
@@ -19,6 +18,7 @@ const cache = require('../src/db/lectureCache');
 const { resolveMaterial } = require('../src/oralExam/material');
 const { sync } = require('../scripts/syncLectureJobs');
 const app = require('../src/app');
+const { sessionHeaders } = require('./helpers/session');
 
 const ARABIC_RAW = 'الشبكات تنقل الحزم عبر الموجهات بين الأجهزة المختلفة. '.repeat(8);
 const ARABIC_CLEANED = '## الشبكات\n\nالموجه يختار أفضل مسار بين الشبكات المختلفة، ويستخدم جدول التوجيه. '.repeat(6);
@@ -27,10 +27,13 @@ const original = { query: db.pool.query, connect: db.pool.connect, fetch: global
 let database, server, calls = [];
 // `failures` maps '<job>:<kind>' to how many transcript downloads of that kind fail next.
 const provider = { jobs: new Map(), posts: [], next: 1, down: false, hang: false, failures: new Map() };
-const auth = (id) => `Bearer ${jwt.sign({ id_student: id }, process.env.JWT_SECRET)}`;
-const admin = () => `Bearer ${jwt.sign({ id: 1 }, process.env.JWT_SECRET)}`;
-const api = (method, path, id) => request(server)[method](`/api/lecture-scribe${path}`).set('Authorization', id === 'admin' ? admin() : auth(id));
-const submit = (id, video, body = {}) => api('post', '/jobs', id).send({ youtube_url: `https://youtu.be/${video}`, ...body });
+const auth = (id) => sessionHeaders({ id_student: id });
+const admin = () => sessionHeaders({ id: 1 });
+const api = async (method, path, id, body) => {
+  const req = request(server)[method](`/api/lecture-scribe${path}`).set(await (id === 'admin' ? admin() : auth(id)));
+  return body === undefined ? req : req.send(body);
+};
+const submit = (id, video, body = {}) => api('post', '/jobs', id, { youtube_url: `https://youtu.be/${video}`, ...body });
 const stored = async (jobId) => (await database.query(
   'SELECT kind, language, mode, detected_language, format_version, title, youtube_url, video_id FROM edufusion_lecture_transcripts WHERE job_id=$1 ORDER BY kind', [jobId])).rows;
 const complete = (id, { cleaned = ARABIC_CLEANED, raw = ARABIC_RAW, detected = 'ar', format = 'source-language-v2', title = 'محاضرة الشبكات' } = {}) =>
@@ -137,7 +140,7 @@ test('a lecture finishing while nobody watches is stored by the list sync and su
 test('identical in-flight requests share one provider job; a forgotten job is marked lost for every owner', async () => {
   const first = await submit(802, 'CCCCCCCCCCC', { language: 'ar', clean: false });
   const posts = provider.posts.length;
-  const second = await api('post', '/jobs', 803).send({ youtube_url: 'https://www.youtube.com/watch?v=CCCCCCCCCCC', language: 'ar', clean: false });
+  const second = await api('post', '/jobs', 803, { youtube_url: 'https://www.youtube.com/watch?v=CCCCCCCCCCC', language: 'ar', clean: false });
   assert.equal(second.status, 202); assert.equal(second.body.job_id, first.body.job_id); assert.equal(second.body.shared, true);
   assert.equal(provider.posts.length, posts);
   // The original student re-submitting gets their own save back, not a shared copy.
@@ -386,7 +389,7 @@ test('without migration 012 the library still transcribes and stores, but never 
 test('oral exam materials include lectures that finished unobserved and read a provider-only raw copy once', async () => {
   const id = (await submit(809, 'IIIIIIIIIII', { language: 'ar' })).body.job_id;
   complete(id);
-  const materials = await request(server).get('/api/oral-exam/materials').set('Authorization', auth(809));
+  const materials = await request(server).get('/api/oral-exam/materials').set(await auth(809));
   assert.ok(materials.body.materials.some((material) => material.kind === 'transcript' && material.id === id && material.title === 'Routing basics'));
   // A completed job whose formatted copy failed: the raw copy is read once, stored, then served offline.
   provider.jobs.set('job-raw-only', { job_id: 'job-raw-only', status: 'queued' });

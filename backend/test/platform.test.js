@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const { before, after, test } = require('node:test');
 const { PGlite } = require('@electric-sql/pglite');
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { Readable } = require('node:stream');
 const { readForm } = require('../src/routes/questionGenerator');
@@ -32,8 +31,9 @@ const execute = async (sql, params) => {
   if (!params?.length && sql.split(';').length > 2) return normalize((await database.exec(sql)).at(-1));
   return normalize(await database.query(sql, params));
 };
-const studentToken = (id=123) => jwt.sign({id_student:id},process.env.JWT_SECRET);
-const adminToken = () => jwt.sign({id:1},process.env.JWT_SECRET);
+const { sessionHeaders } = require('./helpers/session');
+const studentToken = (id=123) => sessionHeaders({id_student:id});
+const adminToken = () => sessionHeaders({id:1});
 const profile = (id=123) => ({ id_student:id, course_presentation_id:1, pin:'abcd1234', student_name:'Test Student', email:null,
   gender:'M',disability:'N',age_band:'0-35',highest_education:'A Level or Equivalent',imd_band:'50-60%',region:'Unknown',num_of_prev_attempts:0,studied_credits:60,date_registration:0 });
 before(async () => {
@@ -82,7 +82,7 @@ before(async () => {
 after(async () => { if(server) await new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }); global.fetch=originalFetch;pool.query=originalQuery;pool.connect=originalConnect;await database.close();await pool.end(); });
 
 test('migrations are repeatable and new student PINs are hashes',async()=>{
-  assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM edufusion_schema_migrations')).rows[0].n,13);
+  assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM edufusion_schema_migrations')).rows[0].n,require('node:fs').readdirSync(require('node:path').join(__dirname,'../migrations')).filter((file)=>/^\d+.*\.sql$/.test(file)).length);
   const student=(await database.query('SELECT * FROM students WHERE id_student=123')).rows[0];
   assert.notEqual(student.pin_hash,'abcd1234');assert.equal(await bcrypt.compare('abcd1234',student.pin_hash),true);
   const login=await request(server).post('/api/auth/login').send({username:'123',password:'abcd1234'});
@@ -93,7 +93,7 @@ test('public registration cannot create or claim academic records', async () => 
   const before = await protectedSnapshot();
   for (const token of [null, studentToken(), adminToken()]) {
     let call = request(server).post('/api/auth/register-student').send(profile(135));
-    if (token) call = call.set('Authorization', `Bearer ${token}`);
+    if (token) call = call.set(await token);
     assert.equal((await call).status, 403);
   }
   assert.deepEqual(await protectedSnapshot(), before);
@@ -164,35 +164,36 @@ test('disabled registration rejects every input without academic writes',async()
   }
 });
 test('a valid session survives a database lookup outage',async()=>{
+  const session=await studentToken();
   pool.query=async()=>{throw Object.assign(new Error('database unavailable'),{code:'23500'});};
-  try {const response=await request(server).get('/api/auth/me').set('Authorization',`Bearer ${studentToken()}`);assert.equal(response.status,503);}
+  try {const response=await request(server).get('/api/auth/me').set(session);assert.equal(response.status,503);}
   finally{pool.query=execute;}
-  assert.equal((await request(server).get('/api/auth/me').set('Authorization',`Bearer ${studentToken()}`)).status,200);
+  assert.equal((await request(server).get('/api/auth/me').set(session)).status,200);
 });
 test('students cannot access administrative routes or another enrollment',async()=>{
-  assert.equal((await request(server).get('/api/admin/clock').set('Authorization',`Bearer ${studentToken()}`)).status,403);
-  assert.equal((await request(server).get('/api/dashboard/stats').set('Authorization',`Bearer ${studentToken()}`)).status,403);
-  assert.equal((await request(server).put('/api/student/scenarios/999').set('Authorization',`Bearer ${studentToken()}`).send({quiz_clicks:1})).status,404);
+  assert.equal((await request(server).get('/api/admin/clock').set(await studentToken())).status,403);
+  assert.equal((await request(server).get('/api/dashboard/stats').set(await studentToken())).status,403);
+  assert.equal((await request(server).put('/api/student/scenarios/999').set(await studentToken()).send({quiz_clicks:1})).status,404);
 });
 test('isolated scenarios conserve clicks and never modify academic evidence',async()=>{
   assert.equal(distributeClicks(1,3,60).reduce((sum,event)=>sum+event.clicks,0),1);
   const before=await getStudentBehaviorData(123);
-  const response=await request(server).put('/api/student/scenarios/1').set('Authorization',`Bearer ${studentToken()}`).send({quiz_clicks:1,activity_days:3,latest_tma_score:90});
+  const response=await request(server).put('/api/student/scenarios/1').set(await studentToken()).send({quiz_clicks:1,activity_days:3,latest_tma_score:90});
   assert.equal(response.status,200);assert.equal(response.body.scenario.projected.total_clicks,6);assert.equal(response.body.scenario.prediction_available,false);
   assert.deepEqual(await getStudentBehaviorData(123),before);
-  const legacy=await request(server).put('/api/student/prediction-data/1').set('Authorization',`Bearer ${studentToken()}`).send({latest_score:100,activity_clicks:50});
+  const legacy=await request(server).put('/api/student/prediction-data/1').set(await studentToken()).send({latest_score:100,activity_clicks:50});
   assert.equal(legacy.status,400);
   assert.deepEqual(await getStudentBehaviorData(123),before);
 });
 test('saved scenario reaches a distinct model call without changing academic evidence or actual prediction cache', async () => {
-  const auth = `Bearer ${studentToken()}`;
+  const auth = await studentToken();
   const before = await getStudentBehaviorData(123);
   const actualBefore = (await database.query('SELECT * FROM predictions WHERE enrollment_id=1')).rows;
   providerCalls = [];
-  const saved = await request(server).put('/api/student/scenarios/1').set('Authorization',auth)
+  const saved = await request(server).put('/api/student/scenarios/1').set(auth)
     .send({quiz_clicks:9,activity_days:3,latest_tma_score:95});
   assert.equal(saved.status,200);
-  const result = await request(server).get('/api/student/scenarios/1/prediction').set('Authorization',auth);
+  const result = await request(server).get('/api/student/scenarios/1/prediction').set(auth);
   assert.equal(result.status,200);
   assert.equal(result.body.hypothetical,true);
   assert.equal(result.body.risk_probability,0.1);
@@ -206,76 +207,76 @@ test('saved scenario reaches a distinct model call without changing academic evi
   });
   assert.deepEqual(await getStudentBehaviorData(123),before);
   assert.deepEqual((await database.query('SELECT * FROM predictions WHERE enrollment_id=1')).rows,actualBefore);
-  assert.equal((await request(server).get('/api/student/scenarios/999/prediction').set('Authorization',auth)).status,404);
+  assert.equal((await request(server).get('/api/student/scenarios/999/prediction').set(auth)).status,404);
   providerMode = 'scenario-invalid';
   try {
-    const invalid = await request(server).get('/api/student/scenarios/1/prediction').set('Authorization',auth);
+    const invalid = await request(server).get('/api/student/scenarios/1/prediction').set(auth);
     assert.equal(invalid.status,409);
     assert.doesNotMatch(JSON.stringify(invalid.body),/invalid evidence/);
   } finally {providerMode='ok';}
 });
 test('scenario delete and learning plan are owner-only and never touch academic evidence or the actual prediction', async () => {
-  const owner = `Bearer ${studentToken(136)}`;
-  const other = `Bearer ${studentToken()}`;
   const { enrollment_id: enrollment } = await registerStudentWithEnrollment(profile(136));
+  const owner = await studentToken(136);
+  const other = await studentToken();
   await database.query('INSERT INTO student_assessments(enrollment_id,id_assessment,date_submitted,score) VALUES($1,2000000001,31,45)', [enrollment]);
   await database.query('INSERT INTO student_vle_events(enrollment_id,id_site,date,sum_click) VALUES($1,2000000002,2,7)', [enrollment]);
   const path = `/api/student/scenarios/${enrollment}`;
-  assert.equal((await request(server).delete(path).set('Authorization', owner)).status, 404);
-  assert.equal((await request(server).patch(`${path}/plan`).set('Authorization', owner).send({ adopted: true })).status, 404);
-  const saved = await request(server).put(path).set('Authorization', owner).send({ quiz_clicks: 3, activity_days: 2, latest_tma_score: 80, tma_delay_days: 0 });
+  assert.equal((await request(server).delete(path).set(owner)).status, 404);
+  assert.equal((await request(server).patch(`${path}/plan`).set(owner).send({ adopted: true })).status, 404);
+  const saved = await request(server).put(path).set(owner).send({ quiz_clicks: 3, activity_days: 2, latest_tma_score: 80, tma_delay_days: 0 });
   assert.equal(saved.status, 200);
   assert.equal(saved.body.scenario.plan, null);
   assert.equal(saved.body.scenario.evidence.latest_tma_score, 45);
   assert.equal(saved.body.scenario.evidence.total_clicks, 7);
-  let read = await request(server).get(path).set('Authorization', owner);
+  let read = await request(server).get(path).set(owner);
   assert.equal(read.body.status.state, 'current');
   assert.deepEqual(read.body.status.reasons, []);
   // Another student sees nothing, cannot delete it and cannot label it.
-  assert.equal((await request(server).get(path).set('Authorization', other)).status, 404);
-  assert.equal((await request(server).delete(path).set('Authorization', other)).status, 404);
-  assert.equal((await request(server).patch(`${path}/plan`).set('Authorization', other).send({ adopted: true })).status, 404);
+  assert.equal((await request(server).get(path).set(other)).status, 404);
+  assert.equal((await request(server).delete(path).set(other)).status, 404);
+  assert.equal((await request(server).patch(`${path}/plan`).set(other).send({ adopted: true })).status, 404);
   assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM edufusion_student_scenarios WHERE enrollment_id=$1', [enrollment])).rows[0].n, 1);
   // The learning plan is a label on the isolated row, not a write to records.
-  assert.equal((await request(server).patch(`${path}/plan`).set('Authorization', owner).send({ adopted: 'yes' })).status, 400);
+  assert.equal((await request(server).patch(`${path}/plan`).set(owner).send({ adopted: 'yes' })).status, 400);
   const evidenceBefore = await getStudentBehaviorData(136);
   const predictionsBefore = (await database.query('SELECT * FROM predictions')).rows;
-  const planned = await request(server).patch(`${path}/plan`).set('Authorization', owner).send({ adopted: true });
+  const planned = await request(server).patch(`${path}/plan`).set(owner).send({ adopted: true });
   assert.equal(planned.status, 200);
   assert.match(planned.body.scenario.plan.adopted_at, /^\d{4}-/);
   assert.deepEqual(planned.body.scenario.inputs, saved.body.scenario.inputs);
-  read = await request(server).get(path).set('Authorization', owner);
+  read = await request(server).get(path).set(owner);
   assert.ok(read.body.scenario.data.plan.adopted_at);
-  assert.equal((await request(server).patch(`${path}/plan`).set('Authorization', owner).send({ adopted: false })).body.scenario.plan, null);
+  assert.equal((await request(server).patch(`${path}/plan`).set(owner).send({ adopted: false })).body.scenario.plan, null);
   assert.deepEqual(await getStudentBehaviorData(136), evidenceBefore);
-  const removed = await request(server).delete(path).set('Authorization', owner);
+  const removed = await request(server).delete(path).set(owner);
   assert.equal(removed.status, 200);
   assert.equal(removed.body.deleted, true);
-  read = await request(server).get(path).set('Authorization', owner);
+  read = await request(server).get(path).set(owner);
   assert.equal(read.status, 200);
   assert.equal(read.body.scenario, null);
   assert.equal(read.body.status, null);
-  assert.equal((await request(server).delete(path).set('Authorization', owner)).status, 404);
+  assert.equal((await request(server).delete(path).set(owner)).status, 404);
   assert.deepEqual(await getStudentBehaviorData(136), evidenceBefore);
   assert.deepEqual((await database.query('SELECT * FROM predictions')).rows, predictionsBefore);
   // The other student's own scenario from the earlier tests is still there.
   assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM edufusion_student_scenarios WHERE id_student=123')).rows[0].n, 1);
 });
 test('scenario status is stale after the course day moves, invalid when its evidence disappears, and flags changed records', async () => {
-  const owner = `Bearer ${studentToken(136)}`;
+  const owner = await studentToken(136);
   const enrollment = (await database.query('SELECT id FROM enrollments WHERE id_student=136')).rows[0].id;
   const path = `/api/student/scenarios/${enrollment}`;
   // The TMA is already submitted, so the scenario must reference the submitted one.
-  const saved = await request(server).put(path).set('Authorization', owner).send({ latest_tma_score: 90, tma_delay_days: 1 });
+  const saved = await request(server).put(path).set(owner).send({ latest_tma_score: 90, tma_delay_days: 1 });
   assert.equal(saved.status, 200);
   providerCalls = [];
   await database.query('UPDATE academic_clocks SET current_day=61');
   try {
-    let read = await request(server).get(path).set('Authorization', owner);
+    let read = await request(server).get(path).set(owner);
     assert.equal(read.body.status.state, 'stale');
     assert.equal(read.body.status.based_on_day, 60);
     assert.equal(read.body.status.current_day, 61);
-    const stale = await request(server).get(`${path}/prediction`).set('Authorization', owner);
+    const stale = await request(server).get(`${path}/prediction`).set(owner);
     assert.equal(stale.status, 409);
     assert.equal(stale.body.status.state, 'stale');
     assert.equal(providerCalls.length, 0);
@@ -284,10 +285,10 @@ test('scenario status is stale after the course day moves, invalid when its evid
   await database.query("INSERT INTO assessments(id_assessment,course_presentation_id,assessment_type,date,weight) VALUES(2000000003,1,'TMA',50,0) ON CONFLICT DO NOTHING");
   const newer = await database.query('INSERT INTO student_assessments(enrollment_id,id_assessment,date_submitted,score) VALUES($1,2000000003,55,60) RETURNING id', [enrollment]);
   try {
-    const read = await request(server).get(path).set('Authorization', owner);
+    const read = await request(server).get(path).set(owner);
     assert.equal(read.body.status.state, 'invalid');
     assert.match(read.body.status.reasons[0], /newer TMA/);
-    const invalid = await request(server).get(`${path}/prediction`).set('Authorization', owner);
+    const invalid = await request(server).get(`${path}/prediction`).set(owner);
     assert.equal(invalid.status, 409);
     assert.equal(invalid.body.status.state, 'invalid');
     assert.equal(providerCalls.length, 0);
@@ -296,31 +297,31 @@ test('scenario status is stale after the course day moves, invalid when its evid
     await database.query('DELETE FROM assessments WHERE id_assessment=2000000003');
   }
   // Same day, same references, but new real activity: evaluate, and say so.
-  assert.equal((await request(server).put(path).set('Authorization', owner).send({ forum_clicks: 4 })).status, 200);
+  assert.equal((await request(server).put(path).set(owner).send({ forum_clicks: 4 })).status, 200);
   await database.query('INSERT INTO student_vle_events(enrollment_id,id_site,date,sum_click) VALUES($1,2000000003,50,2)', [enrollment]);
-  let read = await request(server).get(path).set('Authorization', owner);
+  let read = await request(server).get(path).set(owner);
   assert.equal(read.body.status.state, 'needs_reevaluation');
   assert.ok(read.body.status.changed.includes('total_clicks'));
-  const evaluated = await request(server).get(`${path}/prediction`).set('Authorization', owner);
+  const evaluated = await request(server).get(`${path}/prediction`).set(owner);
   assert.equal(evaluated.status, 200);
   assert.equal(evaluated.body.hypothetical, true);
   assert.equal(evaluated.body.status.state, 'needs_reevaluation');
   assert.equal(providerCalls.length, 1);
   // Saving again refreshes the snapshot; a legacy row without a snapshot is simply current.
-  assert.equal((await request(server).put(path).set('Authorization', owner).send({ forum_clicks: 4 })).status, 200);
-  assert.equal((await request(server).get(path).set('Authorization', owner)).body.status.state, 'current');
+  assert.equal((await request(server).put(path).set(owner).send({ forum_clicks: 4 })).status, 200);
+  assert.equal((await request(server).get(path).set(owner)).body.status.state, 'current');
   await database.query("UPDATE edufusion_student_scenarios SET data=data-'evidence' WHERE id_student=136");
-  read = await request(server).get(path).set('Authorization', owner);
+  read = await request(server).get(path).set(owner);
   assert.equal(read.body.status.state, 'current');
-  assert.equal((await request(server).delete(path).set('Authorization', owner)).status, 200);
+  assert.equal((await request(server).delete(path).set(owner)).status, 200);
 });
 test('student prediction validates enrollment, uses the current cache, and forces an upstream refresh', async () => {
   const path = '/api/student/prediction?code_module=DEMO&code_presentation=2026';
-  const auth = `Bearer ${studentToken()}`;
+  const auth = await studentToken();
   providerCalls = [];
-  assert.equal((await request(server).get('/api/student/prediction?code_module=UNKNOWN&code_presentation=2026').set('Authorization', auth)).status, 404);
+  assert.equal((await request(server).get('/api/student/prediction?code_module=UNKNOWN&code_presentation=2026').set(auth)).status, 404);
   assert.equal(providerCalls.length, 0);
-  const fresh = await request(server).get(path).set('Authorization', auth)
+  const fresh = await request(server).get(path).set(auth)
     .set('X-Service-Key','attacker').set('X-EduFusion-Role','admin').set('X-EduFusion-Student-Id','999');
   assert.equal(fresh.status, 200);
   assert.equal(fresh.body.risk_probability, 0.3);
@@ -331,22 +332,22 @@ test('student prediction validates enrollment, uses the current cache, and force
   assert.equal(providerCalls[0].options.headers['X-EduFusion-Student-Id'], '123');
   await database.query(`INSERT INTO predictions(enrollment_id,day_of_course,risk_probability,risk_level,at_risk,threshold_used)
     VALUES(1,60,0.2,'LOW',false,0.41)`);
-  const cached = await request(server).get(path).set('Authorization', auth);
+  const cached = await request(server).get(path).set(auth);
   assert.equal(cached.status, 200);
   assert.equal(cached.body.cached, true);
   assert.equal(cached.body.risk_probability, 0.2);
   assert.equal(providerCalls.length, 1);
-  const ignored = await request(server).get(`${path}&force=1`).set('Authorization', auth);
+  const ignored = await request(server).get(`${path}&force=1`).set(auth);
   assert.equal(ignored.body.risk_probability, 0.2);
   assert.equal(providerCalls.length, 1);
-  const forced = await request(server).post(path).set('Authorization', auth);
+  const forced = await request(server).post(path).set(auth);
   assert.equal(forced.status, 200);
   assert.equal(forced.body.risk_probability, 0.3);
   assert.equal(providerCalls.length, 2);
 });
 test('student prediction reports upstream failures safely and logs correlation context', async () => {
   const path = '/api/student/prediction?code_module=DEMO&code_presentation=2026&force=1';
-  const auth = `Bearer ${studentToken()}`;
+  const auth = await studentToken();
   const logs = [];
   const originalError = console.error;
   console.error = (...args) => logs.push(args);
@@ -354,7 +355,7 @@ test('student prediction reports upstream failures safely and logs correlation c
     for (const [mode, status] of [['prediction-error', 503], ['prediction-dns', 503], ['prediction-timeout', 504],
       ['prediction-invalid', 502], ['prediction-unauthorized', 502], ['prediction-forbidden', 502]]) {
       providerMode = mode;
-      const response = await request(server).post(path).set('Authorization', auth);
+      const response = await request(server).post(path).set(auth);
       assert.equal(response.status, status, mode);
       assert.match(response.headers['x-request-id'], /^[0-9a-f-]{36}$/);
       assert.match(response.body.error, /Prediction service is temporarily unavailable/);
@@ -375,63 +376,64 @@ test('chat history persists in PostgreSQL, expires, and isolates account types',
   assert.deepEqual(await store.getHistory({id_student:123},'persistent'),[]);
 });
 test('LectureScribe stores creation entitlement and blocks arbitrary jobs and transcripts',async()=>{
-  const token=`Bearer ${studentToken()}`;
-  let response=await request(server).post('/api/lecture-scribe/jobs').set('Authorization',token).send({youtube_url:'https://youtu.be/abcdefghijk',clean:true,job_id:'injected'});
+  const token=await studentToken();
+  let response=await request(server).post('/api/lecture-scribe/jobs').set(token).send({youtube_url:'https://youtu.be/abcdefghijk',clean:true,job_id:'injected'});
   assert.equal(response.status,202);
   assert.equal(JSON.parse(providerCalls.at(-1).options.body).job_id,undefined);
-  response=await request(server).get('/api/lecture-scribe/jobs').set('Authorization',token);
+  response=await request(server).get('/api/lecture-scribe/jobs').set(token);
   assert.equal(response.body.jobs.length,1);
   providerCalls=[];
   for(const path of ['/jobs/unowned','/jobs/owned-job','/jobs/owned-job/transcript?kind=raw','/jobs/owned-job/transcript?kind=cleaned']){
-    const denied=await request(server).get(`/api/lecture-scribe${path}`).set('Authorization',`Bearer ${studentToken(124)}`);assert.equal(denied.status,404);
+    const denied=await request(server).get(`/api/lecture-scribe${path}`).set(await studentToken(124));assert.equal(denied.status,404);
   }
   assert.equal(providerCalls.length,0);
-  response=await request(server).get('/api/lecture-scribe/jobs/owned-job/transcript?kind=raw').set('Authorization',token);
+  response=await request(server).get('/api/lecture-scribe/jobs/owned-job/transcript?kind=raw').set(token);
   assert.equal(response.status,200);assert.equal(response.text,'private transcript');
-  response=await request(server).get('/api/lecture-scribe/jobs').set('Authorization',`Bearer ${adminToken()}`);
+  response=await request(server).get('/api/lecture-scribe/jobs').set(await adminToken());
   // Administrators see saved lectures with their owners, never the provider's public job list.
   assert.equal(response.body.scope,'all');
   assert.deepEqual(response.body.jobs.map(job=>job.job_id),['owned-job']);assert.equal(response.body.jobs[0].saved_by[0].id,123);
-  response=await request(server).get('/api/lecture-scribe/jobs/provider-only-job/transcript?kind=raw').set('Authorization',`Bearer ${adminToken()}`);
+  response=await request(server).get('/api/lecture-scribe/jobs/provider-only-job/transcript?kind=raw').set(await adminToken());
   assert.equal(response.status,200);assert.equal(response.text,'private transcript');
   providerMode='fail';
-  response=await request(server).get('/api/lecture-scribe/jobs').set('Authorization',`Bearer ${adminToken()}`);
+  response=await request(server).get('/api/lecture-scribe/jobs').set(await adminToken());
   assert.equal(response.status,200);assert.equal(response.body.jobs[0].job_id,'owned-job');
   providerMode='ok';
 });
 test('clock commands replay safely and keep success when only prediction regeneration fails',async()=>{
   providerMode='fail';
-  const command=()=>request(server).post('/api/admin/clock/tick-all').set('Authorization',`Bearer ${adminToken()}`).set('Idempotency-Key','same-command').send({days:1});
+  const admin=await adminToken();
+  const command=()=>request(server).post('/api/admin/clock/tick-all').set(admin).set('Idempotency-Key','same-command').send({days:1});
   const first=await command();const second=await command();
   assert.equal(first.status,200);assert.equal(first.body.warnings.length,1);assert.equal(second.body.replayed,true);
   assert.equal((await database.query('SELECT current_day FROM academic_clocks')).rows[0].current_day,61);
-  const conflict=await request(server).post('/api/admin/clock/tick-all').set('Authorization',`Bearer ${adminToken()}`).set('Idempotency-Key','same-command').send({days:2});
+  const conflict=await request(server).post('/api/admin/clock/tick-all').set(await adminToken()).set('Idempotency-Key','same-command').send({days:2});
   assert.equal(conflict.status,409);providerMode='ok';
 });
 test('provider authorization errors do not become user-session 401s',async()=>{
   providerMode='unauthorized';
-  const response=await request(server).get('/api/lecture-scribe/health').set('Authorization',`Bearer ${studentToken()}`);
+  const response=await request(server).get('/api/lecture-scribe/health').set(await studentToken());
   assert.equal(response.status,502);providerMode='ok';
 });
 test('question upload validates multipart size, file types and counts before generation',async()=>{
-  const auth=`Bearer ${studentToken()}`;providerCalls=[];
+  const auth=await studentToken();providerCalls=[];
   for(const withLength of [true,false]) {
     const stream=Readable.from([Buffer.alloc(4*1024*1024+64*1024+1)]);
     stream.headers={'content-type':'multipart/form-data; boundary=test',...(withLength?{'content-length':String(4*1024*1024+64*1024+1)}:{})};
     await assert.rejects(readForm(stream),{statusCode:413});
   }
   assert.equal(providerCalls.length,0);
-  let response=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:'notes.exe'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
+  let response=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.exe'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
   assert.equal(response.status,400);assert.equal(providerCalls.length,0);
-  response=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
+  response=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
   assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('num_mcq'),'1');
   providerCalls=[];
   for(const [name,count] of [['notes.doc','1'],['notes.ppt','1'],['notes.txt','11'],['notes.txt','50'],['notes.txt','-1'],['notes.txt','1.5']]) {
-    const rejected=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.from('notes'),{filename:name}).field('num_mcq',count).field('num_tf','0').field('num_essay','0');
+    const rejected=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:name}).field('num_mcq',count).field('num_tf','0').field('num_essay','0');
     assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
   }
   for(const [size,status] of [[4*1024*1024,200],[4*1024*1024+1,413]]) {
-    const boundary=await request(server).post('/api/question-generator/generate').set('Authorization',auth).attach('file',Buffer.alloc(size,65),{filename:'boundary.txt'}).field('num_mcq','10').field('num_tf','0').field('num_essay','0');
+    const boundary=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.alloc(size,65),{filename:'boundary.txt'}).field('num_mcq','10').field('num_tf','0').field('num_essay','0');
     assert.equal(boundary.status,status);
   }
 
@@ -448,33 +450,33 @@ const protectedSnapshot = async () => {
 
 test('every hypothetical operation and retired actual route preserve all protected tables and historical applications',async()=>{
   const {enrollment_id:id}=await registerStudentWithEnrollment(profile(171));
-  const auth=`Bearer ${studentToken(171)}`,path=`/api/student/scenarios/${id}`;
+  const auth=await studentToken(171),path=`/api/student/scenarios/${id}`;
   await database.query('INSERT INTO student_assessments(enrollment_id,id_assessment,date_submitted,score) VALUES($1,2000000001,30,60)',[id]);
   await database.query("INSERT INTO edufusion_scenario_applications(revision,id_student,enrollment_id,before_data,scenario) VALUES('00000000-0000-4000-8000-000000000001',171,$1,'{}','{}')",[id]);
   const before = await protectedSnapshot();
-  const saved=await request(server).put(path).set('Authorization',auth).send({latest_tma_score:90,quiz_clicks:9,activity_days:3});
+  const saved=await request(server).put(path).set(auth).send({latest_tma_score:90,quiz_clicks:9,activity_days:3});
   assert.equal(saved.status,200);
-  assert.equal((await request(server).get(`${path}/prediction`).set('Authorization',auth)).status,200);
-  assert.equal((await request(server).patch(`${path}/plan`).set('Authorization',auth).send({adopted:true})).status,200);
+  assert.equal((await request(server).get(`${path}/prediction`).set(auth)).status,200);
+  assert.equal((await request(server).patch(`${path}/plan`).set(auth).send({adopted:true})).status,200);
   for (const token of [studentToken(171), studentToken(), adminToken()]) {
-    const response = await request(server).post(`${path}/actual`).set('Authorization',`Bearer ${token}`).send({confirm:true,revision:saved.body.scenario.revision});
+    const response = await request(server).post(`${path}/actual`).set(await token).send({confirm:true,revision:saved.body.scenario.revision});
     assert.equal(response.status,403);
   }
   const {applyActual} = require('../src/db/scenarioActual');
   await assert.rejects(applyActual(171,id,saved.body.scenario.revision),{statusCode:403});
-  assert.equal((await request(server).delete(path).set('Authorization',auth)).status,200);
+  assert.equal((await request(server).delete(path).set(auth)).status,200);
   assert.deepEqual(await protectedSnapshot(),before);
 });
 
 test('advisor cannot read cross-student records or mutate clocks/predictions', async () => {
   await database.query("INSERT INTO app_users(id,username,password_hash,role,is_active) VALUES(99,'advisor-test','test-only','advisor',true)");
-  const auth = `Bearer ${jwt.sign({id:99},process.env.JWT_SECRET)}`;
+  const auth = await sessionHeaders({id:99});
   const before = await protectedSnapshot();
   for (const path of ['/api/admin/students/123/prediction','/api/admin/students/at-risk','/api/admin/clock','/api/dashboard/stats']) {
-    assert.equal((await request(server).get(path).set('Authorization',auth)).status,403);
+    assert.equal((await request(server).get(path).set(auth)).status,403);
   }
   for (const path of ['/api/admin/clock/tick-all','/api/admin/predictions/run-demo']) {
-    assert.equal((await request(server).post(path).set('Authorization',auth).send({days:1})).status,403);
+    assert.equal((await request(server).post(path).set(auth).send({days:1})).status,403);
   }
   assert.deepEqual(await protectedSnapshot(),before);
 });

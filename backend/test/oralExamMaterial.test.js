@@ -3,7 +3,7 @@ const {before,after,test}=require('node:test');
 const {randomUUID}=require('node:crypto');
 const {PGlite}=require('@electric-sql/pglite');
 const request=require('supertest');
-const jwt=require('jsonwebtoken');
+const {sessionHeaders}=require('./helpers/session');
 process.env.JWT_SECRET='oral-exam-material-test-secret-at-least-32';
 process.env.NODE_ENV='test';
 process.env.ORAL_EXAM_ENABLED='true';
@@ -21,10 +21,10 @@ let database;
 const original={query:db.pool.query,connect:db.pool.connect};
 // Uploads are rate limited per student, so each request uses the next test student.
 let nextStudent=0;
-const token=(id=910+(nextStudent++%30))=>'Bearer '+jwt.sign({id_student:id},process.env.JWT_SECRET);
-const upload=(buffer,filename,contentType,auth=token())=>{
+const token=(id=910+(nextStudent++%30))=>sessionHeaders({id_student:id});
+const upload=async(buffer,filename,contentType,auth=token())=>{
   const call=request(app).post('/api/oral-exam/materials/extract');
-  if(auth)call.set('Authorization',auth);
+  if(auth)call.set(await auth);
   return call.attach('file',buffer,contentType?{filename,contentType}:{filename});
 };
 
@@ -43,7 +43,7 @@ after(async()=>{db.pool.query=original.query;db.pool.connect=original.connect;aw
 
 test('unauthorized uploads are rejected before any parsing',async()=>{
   assert.equal((await upload(Buffer.from(SENTENCE.repeat(3)),'notes.txt','text/plain',null)).status,401);
-  assert.equal((await upload(Buffer.from(SENTENCE.repeat(3)),'notes.txt','text/plain','Bearer not-a-token')).status,401);
+  assert.equal((await upload(Buffer.from(SENTENCE.repeat(3)),'notes.txt','text/plain',{Cookie:'ef_session='+'x'.repeat(43),'X-Requested-With':'t'})).status,401);
 });
 
 test('an authorized student extracts TXT and Markdown as normalized text',async()=>{
@@ -175,17 +175,17 @@ test('long material is cut at a page boundary and the cut is reported',async()=>
 
 test('extracted text creates an exam session through the existing text source',async()=>{
   const {body}=await upload(docs.docx([{style:'Heading1',text:'Routing'},{text:SENTENCE},{text:SENTENCE}]),'routing.docx',DOCX);
-  const response=await request(app).post('/api/oral-exam/sessions').set('Authorization',token()).set('Idempotency-Key',randomUUID())
+  const response=await request(app).post('/api/oral-exam/sessions').set(await token()).set('Idempotency-Key',randomUUID())
     .send({language:'en',source:{kind:'text',title:body.material.title,text:body.material.text}});
   assert.equal(response.status,201);
   assert.equal(response.body.session.material_title,'routing');
 });
 
 test('only a single file field is accepted',async()=>{
-  const response=await request(app).post('/api/oral-exam/materials/extract').set('Authorization',token())
+  const response=await request(app).post('/api/oral-exam/materials/extract').set(await token())
     .attach('file',Buffer.from(SENTENCE.repeat(3)),'a.txt').attach('file',Buffer.from(SENTENCE.repeat(3)),'b.txt');
   assert.equal(response.status,400);
-  const json=await request(app).post('/api/oral-exam/materials/extract').set('Authorization',token()).send({text:'x'});
+  const json=await request(app).post('/api/oral-exam/materials/extract').set(await token()).send({text:'x'});
   assert.equal(json.status,400);
 });
 

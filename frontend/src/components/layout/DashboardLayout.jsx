@@ -15,6 +15,7 @@ const titles = {
   "/dashboard/question-gen": "Quiz Generator",
   "/dashboard/lecturescribe": "LectureScribe",
   "/dashboard/oral-exam": "Oral Exam",
+  "/dashboard/account": "Account & security",
   "/dashboard/admin/at-risk": "At-Risk Students",
   "/dashboard/admin/clock": "Academic Clock",
   "/dashboard/admin/chatbot-files": "Academic Chatbot",

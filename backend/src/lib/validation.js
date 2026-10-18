@@ -29,7 +29,7 @@ const choice = (value, name, options) => {
 
 const registration = (body) => {
   object(body);
-  const pin = text(body.pin, 'PIN', { min: 4, max: 72, trim: false });
+  const pin = text(body.pin, 'PIN', { min: 6, max: 72, trim: false });
   if (Buffer.byteLength(pin, 'utf8') > 72) throw badRequest('PIN must be at most 72 UTF-8 bytes');
   const email = body.email == null || body.email === '' ? null : text(body.email, 'Email', { max: 254 });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw badRequest('Invalid email address');

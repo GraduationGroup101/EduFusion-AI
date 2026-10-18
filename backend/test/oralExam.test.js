@@ -4,7 +4,7 @@ const {once}=require('node:events');
 const {randomUUID}=require('node:crypto');
 const {PGlite}=require('@electric-sql/pglite');
 const request=require('supertest');
-const jwt=require('jsonwebtoken');
+const {sessionHeaders,sessionCookie}=require('./helpers/session');
 const WebSocket=require('ws');
 process.env.JWT_SECRET='oral-exam-isolated-test-secret-at-least-32';
 process.env.NODE_ENV='test';
@@ -24,7 +24,8 @@ const assessment={understanding:80,accuracy:80,completeness:75,communication:90,
 let database,server,realtime,finalizeSpeech,nextOverride,replyOverride,speakOverride;
 const spoken=[];
 const original={query:db.pool.query,connect:db.pool.connect,transaction:db.transaction,fetch:global.fetch};
-const api=(method,path,id=900)=>request(server)[method]('/api/oral-exam'+path).set('Authorization','Bearer '+jwt.sign({id_student:id},process.env.JWT_SECRET));
+const sessions={};
+const api=(method,path,id=900)=>request(server)[method]('/api/oral-exam'+path).set(sessions[id]);
 // Existing lifecycle/scoring fixtures represent pre-012 persisted sessions.
 // The separate grounding suite exercises every new-session contract and fence.
 const create=async(language='en')=>{const row=await store.create(user,material,language,randomUUID());await database.query("UPDATE edufusion_oral_exam_sessions SET context=context-'grounding_version' WHERE id=$1",[row.id]);return {...row,context:{...material.context,oral_policy:row.context.oral_policy}};};
@@ -39,6 +40,7 @@ before(async()=>{
   db.pool.connect=async()=>{const previous=tail;let release;tail=new Promise(r=>{release=r;});await previous;return {query:db.pool.query,release};};
   await require('../scripts/migrate').migrate();
   await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(900,'Oral student','hash'),(901,'Other student','hash')");
+  for(const id of [900,901])sessions[id]=await sessionHeaders({id_student:id});
   server=app.listen(0,'127.0.0.1');await once(server,'listening');
   realtime=attachRealtime(server,{closingTimeoutMs:50,examiner:{...examiner,evaluate:async()=>{},next:async(_s,text,signal,options)=>nextOverride?nextOverride(_s,text,signal,options):({assessment:text===null?null:assessment,next:text===null?question:{...question,question:'Why is path selection useful?',question_type:'follow_up'}}),
     reply:async(_s,text,intent)=>replyOverride?replyOverride(_s,text,intent):({intent,reply:intent==='clarify'?'In other words, what job does this device do for packets?':'No problem. Share anything you remember about this device.',assessment:null,next:null})},voice:{
@@ -152,10 +154,10 @@ test('final evaluation retries one invalid output and persists only the valid re
   } finally {global.fetch=original.fetch;}
 });
 async function socket(sessionId,student=900,origin='http://localhost:3000') {
-  const ws=new WebSocket(`ws://127.0.0.1:${server.address().port}/api/oral-exam/realtime`,{origin});
+  const ws=new WebSocket(`ws://127.0.0.1:${server.address().port}/api/oral-exam/realtime`,{origin,headers:{Cookie:await sessionCookie({id_student:student})}});
   const events=[];ws.on('message',raw=>events.push(JSON.parse(raw.toString())));
   const closed=once(ws,'close');
-  await once(ws,'open');ws.send(JSON.stringify({type:'hello',sessionId,token:jwt.sign({id_student:student},process.env.JWT_SECRET)}));
+  await once(ws,'open');ws.send(JSON.stringify({type:'hello',sessionId}));
   const until=async(predicate,from=0)=>{const end=Date.now()+4000;while(Date.now()<end){const found=events.slice(from).find(predicate);if(found)return found;await new Promise(r=>setTimeout(r,10));}throw new Error('Expected socket event did not arrive');};
   return {ws,events,until,closed};
 }

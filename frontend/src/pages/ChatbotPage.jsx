@@ -2,7 +2,7 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { BrandMark } from '../components/Brand';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { chatbotService } from '../services/api';
+import { chatbotService, getSessionUser } from '../services/api';
 import { Send, Trash2, Bot, User, MessageSquare, RefreshCw, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
@@ -11,13 +11,9 @@ import MarkdownText from '../components/ui/MarkdownText';
 const CHAT_SESSION_STORAGE_PREFIX = 'edufusion_chatbot_session_id';
 
 const getChatSessionStorageKey = () => {
-  try {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    const userId = user.id_student || user.id || user.email || 'guest';
-    return `${CHAT_SESSION_STORAGE_PREFIX}:${userId}`;
-  } catch {
-    return CHAT_SESSION_STORAGE_PREFIX;
-  }
+  const user = getSessionUser() || {};
+  const userId = user.id_student || user.id || 'guest';
+  return `${CHAT_SESSION_STORAGE_PREFIX}:${userId}`;
 };
 
 const getOrCreateSessionId = () => {

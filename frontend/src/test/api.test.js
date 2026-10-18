@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import api, { adminService, lectureScribeService, studentService } from '../services/api';
+import api, { adminService, clearSession, getSessionUser, lectureScribeService, peekReturnTo, setSessionUser, studentService } from '../services/api';
 it('prediction reads use GET and explicit regeneration uses POST without provider credentials', async () => {
   const adapter = api.defaults.adapter, seen = [];
   api.defaults.adapter = async config => { seen.push(config); return {data:{},status:200,statusText:'OK',headers:{},config}; };
@@ -10,28 +10,50 @@ it('prediction reads use GET and explicit regeneration uses POST without provide
     expect(seen.every(config => !config.headers['X-Service-Key'] && !config.headers['X-Gateway-Key'])).toBe(true);
   } finally { api.defaults.adapter = adapter; }
 });
-it('uses the current stored token and removes an obsolete default', async () => {
+it('relies on the session cookie: no bearer token, and the same-origin header on every request', async () => {
   const seen=[];
-  api.defaults.adapter=async(config)=>{seen.push(config.headers.Authorization);return {data:{},status:200,statusText:'OK',headers:{},config};};
-  api.defaults.headers.common.Authorization='Bearer obsolete';
-  localStorage.setItem('token','new');await api.get('/health');
-  localStorage.removeItem('token');await api.get('/health');
-  expect(seen).toEqual(['Bearer new',undefined]);
+  const adapter=api.defaults.adapter;
+  api.defaults.adapter=async(config)=>{seen.push(config.headers);return {data:{},status:200,statusText:'OK',headers:{},config};};
+  try {
+    localStorage.setItem('token','legacy');
+    await api.post('/health');
+    expect(seen[0].Authorization).toBeUndefined();
+    expect(seen[0]['X-Requested-With']).toBe('XMLHttpRequest');
+    clearSession();
+    expect(localStorage.getItem('token')).toBeNull();
+  } finally { api.defaults.adapter=adapter; }
+});
+it('a rejected session remembers the page so sign-in can return to it', async () => {
+  const adapter=api.defaults.adapter,warn=vi.spyOn(console,'warn').mockImplementation(()=>{});
+  const replace=vi.fn();
+  const original=window.location;
+  Object.defineProperty(window,'location',{configurable:true,value:{...original,pathname:'/dashboard/oral-exam',search:'?job=7',replace}});
+  api.defaults.adapter=async config=>{throw Object.assign(new Error('expired'),{config,response:{status:401}});};
+  try {
+    setSessionUser({id:5});
+    await expect(api.get('/student/prediction')).rejects.toThrow('expired');
+    expect(replace).toHaveBeenCalledWith('/login?expired=1');
+    expect(peekReturnTo()).toBe('/dashboard/oral-exam?job=7');
+    expect(getSessionUser()).toBeNull();
+  } finally {
+    Object.defineProperty(window,'location',{configurable:true,value:original});
+    api.defaults.adapter=adapter;warn.mockRestore();sessionStorage.clear();
+  }
 });
 it('an unrelated LectureScribe 502 preserves authentication and identifies the failed service',async()=>{
   const adapter=api.defaults.adapter,warn=vi.spyOn(console,'warn').mockImplementation(()=>{});
-  localStorage.setItem('token','healthy-exam-auth');
+  setSessionUser({id:3,role:'student'});
   api.defaults.adapter=async config=>{throw Object.assign(new Error('provider failed'),{config,response:{status:502}});};
   try {
     await expect(lectureScribeService.health()).rejects.toThrow('provider failed');
-    expect(localStorage.getItem('token')).toBe('healthy-exam-auth');
+    expect(getSessionUser()).toEqual({id:3,role:'student'});
     expect(warn).toHaveBeenCalledWith('API request failed: '+JSON.stringify({category:'service_unavailable',status:502,service:'lecture-scribe'}));
   } finally {api.defaults.adapter=adapter;warn.mockRestore();localStorage.clear();}
 });
 it('keeps the clock idempotency key after an uncertain result', async () => {
   const keys=[];let attempts=0;
   api.defaults.adapter=async(config)=>{keys.push(config.headers['Idempotency-Key']);if(attempts++===0)throw new Error('connection lost');return {data:{},status:200,statusText:'OK',headers:{},config};};
-  localStorage.setItem('user',JSON.stringify({id:1}));
+  setSessionUser({id:1});
   await expect(adminService.tickAllClocks(1)).rejects.toThrow();
   await adminService.tickAllClocks(1);
   expect(keys[0]).toBe(keys[1]);expect(sessionStorage.length).toBe(0);

@@ -20,7 +20,8 @@ test('configured production and exact preview origins can read courses and login
       .set('Access-Control-Request-Method', 'POST').set('Access-Control-Request-Headers', 'content-type,authorization');
     assert.equal(preflight.status, 204);
     assert.equal(preflight.headers['access-control-allow-origin'], origin);
-    assert.equal(preflight.headers['access-control-allow-credentials'], 'true');
+    // Sessions are same-origin cookies; cross-origin credentialed reads are never allowed.
+    assert.equal(preflight.headers['access-control-allow-credentials'], undefined);
     assert.match(preflight.headers['access-control-allow-headers'], /authorization/);
     const login = await request(app).post('/api/auth/login').set('Origin', origin);
     assert.equal(login.status, 401);
@@ -53,4 +54,12 @@ test('origin configuration rejects wildcards and URL paths and retains existing 
     'https://user:password@example.test', 'javascript:alert(1)']) {
     assert.throws(() => getAllowedOrigins({ FRONTEND_URLS: origin }), /Frontend origins/);
   }
+});
+
+test('local dev server origins are trusted only outside production', () => {
+  assert.equal(getAllowedOrigins({ FRONTEND_URL: production }).has('http://localhost:3000'), true);
+  const live = getAllowedOrigins({ FRONTEND_URL: production, NODE_ENV: 'production' });
+  assert.equal(live.has('http://localhost:3000'), false);
+  assert.equal(live.has('http://localhost:5173'), false);
+  assert.equal(live.has(production), true);
 });

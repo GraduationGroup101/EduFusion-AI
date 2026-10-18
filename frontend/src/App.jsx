@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './i18n';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 import BrandedLoader from './components/ui/BrandedLoader';
@@ -12,6 +13,8 @@ const ChatbotPage = lazy(() => import('./pages/ChatbotPage'));
 const StudentPredictionPage = lazy(() => import('./pages/StudentPredictionPage'));
 const LectureScribePage = lazy(() => import('./pages/LectureScribePage'));
 const OralExamPage = lazy(() => import('./pages/OralExamPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const GoogleComplete = lazy(() => import('./pages/GoogleComplete'));
 const namedPage = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })));
 const AcademicClockPage = namedPage(() => import('./pages/AdminPages'), 'AcademicClockPage');
 const AtRiskStudentsPage = namedPage(() => import('./pages/AdminPages'), 'AtRiskStudentsPage');
@@ -29,6 +32,7 @@ export function LegacyLectureScribeRedirect() {
 
 export default function App() {
   return (
+    <LanguageProvider>
     <AuthProvider>
       <BrowserRouter>
         {/* Public and shell chunks: a full-screen branded loader. Pages inside the
@@ -39,6 +43,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
+          <Route path="/auth/google/complete" element={<GoogleComplete />} />
 
           {/* Protected */}
           <Route path="/dashboard" element={
@@ -57,6 +62,7 @@ export default function App() {
             <Route path="lecturescribe" element={<LectureScribePage />} />
             <Route path="youtube/*" element={<LegacyLectureScribeRedirect />} />
             <Route path="oral-exam" element={<OralExamPage />} />
+            <Route path="account" element={<AccountPage />} />
             {/* A mistyped workspace link lands on the dashboard, not the public homepage. */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Route>
@@ -73,7 +79,7 @@ export default function App() {
             background: '#FFFFFF',
             color: '#193C37',
             border: '1px solid rgba(8,127,117,0.35)',
-            fontFamily: 'DM Sans, sans-serif',
+            fontFamily: 'DM Sans, IBM Plex Sans Arabic, sans-serif',
             fontSize: '14px',
           },
           success: { iconTheme: { primary: '#087F75', secondary: '#FFFFFF' } },
@@ -81,5 +87,6 @@ export default function App() {
         }}
       />
     </AuthProvider>
+    </LanguageProvider>
   );
 }

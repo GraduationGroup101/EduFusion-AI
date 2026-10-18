@@ -94,7 +94,7 @@ export function useOralExamVoice(onSession) {
       ws.onopen=()=>{
         if(!current()){ws.close();return;}
         const claim=resume.current.claim;
-        const hello=key=>{if(current()&&ws.readyState===1)ws.send(JSON.stringify({type:'hello',token:localStorage.getItem('token'),sessionId:r.sessionId,connectionKey:key,connectionAttempt:attempt}));};
+        const hello=key=>{if(current()&&ws.readyState===1)ws.send(JSON.stringify({type:'hello',sessionId:r.sessionId,connectionKey:key,connectionAttempt:attempt}));};
         // The key is verified against other live tabs before it is ever sent.
         if(claim.key)hello(claim.key);else claim.ready.then(hello);
       };

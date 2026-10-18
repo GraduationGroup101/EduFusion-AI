@@ -1,6 +1,18 @@
 # Gateway contracts
 
-All protected endpoints require `Authorization: Bearer <EduFusion JWT>`. A provider's `401/403` maps to `502`; it must never invalidate an EduFusion session. Account lookup outages return `503`. Invalid user credentials return `401`; inadequate roles return `403`.
+All protected endpoints require the httpOnly session cookie (`__Host-ef_session` in production, `ef_session` locally) set by sign-in. Bearer tokens are not accepted. Cookie-authenticated writes must send `X-Requested-With` and, when present, a same-site `Origin`; otherwise `403 {code:'csrf_rejected'}`. Error bodies carry a stable `code` next to `error`. A provider's `401/403` maps to `502`; it must never invalidate an EduFusion session. Account lookup outages return `503`. Invalid user credentials return `401`; inadequate roles return `403`.
+
+## Sign-in, sessions and Google
+
+- `POST /api/auth/login` `{username, password, remember?}` → `{user}` and a session cookie. Without `remember` the cookie ends with the browser or after 12 idle hours; with it, it slides for 7 idle days. Every session ends 30 days after sign-in. Errors: `401 invalid_credentials` (same body for an unknown account), `403 account_disabled` (only after the correct secret), `429 rate_limited` (failed attempts per IP and per account, shared through PostgreSQL), `503 unavailable`. Signing in revokes any session the request already carried.
+- `GET /api/auth/me` → `{user, session:{id, auth_method, persistent, recently_verified}, linked_providers:[{provider, email, created_at, last_login_at}]}`.
+- `POST /api/auth/logout` ends the current session; `POST /api/auth/logout-all` ends every session of the account. `GET /api/auth/sessions` lists active sessions (`current` marks this one); `DELETE /api/auth/sessions/:id` ends one of the caller's own sessions (`404` otherwise).
+- `POST /api/auth/change-credential` `{current_secret, new_secret}`: a student PIN needs 6+ characters, a staff password 12+, both at most 72 bytes. The current secret is not needed within 10 minutes of a Google sign-in (`recently_verified`), which is how a forgotten PIN is reset. Every other session is signed out. `401 invalid_current_credential`.
+- `GET /api/auth/providers` → `{google, google_signup}`.
+- `POST /api/auth/google/start` `{intent:'login'|'signup'|'link', returnTo?}` (needs `X-Requested-With`; `link` needs a session) → `{url}` and an httpOnly flow cookie. The browser then navigates to `url` (Authorization Code with PKCE S256, `state` and `nonce`).
+- `GET /api/auth/google/callback` (Google's redirect) consumes the flow once and redirects: a linked account gets a session and goes to `returnTo` or `/dashboard`; `link` goes to `/dashboard/account?linked=google`; a new student with sign-up enabled goes to `/auth/google/complete`. Failures redirect to `/login`, `/register` or `/dashboard/account` with `?google_error=` one of `google_not_linked`, `google_already_linked`, `signup_disabled`, `domain_not_allowed`, `email_unverified`, `flow_expired`, `account_disabled`, `google_unavailable`. Identities are matched only by Google's `sub`, never by email.
+- `GET /api/auth/google/pending` → `{email, name}` for an unfinished Google sign-up. `POST /api/auth/google/complete-signup` takes the student registration profile (the email comes from Google) and returns `201 {user}` with a session; `409 student_exists`, `409 google_already_linked`, `410 flow_expired`. `POST /api/auth/register-student` stays `403 registration_closed`.
+- `DELETE /api/auth/google/link` unlinks Google from the signed-in account.
 
 ## Prediction and scenarios
 

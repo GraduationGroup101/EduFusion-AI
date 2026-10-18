@@ -31,7 +31,7 @@ body {
   margin: 0;
   background: var(--primary);
   color: var(--light-accent);
-  font-family: "DM Sans", system-ui, sans-serif;
+  font-family: "DM Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -179,6 +179,8 @@ html {
 .sidebar-item-active { color: var(--secondary); }
 .sidebar-account { padding: 12px; border-top: 1px solid var(--border); }
 .account-identity { display: flex; gap: 10px; align-items: center; padding: 4px 10px 8px; font-size: 13px; }
+.account-link { border-radius: var(--radius-control); padding-block: 8px; transition: background .18s; }
+.account-link:hover { background: var(--mint); }
 .account-avatar { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; background: var(--mint); color: var(--secondary); border-radius: 10px; }
 .account-actions { display: flex; align-items: center; justify-content: space-between; }
 .is-collapsed .account-actions { flex-direction: column; }

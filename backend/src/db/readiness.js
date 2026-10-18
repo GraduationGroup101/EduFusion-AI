@@ -13,7 +13,9 @@ const assertDatabaseReady = async () => {
     throw Object.assign(new Error(`Missing migrations: ${missing.join(', ')}`), { code: 'MIGRATIONS_PENDING' });
   }
   // Check the live student schema too: a ledger alone cannot detect drift.
-  await readQuery('SELECT id_student, student_name, pin_hash, pin_format, created_at FROM students LIMIT 0');
+  await readQuery('SELECT id_student, student_name, pin_hash, pin_format, is_active, created_at FROM students LIMIT 0');
+  await readQuery('SELECT id, token_hash, student_id, app_user_id, idle_expires_at, absolute_expires_at, revoked_at FROM auth_sessions LIMIT 0');
+  await readQuery('SELECT id, provider, provider_subject, student_id, app_user_id FROM auth_identities LIMIT 0');
   await readQuery('SELECT 1 FROM edufusion_clock_commands LIMIT 1');
   await readQuery('SELECT lease_client_id, lease_client_attempt FROM edufusion_oral_exam_sessions LIMIT 0');
 };

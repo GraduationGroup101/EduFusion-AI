@@ -5,28 +5,50 @@ const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
   timeout: 90000,
 });
+// Sign-in lives in an httpOnly session cookie the page cannot read. The API
+// accepts cookie-authenticated writes only with this header, which a page on
+// another site cannot add without a CORS preflight the API refuses.
+api.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 /** Routes a signed-out visitor is allowed to sit on without being bounced to /login. */
 const PUBLIC_PATHS = ['/', '/login', '/register'];
+export const RETURN_TO_KEY = 'edufusion:returnTo';
 
-export const clearSession = () => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('user');
-  delete api.defaults.headers.common['Authorization'];
+// The signed-in user is kept in memory only; services that need the id read it here.
+let sessionUser = null;
+export const setSessionUser = (user) => { sessionUser = user; };
+export const getSessionUser = () => sessionUser;
+
+const removeMatching = (storage, test) => {
+  try {
+    for (const key of Object.keys(storage)) if (test(key)) storage.removeItem(key);
+  } catch { /* Storage can be unavailable; nothing to clear then. */ }
 };
 
-// Read the token per request instead of relying on a default header set at boot.
-// On a page refresh the header would otherwise be missing until AuthProvider's
-// effect had run, so the first call of the new page could fire unauthenticated.
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  } else {
-    delete config.headers.Authorization;
-  }
-  return config;
-});
+// Forgets everything this browser kept for the signed-in user. The legacy
+// token/user keys are removed too, so an upgrade leaves no bearer token behind.
+export const clearSession = () => {
+  sessionUser = null;
+  removeMatching(localStorage, (key) => key === 'token' || key === 'user' || key.startsWith('edufusion_chatbot_session_id'));
+  removeMatching(sessionStorage, (key) => key.startsWith('edufusion-clock:'));
+};
+
+export const rememberReturnTo = (path) => {
+  try { sessionStorage.setItem(RETURN_TO_KEY, path); } catch { /* Optional convenience. */ }
+};
+
+// Where to go after signing in. Only same-app paths are honoured, so a stored
+// value can never send the visitor to another site.
+export const peekReturnTo = () => {
+  try {
+    const path = sessionStorage.getItem(RETURN_TO_KEY);
+    return path && path.startsWith('/') && !path.startsWith('//') ? path : null;
+  } catch { return null; }
+};
+
+export const clearReturnTo = () => {
+  try { sessionStorage.removeItem(RETURN_TO_KEY); } catch { /* Nothing stored. */ }
+};
 
 api.interceptors.response.use(
   (response) => response,
@@ -37,6 +59,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && !error.config?.skipAuthRedirect) {
       clearSession();
       if (!PUBLIC_PATHS.includes(window.location.pathname)) {
+        rememberReturnTo(window.location.pathname + window.location.search);
         window.location.replace('/login?expired=1');
       }
     }
@@ -46,7 +69,25 @@ api.interceptors.response.use(
 
 export const authService = {
   me: () => api.get('/auth/me', { skipAuthRedirect: true, timeout: 10000 }),
+  login: (username, password, remember) => api.post('/auth/login', { username, password, remember }, { skipAuthRedirect: true }),
+  logout: () => api.post('/auth/logout', {}, { skipAuthRedirect: true, timeout: 10000 }),
+  logoutAll: () => api.post('/auth/logout-all', {}, { skipAuthRedirect: true }),
+  sessions: () => api.get('/auth/sessions'),
+  revokeSession: (id) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`),
+  changeCredential: (current_secret, new_secret) => api.post('/auth/change-credential', { current_secret, new_secret }),
   registrationCourses: () => api.get('/auth/registration-courses'),
+  providers: () => api.get('/auth/providers', { skipAuthRedirect: true, timeout: 15000 }),
+  googlePending: () => api.get('/auth/google/pending', { skipAuthRedirect: true }),
+  completeGoogleSignup: (profile) => api.post('/auth/google/complete-signup', profile, { skipAuthRedirect: true }),
+  unlinkGoogle: () => api.delete('/auth/google/link'),
+};
+
+// Google sign-in: the API records the attempt (and sets its own httpOnly flow
+// cookie), then the browser goes to Google and comes back through the API,
+// which sets the session cookie before redirecting into the app.
+export const startGoogleSignIn = async (intent, returnTo) => {
+  const { data } = await api.post('/auth/google/start', { intent, returnTo }, { skipAuthRedirect: true });
+  window.location.assign(data.url);
 };
 
 export const dashboardService = {
@@ -110,8 +151,7 @@ export const lectureScribeService = {
 
 // Keep the key after an uncertain result so a manual retry cannot tick twice.
 const clockCommand = async (url, body) => {
-  const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const key = `edufusion-clock:${user.id}:${url}:${JSON.stringify(body)}`;
+  const key = `edufusion-clock:${getSessionUser()?.id}:${url}:${JSON.stringify(body)}`;
   const requestKey = sessionStorage.getItem(key) || crypto.randomUUID();
   sessionStorage.setItem(key, requestKey);
   try {

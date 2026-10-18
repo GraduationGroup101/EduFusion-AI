@@ -4,7 +4,6 @@ const {before,after,test} = require('node:test');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
 const {createHash} = require('node:crypto');
 const {PGlite} = require('@electric-sql/pglite');
 process.env.JWT_SECRET='test-only-secret-with-at-least-32-characters';
@@ -34,9 +33,10 @@ const execute = (database) => async (sql,params=[]) => {
   const result=await database.query(sql,params);
   return {rows:result.rows||[],rowCount:result.rows?.length||result.affectedRows||0};
 };
-const token = (id=10) => 'Bearer '+jwt.sign({id_student:id},process.env.JWT_SECRET);
-const call = (method,url,id=10) => request(server)[method]('/api/lecture-study'+url).set('Authorization',token(id));
-const newLecture = (video='abcdefghijk',key='lecture-a',id=10) => call('post','/lectures',id).set('Idempotency-Key',key).send({youtube_url:'https://youtu.be/'+video,language:'auto'});
+const {sessionHeaders} = require('./helpers/session');
+const token = (id=10) => sessionHeaders({id_student:id});
+const call = (method,url,headers) => request(server)[method]('/api/lecture-study'+url).set(headers);
+const newLecture = async (video='abcdefghijk',key='lecture-a',id=10) => call('post','/lectures',await token(id)).set('Idempotency-Key',key).send({youtube_url:'https://youtu.be/'+video,language:'auto'});
 const readyResult = () => ({summary:'A grounded lecture summary',sections:[{id:'s001',title:'Networking',summary:'Packets and routes',citations:['c0001']}],
   concepts:['Networks'],chunks:[{id:'c0001',text:'Packets travel along routes.',section:'s001',ordinal:0,embedding:null}]});
 const fixtureQuestions = () => [
@@ -68,11 +68,11 @@ after(async()=>{
   await academic.close();await core.pool.end();
 });
 test('learning migrations are isolated and repeatable; disabled feature leaves old endpoints available',async()=>{
-  assert.equal((await academic.query('SELECT COUNT(*)::int n FROM edufusion_schema_migrations')).rows[0].n,13);
+  assert.equal((await academic.query('SELECT COUNT(*)::int n FROM edufusion_schema_migrations')).rows[0].n,require('node:fs').readdirSync(require('node:path').join(__dirname,'../migrations')).filter(file=>/^\d+.*\.sql$/.test(file)).length);
   assert.equal((await learning.query('SELECT COUNT(*)::int n FROM study_schema_migrations')).rows[0].n,4);
   process.env.LECTURE_STUDY_ENABLED='false';
   try{
-    const status=await call('get','/status');assert.equal(status.body.enabled,false);
+    const status=await call('get','/status',await token());assert.equal(status.body.enabled,false);
     assert.equal((await newLecture()).status,503);
     assert.equal((await request(server).get('/api/health')).status,200);
   }finally{process.env.LECTURE_STUDY_ENABLED='true';}
@@ -89,41 +89,41 @@ test('only administrators can read the global lecture catalogue without gaining 
   const created=await newLecture('adminview01','admin-view-source',12);
   const id=created.body.lecture.id;
   await store.complete(await store.claimJob('admin-view-worker'),readyResult());
-  const admin=method=>request(server)[method]('/api/lecture-study/admin/lectures').set('Authorization','Bearer '+jwt.sign({id:1},process.env.JWT_SECRET));
-  assert.equal((await call('get','/admin/lectures')).status,403);
-  assert.equal((await request(server).get('/api/lecture-study/admin/lectures').set('Authorization','Bearer '+jwt.sign({id:2},process.env.JWT_SECRET))).status,403);
+  const admin=async method=>request(server)[method]('/api/lecture-study/admin/lectures').set(await sessionHeaders({id:1}));
+  assert.equal((await call('get','/admin/lectures',await token())).status,403);
+  assert.equal((await request(server).get('/api/lecture-study/admin/lectures').set(await sessionHeaders({id:2}))).status,403);
   const list=await admin('get');assert.equal(list.status,200);assert.ok(list.body.lectures.some(lecture=>lecture.id===id));
   // Administrators see who saved each lecture (request 7), but never member-private work.
   const listed=list.body.lectures.find(lecture=>lecture.id===id);
   assert.equal(listed.member_count,1);
   assert.deepEqual(listed.members.map(({owner_key,type,id,name})=>({owner_key,type,id,name})),[{owner_key:'student:12',type:'student',id:12,name:'Admin visibility fixture'}]);
   assert.ok(!Number.isNaN(Date.parse(listed.members[0].saved_at)));
-  const response=await request(server).get('/api/lecture-study/admin/lectures/'+id).set('Authorization','Bearer '+jwt.sign({id:1},process.env.JWT_SECRET));
+  const response=await request(server).get('/api/lecture-study/admin/lectures/'+id).set(await sessionHeaders({id:1}));
   assert.equal(response.status,200);assert.equal(response.body.lecture.summary,readyResult().summary);
   assert.equal(response.body.lecture.jobs,undefined);assert.equal(response.body.lecture.owner_key,undefined);
   assert.deepEqual(response.body.lecture.members.map(member=>member.name),['Admin visibility fixture']);
-  assert.equal((await request(server).get('/api/lecture-study/lectures/'+id+'/messages').set('Authorization','Bearer '+jwt.sign({id:1},process.env.JWT_SECRET))).status,404);
+  assert.equal((await request(server).get('/api/lecture-study/lectures/'+id+'/messages').set(await sessionHeaders({id:1}))).status,404);
 });
 test('creation is durable and idempotent; another student gets an independent membership',async()=>{
   const first=await newLecture();assert.equal(first.status,202);
   const second=await newLecture();assert.equal(second.body.lecture.id,first.body.lecture.id);assert.equal(second.body.job.id,first.body.job.id);
-  assert.equal((await call('post','/lectures').set('Idempotency-Key','lecture-a').send({youtube_url:'https://youtu.be/12345678901'})).status,409);
+  assert.equal((await call('post','/lectures',await token()).set('Idempotency-Key','lecture-a').send({youtube_url:'https://youtu.be/12345678901'})).status,409);
   const shared=await newLecture('abcdefghijk','lecture-b',11);
   assert.equal(shared.body.lecture.id,first.body.lecture.id);assert.notEqual(shared.body.job.id,first.body.job.id);
   assert.equal(shared.body.job.owner_key,undefined);
-  const missing=await call('get','/jobs/'+first.body.job.id,11);assert.equal(missing.status,404);
+  const missing=await call('get','/jobs/'+first.body.job.id,await token(11));assert.equal(missing.status,404);
 });
 test('foreign lecture, transcript, quiz and job identifiers fail closed',async()=>{
   const privateLecture=await newLecture('12345678901','private-lecture');
   const id=privateLecture.body.lecture.id;
   for(const endpoint of ['/lectures/'+id,'/lectures/'+id+'/messages','/lectures/'+id+'/quizzes','/lectures/'+id+'/attempts','/lectures/'+id+'/recommendations']){
-    assert.equal((await call('get',endpoint,11)).status,404);
+    assert.equal((await call('get',endpoint,await token(11))).status,404);
   }
-  assert.equal((await call('post','/lectures/'+id+'/messages',11).set('Idempotency-Key','foreign-chat').send({question:'steal'})).status,404);
-  assert.equal((await call('post','/import',11).set('Idempotency-Key','foreign-import').send({job_id:'other-provider-job'})).status,404);
+  assert.equal((await call('post','/lectures/'+id+'/messages',await token(11)).set('Idempotency-Key','foreign-chat').send({question:'steal'})).status,404);
+  assert.equal((await call('post','/import',await token(11)).set('Idempotency-Key','foreign-import').send({job_id:'other-provider-job'})).status,404);
 });
 test('only owned enrollments can be linked and quotas do not consume shared ready content',async()=>{
-  const denied=await call('post','/lectures').set('Idempotency-Key','foreign-enrollment').send({youtube_url:'https://youtu.be/XYZ12345678',enrollment_id:2});
+  const denied=await call('post','/lectures',await token()).set('Idempotency-Key','foreign-enrollment').send({youtube_url:'https://youtu.be/XYZ12345678',enrollment_id:2});
   assert.equal(denied.status,404);
   assert.equal((await newLecture('XYZ12345678','third-new')).status,429);
 });
@@ -141,36 +141,36 @@ test('visibility leases recover jobs and reject stale publishers',async()=>{
 });
 test('chat context, histories and quota remain scoped to owner and lecture',async()=>{
   const lecture=(await store.listLectures({id_student:10})).find(item=>item.status==='ready');
-  const response=await call('post','/lectures/'+lecture.id+'/messages').set('Idempotency-Key','chat-a').send({question:'What is routing?'});
+  const response=await call('post','/lectures/'+lecture.id+'/messages',await token()).set('Idempotency-Key','chat-a').send({question:'What is routing?'});
   assert.equal(response.status,202);
-  const conflict=await call('post','/lectures/'+lecture.id+'/messages').set('Idempotency-Key','chat-b').send({question:'Another question'});
+  const conflict=await call('post','/lectures/'+lecture.id+'/messages',await token()).set('Idempotency-Key','chat-b').send({question:'Another question'});
   assert.equal(conflict.status,409);
   const job=await store.claimJob('chat-worker');
   assert.equal(job.kind,'chat');
   const context=await store.workerContext(job);assert.equal(context.history.length,0);
   await store.complete(job,{answer:'Packets follow routes.',citations:['c0001']});
-  const own=(await call('get','/lectures/'+lecture.id+'/messages')).body.messages;
-  const other=(await call('get','/lectures/'+lecture.id+'/messages',11)).body.messages;
+  const own=(await call('get','/lectures/'+lecture.id+'/messages',await token())).body.messages;
+  const other=(await call('get','/lectures/'+lecture.id+'/messages',await token(11))).body.messages;
   assert.equal(own.length,1);assert.equal(own[0].answer,'Packets follow routes.');assert.equal(other.length,0);
-  const replay=await call('post','/lectures/'+lecture.id+'/messages').set('Idempotency-Key','chat-a').send({question:'What is routing?'});
+  const replay=await call('post','/lectures/'+lecture.id+'/messages',await token()).set('Idempotency-Key','chat-a').send({question:'What is routing?'});
   assert.equal(replay.body.job.id,response.body.job.id);
 });
 test('quiz answer keys stay server-side and objective attempts are graded and replayed atomically',async()=>{
   const lecture=(await store.listLectures({id_student:10})).find(item=>item.status==='ready');
-  const created=await call('post','/lectures/'+lecture.id+'/quizzes').set('Idempotency-Key','quiz-a').send({mcq:1,tf:1,essay:1});
+  const created=await call('post','/lectures/'+lecture.id+'/quizzes',await token()).set('Idempotency-Key','quiz-a').send({mcq:1,tf:1,essay:1});
   assert.equal(created.status,202);
   const job=await store.claimJob('quiz-worker');assert.equal(job.kind,'quiz');
   await store.complete(job,{questions:fixtureQuestions()});
-  const quiz=(await call('get','/quizzes/'+job.id)).body.quiz;
+  const quiz=(await call('get','/quizzes/'+job.id,await token())).body.quiz;
   for(const question of quiz.questions){assert.equal(question.answer,undefined);assert.equal(question.explanation,undefined);assert.equal(question.rubric,undefined);}
-  assert.equal((await call('get','/quizzes/'+job.id,11)).status,404);
+  assert.equal((await call('get','/quizzes/'+job.id,await token(11))).status,404);
   const answers={q001:0,q002:false,q003:'My explanation'};
-  const submitted=await call('post','/quizzes/'+job.id+'/attempts').set('Idempotency-Key','attempt-a').send({answers});
+  const submitted=await call('post','/quizzes/'+job.id+'/attempts',await token()).set('Idempotency-Key','attempt-a').send({answers});
   assert.equal(submitted.status,200);assert.equal(submitted.body.attempt.score,1);assert.equal(submitted.body.attempt.total,2);
   assert.equal(submitted.body.attempt.feedback[2].correct,null);
-  const replay=await call('post','/quizzes/'+job.id+'/attempts').set('Idempotency-Key','attempt-a').send({answers:{q003:'My explanation',q002:false,q001:0}});
+  const replay=await call('post','/quizzes/'+job.id+'/attempts',await token()).set('Idempotency-Key','attempt-a').send({answers:{q003:'My explanation',q002:false,q001:0}});
   assert.equal(replay.body.attempt.id,submitted.body.attempt.id);
-  const changed=await call('post','/quizzes/'+job.id+'/attempts').set('Idempotency-Key','attempt-a').send({answers:{q001:1}});
+  const changed=await call('post','/quizzes/'+job.id+'/attempts',await token()).set('Idempotency-Key','attempt-a').send({answers:{q001:1}});
   assert.equal(changed.status,409);
   assert.equal((await academic.query('SELECT COUNT(*)::int n FROM student_assessments')).rows[0].n,0);
   assert.equal(publicQuiz({questions:fixtureQuestions()}).questions[0].answer,undefined);
@@ -180,8 +180,8 @@ test('storage budget refuses new AI work while existing content remains readable
   const lecture=(await store.listLectures({id_student:10})).find(item=>item.status==='ready');
   capacity=500*1024*1024;
   try{
-    const response=await call('post','/lectures/'+lecture.id+'/messages').set('Idempotency-Key','full-storage').send({question:'Explain routing'});
-    assert.equal(response.status,429);assert.equal((await call('get','/lectures/'+lecture.id)).status,200);
+    const response=await call('post','/lectures/'+lecture.id+'/messages',await token()).set('Idempotency-Key','full-storage').send({question:'Explain routing'});
+    assert.equal(response.status,429);assert.equal((await call('get','/lectures/'+lecture.id,await token())).status,200);
   }finally{capacity=1000;}
 });
 test('revoking a membership cancels queued work and rejects result publication',async()=>{
@@ -190,13 +190,13 @@ test('revoking a membership cancels queued work and rejects result publication',
   const job=await store.claimJob('revocation-worker');
   await store.removeLecture({id_student:10},lecture.id);
   await assert.rejects(store.complete(job,{answer:'Should never publish',citations:['c0001']}),{statusCode:404});
-  assert.equal((await call('get','/lectures/'+lecture.id)).status,404);
-  assert.equal((await call('get','/lectures/'+lecture.id,11)).status,200);
-  assert.equal((await call('get','/lectures')).body.lectures.some(item=>item.id===lecture.id),false);
-  assert.equal((await call('get','/lectures/'+lecture.id+'/transcript')).status,404);
-  assert.equal((await call('delete','/lectures/'+lecture.id)).status,404);
+  assert.equal((await call('get','/lectures/'+lecture.id,await token())).status,404);
+  assert.equal((await call('get','/lectures/'+lecture.id,await token(11))).status,200);
+  assert.equal((await call('get','/lectures',await token())).body.lectures.some(item=>item.id===lecture.id),false);
+  assert.equal((await call('get','/lectures/'+lecture.id+'/transcript',await token())).status,404);
+  assert.equal((await call('delete','/lectures/'+lecture.id,await token())).status,404);
   // The administrator keeps the record of who saved the lecture (request 7), with when they removed it.
-  const adminView=async()=>(await request(server).get('/api/lecture-study/admin/lectures/'+lecture.id).set('Authorization','Bearer '+jwt.sign({id:1},process.env.JWT_SECRET))).body.lecture;
+  const adminView=async()=>(await request(server).get('/api/lecture-study/admin/lectures/'+lecture.id).set(await sessionHeaders({id:1}))).body.lecture;
   let viewed=await adminView();
   const removed=viewed.members.find(member=>member.owner_key==='student:10');
   assert.equal(removed.name,'First');assert.ok(!Number.isNaN(Date.parse(removed.removed_at)));
@@ -204,9 +204,9 @@ test('revoking a membership cancels queued work and rejects result publication',
   assert.equal(viewed.member_count,viewed.members.filter(member=>!member.removed_at).length);
   assert.ok(viewed.member_count<viewed.members.length);
   // Saving it again starts a fresh membership with its earlier private work gone.
-  const again=await call('post','/lectures').set('Idempotency-Key','save-after-removal').send({youtube_url:lecture.youtube_url,language:lecture.language});
+  const again=await call('post','/lectures',await token()).set('Idempotency-Key','save-after-removal').send({youtube_url:lecture.youtube_url,language:lecture.language});
   assert.equal(again.status,200);assert.equal(again.body.lecture.id,lecture.id);
-  assert.equal((await call('get','/lectures/'+lecture.id+'/messages')).body.messages.length,0);
+  assert.equal((await call('get','/lectures/'+lecture.id+'/messages',await token())).body.messages.length,0);
   viewed=await adminView();
   assert.equal(viewed.members.find(member=>member.owner_key==='student:10').removed_at,null);
   assert.ok(Date.parse(viewed.members.find(member=>member.owner_key==='student:10').saved_at)>=Date.parse(removed.removed_at));
@@ -219,11 +219,11 @@ test('the independent worker never imports or contacts the original chatbot',asy
 
 test('course recommendations read only the current owned prediction and never change academic evidence',async()=>{
   const lecture=(await store.listLectures({id_student:11})).find(item=>item.status==='ready');
-  const linked=await call('post','/lectures',11).set('Idempotency-Key','owned-course-link').send({youtube_url:lecture.youtube_url,enrollment_id:2});
+  const linked=await call('post','/lectures',await token(11)).set('Idempotency-Key','owned-course-link').send({youtube_url:lecture.youtube_url,enrollment_id:2});
   assert.equal(linked.status,200);
   await academic.query("INSERT INTO predictions(enrollment_id,day_of_course,risk_probability,risk_level,at_risk,recommended_action) VALUES(2,30,0.8,'high',true,'Review networking fundamentals')");
   const before=JSON.stringify((await academic.query('SELECT * FROM predictions')).rows);
-  const recommendations=await call('get','/lectures/'+lecture.id+'/recommendations',11);
+  const recommendations=await call('get','/lectures/'+lecture.id+'/recommendations',await token(11));
   assert.equal(recommendations.status,200);assert.equal(recommendations.body.course.id,2);
   assert.equal(recommendations.body.prediction.risk_level,'high');
   assert.equal(recommendations.body.prediction.recommended_action,'Review networking fundamentals');
@@ -269,7 +269,7 @@ test('50 accounts reuse one prepared lecture without sharing histories or creati
   assert.equal(new Set(results.map(result=>result.body.lecture.id)).size,1);
   assert.equal(new Set(results.map(result=>result.body.job.id)).size,50);
   assert.equal((await learning.query("SELECT COUNT(*)::int n FROM study_jobs WHERE kind='prepare' AND stage<>'linked'")).rows[0].n,before);
-  const histories=await Promise.all(Array.from({length:50},(_,index)=>call('get','/lectures/'+lecture.id+'/messages',1000+index)));
+  const histories=await Promise.all(Array.from({length:50},async(_,index)=>call('get','/lectures/'+lecture.id+'/messages',await token(1000+index))));
   assert.equal(histories.every(result=>result.body.messages.length===0),true);
 });
 
@@ -291,11 +291,11 @@ test('daily chat and quiz budgets also apply after completed work',async()=>{
   for(const [kind,count] of [['chat',50],['quiz',10]]){
     await learning.query("INSERT INTO study_usage(owner_key,day,kind,requests) VALUES('student:11',(NOW() AT TIME ZONE 'UTC')::date,$1,$2) ON CONFLICT(owner_key,day,kind) DO UPDATE SET requests=EXCLUDED.requests",[kind,count]);
     await learning.query("INSERT INTO study_jobs(id,owner_key,lecture_id,version,kind,request_key,status) SELECT gen_random_uuid(),'student:11',$1,1,$2,'daily-'||$2||'-'||n,'completed' FROM generate_series(1,$3) n",[lecture.id,kind,count]);
-    const response=await call('post','/lectures/'+lecture.id+(kind==='chat'?'/messages':'/quizzes'),11).set('Idempotency-Key','over-daily-'+kind).send(kind==='chat'?{question:'More'}:{mcq:1,tf:0,essay:0});
+    const response=await call('post','/lectures/'+lecture.id+(kind==='chat'?'/messages':'/quizzes'),await token(11)).set('Idempotency-Key','over-daily-'+kind).send(kind==='chat'?{question:'More'}:{mcq:1,tf:0,essay:0});
     assert.equal(response.status,429);
   }
   await store.clearMessages({id_student:11},lecture.id);
-  const afterClear=await call('post','/lectures/'+lecture.id+'/messages',11).set('Idempotency-Key','after-clear-quota').send({question:'Attempt to bypass daily limit'});
+  const afterClear=await call('post','/lectures/'+lecture.id+'/messages',await token(11)).set('Idempotency-Key','after-clear-quota').send({question:'Attempt to bypass daily limit'});
   assert.equal(afterClear.status,429);
   assert.equal((await learning.query("SELECT COUNT(*)::int n FROM study_jobs WHERE owner_key='student:11' AND kind='chat' AND lecture_id=$1",[lecture.id])).rows[0].n,0);
 });
@@ -307,10 +307,10 @@ test('an imported transcript replay works even when its provider later goes offl
   global.fetch=async(url)=>{calls++;return new Response(String(url).includes('/transcript?')?'Packets travel on routes.':JSON.stringify({status:'completed'}),{status:200});};
   try{
     // The lecture is already prepared from this source: it is joined without any transcript download.
-    const first=await call('post','/import',11).set('Idempotency-Key','import-replay').send({job_id:'legacy-owned-fixture'});
+    const first=await call('post','/import',await token(11)).set('Idempotency-Key','import-replay').send({job_id:'legacy-owned-fixture'});
     assert.equal(first.status,200);assert.equal(calls,0);
     global.fetch=async()=>{calls++;throw Error('Provider offline');};
-    const replay=await call('post','/import',11).set('Idempotency-Key','import-replay').send({job_id:'legacy-owned-fixture'});
+    const replay=await call('post','/import',await token(11)).set('Idempotency-Key','import-replay').send({job_id:'legacy-owned-fixture'});
     assert.equal(replay.status,200);assert.equal(replay.body.job.id,first.body.job.id);assert.equal(calls,0);
   }finally{global.fetch=originalFetch;}
 });
@@ -338,18 +338,18 @@ test('encrypted backup restores learning data atomically and rejects tampering a
 test('an administrator can explicitly import a provider-only lecture while student imports remain scoped',async()=>{
   const lecture=(await store.listLectures({id_student:11})).find(item=>item.status==='ready');
   const saved=require('../src/db/appStore'),originalFetch=global.fetch;let calls=0;
-  const adminToken='Bearer '+jwt.sign({id:1},process.env.JWT_SECRET);
-  const importLecture=()=>request(server).post('/api/lecture-study/import').set('Authorization',adminToken)
+  const adminToken=await sessionHeaders({id:1});
+  const importLecture=()=>request(server).post('/api/lecture-study/import').set(adminToken)
     .set('Idempotency-Key','admin-provider-import').send({job_id:'provider-only-admin-fixture',youtube_url:'https://evil.example/ignored'});
   global.fetch=async(url)=>{calls++;return new Response(String(url).includes('/transcript?')?'Packets travel on routes.':
     JSON.stringify({status:'completed',request:{youtube_url:lecture.youtube_url,clean:true}}),{status:200});};
   try{
-    assert.equal((await call('post','/import',11).set('Idempotency-Key','student-provider-import').send({job_id:'provider-only-admin-fixture'})).status,404);
+    assert.equal((await call('post','/import',await token(11)).set('Idempotency-Key','student-provider-import').send({job_id:'provider-only-admin-fixture'})).status,404);
     assert.equal(calls,0);
     // Only the provider's job record is read (for its source); the prepared lecture needs no transcript.
     const first=await importLecture();assert.equal(first.status,200);assert.equal(first.body.lecture.id,lecture.id);assert.equal(calls,1);
     assert.equal(await saved.ownsJob({id:1,role:'admin'},'provider-only-admin-fixture'),true);
-    assert.equal((await request(server).get('/api/lecture-study/lectures/'+lecture.id+'/quizzes').set('Authorization',adminToken)).body.quizzes.length,0);
+    assert.equal((await request(server).get('/api/lecture-study/lectures/'+lecture.id+'/quizzes').set(adminToken)).body.quizzes.length,0);
     global.fetch=async()=>{calls++;throw Error('Provider offline');};
     const replay=await importLecture();assert.equal(replay.status,200);assert.equal(replay.body.job.id,first.body.job.id);assert.equal(calls,1);
   }finally{global.fetch=originalFetch;}
@@ -409,12 +409,12 @@ test('the worker resubmits a lecture the provider forgot and stores the result f
     format_version:'source-language-v2',video_id:'workerLost1',title:'محاضرة الشبكات'})));
   assert.equal((await library.findReusable({videoId:'workerLost1',language:'auto',mode:'formatted'})).job_id,'study-job-1');
   // Polling members never download the transcripts; they have their own endpoint.
-  const view=(await call('get','/lectures/'+job.lecture_id,1002)).body.lecture;
+  const view=(await call('get','/lectures/'+job.lecture_id,await token(1002))).body.lecture;
   for(const key of ['transcript','raw_transcript','provider_job_id','source_key'])assert.equal(view[key],undefined);
   assert.equal(view.has_transcript,true);
-  const transcript=await call('get','/lectures/'+job.lecture_id+'/transcript',1002);
+  const transcript=await call('get','/lectures/'+job.lecture_id+'/transcript',await token(1002));
   assert.equal(transcript.status,200);assert.equal(transcript.body.transcript.transcript,ARABIC_CLEANED);assert.equal(transcript.body.transcript.raw_transcript,ARABIC_RAW);
-  assert.equal((await call('get','/lectures/'+job.lecture_id+'/transcript',1003)).status,404);
+  assert.equal((await call('get','/lectures/'+job.lecture_id+'/transcript',await token(1003))).status,404);
 }));
 
 test('the worker reuses a stored transcript in the requested language without contacting the provider',()=>withProvider(async()=>{
@@ -423,7 +423,7 @@ test('the worker reuses a stored transcript in the requested language without co
   await cache.saveTranscript('plain-arabic','raw',ARABIC_RAW,meta);
   // A legacy (unversioned) English copy of the same video is never reused for an Arabic request.
   await cache.saveTranscript('legacy-english','cleaned',ENGLISH,{videoId:'reuseArab01',language:'ar',mode:'formatted'});
-  const created=await call('post','/lectures',1003).set('Idempotency-Key','worker-reuse').send({youtube_url:'https://youtu.be/reuseArab01',language:'ar'});
+  const created=await call('post','/lectures',await token(1003)).set('Idempotency-Key','worker-reuse').send({youtube_url:'https://youtu.be/reuseArab01',language:'ar'});
   const job=await claim(created.body.job.id);
   const provider=scripted({});
   await prepare(job);
@@ -487,13 +487,13 @@ test('import joins a prepared lecture even after the provider forgot the job, an
   const ready=(await store.listLectures({id_student:11})).find(item=>item.status==='ready');
   await saved.saveJob({id_student:1010},{job_id:'forgotten-plain-job',status:'completed',request:{youtube_url:ready.youtube_url,clean:true,language:ready.language}});
   let provider=scripted({});
-  const linked=await call('post','/import',1010).set('Idempotency-Key','import-link-ready').send({job_id:'forgotten-plain-job'});
+  const linked=await call('post','/import',await token(1010)).set('Idempotency-Key','import-link-ready').send({job_id:'forgotten-plain-job'});
   assert.equal(linked.status,200);assert.equal(linked.body.lecture.id,ready.id);assert.equal(provider.calls.length,0);
   // A new source downloads both kinds once, stores them durably and keeps the spoken original.
   await saved.saveJob({id_student:1010},{job_id:'plain-arabic-job',status:'completed',video_id:'importBoth1',language:'ar',mode:'formatted',
     request:{youtube_url:'https://www.youtube.com/watch?v=importBoth1',clean:true,language:'ar'}});
   provider=scripted({'plain-arabic-job':[{status:'completed',detected_language:'ar',format_version:'source-language-v2'}]});
-  const created=await call('post','/import',1010).set('Idempotency-Key','import-both-kinds').send({job_id:'plain-arabic-job'});
+  const created=await call('post','/import',await token(1010)).set('Idempotency-Key','import-both-kinds').send({job_id:'plain-arabic-job'});
   assert.equal(created.status,202);
   const row=await lectureRow(created.body.lecture.id);
   assert.equal(row.transcript,ARABIC_CLEANED.trim());assert.equal(row.raw_transcript,ARABIC_RAW);
@@ -508,7 +508,7 @@ test('import never seeds a shared lecture from an older copy that may be an Engl
   await saved.saveJob({id_student:1012},{job_id:'legacy-arabic-job',status:'completed',request:{youtube_url:'https://www.youtube.com/watch?v=legacyArab1',clean:true,language:'ar'}});
   await cache.saveTranscript('legacy-arabic-job','cleaned',ENGLISH,{videoId:'legacyArab1'});
   let provider=scripted({});
-  const imported=await call('post','/import',1012).set('Idempotency-Key','import-legacy').send({job_id:'legacy-arabic-job'});
+  const imported=await call('post','/import',await token(1012)).set('Idempotency-Key','import-legacy').send({job_id:'legacy-arabic-job'});
   assert.equal(imported.status,202);assert.equal(provider.calls.length,0);
   const row=await lectureRow(imported.body.lecture.id);
   assert.equal(row.transcript,null);assert.equal(row.raw_transcript,null);
@@ -521,7 +521,7 @@ test('import never seeds a shared lecture from an older copy that may be an Engl
   // An old service that still has its job: its output is stored for the owner but seeds nothing.
   await saved.saveJob({id_student:1013},{job_id:'old-service-job',status:'completed',request:{youtube_url:'https://www.youtube.com/watch?v=legacyAuto1',clean:true}});
   provider=scripted({'old-service-job':[{status:'completed'}]},{transcripts:{cleaned:ENGLISH,raw:ARABIC_RAW}});
-  const old=await call('post','/import',1013).set('Idempotency-Key','import-old-service').send({job_id:'old-service-job'});
+  const old=await call('post','/import',await token(1013)).set('Idempotency-Key','import-old-service').send({job_id:'old-service-job'});
   assert.equal(old.status,202);assert.equal((await lectureRow(old.body.lecture.id)).transcript,null);
   assert.equal(provider.posts.length,0);assert.ok(provider.calls.some(call=>call.url.endsWith('/jobs/old-service-job')));
   assert.deepEqual((await storedRows('old-service-job')).map(row=>[row.kind,row.format_version]),[['cleaned',null],['raw',null]]);

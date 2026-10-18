@@ -16,7 +16,7 @@ vi.mock('../services/lectureStudy',()=>({lectureStudyService:{
 }}));
 vi.mock('../services/api',()=>({
   lectureScribeService:{health:vi.fn(),listJobs:vi.fn(),getJob:vi.fn(),getTranscript:vi.fn(),createJob:vi.fn()},
-  studentService:{getPredictionData:vi.fn()},
+  studentService:{getPredictionData:vi.fn(()=>Promise.resolve({data:{enrollments:[]}}))},
 }));
 vi.mock('../services/lectureTools',()=>({lectureToolsService:{status:vi.fn().mockResolvedValue({data:{enabled:false}})}}));
 vi.mock('react-hot-toast',()=>({default:{success:vi.fn(),error:vi.fn()}}));
