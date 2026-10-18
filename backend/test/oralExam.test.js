@@ -153,8 +153,12 @@ test('final evaluation retries one invalid output and persists only the valid re
     assert.equal(saved.turns.length,1);assert.equal(saved.turns[0].transcript,'A router selects paths for packets.');
   } finally {global.fetch=original.fetch;}
 });
+// One session per student, created once: tests that open a socket just before
+// the exam deadline must not spend that window creating a session.
+const socketCookies={};
 async function socket(sessionId,student=900,origin='http://localhost:3000') {
-  const ws=new WebSocket(`ws://127.0.0.1:${server.address().port}/api/oral-exam/realtime`,{origin,headers:{Cookie:await sessionCookie({id_student:student})}});
+  socketCookies[student]??=await sessionCookie({id_student:student});
+  const ws=new WebSocket(`ws://127.0.0.1:${server.address().port}/api/oral-exam/realtime`,{origin,headers:{Cookie:socketCookies[student]}});
   const events=[];ws.on('message',raw=>events.push(JSON.parse(raw.toString())));
   const closed=once(ws,'close');
   await once(ws,'open');ws.send(JSON.stringify({type:'hello',sessionId}));
