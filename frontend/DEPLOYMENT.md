@@ -8,7 +8,9 @@ Dokploy settings:
 
 - Source: reviewed frontend branch/commit in GraduationGroup101/EduFusion-AI.
 - Build Path: `/frontend`; Build Type: Dockerfile; Dockerfile: `Dockerfile`;
-  Docker Context Path: `.`; Docker Build Stage: empty (final stage).
+  Docker Context Path: `./frontend` (relative to repository root in Dokploy 0.30.8);
+  Docker Build Stage: empty (final stage). Build Path locates the Dockerfile; it does
+  not make `.` use the frontend directory as Docker's context.
 - Auto Deploy: disabled during verification. Do not change Backend source or Auto Deploy.
 - Only `dokploy-network`; no database network, mounts, database URLs or provider keys.
 - Container port: 8080, internal only. Add an approved HTTPS domain through Traefik;
