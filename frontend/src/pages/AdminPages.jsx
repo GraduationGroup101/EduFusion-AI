@@ -137,9 +137,9 @@ export function ChatbotFilesPage() {
   return <>
     <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
       <p className="text-sm text-muted">Academic chatbot administration</p>
-      <a href={CURRENT_CHATBOT_ADMIN_URL} target="_blank" rel="noreferrer" className="btn-secondary inline-flex items-center gap-2">
+      {import.meta.env.VITE_CHATBOT_ADMIN_ENABLED !== 'false' && <a href={CURRENT_CHATBOT_ADMIN_URL} target="_blank" rel="noreferrer" className="btn-secondary inline-flex items-center gap-2">
         Manage knowledge base <ExternalLink size={16}/>
-      </a>
+      </a>}
     </div>
     <Suspense fallback={<BrandedLoader variant="panel" label="Loading Academic Chatbot" />}><AcademicChatbot/></Suspense>
   </>;
