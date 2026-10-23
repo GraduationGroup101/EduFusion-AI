@@ -25,6 +25,5 @@ it('ignores legacy chatbot overrides and uses the authenticated same-origin Back
   vi.unstubAllEnvs(); vi.resetModules();
   vi.stubEnv('VITE_CHATBOT_API_URL', '');
   vi.stubEnv('VITE_ORAL_EXAM_API_URL', '');
-  const { default: api } = await import('../services/api');
   expect(new Set(await capture())).toEqual(new Set(['/api']));
 });

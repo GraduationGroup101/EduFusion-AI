@@ -21,7 +21,7 @@ stub('../src/lib/chatbotIdentity', { enabled: () => true, request: async (req,pa
   return path === '/api/chat/gateway' ? { answer: 'Synthetic answer', sources: [] } : { documents: [] };
 } });
 const app = express(); app.use(express.json()); app.use('/api/chatbot', require('../src/routes/chatbot'));
-app.use((err,req,res,next) => res.status(err.status || 500).json({ error: 'Request rejected' }));
+app.use((err,req,res,_next) => res.status(err.status || 500).json({ error: 'Request rejected' }));
 
 test('all document routes require canonical application authentication', async () => {
   const start = calls.length;
