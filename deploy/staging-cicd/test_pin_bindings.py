@@ -51,6 +51,7 @@ class PinBindingTests(unittest.TestCase):
             with self.subTest(lecture_marker=marker),tempfile.TemporaryDirectory() as temporary:
                 policy=copy.deepcopy(original)
                 policy['targets']['lecture'].update(enabled=True,legacy_connections_safe=True,lecture=marker)
+                policy['targets']['lecture'].pop('snapshot_adapter',None)
                 path=Path(temporary)/'policy.json';path.write_text(json.dumps(policy))
                 with patch.object(release,'root_owned',side_effect=Path):
                     with self.assertRaisesRegex(release.ReleaseDenied,'lecture_snapshot_lifecycle_unavailable'):

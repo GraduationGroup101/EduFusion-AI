@@ -20,6 +20,7 @@ import re
 import socket
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -423,7 +424,9 @@ def load_policy(path):
             if p.is_absolute() or ".." in p.parts:
                 fail("unsafe_build_policy")
         if item.get("enabled") and (name == "lecture" or item.get("lecture")):
-            fail("lecture_snapshot_lifecycle_unavailable")
+            from lecture_snapshot import policy_supported
+            if not policy_supported(item):
+                fail("lecture_snapshot_lifecycle_unavailable")
         if item.get("enabled") and not item.get("legacy_connections_safe"):
             fail("legacy_deployment_gate_closed")
     return policy
@@ -592,7 +595,8 @@ def process_target(name, target, global_policy):
         result = subprocess.run(["docker", "build", "--build-arg", "SOURCE_REVISION=" + sha,
                                  "--label", "org.opencontainers.image.revision=" + sha,
                                  "-f", str(dockerfile), "-t", tag, str(context)],
-                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1200)
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                timeout=600 if target.get("lecture") else 1200)
         output = attempt / "build.log"
         output.write_bytes(result.stdout)
         output.chmod(0o600)
@@ -606,8 +610,13 @@ def process_target(name, target, global_policy):
         if github.branch_sha(target["branch"]) != sha:
             fail("source_advanced_before_activation")
         check_ci(github, target, sha)
-    promote = promote_swarm if target["kind"] == "swarm" else promote_compose
-    promote(docker, target, image["Id"], sha, baseline, attempt, fresh_check=fresh_check)
+    if target.get("lecture"):
+        from lecture_snapshot import promote_lecture
+        promote_lecture(docker, target, image["Id"], sha, baseline, attempt,
+                        fresh_check=fresh_check, ops=sys.modules[__name__])
+    else:
+        promote = promote_swarm if target["kind"] == "swarm" else promote_compose
+        promote(docker, target, image["Id"], sha, baseline, attempt, fresh_check=fresh_check)
     private_json(last, {"commit": sha, "image": image["Id"], "accepted_at": int(time.time())})
     return {"target": name, "status": "accepted", "commit": sha, "image": image["Id"]}
 
