@@ -82,6 +82,7 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,patch.object(release,'MAX_EXPANDED',1):
             with self.assertRaises(release.ReleaseDenied):release.extract_archive(archive([('root/a',tarfile.REGTYPE,b'xx')]),directory)
 
+    @unittest.skipIf(__import__("os").name == "nt", "POSIX mode bits require the Linux deployment runtime")
     def test_build_context_directories_are_nonroot_traversable_under_private_umask(self):
         import os
         with tempfile.TemporaryDirectory() as directory:
