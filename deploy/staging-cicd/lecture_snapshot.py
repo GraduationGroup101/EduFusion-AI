@@ -512,7 +512,7 @@ def _promote_lecture(docker, policy, image_id, sha, baseline, receipt_dir, *, fr
         candidate_requested = True
         docker.update(latest, candidate)
         phase = "verify_candidate_health"
-        runtime = ops.health_wait(docker, policy, image_id)
+        runtime = ops.health_wait(docker, policy, image_id, cold_start=True)
         if docker.service(SERVICE)["Spec"] != candidate:
             ops.fail("lecture_snapshot_post_start_configuration_drift")
         # Candidate must acknowledge the same persisted barrier before it can
@@ -574,7 +574,7 @@ def _promote_lecture(docker, policy, image_id, sha, baseline, receipt_dir, *, fr
                 ops.fail("rollback_blocked_configuration_drift")
         if latest["Spec"] != original:
             docker.update(latest, original)
-        ops.health_wait(docker, policy, old_image, allow_rollback_completed=True)
+        ops.health_wait(docker, policy, old_image, allow_rollback_completed=True, cold_start=True)
         ops.command(policy["pin_writer"] + [old_image], timeout=20)
         remove_marker(marker, marker_value, ops)
         ops.private_json(receipt_dir / "failure.json", {"status": "candidate_failed_rollback_verified",

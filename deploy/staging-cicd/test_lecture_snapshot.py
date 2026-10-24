@@ -112,6 +112,7 @@ class LectureSnapshotTests(unittest.TestCase):
             self.assertEqual(docker.updates,[lecture.stopped_spec(service()['Spec']),release.image_only_spec(service()['Spec'],NEW)])
             self.assertEqual(snapshots,[True])
             self.assertEqual([c.args[3] for c in mocks[6].call_args_list],[OLD,NEW])
+            mocks[7].assert_called_once_with(docker,policy(),NEW,cold_start=True)
             self.assertFalse((source/lecture.MARKER).exists())
             saved=json.loads((receipts/'receipt.json').read_text())
             self.assertEqual(saved['image'],NEW);self.assertFalse(saved['live_data_restored'])
@@ -146,6 +147,8 @@ class LectureSnapshotTests(unittest.TestCase):
             error,receipts,source,snapshots,mocks=self.execute(docker,directory,health=health)
             self.assertEqual(str(error),'candidate_failed_rollback_verified')
             self.assertEqual(snapshots,[True,False])
+            self.assertEqual(calls,[(NEW,{'cold_start':True}),
+                                   (OLD,{'allow_rollback_completed':True,'cold_start':True})])
             self.assertEqual([c.args[3] for c in mocks[6].call_args_list],[OLD,NEW,OLD])
             self.assertEqual([s['Mode']['Replicated']['Replicas'] for s in docker.updates],[0,1,0,1])
             self.assertEqual(docker.current['Spec'],service()['Spec'])
