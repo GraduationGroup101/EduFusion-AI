@@ -23,6 +23,7 @@ require.cache[authPath] = {
   filename: authPath,
   loaded: true,
   exports: {
+    requireRole: roles => (req,res,next) => roles.includes(req.user.role) ? next() : res.sendStatus(403),
     authenticate: (req, res, next) => {
       req.user = { id_student: 123, role: 'student', is_active: true };
       next();
