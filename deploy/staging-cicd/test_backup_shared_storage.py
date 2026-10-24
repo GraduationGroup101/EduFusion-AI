@@ -23,6 +23,7 @@ class BackupRecoveryTests(unittest.TestCase):
                 return root / str(value).lstrip('/') if value.is_absolute() else value
             for volume in backup.VOLUMES:
                 redirected('/var/lib/docker/volumes/' + volume + '/_data').mkdir(parents=True)
+            redirected('/var/backups').mkdir(parents=True)
             def inspect(name):
                 mounts = [{'Name': volume, 'Destination': target}
                           for volume, (owner, target) in backup.VOLUMES.items() if name == owner]
