@@ -82,6 +82,18 @@ class ReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,patch.object(release,'MAX_EXPANDED',1):
             with self.assertRaises(release.ReleaseDenied):release.extract_archive(archive([('root/a',tarfile.REGTYPE,b'xx')]),directory)
 
+    def test_build_context_directories_are_nonroot_traversable_under_private_umask(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            previous = os.umask(0o077)
+            try:
+                release.extract_archive(archive([('root/backend/src/lib/helper.js',tarfile.REGTYPE,b'exports.ok=true')]),directory)
+            finally:
+                os.umask(previous)
+            for name in ['backend','backend/src','backend/src/lib']:
+                self.assertEqual((Path(directory)/name).stat().st_mode & 0o777,0o755)
+            self.assertEqual((Path(directory)/'backend/src/lib/helper.js').stat().st_mode & 0o777,0o644)
+
     def test_service_policy_denies_production_replicas_drift_and_concurrent_update(self):
         current=service(); policy={'service':current['Spec']['Name']};baseline={'spec_digest':release.spec_digest(current['Spec'])}
         release.validate_service(current,policy,baseline)

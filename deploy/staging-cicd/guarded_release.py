@@ -212,6 +212,12 @@ def extract_archive(raw, destination):
                         break
                     output.write(block)
             target.chmod(0o755 if member.mode & 0o111 else 0o644)
+    # The root controller uses umask 0077 for host custody. Build context
+    # directories must nevertheless be traversable after Docker COPY by the
+    # image's non-root runtime user. The outer temporary root stays private.
+    for directory in destination.rglob("*"):
+        if directory.is_dir():
+            directory.chmod(0o755)
 
 
 class DockerSocket(http.client.HTTPConnection):
