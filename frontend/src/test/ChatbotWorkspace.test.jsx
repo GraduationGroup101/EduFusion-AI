@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import ChatbotPage from '../pages/ChatbotPage';
-const state = vi.hoisted(() => ({ user: { id: 1 }, api: { health: vi.fn(), getHistory: vi.fn(), documents: vi.fn(), sendMessage: vi.fn(), clearHistory: vi.fn() } }));
+const state = vi.hoisted(() => ({ user: { id: 1 }, api: { health: vi.fn(), getHistory: vi.fn(), documents: vi.fn(), sharedDocuments: vi.fn(), sendMessage: vi.fn(), clearHistory: vi.fn() } }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: state.user }) }));
 vi.mock('../services/api', () => ({ chatbotService: state.api }));
 beforeEach(() => {
@@ -9,6 +9,7 @@ beforeEach(() => {
   state.api.health.mockResolvedValue({ data: {} });
   state.api.getHistory.mockResolvedValue({ data: { messages: [] } });
   state.api.documents.mockResolvedValue({ data: { documents: [{id:'doc-1',title:'Synthetic lesson'}] } });
+  state.api.sharedDocuments.mockResolvedValue({ data: { documents: [] } });
   state.api.sendMessage.mockResolvedValue({ data: { answer: 'Synthetic answer', sources: ['doc-1'] } });
 });
 it('sends selected document mode once and renders its source title', async () => {

@@ -31,6 +31,7 @@ function ChatbotWorkspace({ identity }) {
   const [input, setInput] = useState('');
   const [mode, setMode] = useState('general');
   const [documents, setDocuments] = useState([]);
+  const [sharedDocuments, setSharedDocuments] = useState([]);
   const [selected, setSelected] = useState([]);
   const [lectureId, setLectureId] = useState('');
   const [loading, setLoading] = useState(false);
@@ -50,6 +51,7 @@ function ChatbotWorkspace({ identity }) {
     chatbotService.health().then(() => { if (active) setServiceStatus('online'); })
       .catch(() => { if (active) setServiceStatus('offline'); });
     chatbotService.documents().then(({ data }) => { if (active) setDocuments(data.documents || []); }).catch(() => {});
+    chatbotService.sharedDocuments().then(({ data }) => { if (active) setSharedDocuments(data.documents || []); }).catch(() => {});
     return () => { active = false; };
   }, [sessionId]);
 
@@ -105,7 +107,7 @@ function ChatbotWorkspace({ identity }) {
     </div>
     <div className="px-6 py-3 border-b border-border/50 space-y-3 text-sm">
       <label>Conversation mode <select aria-label="Conversation mode" disabled={loading || uploading} value={mode} onChange={e => setMode(e.target.value)} className="bg-surface border border-border rounded p-2 ml-2">
-        <option value="general">General tutoring</option><option value="documents">My documents</option>
+        <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
       </select></label>
       {mode === 'documents' && <div className="space-y-2">
         <label className="block">Add a personal document (text PDF, TXT, MD, JSON; up to 2 MB)
@@ -139,7 +141,7 @@ function ChatbotWorkspace({ identity }) {
         <div dir="auto" className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm break-words ${message.role === 'user' ? 'chat-bubble-user text-white' : 'chat-bubble-bot text-light-accent'}`}>
           {message.role === 'user' ? <p className="whitespace-pre-wrap">{message.content}</p> : <MarkdownText text={message.content} compact />}
           {message.source === 'edufusion_records' && <p className="mt-2 text-xs text-secondary"><ShieldCheck className="inline w-4 h-4" /> From EduFusion academic records</p>}
-          {!!message.sources?.length && <div className="mt-2 border-t border-border pt-2 text-xs"><p>Sources referenced</p><ul>{message.sources.map((source, i) => <li key={i}>{source.title || source.document_title || documents.find(doc => doc.id === source)?.title || `Document ${i + 1}`}{source.page ? ` · page ${source.page}` : ''}</li>)}</ul></div>}
+          {!!message.sources?.length && <div className="mt-2 border-t border-border pt-2 text-xs"><p>Sources referenced</p><ul>{message.sources.map((source, i) => <li key={i}>{source.title || source.document_title || [...documents, ...sharedDocuments].find(doc => doc.id === source)?.title || `Document ${i + 1}`}{source.page ? ` · page ${source.page}` : ''}</li>)}</ul></div>}
         </div>
       </div>)}
       {loading && <p role="status">The assistant is preparing your answer…</p>}

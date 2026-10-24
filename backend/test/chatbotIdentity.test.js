@@ -25,3 +25,13 @@ test('provisioning tokens have distinct audience and bounded lifetime', () => {
   assert.equal(p.exp - p.iat, 45);
   assert.equal(p.purpose, 'individual-provision');
 });
+
+test('shared management tokens require an active canonical admin and a distinct audience', () => {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const config = { key: privateKey, issuer: 'https://synthetic.invalid', audience: 'edufusion-chatbot' };
+  assert.throws(() => identity.signShared({ id_student: 12, is_active: true, role: 'student' }, config), { statusCode: 403 });
+  const token = identity.signShared({ id: 12, is_active: true, role: 'admin' }, config);
+  assert.throws(() => jwt.verify(token, publicKey, { algorithms: ['RS256'], audience: config.audience }));
+  const decoded = jwt.verify(token, publicKey, { algorithms: ['RS256'], issuer: config.issuer, audience: config.audience + ':shared-management' });
+  assert.equal(decoded.purpose, 'shared-management'); assert.equal(decoded.exp - decoded.iat, 45);
+});

@@ -68,6 +68,13 @@ export const chatbotService = {
   upload: (file) => api.post('/chatbot/documents', file, { ...chatOptions, params: { filename: file.name }, headers: { 'Content-Type': 'application/octet-stream' } }),
   deleteDocument: (id) => api.delete(`/chatbot/documents/${encodeURIComponent(id)}`, chatOptions),
   importLecture: (id) => api.post(`/chatbot/documents/from-lecture/${encodeURIComponent(id)}`, {}, chatOptions),
+  sharedDocuments: () => api.get('/chatbot/shared/documents', chatOptions),
+  sharedDocument: (id) => api.get(`/chatbot/shared/documents/${encodeURIComponent(id)}`, chatOptions),
+  sharedOriginal: (id) => api.get(`/chatbot/shared/documents/${encodeURIComponent(id)}/content`, { ...chatOptions, responseType: 'blob' }),
+  uploadShared: (file, id) => api[id ? 'put' : 'post'](`/chatbot/shared/documents${id ? `/${encodeURIComponent(id)}` : ''}`, file,
+    { ...chatOptions, timeout: 90000, params: { filename: file.name }, headers: { 'Content-Type': 'application/octet-stream' } }),
+  renameShared: (id, title) => api.patch(`/chatbot/shared/documents/${encodeURIComponent(id)}`, { title }, chatOptions),
+  deleteShared: (id) => api.delete(`/chatbot/shared/documents/${encodeURIComponent(id)}`, chatOptions),
 };
 
 export const questionGeneratorService = {

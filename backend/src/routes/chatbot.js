@@ -1,6 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
 const { aiLimiter } = require('../middleware/limits');
 const { getHistory, appendExchange, deleteHistory } = require('../db/appStore');
 const { text } = require('../lib/validation');
@@ -189,6 +189,48 @@ const documentRoute = handler => async (req, res) => {
 router.get('/documents', authenticate, requireCanonical, documentRoute(async (req, res) => {
   res.json(await identity.request(req, '/api/documents'));
 }));
+const validDocumentId = (id) => /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
+const sendOriginal = async (req, res, path) => {
+  const data = await identity.request(req, path, { binary: true });
+  res.set('Content-Disposition', data.disposition || 'attachment');
+  res.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  res.type('application/octet-stream').send(data.content);
+};
+router.get('/documents/:id/content', authenticate, requireCanonical, documentRoute(async (req, res) => {
+  if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
+  await sendOriginal(req, res, `/api/documents/${req.params.id}/content`);
+}));
+router.get('/shared/documents', authenticate, requireCanonical, documentRoute(async (req, res) => {
+  res.json(await identity.request(req, '/api/shared/documents'));
+}));
+router.get('/shared/documents/:id', authenticate, requireCanonical, documentRoute(async (req, res) => {
+  if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
+  res.json(await identity.request(req, `/api/shared/documents/${req.params.id}`));
+}));
+router.get('/shared/documents/:id/content', authenticate, requireCanonical, documentRoute(async (req, res) => {
+  if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
+  await sendOriginal(req, res, `/api/shared/documents/${req.params.id}/content`);
+}));
+for (const method of ['post', 'put']) router[method](method === 'post' ? '/shared/documents' : '/shared/documents/:id',
+  authenticate, requireRole(['admin']), requireCanonical, aiLimiter,
+  express.raw({ type: 'application/octet-stream', limit: '2mb' }), documentRoute(async (req, res) => {
+    if (method === 'put' && !validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
+    const filename = req.query.filename;
+    if (typeof filename !== 'string' || !filename || filename.length > 200 || /[/\\\r\n\0]/.test(filename) || !Buffer.isBuffer(req.body))
+      return res.status(400).json({ error: 'A plain filename and binary file are required' });
+    const path = '/api/shared/manage/documents' + (method === 'put' ? `/${req.params.id}` : '');
+    res.status(method === 'post' ? 201 : 200).json(await identity.sharedRequest(req, path + `?filename=${encodeURIComponent(filename)}`, {
+      method: method.toUpperCase(), headers: { 'Content-Type': 'application/octet-stream' }, body: req.body,
+    }));
+  }));
+for (const method of ['patch', 'delete']) router[method]('/shared/documents/:id', authenticate,
+  requireRole(['admin']), requireCanonical, documentRoute(async (req, res) => {
+    if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
+    res.json(await identity.sharedRequest(req, `/api/shared/manage/documents/${req.params.id}`, {
+      method: method.toUpperCase(), ...(method === 'patch' ? { headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: text(req.body.title, 'Title', { max: 200 }) }) } : {}),
+    }));
+  }));
 router.post('/documents', authenticate, requireCanonical, aiLimiter,
   express.raw({ type: 'application/octet-stream', limit: '2mb' }), documentRoute(async (req, res) => {
     const filename = req.query.filename;

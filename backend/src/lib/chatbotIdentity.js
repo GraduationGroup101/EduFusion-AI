@@ -28,19 +28,29 @@ function sign(user, provision = false, config = configuration()) {
   return jwt.sign({ ...claims(user), ...(provision ? { purpose: 'individual-provision' } : {}) }, config.key,
     { algorithm: 'RS256', issuer: config.issuer, audience: config.audience + (provision ? ':provision' : ''), expiresIn: provision ? 45 : 120 });
 }
-async function request(req, path, options = {}) {
+function signShared(user, config = configuration()) {
+  if (user?.role !== 'admin' || !user.is_active) throw Object.assign(new Error('Administrator required'), { statusCode: 403 });
+  return jwt.sign({ ...claims(user), purpose: 'shared-management' }, config.key,
+    { algorithm: 'RS256', issuer: config.issuer, audience: config.audience + ':shared-management', expiresIn: 45 });
+}
+async function request(req, path, options = {}, shared = false) {
   const config = configuration();
-  const provision = await requestUpstream(req, `${config.base}/internal/individual-grant`, {
+  const token = shared ? signShared(req.user, config) : sign(req.user, false, config);
+  if (!shared) {
+    const provision = await requestUpstream(req, `${config.base}/internal/individual-grant`, {
     method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
   }, { timeoutMs: 10000, maxBytes: 4096 });
   if (!provision.ok) throw Object.assign(new Error('Chatbot workspace unavailable'), { statusCode: provision.status === 403 ? 403 : 503 });
+  }
+  const { binary = false, ...fetchOptions } = options;
   const response = await requestUpstream(req, config.base + path, {
-    ...options, redirect: 'error', headers: { ...options.headers, Authorization: `Bearer ${sign(req.user, false, config)}` },
+    ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
   }, { timeoutMs: 60000, retries: 0, maxBytes: 2 * 1024 * 1024 });
-  const data = await readJson(response);
   if (!response.ok) throw Object.assign(new Error('Chatbot request unavailable'), {
     statusCode: [400, 404, 409, 413, 422, 429].includes(response.status) ? response.status : 503,
   });
-  return data;
+  if (binary) return { content: Buffer.from(await response.arrayBuffer()), disposition: response.headers.get('Content-Disposition') };
+  return readJson(response);
 }
-module.exports = { enabled, configuration, claims, sign, request };
+const sharedRequest = (req, path, options) => request(req, path, options, true);
+module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest };
