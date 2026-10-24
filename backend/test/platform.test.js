@@ -343,6 +343,12 @@ test('student prediction validates enrollment, uses the current cache, and force
   assert.equal(forced.status, 200);
   assert.equal(forced.body.risk_probability, 0.3);
   assert.equal(providerCalls.length, 2);
+  assert.equal(providerCalls.at(-1).options.method, 'GET');
+  // Refreshing inference cannot persist or replace the actual academic record.
+  const unchanged = await request(server).get(path).set('Authorization', auth);
+  assert.equal(unchanged.body.cached, true);
+  assert.equal(unchanged.body.risk_probability, 0.2);
+  assert.equal(providerCalls.length, 2);
 });
 test('student prediction reports upstream failures safely and logs correlation context', async () => {
   const path = '/api/student/prediction?code_module=DEMO&code_presentation=2026&force=1';
