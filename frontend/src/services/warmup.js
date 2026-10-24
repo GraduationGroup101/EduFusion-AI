@@ -5,6 +5,7 @@ import api from './api';
 // target from the browser, so the first real request finds an awake service.
 let warmed = false;
 export const warmServices = async ({ fetchImpl = globalThis.fetch?.bind(globalThis) } = {}) => {
+  if (import.meta.env.VITE_SERVICE_WARMUP_ENABLED === 'false') return [];
   if (warmed) return [];
   warmed = true;
   try {
