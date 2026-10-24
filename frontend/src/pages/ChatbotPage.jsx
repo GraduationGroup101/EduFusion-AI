@@ -1,332 +1,154 @@
-import StatusBadge from '../components/ui/StatusBadge';
-import { BrandMark } from '../components/Brand';
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { chatbotService } from '../services/api';
-import { Send, Trash2, Bot, User, MessageSquare, RefreshCw, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Bot, Send, Trash2, User, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import toast from 'react-hot-toast';
+import { chatbotService } from '../services/api';
+import StatusBadge from '../components/ui/StatusBadge';
 import MarkdownText from '../components/ui/MarkdownText';
+import { BrandMark } from '../components/Brand';
+import toast from 'react-hot-toast';
 
-const CHAT_SESSION_STORAGE_PREFIX = 'edufusion_chatbot_session_id';
-
-const getChatSessionStorageKey = () => {
+function sessionFor(identity) {
+  const key = `edufusion_chatbot_session_v2:${identity}`;
   try {
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
-    const userId = user.id_student || user.id || user.email || 'guest';
-    return `${CHAT_SESSION_STORAGE_PREFIX}:${userId}`;
-  } catch {
-    return CHAT_SESSION_STORAGE_PREFIX;
-  }
-};
-
-const getOrCreateSessionId = () => {
-  const storageKey = getChatSessionStorageKey();
-  const existingSessionId = localStorage.getItem(storageKey);
-
-  if (existingSessionId) return existingSessionId;
-
-  const nextSessionId = crypto.randomUUID();
-  localStorage.setItem(storageKey, nextSessionId);
-  return nextSessionId;
-};
-
-const normalizeCachedMessages = (data, sessionId) => {
-  const cachedMessages = Array.isArray(data?.messages)
-    ? data.messages
-    : Array.isArray(data?.history)
-      ? data.history
-      : [];
-
-  return cachedMessages
-    .map((msg, index) => ({
-      role: msg.role || (msg.type === 'human' || msg.sender === 'user' ? 'user' : 'assistant'),
-      content: msg.content || msg.message || msg.answer || '',
-      sources: msg.sources || msg.top_chunks || [],
-      source: msg.source,
-      id: msg.id || `${sessionId}-${index}-${msg.role || msg.sender || 'message'}`,
-    }))
-    .filter(msg => msg.content);
-};
-
-const TypingDots = () => (
-  <div className="flex gap-1 items-center h-5">
-    {[0, 1, 2].map(i => (
-      <span key={i} className="w-1.5 h-1.5 rounded-full bg-accent"
-            style={{ animation: `blink 1.2s ${i * 0.2}s infinite` }} />
-    ))}
-  </div>
-);
-
-const WakingUp = () => (
-  <div className="flex items-center gap-2 text-xs text-accent/60 font-mono">
-    <RefreshCw className="w-3 h-3 animate-spin" />
-    <span>Waking up the assistant — this can take up to 30 seconds…</span>
-  </div>
-);
-
-const MessageBubble = ({ msg }) => {
-  const isUser = msg.role === 'user';
-  const isWaking = msg.content === '__waking__';
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
-    >
-      <div className={`w-8 h-8 rounded-xl flex-shrink-0 flex items-center justify-center
-        ${isUser
-          ? 'bg-secondary'
-          : 'bg-surface-2 border border-border'}`}
-      >
-        {isUser ? <User className="w-4 h-4 text-white" /> : <Bot className="w-4 h-4 text-accent" />}
-      </div>
-      <div className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed
-        ${isUser ? 'chat-bubble-user text-white rounded-tr-sm' : 'chat-bubble-bot text-light-accent rounded-tl-sm'}`}
-      >
-        {msg.content === '__typing__' ? <TypingDots /> :
-         isWaking ? <WakingUp /> : (
-          isUser
-            ? <p dir="auto" className="whitespace-pre-wrap" style={{ unicodeBidi: 'plaintext' }}>{msg.content}</p>
-            : <MarkdownText text={msg.content} compact />
-        )}
-        {msg.source === 'edufusion_records' && (
-          <p className="mt-2 pt-2 border-t border-light-accent/10 flex items-center gap-1.5 text-xs text-secondary">
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />From EduFusion academic records
-          </p>
-        )}
-        {msg.sources && msg.sources.length > 0 && (
-          <div className="mt-2 pt-2 border-t border-light-accent/10">
-            <p className="text-xs text-light-accent/40 font-mono">Sources referenced</p>
-          </div>
-        )}
-      </div>
-    </motion.div>
-  );
-};
-
-const STUDENT_PROMPTS = ['Am I at risk in any of my courses?', 'What programmes can I study?', 'How do I apply for admission?', 'Explain the academic registration process.'];
-const STAFF_PROMPTS = ['Which students are at high risk right now?', 'What programmes can I study?', 'What student services are available?', 'Explain the academic registration process.'];
+    const existing = localStorage.getItem(key);
+    if (existing) return existing;
+    const next = crypto.randomUUID();
+    localStorage.setItem(key, next);
+    return next;
+  } catch { return crypto.randomUUID(); }
+}
 
 export default function ChatbotPage() {
   const user = useAuth()?.user;
-  const staff = ['admin', 'advisor'].includes(user?.role);
+  const identity = user?.id_student != null ? `student:${user.id_student}` : `user:${user?.id ?? 'signed-out'}`;
+  // A new account gets an entirely new component, including in-flight state.
+  return <ChatbotWorkspace key={identity} identity={identity} />;
+}
+
+function ChatbotWorkspace({ identity }) {
+  const [sessionId] = useState(() => sessionFor(identity));
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [mode, setMode] = useState('general');
+  const [documents, setDocuments] = useState([]);
+  const [sharedDocuments, setSharedDocuments] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [lectureId, setLectureId] = useState('');
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [serviceStatus, setServiceStatus] = useState('checking');
-  const [sessionId] = useState(getOrCreateSessionId);
-  const messagesRef = useRef(null);
+  const busy = useRef(false);
   const inputRef = useRef(null);
+  const messagesRef = useRef(null);
 
   useEffect(() => {
-    let cancelled = false;
-
-    const loadCachedHistory = async () => {
-      try {
-        const { data } = await chatbotService.getHistory(sessionId);
-        // A question sent while the history was still loading must survive it.
-        if (!cancelled) {
-          setMessages(prev => [...normalizeCachedMessages(data, sessionId), ...prev]);
-        }
-      } catch {
-        // No saved history: keep whatever the student has already sent.
-      } finally {
-        if (!cancelled) {
-          setHistoryLoading(false);
-        }
-      }
-    };
-
-    loadCachedHistory();
-
-    return () => {
-      cancelled = true;
-    };
+    let active = true;
+    chatbotService.getHistory(sessionId).then(({ data }) => {
+      if (active) setMessages((data.messages || []).map((m, i) => ({ ...m, id: `history-${i}` })));
+    }).catch(() => { if (active) toast.error('Unable to load conversation history'); })
+      .finally(() => { if (active) setHistoryLoading(false); });
+    chatbotService.health().then(() => { if (active) setServiceStatus('online'); })
+      .catch(() => { if (active) setServiceStatus('offline'); });
+    chatbotService.documents().then(({ data }) => { if (active) setDocuments(data.documents || []); }).catch(() => {});
+    chatbotService.sharedDocuments().then(({ data }) => { if (active) setSharedDocuments(data.documents || []); }).catch(() => {});
+    return () => { active = false; };
   }, [sessionId]);
 
-  useEffect(() => {
-    let cancelled = false;
+  useEffect(() => { messagesRef.current?.scrollTo?.({ top: messagesRef.current.scrollHeight }); }, [messages]);
 
-    chatbotService.health()
-      .then(() => {
-        if (!cancelled) setServiceStatus('online');
-      })
-      .catch(() => {
-        if (!cancelled) setServiceStatus('offline');
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    const area = messagesRef.current;
-    area?.scrollTo({ top: area.scrollHeight, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [messages]);
-
-  const sendMessage = useCallback(async (text) => {
-    const q = (text || input).trim();
-    if (!q || loading) return;
-
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: q, id: Date.now() }]);
+  async function sendMessage(event) {
+    event?.preventDefault();
+    const question = input.trim();
+    if (!question || busy.current || historyLoading) return;
+    busy.current = true;
     setLoading(true);
-
-    // Show typing dots first
-    setMessages(prev => [...prev, { role: 'assistant', content: '__typing__', id: 'typing' }]);
-
-    // After 4s with no response, switch to "waking up" message
-    const wakingTimer = setTimeout(() => {
-      setMessages(prev =>
-        prev.map(m => m.id === 'typing' ? { ...m, content: '__waking__' } : m)
-      );
-    }, 4000);
-
+    setInput('');
+    setMessages(previous => [...previous, { role: 'user', content: question, id: crypto.randomUUID() }]);
     try {
-      const { data } = await chatbotService.sendMessage(q, sessionId);
-      clearTimeout(wakingTimer);
-      setMessages(prev => [
-        ...prev.filter(m => m.id !== 'typing'),
-        {
-          role: 'assistant',
-          content: data.answer || 'The assistant did not return an answer. Please try again.',
-          sources: data.top_chunks,
-          source: data.source,
-          id: Date.now() + 1,
-        }
-      ]);
+      const { data } = await chatbotService.sendMessage(question, sessionId, mode, mode === 'documents' ? selected : []);
+      setMessages(previous => [...previous, { role: 'assistant', content: data.answer || 'No answer was returned.', sources: data.sources || data.top_chunks || [], source: data.source, id: crypto.randomUUID() }]);
       setServiceStatus('online');
-    } catch (err) {
-      clearTimeout(wakingTimer);
-      setMessages(prev => prev.filter(m => m.id !== 'typing'));
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'The assistant is unavailable. Your question was not resubmitted.');
+      if (!error.response || error.response.status >= 500) setServiceStatus('offline');
+    } finally { busy.current = false; setLoading(false); inputRef.current?.focus(); }
+  }
 
-      const serverMsg = err.response?.data?.error;
-      const displayMsg = serverMsg || 'The assistant is unavailable right now. Please try again in a moment.';
+  async function clearChat() {
+    if (busy.current || historyLoading) return;
+    busy.current = true; setLoading(true);
+    try { await chatbotService.clearHistory(sessionId); setMessages([]); toast.success('Chat cleared'); }
+    catch { toast.error('Unable to clear saved history'); }
+    finally { busy.current = false; setLoading(false); }
+  }
 
-      setMessages(prev => [
-        ...prev,
-        { role: 'assistant', content: displayMsg, id: Date.now() + 1 }
-      ]);
-      if (!err.response || err.response.status >= 500) {
-        setServiceStatus('offline');
-      }
-    } finally {
-      setLoading(false);
-      inputRef.current?.focus();
-    }
-  }, [input, loading, sessionId]);
-
-  const clearChat = async () => {
+  async function documentOperation(operation) {
+    if (busy.current) return;
+    busy.current = true; setUploading(true);
     try {
-      await chatbotService.clearHistory(sessionId);
-      setMessages([]);
-      toast.success('Chat cleared');
-    } catch {
-      setMessages([]);
-    }
-  };
+      await operation();
+      const { data } = await chatbotService.documents();
+      setDocuments(data.documents || []);
+      setSelected(ids => ids.filter(id => (data.documents || []).some(doc => doc.id === id)));
+    } catch (error) { toast.error(error.response?.data?.error || 'Document operation failed'); }
+    finally { busy.current = false; setUploading(false); }
+  }
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
-  };
-
-  return (
-    <div className="chat-workspace flex flex-col h-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border/50 flex-shrink-0">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center"
-               style={{ background: '#087F75' }}>
-            <MessageSquare className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="font-display font-semibold text-light-accent">Academic Chatbot</h1>
-            <p className="text-xs text-accent/60 font-mono">Academic assistant</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <div role="status"><StatusBadge status={serviceStatus}>{serviceStatus === 'checking' ? 'Checking service' : serviceStatus === 'online' ? 'Online' : 'Offline'}</StatusBadge></div>
-          {messages.length > 0 && (
-            <button onClick={clearChat}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-light-accent/40 hover:text-red-400 hover:bg-red-400/10 transition-all text-xs">
-              <Trash2 className="w-3.5 h-3.5" />
-              Clear
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Messages */}
-      <div ref={messagesRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
-        {historyLoading && <p role="status" className="text-sm text-muted">Loading your conversation…</p>}
-        <AnimatePresence>
-          {!historyLoading && messages.length === 0 && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="chat-empty flex flex-col items-center justify-center">
-              <div className="text-center">
-                <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-                  <BrandMark className="chat-brand-mark" />
-                </div>
-                <h2 className="font-display text-xl font-semibold text-light-accent mb-2">
-                  What would you like to know?
-                </h2>
-                <p className="text-sm text-light-accent/60 max-w-sm mx-auto leading-relaxed">{staff
-                  ? 'Ask about the university, or about any student’s academic risk by name or ID.'
-                  : 'Ask about the university, or about your own academic progress and risk.'}</p>
-                <div className="prompt-grid">
-                  {(staff ? STAFF_PROMPTS : STUDENT_PROMPTS).map(prompt => <button key={prompt} type="button" onClick={() => { setInput(prompt); inputRef.current?.focus(); }}>{prompt}</button>)}
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {messages.map(msg => <MessageBubble key={msg.id} msg={msg} />)}
-      </div>
-
-      {/* Input */}
-      <div className="px-6 py-4 border-t border-border/50 flex-shrink-0">
-        {serviceStatus === 'offline' && <p role="status" className="max-w-4xl mx-auto mb-3 text-sm text-red-800">The assistant is currently unavailable. Sending a message will retry the connection; your conversation stays here.</p>}
-        <div className="flex gap-3 items-end max-w-4xl mx-auto">
-          <div className="flex-1 relative">
-            <textarea
-              aria-label="Your question"
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type your question..."
-              rows={1}
-              style={{ resize: 'none', maxHeight: 120 }}
-              className="w-full bg-surface/50 border border-border rounded-xl px-4 py-3 text-light-accent placeholder-light-accent/25 focus:outline-none focus:border-secondary transition-colors text-sm leading-relaxed"
-              onInput={e => {
-                e.target.style.height = 'auto';
-                e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
-              }}
-            />
-          </div>
-          <motion.button
-            aria-label="Send question"
-            whileTap={{ scale: 0.95 }}
-            onClick={() => sendMessage()}
-            disabled={!input.trim() || loading}
-            className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-all"
-            style={{
-              background: input.trim() && !loading
-                ? '#087F75'
-                : 'rgba(8,127,117,0.18)',
-            }}
-          >
-            <Send className={`w-4 h-4 ${input.trim() && !loading ? 'text-white' : 'text-accent/40'}`} />
-          </motion.button>
-        </div>
+  return <div className="chat-workspace flex flex-col h-full">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-border/50">
+      <div className="flex items-center gap-3"><Bot className="text-secondary" /><div>
+        <h1 className="font-display font-semibold text-light-accent">Academic Chatbot</h1>
+        <p className="text-xs text-accent/60">Learn in Arabic or English</p>
+      </div></div>
+      <div className="flex items-center gap-3"><StatusBadge status={serviceStatus}>{serviceStatus === 'checking' ? 'Checking service' : serviceStatus === 'online' ? 'Online' : 'Offline'}</StatusBadge>
+        <button onClick={clearChat} disabled={loading || uploading || historyLoading} className="flex items-center gap-1 text-sm"><Trash2 size={16} />Clear</button>
       </div>
     </div>
-  );
+    <div className="px-6 py-3 border-b border-border/50 space-y-3 text-sm">
+      <label>Conversation mode <select aria-label="Conversation mode" disabled={loading || uploading} value={mode} onChange={e => setMode(e.target.value)} className="bg-surface border border-border rounded p-2 ml-2">
+        <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
+      </select></label>
+      {mode === 'documents' && <div className="space-y-2">
+        <label className="block">Add a personal document (text PDF, TXT, MD, JSON; up to 2 MB)
+          <input aria-label="Upload document" type="file" accept=".pdf,.txt,.md,.json" disabled={loading || uploading} className="block mt-1 max-w-full" onChange={e => {
+            const file = e.target.files?.[0]; e.target.value = '';
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) return toast.error('Maximum file size is 2 MB');
+            documentOperation(() => chatbotService.upload(file));
+          }} />
+        </label>
+        <p>Select up to 20 documents, or leave all unchecked to search your library.</p>
+        <div className="max-h-32 overflow-y-auto">{documents.map(doc => <div key={doc.id} className="flex justify-between gap-2">
+          <label dir="auto"><input type="checkbox" disabled={loading || uploading || (!selected.includes(doc.id) && selected.length >= 20)} checked={selected.includes(doc.id)} onChange={e => setSelected(ids => e.target.checked ? [...ids, doc.id] : ids.filter(id => id !== doc.id))} /> {doc.title}</label>
+          <button aria-label={`Delete ${doc.title}`} disabled={loading || uploading} onClick={() => documentOperation(() => chatbotService.deleteDocument(doc.id))}><Trash2 size={16} /></button>
+        </div>)}</div>
+        <div className="flex flex-wrap gap-2"><input aria-label="Saved lecture job ID" value={lectureId} onChange={e => setLectureId(e.target.value)} placeholder="Saved lecture job ID" className="bg-surface border border-border rounded p-2" />
+          <button disabled={loading || uploading || !lectureId.trim()} onClick={() => documentOperation(() => chatbotService.importLecture(lectureId.trim()))}>Import my saved transcript</button>
+        </div>
+        {uploading && <p role="status">Processing document…</p>}
+      </div>}
+    </div>
+    <div ref={messagesRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-5" aria-live="polite">
+      {historyLoading && <p role="status">Loading your conversation…</p>}
+      {!historyLoading && messages.length === 0 && <div className="chat-empty text-center">
+        <BrandMark className="w-16 h-16 mx-auto mb-4" /><h2 className="font-display text-xl">What would you like to know?</h2>
+        <p className="text-sm mt-2">Ask an educational question, use your documents, or check your own academic progress.</p>
+        <div className="prompt-grid">{['Am I at risk in any of my courses?', 'Explain Newton’s second law.', 'اشرح لي مفهوم الاشتقاق'].map(prompt => <button key={prompt} onClick={() => { setInput(prompt); inputRef.current?.focus(); }}>{prompt}</button>)}</div>
+      </div>}
+      {messages.map(message => <div key={message.id} className={`flex gap-3 ${message.role === 'user' ? 'flex-row-reverse' : ''}`}>
+        {message.role === 'user' ? <User className="shrink-0" /> : <Bot className="shrink-0 text-secondary" />}
+        <div dir="auto" className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm break-words ${message.role === 'user' ? 'chat-bubble-user text-white' : 'chat-bubble-bot text-light-accent'}`}>
+          {message.role === 'user' ? <p className="whitespace-pre-wrap">{message.content}</p> : <MarkdownText text={message.content} compact />}
+          {message.source === 'edufusion_records' && <p className="mt-2 text-xs text-secondary"><ShieldCheck className="inline w-4 h-4" /> From EduFusion academic records</p>}
+          {!!message.sources?.length && <div className="mt-2 border-t border-border pt-2 text-xs"><p>Sources referenced</p><ul>{message.sources.map((source, i) => <li key={i}>{source.title || source.document_title || [...documents, ...sharedDocuments].find(doc => doc.id === source)?.title || `Document ${i + 1}`}{source.page ? ` · page ${source.page}` : ''}</li>)}</ul></div>}
+        </div>
+      </div>)}
+      {loading && <p role="status">The assistant is preparing your answer…</p>}
+    </div>
+    <form onSubmit={sendMessage} className="px-6 py-4 border-t border-border/50 flex gap-3">
+      <textarea aria-label="Your question" dir="auto" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={2000} rows={2} placeholder="Type your question..." className="flex-1 min-w-0 bg-surface border border-border rounded-xl p-3" onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sendMessage(); } }} />
+      <button aria-label="Send question" type="submit" disabled={!input.trim() || loading || uploading || historyLoading} className="rounded-xl px-3 bg-secondary text-white disabled:opacity-40"><Send size={20} /></button>
+    </form>
+  </div>;
 }

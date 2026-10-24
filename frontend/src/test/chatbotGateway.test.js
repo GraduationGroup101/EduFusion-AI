@@ -13,18 +13,17 @@ const capture = async () => {
   return seen;
 };
 
-it('sends every chatbot request to the long-lived gateway that holds the model key', async () => {
+it('keeps chatbot requests same-origin despite legacy Oral Exam overrides', async () => {
   vi.stubEnv('VITE_ORAL_EXAM_API_URL', 'https://edufusion-gateway.onrender.com/api');
-  expect(await capture()).toEqual(Array(4).fill('https://edufusion-gateway.onrender.com/api'));
+  expect(await capture()).toEqual(Array(4).fill('/api'));
 });
 
-it('prefers a dedicated chatbot gateway and otherwise keeps the main API', async () => {
+it('ignores legacy chatbot overrides and uses the authenticated same-origin Backend', async () => {
   vi.stubEnv('VITE_CHATBOT_API_URL', 'https://chat-gateway.example/api');
   vi.stubEnv('VITE_ORAL_EXAM_API_URL', 'https://edufusion-gateway.onrender.com/api');
-  expect(new Set(await capture())).toEqual(new Set(['https://chat-gateway.example/api']));
+  expect(new Set(await capture())).toEqual(new Set(['/api']));
   vi.unstubAllEnvs(); vi.resetModules();
   vi.stubEnv('VITE_CHATBOT_API_URL', '');
   vi.stubEnv('VITE_ORAL_EXAM_API_URL', '');
-  const { default: api } = await import('../services/api');
-  expect(new Set(await capture())).toEqual(new Set([api.defaults.baseURL]));
+  expect(new Set(await capture())).toEqual(new Set(['/api']));
 });

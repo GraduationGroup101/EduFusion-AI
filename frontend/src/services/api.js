@@ -57,17 +57,24 @@ export const dashboardService = {
   getCourseStats: () => api.get('/dashboard/course-stats'),
 };
 
-// Chat goes to the long-lived gateway (Render in production) like Oral Exam and
-// lecture tools: it holds the model key that answers academic-standing questions
-// and has no serverless time limit for slow university-chatbot replies. Student
-// records are read there from the database, never sent from the browser.
-const chatBase = import.meta.env.VITE_CHATBOT_API_URL || import.meta.env.VITE_ORAL_EXAM_API_URL;
-const chatOptions = chatBase ? { baseURL: chatBase } : {};
+// Chatbot identity is issued only by the same-origin EduFusion Backend.
+const chatOptions = { baseURL: '/api' };
 export const chatbotService = {
   health: () => api.get('/chatbot/health', { ...chatOptions, timeout: 25000 }),
-  sendMessage: (question, session_id) => api.post('/chatbot/chat', { question, session_id }, chatOptions),
-  getHistory: (session_id) => api.get(`/chatbot/history/${session_id}`, chatOptions),
-  clearHistory: (session_id) => api.delete(`/chatbot/history/${session_id}`, chatOptions),
+  sendMessage: (question, session_id, mode = 'general', document_ids = []) => api.post('/chatbot/chat', { question, session_id, mode, document_ids }, chatOptions),
+  getHistory: (id) => api.get(`/chatbot/history/${encodeURIComponent(id)}`, chatOptions),
+  clearHistory: (id) => api.delete(`/chatbot/history/${encodeURIComponent(id)}`, chatOptions),
+  documents: () => api.get('/chatbot/documents', chatOptions),
+  upload: (file) => api.post('/chatbot/documents', file, { ...chatOptions, params: { filename: file.name }, headers: { 'Content-Type': 'application/octet-stream' } }),
+  deleteDocument: (id) => api.delete(`/chatbot/documents/${encodeURIComponent(id)}`, chatOptions),
+  importLecture: (id) => api.post(`/chatbot/documents/from-lecture/${encodeURIComponent(id)}`, {}, chatOptions),
+  sharedDocuments: () => api.get('/chatbot/shared/documents', chatOptions),
+  sharedDocument: (id) => api.get(`/chatbot/shared/documents/${encodeURIComponent(id)}`, chatOptions),
+  sharedOriginal: (id) => api.get(`/chatbot/shared/documents/${encodeURIComponent(id)}/content`, { ...chatOptions, responseType: 'blob' }),
+  uploadShared: (file, id) => api[id ? 'put' : 'post'](`/chatbot/shared/documents${id ? `/${encodeURIComponent(id)}` : ''}`, file,
+    { ...chatOptions, timeout: 90000, params: { filename: file.name }, headers: { 'Content-Type': 'application/octet-stream' } }),
+  renameShared: (id, title) => api.patch(`/chatbot/shared/documents/${encodeURIComponent(id)}`, { title }, chatOptions),
+  deleteShared: (id) => api.delete(`/chatbot/shared/documents/${encodeURIComponent(id)}`, chatOptions),
 };
 
 export const questionGeneratorService = {

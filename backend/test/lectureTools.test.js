@@ -170,7 +170,7 @@ test('transcription keeps working on a database that has not applied the cache m
 test('long transcripts are excerpted around the question within the model budget', () => {
   const long = 'filler sentence about nothing in particular. '.repeat(3000) + 'The quicksort pivot partitions the array. ' + 'more filler. '.repeat(2000);
   const context = tools.excerpt(long, 'How does the quicksort pivot work?');
-  assert.ok(context.length <= 60000 + 200); assert.match(context, /quicksort pivot/);
+  assert.ok(context.length <= 60000); assert.match(context, /quicksort pivot/);
   assert.equal(tools.excerpt('short'), 'short');
 });
 
@@ -199,4 +199,46 @@ test('sign-in warm-up pings sleeping services once a minute and returns browser 
   assert.equal((await request(server).get('/api/services/warm-up')).status, 401);
   const pinged = []; services.warm([{ name: 'x', url: 'https://x.example/health' }], async (url) => { pinged.push(url); throw new Error('cold'); });
   assert.deepEqual(pinged, ['https://x.example/health']);
+});
+
+test('migrated lecture actions reuse private Chatbot and Question Generator without requiring Groq', async () => {
+  const identity = require('../src/lib/chatbotIdentity');
+  const originalRequest = identity.request, originalFetch = global.fetch;
+  const changes = { CHATBOT_IDENTITY_MODE:'rs256', CHATBOT_API_URL:'http://chatbot:8000',
+    CHATBOT_SIGNING_KEY_FILE:'/synthetic/key', QUESTION_GENERATOR_API_URL:'http://quiz:8000', GROQ_API_KEY:'' };
+  const saved = Object.fromEntries(Object.keys(changes).map(k => [k,process.env[k]]));
+  Object.assign(process.env,changes);
+  const forwarded = [];
+  identity.request = async (req,path,options) => {
+    forwarded.push({ user:req.user.id_student,path,body:JSON.parse(options.body) });
+    return {answer:'The transcript says routers select paths.',sources:['A router selects the best path']};
+  };
+  global.fetch = async (url,options) => {
+    if (String(url)==='http://quiz:8000/generate') {
+      forwarded.push({path:'/generate',form:options.body,headers:options.headers});
+      return new Response(JSON.stringify({success:true,questions:'[ Multiple Choice Questions ]\nQ1: What selects a path?\nA) Router\nB) Cable\nC) Screen\nD) Mouse\nAnswer: A'}));
+    }
+    return originalFetch(url,options);
+  };
+  try {
+    await database.query("INSERT INTO students(id_student,student_name,pin_hash) VALUES(703,'Unrelated synthetic test','hash')");
+    assert.equal((await request(server).get('/api/lecture-scribe/tools/status').set('Authorization',auth())).body.enabled,true);
+    const chat = await request(server).post('/api/lecture-scribe/jobs/job-fresh/chat').set('Authorization',auth()).send({question:'What routes packets?'});
+    assert.equal(chat.status,200); assert.match(chat.body.answer,/routers/);
+    assert.equal(forwarded[0].path,'/api/lecture/answer'); assert.equal(forwarded[0].user,700);
+    assert.equal(forwarded[0].body.transcript,transcriptText.trim());
+    const quiz = await request(server).post('/api/lecture-scribe/jobs/job-fresh/quizzes').set('Authorization',auth())
+      .send({num_mcq:1,num_tf:0,num_essay:0,language:'en'});
+    assert.equal(quiz.status,201); assert.equal(quiz.body.quiz.questions[0].answer_index,0);
+    const quizCall = forwarded.find(c => c.path==='/generate');
+    assert.equal(quizCall.form.get('language'),'en'); assert.equal(await quizCall.form.get('file').text(),transcriptText.trim());
+    assert.ok(quizCall.headers['X-Service-Key']);
+    const before = forwarded.length;
+    for (const suffix of ['chat','quizzes']) assert.equal((await request(server).post(`/api/lecture-scribe/jobs/job-fresh/${suffix}`)
+      .set('Authorization',auth(703)).send({question:'foreign',num_mcq:1})).status,404);
+    assert.equal(forwarded.length,before);
+  } finally {
+    identity.request=originalRequest;global.fetch=originalFetch;
+    for (const [k,v] of Object.entries(saved)) { if(v===undefined)delete process.env[k];else process.env[k]=v; }
+  }
 });

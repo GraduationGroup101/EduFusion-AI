@@ -144,7 +144,9 @@ const predictionHandler = async (req, res) => {
     const params = new URLSearchParams({ code_module: course.code_module, code_presentation: course.code_presentation });
     stage = 'upstream_request';
     const response = await requestUpstream(req, `${EDUPREDICT_BASE}/students/${req.user.id_student}/prediction?${params}`, {
-      method: req.method === 'POST' ? 'POST' : 'GET', headers: providerHeaders('edupredict', req.user),
+      // A student refresh bypasses our cache; it must not select the upstream
+      // persistence route or require write access to academic predictions.
+      method: 'GET', headers: providerHeaders('edupredict', req.user),
     });
     if (!response.ok) {
       const category = await predictionFailureCategory(response);
@@ -170,6 +172,6 @@ const predictionHandler = async (req, res) => {
   }
  };
 router.get('/prediction', aiLimiter, predictionHandler);
-// Explicit rerun/persistence; GET (including old ?force=1 clients) is read-only.
+// Explicit cache-bypassing rerun. Both methods use read-only upstream inference.
 router.post('/prediction', aiLimiter, predictionHandler);
 module.exports = router;

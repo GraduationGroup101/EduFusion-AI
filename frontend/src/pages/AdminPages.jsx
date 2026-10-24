@@ -8,7 +8,6 @@ import toast from 'react-hot-toast';
 import {
   AlertTriangle,
   Clock,
-  ExternalLink,
   Play,
   RefreshCw,
   RotateCcw,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import { adminService } from '../services/api';
 const AcademicChatbot=lazy(()=>import('./ChatbotPage'));
+const SharedKnowledge=lazy(()=>import('../components/SharedKnowledge'));
 
 
 export function AtRiskStudentsPage() {
@@ -129,18 +129,9 @@ export function AtRiskStudentsPage() {
   );
 }
 
-const CURRENT_CHATBOT_ADMIN_URL = `${
-  (import.meta.env.VITE_CHATBOT_APP_URL || 'https://final-iug-chat-botv3.onrender.com').replace(/\/$/, '')
-}/app/admin.html`;
-
 export function ChatbotFilesPage() {
   return <>
-    <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-      <p className="text-sm text-muted">Academic chatbot administration</p>
-      {import.meta.env.VITE_CHATBOT_ADMIN_ENABLED !== 'false' && <a href={CURRENT_CHATBOT_ADMIN_URL} target="_blank" rel="noreferrer" className="btn-secondary inline-flex items-center gap-2">
-        Manage knowledge base <ExternalLink size={16}/>
-      </a>}
-    </div>
+    <Suspense fallback={<BrandedLoader variant="panel" label="Loading shared knowledge" />}><SharedKnowledge/></Suspense>
     <Suspense fallback={<BrandedLoader variant="panel" label="Loading Academic Chatbot" />}><AcademicChatbot/></Suspense>
   </>;
 }
