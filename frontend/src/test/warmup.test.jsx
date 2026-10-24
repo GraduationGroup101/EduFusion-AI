@@ -1,10 +1,11 @@
 import {render,screen,waitFor} from '@testing-library/react';
-import {beforeEach,expect,it,vi} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import api from '../services/api';
 import {AuthProvider,useAuth} from '../context/AuthContext';
 import {resetWarmup,warmServices} from '../services/warmup';
 const targets=[{name:'lecturescribe',url:'https://lecturescribe-ai.onrender.com/health'},{name:'chatbot',url:'https://final-iug-chat-botv3.onrender.com/live'}];
 let requests=[];
+afterEach(()=>vi.unstubAllEnvs());
 beforeEach(()=>{
   requests=[];resetWarmup();
   api.defaults.adapter=async(config)=>{
@@ -15,6 +16,12 @@ beforeEach(()=>{
   vi.stubGlobal('fetch',vi.fn().mockResolvedValue({}));
 });
 function Login(){const {login,user}=useAuth();return <button onClick={()=>login('5','pin')}>{user?'signed in':'sign in'}</button>;}
+it('does not call the gateway or external services when staging warmup is disabled',async()=>{
+  vi.stubEnv('VITE_SERVICE_WARMUP_ENABLED','false');
+  expect(await warmServices()).toEqual([]);
+  expect(requests).toEqual([]);
+  expect(fetch).not.toHaveBeenCalled();
+});
 it('wakes the transcription and chatbot services from the browser once a session exists',async()=>{
   render(<AuthProvider><Login/></AuthProvider>);
   (await screen.findByRole('button',{name:'sign in'})).click();

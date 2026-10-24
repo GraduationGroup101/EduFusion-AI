@@ -35,7 +35,7 @@ it('public signup offers no academic enrollment form or registration request', a
   expect(await screen.findByPlaceholderText('e.g. 120210627')).toBeInTheDocument();
 });
 
-it('keeps a question sent while the earlier conversation is still loading', async () => {
+it('waits for history before sending, preventing duplicate or reordered turns', async () => {
   let releaseHistory;
   respond = (config) => {
     if (config.url.startsWith('/chatbot/history/')) return new Promise((resolve) => { releaseHistory = () => resolve({ messages: [] }); });
@@ -46,9 +46,12 @@ it('keeps a question sent while the earlier conversation is still loading', asyn
   const box = screen.getByLabelText('Your question');
   fireEvent.change(box, { target: { value: 'متى يبدأ التسجيل؟' } });
   fireEvent.keyDown(box, { key: 'Enter' });
-  await screen.findByText('Opens on Sunday');
+  expect(screen.getByRole('button', { name: 'Send question' })).toBeDisabled();
+  await waitFor(() => expect(releaseHistory).toBeTypeOf('function'));
   releaseHistory();
   await waitFor(() => expect(screen.queryByText('Loading your conversation…')).toBeNull());
+  fireEvent.keyDown(box, { key: 'Enter' });
+  await screen.findByText('Opens on Sunday');
   // The question survives the late history response, and the answer is rendered, not raw Markdown.
   expect(screen.getByText('متى يبدأ التسجيل؟')).toBeTruthy();
   expect(screen.getByRole('heading', { name: 'Registration' })).toBeTruthy();

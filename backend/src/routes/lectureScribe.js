@@ -233,7 +233,7 @@ router.post('/jobs/:jobId/chat',requireTools,aiLimiter,async(req,res)=>{
     const material=await withTranscript(req,res);
     if(!material)return;
     const history=await store.getHistory(req.user,chatSession(req.lectureJobId));
-    const reply=await tools.answer({...material,history,question});
+    const reply=await tools.answer({...material,history,question,request:req});
     // A saved lecture's conversation lasts as long as the lecture.
     await store.appendExchange(req.user,chatSession(req.lectureJobId),question,reply,{persistent:true});
     res.json({...reply,session_id:chatSession(req.lectureJobId)});
@@ -254,7 +254,7 @@ router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
     const language=req.body.language===undefined?'auto':choice(req.body.language,'language',['auto','ar','en']);
     const material=await withTranscript(req,res);
     if(!material)return;
-    const questions=await tools.generateQuestions({...material,wanted,language});
+    const questions=await tools.generateQuestions({...material,wanted,language,request:req});
     res.status(201).json({quiz:await cache.saveQuiz(req.user,req.lectureJobId,language,questions)});
   } catch(error) { toolError(res,error); }
 });
