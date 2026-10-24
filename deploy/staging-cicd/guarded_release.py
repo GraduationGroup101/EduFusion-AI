@@ -399,7 +399,9 @@ def same_container_settings(before, after):
                 "NanoCpus", "PidsLimit", "PortBindings", "Binds", "Tmpfs", "Privileged"):
         if before["HostConfig"].get(key) != after["HostConfig"].get(key):
             fail("compose_security_or_storage_drift")
-    for key in ("User", "Env"):
+    if dict(x.split("=", 1) for x in before["Config"].get("Env", [])) != dict(x.split("=", 1) for x in after["Config"].get("Env", [])):
+        fail("compose_identity_or_environment_drift")
+    for key in ("User",):
         if before["Config"].get(key) != after["Config"].get(key):
             fail("compose_identity_or_environment_drift")
     if set(before["NetworkSettings"]["Networks"]) != set(after["NetworkSettings"]["Networks"]):
