@@ -1,0 +1,33 @@
+[Unit]
+Description=EduFusion guarded staging release after exact-commit CI
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+WorkingDirectory=/var/lib/edufusion-staging-cicd
+ExecStart=/usr/bin/python3 /usr/local/lib/edufusion-staging-cicd/guarded_release.py --policy /etc/edufusion-staging-cicd/policy.json
+TimeoutStartSec=40min
+Nice=10
+IOSchedulingClass=idle
+CPUQuota=75%
+MemoryMax=1536M
+TasksMax=128
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/edufusion-staging-cicd /var/backups/edufusion-staging-releases /var/backups/edufusion-chatbot-20261023 /run/lock
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
+RestrictSUIDSGID=true
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
