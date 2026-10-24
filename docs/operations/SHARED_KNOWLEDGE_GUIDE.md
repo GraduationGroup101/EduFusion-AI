@@ -40,14 +40,14 @@ AI processing uses the existing external model providers. **Document storage rem
 
 Keep MongoDB and Qdrant from the **same publication checkpoint**. A raw archive of a live database directory is not a reliable backup.
 
-The committed operator script is `deploy/staging-cicd/backup_shared_storage.py`. Run it only during a short staging maintenance window with no in-flight upload/generation:
+The committed operator script is `deploy/staging-cicd/backup_shared_storage.py`. Use the root-owned OVH helper at `/usr/local/lib/edufusion-staging-cicd/backup_shared_storage.py`, during a short staging maintenance window with no in-flight upload/generation. It holds the same global lock as automated staging releases, so a backup and deployment cannot run together:
 
 ```sh
-sudo python3 /path/to/reviewed/backup_shared_storage.py --execute --maintenance-approved
+sudo python3 /usr/local/lib/edufusion-staging-cicd/backup_shared_storage.py --execute --maintenance-approved
 ```
 
 It stops only the Chatbot application and its two stores cleanly, archives both verified volume paths with ownership preserved, records hashes/private specs under `/var/backups/edufusion-shared-knowledge/<timestamp>/`, then starts the **same containers** and checks local readiness. It never deletes volumes or requests AI. The archives include document originals and conversations: keep the directory root-only and copy encrypted backups to a separate owner-controlled backup destination. Do not place them in Git or public CI artifacts.
 
 To restore: verify both archive checksums, populate **separately named restore volumes**, and boot isolated storage containers using the recorded image versions and secret policy, with no public ports or provider egress. Verify original-byte hashes, metadata/vector counts, dimensions/profile and ownership filters. Only after that restore test and a selected recovery window, point the Chatbot at the restored volume pair. Retain the original volumes and preceding image/spec as rollback. Update Dokploy's saved Compose metadata to match. Never run `down --volumes`, prune, or overwrite the original volumes.
 
-The backup script and restore procedure are reviewed and syntax-tested; a cold-backup/isolated-restore exercise has **not** been executed in this continuation. Application recreation/image-update persistence was exercised without restarting the stores.
+The backup script and restore procedure are reviewed and tested offline; a cold-backup/isolated-restore exercise has **not** been executed in this continuation. Application recreation/image-update persistence was exercised without restarting the stores. Do not treat deployment persistence as a completed backup recovery drill.
