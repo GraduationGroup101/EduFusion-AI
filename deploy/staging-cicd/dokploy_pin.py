@@ -12,7 +12,7 @@ TARGETS={
  'edupredict':('DwY_bA3N2Bat2rXerMesI','edufusion-stagingpredict-iuhd4g'),
  'quiz':('XvZTM2kfdkeA3oHe4eNSu','edufusion-stagingquiz-h7jimj'),
  'lecture':('hGPOj93qkHqg5Rr2HQif8','edufusion-staginglecture-o3not2'),
- 'chatbot':('jBXk-hWJ9sow4xszaY6-7','edufusion-staging-chatbot'),
+ 'chatbot':('jBXk-hWJ9sow4xszaY6-7','compose-input-back-end-panel-8hwwp1'),
 }
 ENV='ylmrCXOUvkbitlrxXyxv3'
 
@@ -21,11 +21,18 @@ def run(args,input=None):
  if r.returncode:raise RuntimeError('private_pin_command_failed')
  return r.stdout.strip()
 
+def validate_staging_identity(name,row):
+ identity,app=TARGETS[name]
+ key='composeId' if name=='chatbot' else 'applicationId'
+ if (row.get(key)!=identity or row.get('appName')!=app
+     or row.get('environmentId')!=ENV or row.get('autoDeploy') is not False):
+  raise RuntimeError('dokploy_staging_identity_or_guard_changed')
+
 def main():
  os.umask(0o077)
  name,image=sys.argv[1:]
  if name not in TARGETS or not re.fullmatch(r'sha256:[0-9a-f]{64}',image):raise RuntimeError('invalid_pin')
- identity,app=TARGETS[name]
+ identity,_=TARGETS[name]
  db=run(['docker','ps','-q','--filter','label=com.docker.swarm.service.name=dokploy-postgres'])
  if not re.fullmatch(r'[a-f0-9]{12,64}',db):raise RuntimeError('database_not_unique')
  table='compose' if name=='chatbot' else 'application';key='composeId' if name=='chatbot' else 'applicationId'
@@ -33,8 +40,7 @@ def main():
  shell='exec psql -X -qAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "${POSTGRES_DB:-dokploy}"'
  def query(text):return run(['docker','exec','-i',db,'sh','-c',shell],text)
  before=json.loads(query(sql))
- if before['appName']!=app or before['environmentId']!=ENV or before['autoDeploy'] is not False:
-  raise RuntimeError('dokploy_staging_identity_or_guard_changed')
+ validate_staging_identity(name,before)
  root=pathlib.Path('/var/backups/edufusion-staging-releases/pins');root.mkdir(parents=True,mode=0o700,exist_ok=True)
  digest=hashlib.sha256(json.dumps(before,sort_keys=True).encode()).hexdigest()
  backup=root/(name+'-'+str(time.time_ns())+'-'+digest[:12]+'.json')

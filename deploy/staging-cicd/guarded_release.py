@@ -422,6 +422,8 @@ def load_policy(path):
             p = PurePosixPath(item[field])
             if p.is_absolute() or ".." in p.parts:
                 fail("unsafe_build_policy")
+        if item.get("enabled") and (name == "lecture" or item.get("lecture")):
+            fail("lecture_snapshot_lifecycle_unavailable")
         if item.get("enabled") and not item.get("legacy_connections_safe"):
             fail("legacy_deployment_gate_closed")
     return policy
