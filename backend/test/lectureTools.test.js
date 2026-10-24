@@ -170,7 +170,7 @@ test('transcription keeps working on a database that has not applied the cache m
 test('long transcripts are excerpted around the question within the model budget', () => {
   const long = 'filler sentence about nothing in particular. '.repeat(3000) + 'The quicksort pivot partitions the array. ' + 'more filler. '.repeat(2000);
   const context = tools.excerpt(long, 'How does the quicksort pivot work?');
-  assert.ok(context.length <= 60000 + 200); assert.match(context, /quicksort pivot/);
+  assert.ok(context.length <= 60000); assert.match(context, /quicksort pivot/);
   assert.equal(tools.excerpt('short'), 'short');
 });
 

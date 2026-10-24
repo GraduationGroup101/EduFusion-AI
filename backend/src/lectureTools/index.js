@@ -51,7 +51,7 @@ const excerpt = (transcript, focus = '') => {
   const chunks = [];
   for (let offset = 0; offset < text.length; offset += CHUNK) chunks.push({ index: chunks.length, text: text.slice(offset, offset + CHUNK) });
   const scored = chunks.map((chunk) => ({ ...chunk, score: [...terms].filter((term) => chunk.text.toLowerCase().includes(term)).length }));
-  const budget = Math.floor(MAX_CONTEXT_CHARS / CHUNK);
+  const budget = Math.floor((MAX_CONTEXT_CHARS + 3) / (CHUNK + 3));
   const chosen = new Set(scored.filter((c) => c.score > 0).sort((a, b) => b.score - a.score).slice(0, budget).map((c) => c.index));
   for (const chunk of scored) { if (chosen.size >= budget) break; chosen.add(chunk.index); }
   return chunks.filter((c) => chosen.has(c.index)).map((c) => c.text).join('\n…\n');
