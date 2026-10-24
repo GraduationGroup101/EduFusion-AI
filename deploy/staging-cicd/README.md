@@ -10,6 +10,8 @@ Root owns the controller/policy/baselines outside all source checkouts. The GitH
 
 Each minute, a systemd timer checks canonical refs. An eligible push must have successful **push-event CI for that exact SHA**, workflow path, repository and branch; PR checks or an older green attempt cannot satisfy it. The ref and checks are revalidated after building and before activation. A failed attempt is retained and not retried automatically for the same commit. This is polling, not a webhook: normal detection latency is up to roughly one minute after CI, plus sequential build/verification time.
 
+CI that is not yet successful leaves that commit unattempted and does not block independent targets later in the polling cycle. Acceptance requires Swarm's update state to be `completed`, exactly one desired/running task and container on the expected immutable image, and three consecutive healthy smoke samples. An already accepted SHA is rechecked against its image provenance, runtime health and reviewed configuration baseline; drift is reported without rebuilding, re-pinning or deploying.
+
 The root service uses one global nonblocking lock across repositories. It builds reviewed fixed Dockerfiles from a bounded GitHub source archive without runtime secrets. Archives cannot contain symlinks, hardlinks, traversal, devices, duplicate paths or multiple roots. Only main (or the verified Chatbot canonical default) is eligible. Private GitHub account plan limitations still prevent server-enforced branch protection on the private repositories; the controller's release gate is not a substitute for merge protection.
 
 ## Files
@@ -20,7 +22,7 @@ The root service uses one global nonblocking lock across repositories. It builds
 - `public_smoke.py`: fixed public HTTPS and anonymous auth checks, no AI or academic reads.
 - `policy.review.json`: six reviewed targets, all disabled pending installation/review. Lecture/Chatbot legacy gates are false.
 - systemd service/timer: bounded serial polling, no public webhook ingress, no privileged GitHub Actions runner.
-- `test_guarded_release.py`: nine offline tests for CI trust, archive safety, immutable image/source policy, preservation and rollback drift denial.
+- `test_guarded_release.py`: 19 offline tests for CI trust/independent waiting targets, archive safety and build-directory permissions, immutable image/source policy, Swarm convergence, accepted-runtime drift detection, ambiguous-update recovery, preservation and rollback drift denial.
 
 ## Install sequence for the parent operator
 
@@ -37,12 +39,12 @@ The root service uses one global nonblocking lock across repositories. It builds
 
 - The private application backup files contain environment values and must remain root-only. Build output is also private and never printed to the journal because source-controlled build output cannot be assumed secret-free.
 - This controller updates saved Dokploy image/status metadata but does not create fabricated Dokploy build/deployment history rows. Source, immutable image, build logs, acceptance and rollback receipts live in the root controller state. If a complete native Dokploy history entry is required, add a supported explicit deployment-record API integration and test it; do not claim metadata pinning is a native Dokploy build receipt.
-- A failure after activation restores the exact preceding spec/image and saved image pin only if no operator/configuration drift occurred. On drift it refuses to overwrite the operator's changes and reports the specific blocked rollback state.
+- An activation failure, including an ambiguous Docker update response, restores or verifies the exact preceding spec/image and saved image pin only if no operator/configuration drift occurred. Rollback refuses to overwrite any third image. `rollback_completed` is accepted only while verifying recovery of the old image, never for candidate acceptance.
 - No data migration, role change, provider request, store restart or storage cleanup is part of automated smoke. Deployments with incompatible persistent-data formats require a separate reviewed plan; do not use a generic image rollback to assume database reversibility.
 - Exact same-SHA CI can be pending immediately after a push. The timer will recheck later without building; an already attempted failing build/runtime requires explicit review before a retry of that SHA.
 
 ## Validation performed
 
-Local Python 3.11 compilation succeeded. All **9** offline controller tests passed on 2026-10-24. No live token value, production environment or student record was printed. Live installation, token permissions, main-push trigger and native Dokploy history remain parent integration/acceptance work.
+Local Python 3.11 syntax validation succeeded. The **19** offline controller tests passed on 2026-10-24, with the POSIX directory-mode test skipped on Windows pending Linux validation. No live token value, production environment or student record was printed. Live installation, token permissions, main-push trigger and native Dokploy history remain parent integration/acceptance work.
 
 Primary source reference for existing GitHub app fields/signing behavior: Dokploy v0.30.8 [`github.ts`](https://github.com/Dokploy/dokploy/blob/v0.30.8/packages/server/src/utils/providers/github.ts), [`github` schema](https://github.com/Dokploy/dokploy/blob/v0.30.8/packages/server/src/db/schema/github.ts). The installed source-map inventory/source read confirms the same provider module paths.

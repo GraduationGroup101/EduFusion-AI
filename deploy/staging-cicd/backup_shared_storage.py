@@ -5,10 +5,12 @@ staging maintenance window, with no in-flight application/provider requests.
 Never prints data, environment values or credentials. No restore/cleanup path.
 """
 import argparse
+import fcntl
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 import subprocess
 
@@ -81,8 +83,10 @@ def backup():
         # Stop the application first. Cleanly stopped stores then form one
         # consistent publication checkpoint; never tar an active database.
         for name in CONTAINERS:
-            run(['docker', 'stop', '--time', '60', name], timeout=75)
+            # A stop may take effect even if the client times out. Include it
+            # in recovery before issuing the request, not only after success.
             stopped.append(name)
+            run(['docker', 'stop', '--time', '60', name], timeout=75)
             status = inspect(name)['State']
             assert not status['Running'] and status['ExitCode'] == 0, 'Clean shutdown required'
         for volume, source in paths.items():
@@ -136,4 +140,14 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if not args.execute or not args.maintenance_approved:
         raise SystemExit('Execution requires both --execute and --maintenance-approved; no action performed.')
+    assert os.geteuid() == 0, 'Run as root on the authorized OVH host'
+    os.umask(0o077)
+    lock = os.open('/run/lock/edufusion-staging-release.lock',
+                   os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    info = os.fstat(lock)
+    assert info.st_uid == 0 and stat.S_ISREG(info.st_mode), 'Unsafe release lock'
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit('Another staging deployment or backup is active; no action performed.')
     backup()

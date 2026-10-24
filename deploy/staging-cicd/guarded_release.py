@@ -163,13 +163,19 @@ def trusted_ci(runs, repo, sha, branch, workflow_path):
     return latest.get("status") == "completed" and latest.get("conclusion") == "success"
 
 
-def check_ci(github, policy, sha):
+def ci_ready(github, policy, sha):
     for filename in policy["workflows"]:
         result = github.json("/actions/workflows/" + urllib.parse.quote(filename, safe="")
                              + "/runs?head_sha=" + sha + "&per_page=100")
         if not trusted_ci(result["workflow_runs"], policy["repository"], sha,
                           policy["branch"], ".github/workflows/" + filename):
-            fail("exact_main_commit_ci_not_successful")
+            return False
+    return True
+
+
+def check_ci(github, policy, sha):
+    if not ci_ready(github, policy, sha):
+        fail("exact_main_commit_ci_not_successful")
 
 
 def extract_archive(raw, destination):
@@ -279,21 +285,59 @@ def ensure_quiet_lecture(docker, policy):
     command(["docker", "exec", runtime["Id"]] + policy["idle_probe"], timeout=15)
 
 
-def current_runtime(docker, policy, image_id):
+def running_runtimes(docker, policy):
     items = docker.api("GET", "/containers/json?filters=" + urllib.parse.quote(canonical({
         "label": ["com.docker.swarm.service.name=" + policy["service"]]}), safe=""))
+    running = []
     for row in items:
         item = docker.api("GET", "/containers/" + row["Id"] + "/json")
-        if item["Image"] == image_id and item.get("State", {}).get("Running"):
+        if item.get("State", {}).get("Running"):
+            running.append(item)
+    return running
+
+
+def current_runtime(docker, policy, image_id):
+    for item in running_runtimes(docker, policy):
+        if item["Image"] == image_id:
             return item
     return None
 
 
-def health_wait(docker, policy, image_id, deadline=150):
+def converged_runtime(docker, policy, image_id, *, allow_rollback_completed=False):
+    """A healthy early task is insufficient while Swarm still monitors an update."""
+    service = docker.service(policy["service"])
+    spec = service["Spec"]
+    allowed_states = ("completed", "rollback_completed") if allow_rollback_completed else ("completed",)
+    if (service.get("UpdateStatus", {}).get("State") not in allowed_states
+            or spec.get("Name") != policy["service"]
+            or spec.get("Mode", {}).get("Replicated", {}).get("Replicas") != 1
+            or spec["TaskTemplate"]["ContainerSpec"]["Image"] != image_id):
+        return None
+    tasks = docker.api("GET", "/tasks?filters=" + urllib.parse.quote(canonical({
+        "service": [service["ID"]]}), safe=""))
+    desired = [task for task in tasks if task.get("DesiredState") == "running"]
+    active = [task for task in tasks if task.get("Status", {}).get("State")
+              in ("preparing", "ready", "starting", "running")]
+    if (len(desired) != 1 or len(active) != 1 or desired[0]["ID"] != active[0]["ID"]
+            or desired[0].get("Status", {}).get("State") != "running"
+            or desired[0].get("Spec", {}).get("ContainerSpec", {}).get("Image") != image_id):
+        return None
+    running = running_runtimes(docker, policy)
+    if len(running) != 1:
+        return None
+    runtime = running[0]
+    task_container = desired[0]["Status"].get("ContainerStatus", {}).get("ContainerID")
+    if runtime["Image"] != image_id or runtime["Id"] != task_container:
+        return None
+    return runtime
+
+
+def health_wait(docker, policy, image_id, deadline=150, *, allow_rollback_completed=False):
     end = time.monotonic() + deadline
     consecutive = 0
     while time.monotonic() < end:
-        runtime = current_runtime(docker, policy, image_id)
+        runtime = converged_runtime(docker, policy, image_id,
+                                    allow_rollback_completed=allow_rollback_completed)
         ok = False
         if runtime and not runtime["State"].get("OOMKilled"):
             health = runtime["State"].get("Health", {}).get("Status")
@@ -331,12 +375,16 @@ def promote_swarm(docker, policy, image_id, sha, baseline, receipt_dir, *, fresh
     next_spec = image_only_spec(old_spec, image_id)
     private_json(receipt_dir / "previous-service.json", service, exclusive=True)
     fresh_check()
-    docker.update(service, next_spec)
     try:
+        # A transport failure can occur after Docker has accepted the update.
+        # Inspect current state and recover even when this call itself raises.
+        docker.update(service, next_spec)
         after = docker.service(policy["service"])
         if after["Spec"] != next_spec:
             fail("post_update_spec_mismatch")
         runtime = health_wait(docker, policy, image_id)
+        if docker.service(policy["service"])["Spec"] != next_spec:
+            fail("post_health_spec_mismatch")
         if policy.get("public_smoke"):
             command(policy["public_smoke"], timeout=30)
         # fixed pin writer is reviewed/root-owned and updates only this known
@@ -348,11 +396,14 @@ def promote_swarm(docker, policy, image_id, sha, baseline, receipt_dir, *, fresh
                      "health_and_smoke": True, "only_service_change": "image"})
     except Exception:
         latest = docker.service(policy["service"])
-        if spec_digest(latest["Spec"]) != spec_digest(next_spec):
+        latest_image = latest["Spec"]["TaskTemplate"]["ContainerSpec"]["Image"]
+        if (spec_digest(latest["Spec"]) != spec_digest(next_spec)
+                or latest_image not in (old_image, image_id)):
             private_json(receipt_dir / "failure.json", {"status": "rollback_blocked_configuration_drift"})
             fail("rollback_blocked_configuration_drift")
-        docker.update(latest, old_spec)
-        health_wait(docker, policy, docker.image(old_image)["Id"])
+        if latest["Spec"] != old_spec:
+            docker.update(latest, old_spec)
+        health_wait(docker, policy, docker.image(old_image)["Id"], allow_rollback_completed=True)
         command(policy["pin_writer"] + [docker.image(old_image)["Id"]], timeout=20)
         private_json(receipt_dir / "failure.json", {"status": "candidate_failed_rollback_verified",
                      "failed_image": image_id, "restored_image": old_image, "commit": sha})
@@ -461,6 +512,40 @@ def promote_compose(docker, policy, image_id, sha, baseline, receipt_dir, *, fre
         fail("candidate_failed_rollback_verified")
 
 
+def load_baseline(name, global_policy):
+    path = Path(global_policy["baseline_directory"]) / (name + ".json")
+    root_owned(path)
+    return json.loads(path.read_text())
+
+
+def verify_accepted_runtime(docker, target, image_id, sha, baseline):
+    """Audit an accepted SHA without rebuilding, re-pinning or changing services."""
+    if not isinstance(image_id, str) or not IMAGE.fullmatch(image_id):
+        fail("accepted_image_identity_invalid")
+    image = docker.image(image_id)
+    if image["Id"] != image_id:
+        fail("accepted_runtime_image_drift")
+    image_provenance(image, target, sha)
+    if target["kind"] == "swarm":
+        current = docker.service(target["service"])
+        validate_service(current, target, baseline)
+        if current["Spec"]["TaskTemplate"]["ContainerSpec"]["Image"] != image_id:
+            fail("accepted_runtime_image_drift")
+        runtime = health_wait(docker, target, image_id, deadline=15)
+        current = docker.service(target["service"])
+        validate_service(current, target, baseline)
+        if current["Spec"]["TaskTemplate"]["ContainerSpec"]["Image"] != image_id:
+            fail("accepted_runtime_image_drift")
+    else:
+        path = root_owned(target["compose_file"])
+        if compose_digest(path.read_text(), image_id) != baseline["compose_digest"]:
+            fail("compose_configuration_drift")
+        runtime = container_health_wait(target["container"], image_id, target["smoke"], deadline=15)
+    if target.get("public_smoke"):
+        command(target["public_smoke"], timeout=30)
+    return runtime
+
+
 def process_target(name, target, global_policy):
     if not target.get("enabled"):
         return {"target": name, "status": "disabled_gate"}
@@ -473,9 +558,18 @@ def process_target(name, target, global_policy):
     sha = github.branch_sha(target["branch"])
     state = Path(global_policy["state_directory"])
     last = state / (name + "-accepted.json")
-    if last.exists() and json.loads(last.read_text()).get("commit") == sha:
-        return {"target": name, "status": "unchanged", "commit": sha}
-    check_ci(github, target, sha)
+    if last.exists():
+        root_owned(last)
+        accepted = json.loads(last.read_text())
+        if accepted.get("commit") == sha:
+            image_id = accepted.get("image")
+            verify_accepted_runtime(Docker(), target, image_id, sha, load_baseline(name, global_policy))
+            return {"target": name, "status": "unchanged", "commit": sha,
+                    "image": image_id, "runtime_and_baseline_verified": True}
+    # Pending/failed CI is not a deployment failure. Leave this SHA unattempted
+    # so the timer can recheck and independent repositories can proceed now.
+    if not ci_ready(github, target, sha):
+        return {"target": name, "status": "waiting_for_ci", "commit": sha}
     attempt = state / "attempts" / name / sha
     if attempt.exists():
         fail("previous_commit_attempt_requires_review")
@@ -505,9 +599,7 @@ def process_target(name, target, global_policy):
     docker = Docker()
     image = docker.image(tag)
     image_provenance(image, target, sha)
-    baseline_path = Path(global_policy["baseline_directory"]) / (name + ".json")
-    root_owned(baseline_path)
-    baseline = json.loads(baseline_path.read_text())
+    baseline = load_baseline(name, global_policy)
     def fresh_check():
         if github.branch_sha(target["branch"]) != sha:
             fail("source_advanced_before_activation")
