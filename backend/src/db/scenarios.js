@@ -119,11 +119,12 @@ const saveScenario = async (idStudent, enrollmentId, input) => {
   }
   projected.num_submitted = Number(base.num_submitted) + (values.new_submission_score !== undefined ? 1 : 0);
   return transaction(async (client) => {
-    // Recheck ownership and course day at the write boundary. Only the isolated
-    // scenario table changes; original academic evidence is never edited.
+    // Recheck ownership and course day at the write boundary using SELECT only.
+    // Row-locking academic rows would require UPDATE rights even though only the
+    // isolated scenario changes. Status/evidence checks reject later drift.
     const enrollment = await client.query(
       `SELECT e.id FROM enrollments e JOIN academic_clocks ac ON ac.course_presentation_id=e.course_presentation_id
-       WHERE e.id=$1 AND e.id_student=$2 AND ac.current_day=$3 FOR SHARE OF e, ac`, [id, idStudent, day]
+       WHERE e.id=$1 AND e.id_student=$2 AND ac.current_day=$3`, [id, idStudent, day]
     );
     if (!enrollment.rowCount) throw Object.assign(new Error('Course data changed. Reload and try again.'), { statusCode: 409 });
     const data = { revision:randomUUID(), created_at:new Date().toISOString(), inputs: values, activity: additions, projected, based_on_day: day, evidence: snapshotEvidence(base), plan: null, prediction: null,

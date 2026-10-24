@@ -184,6 +184,28 @@ test('isolated scenarios conserve clicks and never modify academic evidence',asy
   assert.equal(legacy.status,400);
   assert.deepEqual(await getStudentBehaviorData(123),before);
 });
+test('scenario saving needs academic SELECT and scenario-only column writes', async () => {
+  const { enrollment_id: enrollment } = await registerStudentWithEnrollment(profile(174));
+  const before = await getStudentBehaviorData(174);
+  await database.exec(`CREATE ROLE scenario_runtime_test;
+    GRANT USAGE ON SCHEMA public TO scenario_runtime_test;
+    GRANT SELECT ON ALL TABLES IN SCHEMA public TO scenario_runtime_test;
+    GRANT INSERT(id_student,enrollment_id,data), UPDATE(data,updated_at), DELETE
+      ON edufusion_student_scenarios TO scenario_runtime_test;
+    SET ROLE scenario_runtime_test;`);
+  try {
+    assert.equal((await database.query("SELECT has_table_privilege(current_user,'enrollments','UPDATE') AS allowed")).rows[0].allowed, false);
+    assert.equal((await database.query("SELECT has_table_privilege(current_user,'academic_clocks','UPDATE') AS allowed")).rows[0].allowed, false);
+    const saved = await request(server).put(`/api/student/scenarios/${enrollment}`)
+      .set('Authorization', `Bearer ${studentToken(174)}`).send({quiz_clicks:3,activity_days:2});
+    assert.equal(saved.status, 200);
+    assert.equal(saved.body.scenario.inputs.quiz_clicks, 3);
+    assert.deepEqual(await getStudentBehaviorData(174), before);
+  } finally {
+    await database.exec('RESET ROLE');
+  }
+});
+
 test('saved scenario reaches a distinct model call without changing academic evidence or actual prediction cache', async () => {
   const auth = `Bearer ${studentToken()}`;
   const before = await getStudentBehaviorData(123);
