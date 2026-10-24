@@ -76,6 +76,7 @@
       "service": "edufusion-staginglecture-o3not2",
       "user": "10001:10001",
       "lecture": true,
+      "snapshot_adapter": "lecture-cold-volume-v1",
       "idle_probe": ["python", "-c", "import json,os,pathlib; p=pathlib.Path(os.environ['LECTURESCRIBE_DATA_DIR'])/'jobs.json'; j=json.loads(p.read_text()); assert not any(v.get('status') in ('queued','running') for v in j.get('jobs',{}).values()); assert not any(j.get('callbacks',{}).values())"],
       "smoke": ["python", "-c", "import urllib.request; assert urllib.request.urlopen('http://127.0.0.1:8000/ready',timeout=5).status==200"],
       "pin_writer": ["/usr/bin/python3", "/usr/local/lib/edufusion-staging-cicd/dokploy_pin.py", "lecture"]
