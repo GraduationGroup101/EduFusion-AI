@@ -304,12 +304,16 @@ def current_runtime(docker, policy, image_id):
     return None
 
 
-def converged_runtime(docker, policy, image_id, *, allow_rollback_completed=False):
+def converged_runtime(docker, policy, image_id, *, allow_rollback_completed=False, cold_start=False):
     """A healthy early task is insufficient while Swarm still monitors an update."""
     service = docker.service(policy["service"])
     spec = service["Spec"]
     allowed_states = ("completed", "rollback_completed") if allow_rollback_completed else ("completed",)
-    if (service.get("UpdateStatus", {}).get("State") not in allowed_states
+    # An explicit zero-to-one cold start need not create a Swarm UpdateStatus.
+    # Rolling promotion callers still require completed monitoring by default.
+    if cold_start:
+        allowed_states += (None,)
+    if ((service.get("UpdateStatus") or {}).get("State") not in allowed_states
             or spec.get("Name") != policy["service"]
             or spec.get("Mode", {}).get("Replicated", {}).get("Replicas") != 1
             or spec["TaskTemplate"]["ContainerSpec"]["Image"] != image_id):
@@ -333,12 +337,12 @@ def converged_runtime(docker, policy, image_id, *, allow_rollback_completed=Fals
     return runtime
 
 
-def health_wait(docker, policy, image_id, deadline=150, *, allow_rollback_completed=False):
+def health_wait(docker, policy, image_id, deadline=150, *, allow_rollback_completed=False, cold_start=False):
     end = time.monotonic() + deadline
     consecutive = 0
     while time.monotonic() < end:
         runtime = converged_runtime(docker, policy, image_id,
-                                    allow_rollback_completed=allow_rollback_completed)
+                                    allow_rollback_completed=allow_rollback_completed, cold_start=cold_start)
         ok = False
         if runtime and not runtime["State"].get("OOMKilled"):
             health = runtime["State"].get("Health", {}).get("Status")
@@ -359,7 +363,7 @@ def validate_service(current, policy, baseline):
         fail("staging_service_identity_mismatch")
     if spec.get("Mode", {}).get("Replicated", {}).get("Replicas") != 1:
         fail("unexpected_runtime_replicas")
-    if current.get("UpdateStatus", {}).get("State") not in (None, "completed", "rollback_completed"):
+    if (current.get("UpdateStatus") or {}).get("State") not in (None, "completed", "rollback_completed"):
         fail("conflicting_service_update")
     if spec_digest(spec) != baseline["spec_digest"]:
         fail("staging_configuration_drift")
@@ -536,7 +540,10 @@ def verify_accepted_runtime(docker, target, image_id, sha, baseline):
         validate_service(current, target, baseline)
         if current["Spec"]["TaskTemplate"]["ContainerSpec"]["Image"] != image_id:
             fail("accepted_runtime_image_drift")
-        runtime = health_wait(docker, target, image_id, deadline=15)
+        if target.get("lecture"):
+            runtime = health_wait(docker, target, image_id, deadline=15, cold_start=True)
+        else:
+            runtime = health_wait(docker, target, image_id, deadline=15)
         current = docker.service(target["service"])
         validate_service(current, target, baseline)
         if current["Spec"]["TaskTemplate"]["ContainerSpec"]["Image"] != image_id:

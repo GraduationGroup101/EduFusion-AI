@@ -155,6 +155,35 @@ class ReleaseTests(unittest.TestCase):
             with self.subTest(containers=containers),patch.object(release,'running_runtimes',return_value=containers):
                 self.assertIsNone(release.converged_runtime(docker,target_policy(),NEW))
 
+    def test_explicit_cold_start_accepts_absent_status_only_with_exact_convergence(self):
+        docker=Mock();docker.api.return_value=[task()]
+        variants=[{}, {'UpdateStatus':None}, {'UpdateStatus':{}}, {'UpdateStatus':{'State':None}}]
+        with patch.object(release,'running_runtimes',return_value=[runtime()]):
+            for variant in variants:
+                with self.subTest(variant=variant):
+                    current=candidate_service();current.pop('UpdateStatus');current.update(variant)
+                    docker.service.return_value=current
+                    self.assertIsNone(release.converged_runtime(docker,target_policy(),NEW))
+                    self.assertEqual(release.converged_runtime(docker,target_policy(),NEW,cold_start=True)['Image'],NEW)
+            for state in ['updating','paused','rollback_started','rollback_completed']:
+                docker.service.return_value['UpdateStatus']={'State':state}
+                self.assertIsNone(release.converged_runtime(docker,target_policy(),NEW,cold_start=True))
+            docker.service.return_value['UpdateStatus']=None
+            docker.api.return_value=[task(OLD)]
+            self.assertIsNone(release.converged_runtime(docker,target_policy(),NEW,cold_start=True))
+            docker.api.return_value=[task(),task(OLD,'old-task','old-container')]
+            self.assertIsNone(release.converged_runtime(docker,target_policy(),NEW,cold_start=True))
+
+    def test_cold_start_health_forwards_explicit_flag_without_weakening_probe_samples(self):
+        docker=Mock()
+        with patch.object(release,'converged_runtime',return_value=runtime()) as converge,\
+                patch.object(release.time,'monotonic',side_effect=[0,1,2,3]),\
+                patch.object(release.time,'sleep'),\
+                patch.object(release.subprocess,'run',return_value=Mock(returncode=0)) as probe:
+            release.health_wait(docker,target_policy(),NEW,cold_start=True)
+            self.assertEqual(probe.call_count,3)
+            converge.assert_called_with(docker,target_policy(),NEW,allow_rollback_completed=False,cold_start=True)
+
     def test_health_samples_begin_only_after_swarm_convergence(self):
         with patch.object(release,'converged_runtime',side_effect=[None,runtime(),runtime(),runtime()]) as converge,\
                 patch.object(release.time,'monotonic',side_effect=[0,1,2,3,4]),\
