@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.git
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.log
+src/test
