@@ -3,7 +3,6 @@ const assert = require('node:assert/strict');
 const { before, after, beforeEach, test } = require('node:test');
 const { PGlite } = require('@electric-sql/pglite');
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-only-secret-that-is-at-least-32-characters';
 process.env.DEMO_ADMIN_PASSWORD = 'test-admin-password';
@@ -13,17 +12,18 @@ const { migrate } = require('../scripts/migrate');
 const { seed } = require('../scripts/seed');
 const { registerStudentWithEnrollment } = require('../src/db/queries');
 const app = require('../src/app');
+const { sessionHeaders } = require('./helpers/session');
 
 const originalQuery = pool.query, originalConnect = pool.connect, originalFetch = global.fetch;
 let database, server, tail = Promise.resolve();
 let calls = [], modelMode = 'ok', route = null;
 const normalize = (result) => ({ rows: result.rows || [], rowCount: result.rows?.length || result.affectedRows || 0 });
 const execute = async (sql, params) => (!params?.length && sql.split(';').length > 2 ? normalize((await database.exec(sql)).at(-1)) : normalize(await database.query(sql, params)));
-const studentToken = (id) => jwt.sign({ id_student: id }, process.env.JWT_SECRET);
-const adminToken = () => jwt.sign({ id: 1 }, process.env.JWT_SECRET);
+const studentToken = (id) => sessionHeaders({ id_student: id });
+const adminToken = () => sessionHeaders({ id: 1 });
 const profile = (id, name) => ({ id_student: id, course_presentation_id: 1, pin: 'abcd1234', student_name: name, email: null, gender: 'F', disability: 'N',
   age_band: '0-35', highest_education: 'A Level or Equivalent', imd_band: '50-60%', region: 'Unknown', num_of_prev_attempts: 0, studied_credits: 60, date_registration: 0 });
-const ask = (token, question) => request(server).post('/api/chatbot/chat').set('Authorization', `Bearer ${token}`).send({ question, session_id: 'academic-test' });
+const ask = async (headers, question) => request(server).post('/api/chatbot/chat').set(await headers).send({ question, session_id: 'academic-test' });
 const modelCalls = () => calls.filter((c) => c.url.includes('api.groq.com')).map((c) => JSON.parse(c.options.body));
 
 before(async () => {

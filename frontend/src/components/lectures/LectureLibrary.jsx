@@ -23,16 +23,15 @@ export const savedBy=(lecture)=>{
 
 export function LectureCourseSelect({enabled,value,onChange}) {
   const [courses,setCourses]=useState([]);
+  const role=useAuth()?.user?.role;
   useEffect(() => {
-    let user;
-    try {user=JSON.parse(localStorage.getItem('user')||'{}');} catch {return;}
-    if (!enabled || user.role!=='student') return;
+    if (!enabled || role!=='student') return;
     const controller=new AbortController();
     studentService.getPredictionData({signal:controller.signal}).then(({data}) => {
       if (!controller.signal.aborted) setCourses(data.enrollments||[]);
     }).catch(() => {});
     return () => controller.abort();
-  },[enabled]);
+  },[enabled,role]);
   if (!enabled || !courses.length) return null;
   return <label className="block text-sm font-semibold">Course for study recommendations
     <select className="block mt-2 border border-border p-2" value={value||''} onChange={(event) => onChange(event.target.value?Number(event.target.value):null)}>

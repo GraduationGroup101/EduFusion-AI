@@ -1,9 +1,8 @@
 const {WebSocketServer}=require('ws');
 const {randomUUID}=require('node:crypto');
 const {setTimeout:delay}=require('node:timers/promises');
-const jwt=require('jsonwebtoken');
+const {resolveSession}=require('../lib/session');
 const {getAllowedOrigins}=require('../lib/corsOrigins');
-const queries=require('../db/queries');
 const store=require('./store');
 const examiner=require('./examiner');
 const conversation=require('./conversation');
@@ -13,11 +12,20 @@ const {configured}=require('./config');
 const {lifecycle}=require('./diagnostics');
 const defaultOpening=require('./opening');
 
-async function authenticate(token) {
-  const claims=jwt.verify(token,process.env.JWT_SECRET);
-  const user=Object.hasOwn(claims,'id_student')?await queries.getStudentUserById(claims.id_student):await queries.getUserById(claims.id);
-  if(!user?.is_active)throw new Error('Unauthenticated');
-  return {user,expires:claims.exp*1000};
+// The browser sends the httpOnly session cookie with the upgrade request, so
+// the socket is authenticated exactly like an HTTP request.
+async function authenticate(request) {
+  const resolved=await resolveSession(request);
+  if(!resolved)throw new Error('Unauthenticated');
+  return {user:resolved.user};
+}
+
+// Same-origin pages connect with their own host as Origin; configured
+// frontend origins (local dev servers) are accepted too.
+function originAllowed(req,origins) {
+  const origin=req.headers.origin;
+  if(origins.has(origin))return true;
+  try{return new URL(origin).host===req.headers.host;}catch{return false;}
 }
 
 function attachRealtime(server,dependencies={}) {
@@ -26,10 +34,10 @@ function attachRealtime(server,dependencies={}) {
   const wss=new WebSocketServer({noServer:true,maxPayload:12000,perMessageDeflate:false});
   const origins=getAllowedOrigins();
   server.on('upgrade',(req,socket,head)=>{
-    if(req.url!=='/api/oral-exam/realtime'||!configured()||!origins.has(req.headers.origin)||wss.clients.size>=100){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
-    wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws));
+    if(req.url!=='/api/oral-exam/realtime'||!configured()||!originAllowed(req,origins)||wss.clients.size>=100){socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');return;}
+    wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,req));
   });
-  wss.on('connection',ws=>{
+  wss.on('connection',(ws,upgradeRequest)=>{
     const connection=randomUUID(),connectedAt=Date.now();
     let user,session,token,stt,phase='hello',busy=false,closed=false,heartbeat,expiry,playbackTimer,authExpiry,closingWork,closingPlayed;
     let bytes=0,windowStart=Date.now(),lastPong=Date.now(),generation=0;
@@ -263,13 +271,13 @@ function attachRealtime(server,dependencies={}) {
         const msg=JSON.parse(raw.toString());
         if(phase==='hello') {
           phase='authenticating';
-          if(msg.type!=='hello'||typeof msg.token!=='string'||msg.token.length>8000)throw new Error('Invalid handshake');
+          if(msg.type!=='hello')throw new Error('Invalid handshake');
           const sessionId=id.parse(msg.sessionId);
           const clientId=msg.connectionKey==null?null:id.parse(msg.connectionKey);
           // A capability must number its attempts so the newest one always wins.
           const attempt=clientId?msg.connectionAttempt:null;
           if(clientId&&!(Number.isSafeInteger(attempt)&&attempt>=1&&attempt<=2147483647))throw new Error('Invalid handshake');
-          const identity=await auth(msg.token);
+          const identity=await auth(upgradeRequest,msg);
           if(closed)return;
           user=identity.user;
           session=await store.get(user,sessionId);

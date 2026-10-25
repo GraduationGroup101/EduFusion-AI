@@ -12,11 +12,7 @@ Use Node **22.13+** or **24+**. Install from the committed lockfiles:
 npm run install:all
 ```
 
-Copy `backend/.env.example` to `backend/.env`, and set your PostgreSQL URL and a unique JWT secret of at least 32 characters. Generate one with:
-
-```sh
-node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
-```
+Copy `backend/.env.example` to `backend/.env` and set your PostgreSQL URL. Sign-in uses server-side sessions in an httpOnly cookie, so the browser must reach the frontend and `/api` on one origin: the Vite dev server proxies `/api` locally, and in production a reverse proxy (see `frontend/nginx.conf` on the Dokploy branch) serves both. To offer Google sign-in, set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and register `${APP_ORIGIN}/api/auth/google/callback` as an authorized redirect URI; see [the sessions and Google design](docs/security/AUTH_SESSIONS_AND_GOOGLE.md).
 
 For a local PostgreSQL instance without TLS, set `DB_SSL=false`. Remote connections verify certificates by default. Provide `DB_SSL_CA` when the server uses a private CA; connection-string `sslmode` flags do not override gateway verification policy.
 
@@ -72,11 +68,11 @@ See [the API contracts](docs/api-contracts.md) for payloads, limits, error seman
 ## Deployment and upgrade order
 
 1. Back up the shared database and confirm the target database URL. `001_core.sql` bootstraps a fresh development database and retains existing tables; it is not an authoritative replacement for an external EduPredict model's schema. On an existing database, review the consumed columns and added indexes before running migrations.
-2. Set a strong `JWT_SECRET`, `FRONTEND_URL`, provider URLs and `ADMIN_API_KEY` on the backend. Set `DB_SSL=true` for the remote database, and configure a trusted CA when required. Backend startup rejects missing or malformed essential settings. Vercel/Render default to one trusted proxy hop; `TRUST_PROXY` overrides this with an explicit hop count.
+2. Set `FRONTEND_URL` (and `APP_ORIGIN` when it differs), provider URLs and `ADMIN_API_KEY` on the backend. Set `DB_SSL=true` for the remote database, and configure a trusted CA when required. Backend startup rejects missing or malformed essential settings. Vercel/Render default to one trusted proxy hop; `TRUST_PROXY` overrides this with an explicit hop count.
 3. Run `npm run migrate --prefix backend`. The migration widens legacy PIN columns to TEXT and creates gateway-owned history, scenarios, job entitlements and clock-command tables. Migrations use one transaction, an advisory lock and a migration ledger. They do not edit existing grades or prediction records.
 4. Run `npm run migrate:pins --prefix backend` to hash remaining legacy PINs before switching application traffic. Login also upgrades an untouched legacy account safely. The bulk command never prints credentials and does not overwrite concurrent resets. Investigate malformed hash-looking values through an explicit credential reset.
 5. Deploy the backend on Node 22.13+ or 24+. `/api/health` checks process liveness; `/api/ready` checks database/migration availability. Direct Express startup has graceful shutdown; Vercel can import the exported app. Hosting must allow up to 80 seconds for prediction/chat and 170 seconds for question generation. If the hosting plan cannot support that, the provider must offer a job API rather than increasing browser timeouts indefinitely.
-6. Set Vercel's frontend **Root Directory** to `frontend` and `VITE_API_URL` to the deployed backend's `/api` URL. `frontend/vercel.json` serves `index.html` for client-side routes.
+6. Serve the built frontend and the backend's `/api` (including the Oral Exam WebSocket) from the same HTTPS origin and leave `VITE_API_URL` at `/api`. Session cookies are first-party only; a frontend on a different site cannot sign in.
 7. Verify login for an upgraded student and an administrator, owned job/transcript access, scenario isolation, uploads, and `/api/ready` against the deployed environment. Local mock-provider tests do not prove current provider availability.
 8. Configure daily cleanup using the workflow below, then protect `main` after the `verify` CI check appears. The repository includes `scripts/configure-branch-protection.ps1` for administrators authenticated with `gh`; it requires one approval, an up-to-date passing `verify` check, resolved conversations, and prohibits force pushes and branch deletion.
 
@@ -125,6 +121,6 @@ frontend/
 
 Shared academic tables: `app_users`, `students`, `enrollments`, `course_presentations`, `academic_clocks`, `assessments`, `student_assessments`, `vle_sites`, `student_vle_events`, `predictions`.
 
-Gateway-owned tables: `edufusion_schema_migrations`, `edufusion_chat_history`, `edufusion_lecture_jobs`, `edufusion_lecture_transcripts`, `edufusion_lecture_quizzes`, `edufusion_student_scenarios`, `edufusion_clock_commands`, `edufusion_oral_exam_sessions`, `edufusion_oral_exam_turns`.
+Gateway-owned tables: `edufusion_schema_migrations`, `auth_sessions`, `auth_rate_limits`, `auth_identities`, `oauth_flows`, `edufusion_chat_history`, `edufusion_lecture_jobs`, `edufusion_lecture_transcripts`, `edufusion_lecture_quizzes`, `edufusion_student_scenarios`, `edufusion_clock_commands`, `edufusion_oral_exam_sessions`, `edufusion_oral_exam_turns`.
 
 The two MP4 files at repository root are source assets. The web application serves the processed files in `frontend/public`; keep source assets outside the delivery bundle.

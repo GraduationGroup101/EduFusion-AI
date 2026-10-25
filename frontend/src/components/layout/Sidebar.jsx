@@ -2,7 +2,7 @@ import Brand from '../Brand';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X } from 'lucide-react';
+import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const overview = { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', exact: true };
@@ -69,8 +69,11 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
     };
   }, [mobileOpen, isMobile, menuRef]);
 
-  const handleLogout = () => {
-    logout(); toast.success('Signed out successfully'); onMobileClose(); navigate('/login');
+  const handleLogout = async () => {
+    onMobileClose();
+    await logout();
+    navigate('/login', { replace: true });
+    toast.success('Signed out');
   };
 
   return <aside id="workspace-navigation" ref={asideRef}
@@ -92,9 +95,11 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       </div>)}
     </nav>
     <div className="sidebar-account">
-      <div className="account-identity"><span className="account-avatar"><User size={17}/></span>
-        {!compact && <div className="min-w-0"><p className="truncate font-semibold">{user?.student_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{user?.role}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
-      </div>
+      <NavLink to="/dashboard/account" onClick={onMobileClose} title="Account and security" aria-label={compact ? 'Account and security' : undefined}
+        className={({isActive}) => `account-identity account-link ${isActive ? 'sidebar-item-active' : ''}`}><span className="account-avatar"><User size={17}/></span>
+        {!compact && <div className="min-w-0 flex-1"><p className="truncate font-semibold">{user?.student_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{user?.role}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
+        {!compact && <ShieldCheck size={15} className="shrink-0 text-muted" aria-hidden="true"/>}
+      </NavLink>
       <div className="account-actions">
         <button onClick={handleLogout} className="sidebar-link" aria-label="Sign out" title="Sign out"><LogOut size={17}/>{!compact && <span>Sign out</span>}</button>
         <button onClick={() => setCollapsed(value => !value)} className="icon-button hidden md:inline-flex" aria-label={compact ? 'Expand navigation' : 'Collapse navigation'} title={compact ? 'Expand navigation' : 'Collapse navigation'}>

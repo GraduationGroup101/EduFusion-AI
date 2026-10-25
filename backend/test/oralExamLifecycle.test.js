@@ -6,7 +6,7 @@ const {randomUUID} = require('node:crypto');
 const {PGlite} = require('@electric-sql/pglite');
 const WebSocket = require('ws');
 const request = require('supertest');
-const jwt = require('jsonwebtoken');
+const { sessionHeaders } = require('./helpers/session');
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'isolated-reliability-test-secret-at-least-32';
 process.env.ORAL_EXAM_ENABLED = 'true';
@@ -198,7 +198,7 @@ test('a LectureScribe health 502 leaves the exam status, lease, deadline and tur
   try {
     global.fetch=async()=>new Response('{"error":"transcription unavailable"}',{status:502,headers:{'content-type':'application/json'}});
     const before=await store.get(user,row.id);
-    const response=await request(server).get('/api/lecture-scribe/health').set('Authorization','Bearer '+jwt.sign(user,process.env.JWT_SECRET,{expiresIn:'24h'}));
+    const response=await request(server).get('/api/lecture-scribe/health').set(await sessionHeaders(user));
     assert.equal(response.status,502);
     const after=await store.get(user,row.id);
     assert.equal(after.status,'active');assert.equal(after.lease_token,lease.token);
@@ -246,8 +246,8 @@ test('overlapping handshakes: a delayed older authentication cannot replace a ne
   let slowStarted;const slowStart=new Promise(resolve=>{slowStarted=resolve;});
   const racingServer=require('node:http').createServer();
   racingServer.listen(0,'127.0.0.1');await once(racingServer,'listening');
-  const racingRuntime=attachRealtime(racingServer,{...runtimeDependencies,authenticate:async token=>{
-    if(token==='slow-auth'){slowStarted();await slowAuth;}
+  const racingRuntime=attachRealtime(racingServer,{...runtimeDependencies,authenticate:async (_req,msg)=>{
+    if(msg.token==='slow-auth'){slowStarted();await slowAuth;}
     return {user,expires:Date.now()+3600000};
   }});
   const row=await session(),key=randomUUID();
@@ -325,40 +325,40 @@ test('initial JSON validation provider rejection recovers on the welcomed connec
 
 
 test('oral session creation and lifecycle have no daily or shared AI request quota',async()=>{
- const auth='Bearer '+jwt.sign(user,process.env.JWT_SECRET,{expiresIn:'1h'});
+ const auth=await sessionHeaders(user);
  const body={language:'en',source:{kind:'text',title:'Quota regression',text:'Routers forward packets between networks using routing tables. Switches connect devices in a local network and forward frames.'}};
  let first,key;
  for(let i=0;i<32;i++){
   const requestKey=randomUUID();
-  const response=await request(server).post('/api/oral-exam/sessions').set('Authorization',auth).set('Idempotency-Key',requestKey).send(body);
+  const response=await request(server).post('/api/oral-exam/sessions').set(auth).set('Idempotency-Key',requestKey).send(body);
   assert.equal(response.status,201,JSON.stringify(response.body));
   if(!i){first=response.body.session;key=requestKey;}
  }
- const replay=await request(server).post('/api/oral-exam/sessions').set('Authorization',auth).set('Idempotency-Key',key).send(body);
+ const replay=await request(server).post('/api/oral-exam/sessions').set(auth).set('Idempotency-Key',key).send(body);
  assert.equal(replay.status,201);assert.equal(replay.body.session.id,first.id);
- const conflict=await request(server).post('/api/oral-exam/sessions').set('Authorization',auth).set('Idempotency-Key',key).send({...body,language:'ar'});
+ const conflict=await request(server).post('/api/oral-exam/sessions').set(auth).set('Idempotency-Key',key).send({...body,language:'ar'});
  assert.equal(conflict.status,409);
  await assert.rejects(()=>store.get({id_student:991},first.id),{statusCode:404});
  assert.equal((await request(server).post('/api/oral-exam/sessions').set('Idempotency-Key',randomUUID()).send(body)).status,401);
  try{
-  for(let i=0;i<32;i++)assert.equal((await request(server).post('/api/oral-exam/sessions/'+first.id+'/start').set('Authorization',auth)).status,200);
-  for(let i=0;i<32;i++)assert.equal((await request(server).post('/api/oral-exam/sessions/'+first.id+'/evaluation').set('Authorization',auth)).status,409);
+  for(let i=0;i<32;i++)assert.equal((await request(server).post('/api/oral-exam/sessions/'+first.id+'/start').set(auth)).status,200);
+  for(let i=0;i<32;i++)assert.equal((await request(server).post('/api/oral-exam/sessions/'+first.id+'/evaluation').set(auth)).status,409);
  }finally{await store.finish(user,first.id);}
 });
 
 
 test('deletion is owner-only, refuses active exams and cascades saved turns',async()=>{
- const row=await session(),auth='Bearer '+jwt.sign(user,process.env.JWT_SECRET,{expiresIn:'1h'});
+ const row=await session(),auth=await sessionHeaders(user);
  const url='/api/oral-exam/sessions/'+row.id;
  assert.equal((await request(server).delete(url)).status,401);
  await assert.rejects(()=>store.remove({id_student:991},row.id),{statusCode:404});
- assert.equal((await request(server).delete(url).set('Authorization',auth)).status,409);
+ assert.equal((await request(server).delete(url).set(auth)).status,409);
  const c=await connect(row.id,randomUUID());try{await c.until(e=>e.type==='question');}finally{c.ws.terminate();await c.closed;}
  await store.finish(user,row.id);
- assert.equal((await request(server).delete(url).set('Authorization',auth)).status,204);
- assert.equal((await request(server).get(url).set('Authorization',auth)).status,404);
+ assert.equal((await request(server).delete(url).set(auth)).status,204);
+ assert.equal((await request(server).get(url).set(auth)).status,404);
  assert.equal((await database.query('SELECT * FROM edufusion_oral_exam_turns WHERE session_id=$1',[row.id])).rows.length,0);
- assert.equal((await request(server).delete(url).set('Authorization',auth)).status,404);
+ assert.equal((await request(server).delete(url).set(auth)).status,404);
 });
 
 test('provider quota failures explain the shared provider limit without reconnect loops',async()=>{

@@ -13,8 +13,9 @@ export default {
         'border': '#DDE6DF',
       },
       fontFamily: {
-        sans: ['DM Sans', 'system-ui', 'sans-serif'],
-        display: ['DM Sans', 'system-ui', 'sans-serif'],
+        // DM Sans has no Arabic glyphs; the browser falls back to Plex Arabic for them.
+        sans: ['DM Sans', 'IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
+        display: ['DM Sans', 'IBM Plex Sans Arabic', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
       animation: {

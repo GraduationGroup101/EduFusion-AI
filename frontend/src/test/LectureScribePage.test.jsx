@@ -14,7 +14,7 @@ const auth=vi.hoisted(()=>({user:null}));
 vi.mock('../context/AuthContext',()=>({useAuth:()=>({user:auth.user,logout:vi.fn()}),AuthProvider:({children})=>children}));
 vi.mock('../services/api',()=>({
   lectureScribeService:{health:vi.fn(),listJobs:vi.fn(),getJob:vi.fn(),getTranscript:vi.fn(),createJob:vi.fn(),adminSaves:vi.fn()},
-  studentService:{getPredictionData:vi.fn()},authService:{me:vi.fn()},default:{},
+  studentService:{getPredictionData:vi.fn(()=>Promise.resolve({data:{enrollments:[]}}))},authService:{me:vi.fn()},default:{},
 }));
 vi.mock('../services/lectureStudy',()=>({lectureStudyService:{status:vi.fn(),list:vi.fn(),adminList:vi.fn(),create:vi.fn(),import:vi.fn()}}));
 vi.mock('../services/lectureTools',()=>({lectureToolsService:{status:vi.fn(),history:vi.fn(),ask:vi.fn(),clear:vi.fn(),quizzes:vi.fn(),generate:vi.fn()}}));
