@@ -80,6 +80,36 @@ Sign-up requires a Google-verified email and can be restricted to the university
    - `https://<domain>/api/auth/google/callback` (production)
 3. Configure the consent screen with the scopes `openid email profile`.
 
+## Server rollout (Dokploy staging: `https://staging.edufusion.tech`)
+
+The backend never migrates on start, and `/api/ready` stays `503` until the new tables exist, so the release smoke would reject a deploy made before migrating. Do the steps in this order:
+
+1. **Back up** the EduFusion database.
+2. **Migrate from the release image** with the migration-owner database URL (not the restricted runtime role):
+   ```sh
+   docker run --rm --network <database-network> -e DATABASE_URL='<owner-url>' -e DB_SSL=false <backend-image> node scripts/migrate.js
+   ```
+   It applies `013`, `015` and `016` once; running it again is a no-op.
+3. **Grant the runtime role**, only if the backend connects with a least-privileged role:
+   ```sql
+   GRANT SELECT, INSERT, UPDATE, DELETE ON auth_sessions, auth_rate_limits, auth_identities, oauth_flows TO <runtime_role>;
+   GRANT USAGE, SELECT ON SEQUENCE auth_identities_id_seq TO <runtime_role>;
+   GRANT UPDATE (pin_hash, pin_format) ON students TO <runtime_role>;
+   ```
+   The `UPDATE` on `students` is for PIN changes. Google sign-up additionally inserts into `students` and `enrollments`; leave `GOOGLE_SIGNUP_ENABLED` off if the runtime role must not create academic records.
+4. **Backend environment:** `FRONTEND_URL=https://staging.edufusion.tech` (also used as `APP_ORIGIN`). Keep the accepted `TRUST_PROXY`. `JWT_SECRET` is no longer read by the gateway (the Chatbot identity signer uses its own RSA key).
+5. **Deploy** the backend, then the frontend. Check:
+   - `/api/ready` returns 200.
+   - `/api/auth/me` returns 401 with `code: unauthenticated`.
+   - `/api/auth/providers` answers.
+   - A staff and a student sign-in work.
+   Everyone signs in once, because old tokens are no longer accepted.
+6. **Google (optional):**
+   1. Create a Web OAuth client and add the redirect URI `https://staging.edufusion.tech/api/auth/google/callback`.
+   2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Add `GOOGLE_SIGNUP_ENABLED=true` and `GOOGLE_ALLOWED_DOMAINS` only after the team agrees.
+   3. Redeploy the backend.
+7. **Housekeeping:** run `node scripts/cleanup.js` from the backend image daily. It removes ended sessions, expired rate-limit counters and finished Google flows.
+
 ## Migration notes
 
 - Migrations `013_student_active.sql`, `015_auth_sessions.sql` and `016_auth_identities.sql` must be applied before the release serves traffic. `/api/ready` checks the new tables.

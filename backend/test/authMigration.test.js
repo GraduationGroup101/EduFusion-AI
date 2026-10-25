@@ -218,6 +218,10 @@ test('cookie-authenticated writes require the same-origin header and origin', as
   assert.equal((await request(app).post('/api/auth/logout').set('Cookie', cookie)).status, 403);
   assert.equal((await request(app).post('/api/auth/logout').set(as(cookie)).set('Origin', 'https://evil.example')).status, 403);
   assert.equal((await request(app).get('/api/auth/me').set('Cookie', cookie)).status, 200);
+  // Behind a TLS proxy the backend sees http, but the page origin is https on the same public host.
+  const proxied = cookieOf(await login('101', 'student-test-pin'));
+  assert.equal((await request(app).post('/api/auth/logout').set(as(proxied))
+    .set('Host', 'staging.edufusion.example').set('Origin', 'https://staging.edufusion.example')).status, 200);
   assert.equal((await request(app).post('/api/auth/logout').set(as(cookie)).set('Origin', 'http://localhost:3000')).status, 200);
 });
 

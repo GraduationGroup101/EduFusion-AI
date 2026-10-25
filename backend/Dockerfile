@@ -10,6 +10,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 COPY backend/src ./src
 COPY backend/migrations ./migrations
+# Lets an operator apply migrations from the exact release image before it serves
+# traffic: `node scripts/migrate.js` (the server never migrates on its own).
+COPY backend/scripts/migrate.js backend/scripts/cleanup.js ./scripts/
 
 USER node
 
