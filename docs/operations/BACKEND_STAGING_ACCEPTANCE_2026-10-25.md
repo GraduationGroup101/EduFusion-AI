@@ -66,7 +66,8 @@ cookie/ownership/privilege assertions:
 
 - Student, admin and advisor credential login and session restoration.
 - Original pre-rollout sessions exchanged once, with original expiry; replay,
-  expired/unauthenticated access, logout and revocation fail closed.
+  unauthenticated access, logout and revocation fail closed. Expiry edge cases
+  are covered by the automated auth regression suite.
 - Actual browser session exchange, removal of the old localStorage token,
   fresh form login into `/dashboard`, HttpOnly cookie isolation and logout.
 - Existing role policy preserved: admin dashboard access succeeds; student and
