@@ -26,8 +26,8 @@ Accounts prepared: **nizar, basem, abdullah_sh, moe**. Access remains disabled u
    | Server | `127.0.0.1` | `127.0.0.1` |
    | Port | `15432` | `27018` |
    | User/password | Your personal `postgres` values | Your personal `mongo` values |
-   | Database | `edufusion_academic_protected` (or `edufusion_synthetic`) | Your `mongo.database` value |
-   | Authentication database | — | Your `mongo.authSource` value |
+   | Database | `edufusion_academic_protected` (or `edufusion_synthetic`) | `edufusion_chatbot_staging` |
+   | Authentication database | — | `edufusion_chatbot_staging` |
    | Extra settings | SSL off inside the encrypted SSH tunnel | `directConnection=true`; TLS off inside SSH |
 
    PostgreSQL grants owner-level administration of the two staging application databases. MongoDB grants `dbOwner` only on the Chatbot application database. These personal roles have no cluster superuser or application-service credentials.

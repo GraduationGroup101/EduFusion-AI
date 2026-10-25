@@ -161,7 +161,9 @@ def activate(name, public_key, fingerprint):
     raw = Path(public_key).read_text().strip()
     if '\n' in raw or not re.fullmatch(r'(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256) [A-Za-z0-9+/]+={0,3}( .*)?', raw):
         raise ValueError('A single public key without authorized_keys options is required')
-    actual = run(['ssh-keygen', '-lf', public_key]).split()[1]
+    # Fingerprint the exact bytes being enrolled, not a second read of a file
+    # that could change between verification and authorized_keys installation.
+    actual = run(['ssh-keygen', '-lf', '-'], raw).split()[1]
     if not fingerprint.startswith('SHA256:') or actual != fingerprint:
         raise RuntimeError('Identity verification must include the matching out-of-band key fingerprint')
     account = 'efdb_' + name
@@ -175,12 +177,14 @@ def activate(name, public_key, fingerprint):
         raise RuntimeError('Incomplete prior enrollment requires operator review')
     # Fail before any grants if independent Qdrant credentials are unavailable.
     token = developer_token(name)
+    app_db = environment('edufusion-staging-chatbot')['MONGO_DB_NAME']
+    if app_db != 'edufusion_chatbot_staging':
+        raise RuntimeError('Unexpected MongoDB database; no grants made')
     pg_password, mongo_password = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     role = 'edufusion_dev_' + name
     # Owner membership is limited to the two application databases. No SUPERUSER,
     # CREATEROLE, CREATEDB, replication, server-file or Dokploy privileges.
     postgres(f"BEGIN; CREATE ROLE {role} LOGIN INHERIT NOSUPERUSER NOCREATEROLE NOCREATEDB NOREPLICATION NOBYPASSRLS PASSWORD '{pg_password}'; GRANT edufusion_db_user,edufusion_synthetic_owner TO {role}; COMMIT;")
-    app_db = environment('edufusion-staging-chatbot')['MONGO_DB_NAME']
     mongo('const app=client.getDB(' + json.dumps(app_db) + ');if(app.getUser(' + json.dumps(role) + '))throw Error("User exists");app.createUser(' + json.dumps({'user': role, 'pwd': mongo_password, 'roles': [{'role': 'dbOwner', 'db': app_db}]}) + ');')
     bundle = {'host': '57.131.165.60', 'ssh_user': account, 'targets': targets(),
               'postgres': {'user': role, 'password': pg_password, 'databases': ['edufusion_academic_protected', 'edufusion_synthetic']},
