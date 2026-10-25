@@ -109,7 +109,8 @@ class Psql:
         if password is not None:
             self.argv += ['-e', 'PGPASSWORD']
             self.env['PGPASSWORD'] = password
-        self.argv += [container, 'psql', '-X', '-w', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U', user, '-d', database]
+        self.argv += [container, 'psql', '-X', '-w', '-qAt', '-v', 'ON_ERROR_STOP=1',
+                      '-v', 'VERBOSITY=sqlstate', '-U', user, '-d', database]
         self.errors = tempfile.TemporaryFile()
         self.process = subprocess.Popen(self.argv, env=self.env, stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=self.errors, text=True)
@@ -129,7 +130,9 @@ class Psql:
             lines.append(line.rstrip('\n'))
             if sum(map(len, lines)) > 8 * 1024 * 1024:
                 deny('backend_migration_sql_output_limit')
-        deny('backend_migration_sql_failed')
+        self.errors.seek(0)
+        codes = re.findall(rb'(?:ERROR|FATAL):\s+([0-9A-Z]{5})\b', self.errors.read())
+        deny('backend_migration_sql_' + (codes[-1].decode() if codes else 'failed'))
 
     def json(self, text):
         return json.loads(self.query(text))
@@ -200,10 +203,13 @@ def image_files(image):
         execute(['docker', 'rm', container])
 
 
-def node_probe(image, network_container, database_url, *, auth=False):
+def node_probe(image, network_container, database_url, *, auth=False, accounts=None):
     # No owner credentials, other service credentials, sockets, mounts or ports.
     program = "const db=require('./src/db');(async()=>{await require('./src/db/readiness').assertDatabaseReady();"
     if auth:
+        if not accounts:
+            deny('backend_probe_fixtures_missing')
+        program += 'const accounts=' + json.dumps(accounts) + ';'
         program += r"""
         const app=require('./src/app');const server=app.listen(0,'127.0.0.1');
         await new Promise(r=>server.once('listening',r));
@@ -215,8 +221,7 @@ def node_probe(image, network_container, database_url, *, auth=False):
           return {status:r.status,body:await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};};
         const assert=require('node:assert/strict');
         try {
-          for (const [username,password,role] of [['2147483001','migration-student-pin','student'],
-            ['migration-probe-admin','migration-staff-password','admin']]) {
+          for (const [username,password,role] of accounts) {
             const bad=await call('/api/auth/login',{username,password:'wrong'});assert.equal(bad.status,401);
             const login=await call('/api/auth/login',{username,password});assert.equal(login.status,200);
             assert.equal(login.body.user.role,role);assert.ok(login.cookie);assert.equal(login.body.token,undefined);
@@ -239,6 +244,16 @@ def node_probe(image, network_container, database_url, *, auth=False):
     for key in ['DATABASE_URL', 'DB_SSL', 'NODE_ENV', 'JWT_SECRET']:
         args += ['-e', key]
     execute(args + ['--entrypoint', 'node', image, '-e', program], env=env, timeout=90)
+
+
+def unused_probe_id(db, table, column, *, staff=False):
+    # Imported data, earlier tests or real staff may occupy any fixed test ID.
+    # Find a fresh ID in the isolated copy; never overwrite an existing account.
+    for _ in range(32):
+        value = (2147483648 if staff else 1) + secrets.randbelow(2147483647)
+        if db.query('SELECT count(*) FROM ' + quote(table) + ' WHERE ' + quote(column) + '=' + str(value)) == '0':
+            return value
+    deny('backend_probe_identity_space_unavailable')
 
 
 def prepare_backend(docker, policy, image, sha, receipt_dir, *, ops, rehearse_only=False):
@@ -354,16 +369,21 @@ def prepare_backend(docker, policy, image, sha, receipt_dir, *, ops, rehearse_on
                 if any(privileges.values()):
                     deny('backend_academic_write_privilege_detected')
                 # Fixtures are created only in the isolated restored database.
-                restored.query("INSERT INTO students(id_student,student_name,pin_hash,pin_format) VALUES "
-                               "(2147483001,'Migration probe','migration-student-pin','legacy')")
+                student_id = unused_probe_id(restored, 'students', 'id_student')
+                staff_id = unused_probe_id(restored, 'app_users', 'id', staff=True)
+                staff_name = 'migration-probe-' + secrets.token_hex(8)
+                restored.query("INSERT INTO students(id_student,student_name,pin_hash,pin_format) VALUES ("
+                               + str(student_id) + ",'Migration probe','migration-student-pin','legacy')")
                 # A >32-bit staff ID exercises the imported schema's real type.
                 hash_program = "process.stdout.write(require('bcryptjs').hashSync('migration-staff-password',4))"
                 staff_hash = execute(['docker', 'run', '--rm', '--network', 'none', '--read-only',
                                       '--entrypoint', 'node', image, '-e', hash_program]).decode()
-                restored.query("INSERT INTO app_users(id,username,password_hash,role) VALUES "
-                               "(2147483650,'migration-probe-admin'," + literal(staff_hash) + ",'admin')")
+                restored.query("INSERT INTO app_users(id,username,password_hash,role) VALUES ("
+                               + str(staff_id) + ',' + literal(staff_name) + ',' + literal(staff_hash) + ",'admin')")
             clone_url = 'postgresql://' + RUNTIME_ROLE + ':' + clone_password + '@127.0.0.1:5432/' + clone_db
-            node_probe(image, clone, clone_url, auth=True)
+            node_probe(image, clone, clone_url, auth=True, accounts=[
+                [str(student_id), 'migration-student-pin', 'student'],
+                [staff_name, 'migration-staff-password', 'admin']])
             old_image = current['Spec']['TaskTemplate']['ContainerSpec']['Image']
             node_probe(old_image, clone, clone_url)
             ops.private_json(backup / 'restore-verified.json', {'exact_archive_restored': True,

@@ -82,6 +82,22 @@ class BackendMigrationTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 dokploy_pin.platform_pin_payload(name, image)
 
+    def test_probe_id_collision_uses_a_fresh_identity_without_overwriting(self):
+        db = Mock()
+        db.query.side_effect = ['1', '0']
+        with patch.object(migrations.secrets, 'randbelow', side_effect=[100, 101]):
+            self.assertEqual(migrations.unused_probe_id(db, 'students', 'id_student'), 102)
+        self.assertTrue(all(call.args[0].startswith('SELECT count(*)') for call in db.query.call_args_list))
+
+    def test_probe_staff_ids_exercise_bigint_and_exhaustion_fails_closed(self):
+        db = Mock()
+        db.query.return_value = '0'
+        with patch.object(migrations.secrets, 'randbelow', return_value=0):
+            self.assertEqual(migrations.unused_probe_id(db, 'app_users', 'id', staff=True), 2147483648)
+        db.query.return_value = '1'
+        with self.assertRaisesRegex(migrations.MigrationDenied, 'identity_space_unavailable'):
+            migrations.unused_probe_id(db, 'students', 'id_student')
+
 
 if __name__ == '__main__':
     unittest.main()
