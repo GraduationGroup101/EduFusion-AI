@@ -5,6 +5,7 @@ Use after the guarded live-image promotion. All runtime settings remain in
 Dokploy; all secret-bearing rows are captured only in private root backups.
 """
 import hashlib,json,os,pathlib,re,subprocess,sys,time
+import stat
 
 TARGETS={
  'backend':('VRVTKJPiLkvhc5loh_vQG','edufusion-stagingbackend-gubtpa'),
@@ -15,6 +16,30 @@ TARGETS={
  'chatbot':('jBXk-hWJ9sow4xszaY6-7','compose-input-back-end-panel-8hwwp1'),
 }
 ENV='ylmrCXOUvkbitlrxXyxv3'
+
+def platform_pin_payload(name,image):
+ if name not in ('backend','frontend') or not re.fullmatch(r'sha256:[0-9a-f]{64}',image):
+  raise RuntimeError('unsupported_platform_pin')
+ return {'applicationId':TARGETS[name][0],'dockerImage':image,'applicationStatus':'done'}
+
+def update_platform_pin_via_api(name,image):
+ # Root-private controller credential, never passed as a command argument or
+ # supplied to application images. No SQL mutation of Dokploy's database.
+ path=pathlib.Path('/etc/edufusion-staging-cicd/dokploy-pin-api-key')
+ info=path.lstat()
+ if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode & 0o077:
+  raise RuntimeError('unsafe_dokploy_controller_api_key')
+ key=path.read_text().strip()
+ if not key or len(key)>1024:raise RuntimeError('invalid_dokploy_controller_api_key')
+ container=run(['docker','ps','-q','--filter','label=com.docker.swarm.service.name=dokploy'])
+ if not re.fullmatch(r'[a-f0-9]{12,64}',container):raise RuntimeError('dokploy_container_not_unique')
+ code=r'''const fs=require('node:fs');const input=JSON.parse(fs.readFileSync(0,'utf8'));
+ fetch('http://127.0.0.1:3000/api/application.update',{method:'POST',redirect:'error',
+ headers:{'Content-Type':'application/json','x-api-key':input.key},body:JSON.stringify(input.payload),
+ signal:AbortSignal.timeout(10000)}).then(async r=>{await r.arrayBuffer();if(!r.ok)throw Error();
+ process.stdout.write('supported_dokploy_pin_update',()=>process.exit(0));}).catch(()=>process.exit(1));'''
+ output=run(['docker','exec','-i',container,'node','-e',code],json.dumps({'key':key,'payload':platform_pin_payload(name,image)}))
+ if output!='supported_dokploy_pin_update':raise RuntimeError('dokploy_pin_api_update_failed')
 
 def run(args,input=None):
  r=subprocess.run(args,input=input,text=True,capture_output=True,timeout=20)
@@ -63,7 +88,12 @@ def main():
  # concurrent environment/network/operator change between inspection and save.
  snapshot=json.dumps(before).replace("'","''")
  update='UPDATE '+table+' a SET '+setters+' WHERE "'+key+'"=\''+identity+'\' AND to_jsonb(a)=\''+snapshot+'\'::jsonb RETURNING "'+key+'";'
- if query('BEGIN; SET LOCAL lock_timeout=\'3s\'; SET LOCAL statement_timeout=\'10s\'; '+update+' COMMIT;')!=identity:
+ if name in ('backend','frontend'):
+  # Only the requested image/status fields reach the supported API; unrelated
+  # configuration cannot be overwritten even if another operator edits it.
+  if json.loads(query(sql))!=before:raise RuntimeError('dokploy_metadata_changed_before_api_update')
+  update_platform_pin_via_api(name,image)
+ elif query('BEGIN; SET LOCAL lock_timeout=\'3s\'; SET LOCAL statement_timeout=\'10s\'; '+update+' COMMIT;')!=identity:
   raise RuntimeError('dokploy_metadata_compare_and_swap_failed')
  after=json.loads(query(sql));compare=dict(after)
  for field in (['composeFile','composeStatus'] if name=='chatbot' else ['dockerImage','applicationStatus']):compare[field]=before[field]

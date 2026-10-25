@@ -8,6 +8,7 @@ import tempfile
 
 import backend_migrations as migrations
 import guarded_release as release
+import dokploy_pin
 
 
 class BackendMigrationTests(unittest.TestCase):
@@ -71,6 +72,15 @@ class BackendMigrationTests(unittest.TestCase):
         second = first.replace(b'abc', b'def')
         self.assertEqual(migrations.normalized_schema(first), migrations.normalized_schema(second))
         self.assertNotEqual(migrations.normalized_schema(first), migrations.normalized_schema(first.replace(b'GRANT', b'REVOKE')))
+
+    def test_supported_platform_pin_api_changes_only_image_and_status(self):
+        image = 'sha256:' + 'a' * 64
+        for name in ['backend', 'frontend']:
+            self.assertEqual(dokploy_pin.platform_pin_payload(name, image), {
+                'applicationId': dokploy_pin.TARGETS[name][0], 'dockerImage': image, 'applicationStatus': 'done'})
+        for name in ['production', 'lecture', 'edupredict']:
+            with self.assertRaises(RuntimeError):
+                dokploy_pin.platform_pin_payload(name, image)
 
 
 if __name__ == '__main__':
