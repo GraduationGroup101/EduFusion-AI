@@ -122,8 +122,8 @@ export default function ScenarioResults({ row, prediction, scenario, status, sce
           </div>
           <p className="text-sm text-light-accent/65">
             Saving or evaluating a scenario does not change your academic records. {scenario.plan
-              ? 'These targets are yours to work towards; your real grades, activity and actual prediction are unchanged.'
-              : 'You can keep it as personal targets instead. Nothing about your real records or actual prediction changes.'}
+              ? 'This scenario is selected as your current prediction above. Your original prediction, real grades and activity are preserved.'
+              : 'Adopting this plan also selects its estimate as your current prediction. You can switch back to the original at any time.'}
           </p>
           {steps.length > 0 ? (
             <ol className="space-y-1 text-sm text-light-accent/80 list-decimal pl-5">{steps.map((step) => <li key={step}>{step}</li>)}</ol>
@@ -131,7 +131,7 @@ export default function ScenarioResults({ row, prediction, scenario, status, sce
             <p className="text-sm text-light-accent/60">This scenario has no forward-looking targets.</p>
           )}
           <div className="scenario-actions">
-            <button type="button" className="button-outline" onClick={onTogglePlan} disabled={busy}>
+            <button type="button" className="button-outline" onClick={onTogglePlan} disabled={busy || (!scenario.plan && !scenarioPrediction)}>
               {scenario.plan ? <><FlagOff size={14} aria-hidden="true" />Remove learning plan</> : <><Flag size={14} aria-hidden="true" />Use as my learning plan</>}
             </button>
           </div>
