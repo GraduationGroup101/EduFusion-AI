@@ -25,7 +25,7 @@ class AccessTests(unittest.TestCase):
                 mongo.assert_not_called()
 
     def test_unknown_identity_is_rejected(self):
-        with self.assertRaises(AssertionError):
+        with self.assertRaises(PermissionError):
             access.activate('not-approved', 'unused', 'SHA256:unused')
 
     def test_authorized_keys_options_cannot_be_supplied_as_the_key(self):
@@ -33,7 +33,7 @@ class AccessTests(unittest.TestCase):
             key = Path(tmp) / 'test.pub'
             key.write_text('command="sh" ssh-ed25519 AAAA')
             with patch.object(access, 'run') as run:
-                with self.assertRaises(AssertionError):
+                with self.assertRaises(ValueError):
                     access.activate('nizar', str(key), 'SHA256:unused')
                 run.assert_not_called()
 
@@ -60,6 +60,12 @@ class AccessTests(unittest.TestCase):
         with patch.object(access.pwd, 'getpwuid', return_value=User()), patch.dict(access.os.environ, {'SSH_ORIGINAL_COMMAND': 'sh'}):
             with self.assertRaises(RuntimeError):
                 access.deliver()
+
+    def test_administration_requires_root_independently_of_assertion_settings(self):
+        with patch.object(access.os, 'geteuid', return_value=1000), patch.object(access.sys, 'argv', ['access.py', 'prepare']), patch.object(access, 'prepare') as prepare:
+            with self.assertRaises(PermissionError):
+                access.main()
+            prepare.assert_not_called()
 
 
 if __name__ == '__main__':

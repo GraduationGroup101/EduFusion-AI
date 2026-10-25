@@ -76,8 +76,9 @@ def developer_token(name, lifetime=604800):
         raise RuntimeError('Enable and verify Qdrant JWT RBAC before onboarding')
     encode = lambda value: base64.urlsafe_b64encode(value).rstrip(b'=')
     head = encode(json.dumps({'alg': 'HS256', 'typ': 'JWT'}, separators=(',', ':')).encode())
-    payload = encode(json.dumps({'sub': name, 'access': 'm', 'iat': int(time.time()),
-                                 'exp': int(time.time()) + lifetime, 'jti': secrets.token_hex(16)}, separators=(',', ':')).encode())
+    now = int(time.time())
+    payload = encode(json.dumps({'sub': name, 'access': 'm', 'iat': now,
+                                 'exp': now + lifetime, 'jti': secrets.token_hex(16)}, separators=(',', ':')).encode())
     data = head + b'.' + payload
     signature = hmac.new(env['QDRANT__SERVICE__API_KEY'].encode(), data, hashlib.sha256).digest()
     return (data + b'.' + encode(signature)).decode()
@@ -155,9 +156,11 @@ Match all
 
 
 def activate(name, public_key, fingerprint):
-    assert name in DEVELOPERS
+    if name not in DEVELOPERS:
+        raise PermissionError('Developer is not on the approved list')
     raw = Path(public_key).read_text().strip()
-    assert '\n' not in raw and re.fullmatch(r'(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256) [A-Za-z0-9+/]+={0,3}( .*)?', raw)
+    if '\n' in raw or not re.fullmatch(r'(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp256) [A-Za-z0-9+/]+={0,3}( .*)?', raw):
+        raise ValueError('A single public key without authorized_keys options is required')
     actual = run(['ssh-keygen', '-lf', public_key]).split()[1]
     if not fingerprint.startswith('SHA256:') or actual != fingerprint:
         raise RuntimeError('Identity verification must include the matching out-of-band key fingerprint')
@@ -222,7 +225,8 @@ def main():
     args = parser.parse_args()
     if args.action == 'deliver':
         return deliver()
-    assert os.geteuid() == 0, 'Operator-only command'
+    if os.geteuid() != 0:
+        raise PermissionError('Operator-only command')
     os.umask(0o077)
     if args.action == 'prepare':
         prepare()
