@@ -69,6 +69,7 @@ api.interceptors.response.use(
 
 export const authService = {
   me: () => api.get('/auth/me', { skipAuthRedirect: true, timeout: 10000 }),
+  exchangeLegacy: (token) => api.post('/auth/legacy-session', { token }, { skipAuthRedirect: true, timeout: 10000 }),
   login: (username, password, remember) => api.post('/auth/login', { username, password, remember }, { skipAuthRedirect: true }),
   logout: () => api.post('/auth/logout', {}, { skipAuthRedirect: true, timeout: 10000 }),
   logoutAll: () => api.post('/auth/logout-all', {}, { skipAuthRedirect: true }),

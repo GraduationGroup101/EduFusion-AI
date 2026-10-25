@@ -380,6 +380,17 @@ def promote_swarm(docker, policy, image_id, sha, baseline, receipt_dir, *, fresh
     next_spec = image_only_spec(old_spec, image_id)
     private_json(receipt_dir / "previous-service.json", service, exclusive=True)
     fresh_check()
+    if policy.get("backend_migrations"):
+        from backend_migrations import prepare_backend, MigrationDenied
+        try:
+            prepare_backend(docker, policy, image_id, sha, receipt_dir, ops=sys.modules[__name__])
+        except MigrationDenied as error:
+            fail(str(error))
+        # Backup/rehearsal takes time. Revalidate branch, CI and service before
+        # the image update; a schema expansion remains rollback compatible.
+        fresh_check()
+        if docker.service(policy["service"])["Spec"] != old_spec:
+            fail("backend_service_changed_during_migration")
     try:
         # A transport failure can occur after Docker has accepted the update.
         # Inspect current state and recover even when this call itself raises.
@@ -433,6 +444,8 @@ def load_policy(path):
                 fail("lecture_snapshot_lifecycle_unavailable")
         if item.get("enabled") and not item.get("legacy_connections_safe"):
             fail("legacy_deployment_gate_closed")
+        if name == "backend" and item.get("enabled") and item.get("backend_migrations") != "postgres-auth-v1":
+            fail("backend_migration_adapter_required")
     return policy
 
 

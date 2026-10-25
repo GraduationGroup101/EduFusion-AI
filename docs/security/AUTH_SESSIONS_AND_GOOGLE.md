@@ -70,7 +70,11 @@ Sign-up requires a Google-verified email and can be restricted to the university
 | `GOOGLE_ALLOWED_DOMAINS` | Optional comma-separated Workspace domains; checked against the `hd` claim and the email. |
 | `SESSION_COOKIE_SECURE` | Override for local HTTPS testing only; production refuses `false`. |
 
-`JWT_SECRET` is no longer used by the gateway.
+`JWT_SECRET` is used only to exchange pre-rollout sessions during the bounded
+legacy transition. Protected APIs never accept bearer tokens, and login never
+issues them. The exchange is single-use, checks the current account and role,
+requires same-origin protection, and keeps the original token expiry. The
+browser removes its old token only after verifying the new cookie session.
 
 ### Google Cloud setup
 
@@ -82,28 +86,45 @@ Sign-up requires a Google-verified email and can be restricted to the university
 
 ## Server rollout (Dokploy staging: `https://staging.edufusion.tech`)
 
-The backend never migrates on start, and `/api/ready` stays `503` until the new tables exist, so the release smoke would reject a deploy made before migrating. Do the steps in this order:
+The backend never migrates on start. The **existing guarded staging controller**
+applies reviewed migrations from the exact CI-green release image before
+promotion. Developers submit and merge ordinary PRs to `main`; there is no
+manual migration/backport step. Keep native Dokploy Auto Deploy disabled.
 
-1. **Back up** the EduFusion database.
-2. **Migrate from the release image** with the migration-owner database URL (not the restricted runtime role):
-   ```sh
-   docker run --rm --network <database-network> -e DATABASE_URL='<owner-url>' -e DB_SSL=false <backend-image> node scripts/migrate.js
-   ```
-   It applies `013`, `015` and `016` once; running it again is a no-op.
-3. **Grant the runtime role**, only if the backend connects with a least-privileged role:
-   ```sql
-   GRANT SELECT, INSERT, UPDATE, DELETE ON auth_sessions, auth_rate_limits, auth_identities, oauth_flows TO <runtime_role>;
-   GRANT USAGE, SELECT ON SEQUENCE auth_identities_id_seq TO <runtime_role>;
-   GRANT UPDATE (pin_hash, pin_format) ON students TO <runtime_role>;
-   ```
-   The `UPDATE` on `students` is for PIN changes. Google sign-up additionally inserts into `students` and `enrollments`; leave `GOOGLE_SIGNUP_ENABLED` off if the runtime role must not create academic records.
+The controller performs this sequence under its existing global release lock:
+
+1. Verify exact source SHA, successful push CI, image identity, protected
+   application database binding, and reviewed migration digests.
+2. **Back up** all tables, credentials, migration history, schema, ownership and
+   grants using a consistent PostgreSQL 18 snapshot. Encrypt the custom archive
+   with AES-GCM, read it back, and verify decryption.
+3. Restore that saved archive into a temporary PostgreSQL container with no
+   external network, ports or live volume. Compare the full schema and every
+   table's row count and SHA-256 digest. Rehearse all pending migrations, test
+   real student/staff password login and revocation with the restricted role,
+   and verify the preceding Backend image can read the expanded schema.
+4. Apply `013`, `015`, `016`, `017` and `018` in one transaction, retaining all
+   original rows and appending the migration ledger. `017` widens staff foreign
+   keys to BIGINT and grants only required auth-table and credential-column
+   permissions. The runtime retains no DDL or academic insert/update rights.
+5. Recheck source/CI and the service specification, promote only the immutable
+   image, require healthy authenticated-boundary/public smoke, and pin the
+   accepted image. Any activation failure uses the existing verified image
+   rollback; the compatible additive schema stays in place.
+
+Google sign-up additionally requires inserts into academic source records.
+It remains disabled in protected staging; no Google credentials or academic
+write grants are introduced by this fix. PIN-only registration stays closed.
+
+The following settings and checks still apply:
 4. **Backend environment:** `FRONTEND_URL=https://staging.edufusion.tech` (also used as `APP_ORIGIN`). Keep the accepted `TRUST_PROXY`. `JWT_SECRET` is no longer read by the gateway (the Chatbot identity signer uses its own RSA key).
 5. **Deploy** the backend, then the frontend. Check:
    - `/api/ready` returns 200.
    - `/api/auth/me` returns 401 with `code: unauthenticated`.
    - `/api/auth/providers` answers.
    - A staff and a student sign-in work.
-   Everyone signs in once, because old tokens are no longer accepted.
+   Existing sessions can exchange once until the original expiry; expired,
+   revoked, replayed, inactive-account and post-cutover tokens fail closed.
 6. **Google (optional):**
    1. Create a Web OAuth client and add the redirect URI `https://staging.edufusion.tech/api/auth/google/callback`.
    2. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Add `GOOGLE_SIGNUP_ENABLED=true` and `GOOGLE_ALLOWED_DOMAINS` only after the team agrees.
@@ -114,4 +135,8 @@ The backend never migrates on start, and `/api/ready` stays `503` until the new 
 
 - Migrations `013_student_active.sql`, `015_auth_sessions.sql` and `016_auth_identities.sql` must be applied before the release serves traffic. `/api/ready` checks the new tables.
 - `014` is left free for the Phase 2 schema-integrity migration on its branch. Whichever branch merges second updates the Phase 2 migration manifest.
-- Existing JWTs stop working when the release is deployed. Everyone signs in once more.
+- `017_auth_runtime_compatibility.sql` preserves imported BIGINT staff IDs.
+- `018_legacy_session_exchange.sql` preserves existing sessions with a bounded,
+  one-time transition to cookies; protected APIs continue to reject bearers.
+- See [Backend staging migration operations](../operations/BACKEND_STAGING_MIGRATIONS.md)
+  for backup custody, recovery and intentional unsafe-release rejection.

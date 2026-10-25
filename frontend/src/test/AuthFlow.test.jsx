@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import api from '../services/api';
@@ -175,4 +176,74 @@ it('offers a retry instead of a sign-in form when the session cannot be checked'
   reachable = true;
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText('Workspace')).toBeInTheDocument();
+});
+
+it('exchanges a legacy session once and removes it only after the cookie is verified', async () => {
+  localStorage.setItem('token', 'existing-legacy-session');
+  localStorage.setItem('user', JSON.stringify({ id: 7 }));
+  let exchanged = false;
+  respond = (config) => {
+    if (config.url === '/auth/me') return exchanged ? { user: { id: 7, role: 'student' } } : { status: 401 };
+    if (config.url === '/auth/legacy-session') {
+      expect(JSON.parse(config.data)).toEqual({ token: 'existing-legacy-session' });
+      expect(config.headers['X-Requested-With']).toBe('XMLHttpRequest');
+      expect(config.headers.Authorization).toBeUndefined();
+      exchanged = true;
+      return { exchanged: true };
+    }
+    return {};
+  };
+  page('/workspace', <ProtectedRoute><p>Restored workspace</p></ProtectedRoute>, <Route path="/login" element={<p>Login</p>} />);
+  expect(await screen.findByText('Restored workspace')).toBeInTheDocument();
+  expect(calls.filter((config) => config.url === '/auth/legacy-session')).toHaveLength(1);
+  expect(localStorage.getItem('token')).toBeNull();
+  expect(localStorage.getItem('user')).toBeNull();
+});
+
+it('preserves the old session through an exchange outage and retries it', async () => {
+  localStorage.setItem('token', 'existing-legacy-session');
+  let reachable = false;
+  let exchanged = false;
+  respond = (config) => {
+    if (config.url === '/auth/me') return exchanged ? { user: { id: 7, role: 'student' } } : { status: 401 };
+    if (config.url === '/auth/legacy-session') {
+      if (!reachable) return { status: 503 };
+      exchanged = true;
+      return { exchanged: true };
+    }
+    return {};
+  };
+  page('/workspace', <ProtectedRoute><p>Restored workspace</p></ProtectedRoute>, <Route path="/login" element={<p>Login</p>} />);
+  expect(await screen.findByText('We could not reach EduFusion')).toBeInTheDocument();
+  expect(localStorage.getItem('token')).toBe('existing-legacy-session');
+  reachable = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Restored workspace')).toBeInTheDocument();
+  expect(localStorage.getItem('token')).toBeNull();
+});
+
+it('keeps a working cookie session when the browser also has a stale legacy token', async () => {
+  localStorage.setItem('token', 'stale-session');
+  respond = (config) => config.url === '/auth/me' ? { user: { id: 7, role: 'student' } } : {};
+  page('/workspace', <ProtectedRoute><p>Existing cookie workspace</p></ProtectedRoute>, <Route path="/login" element={<p>Login</p>} />);
+  expect(await screen.findByText('Existing cookie workspace')).toBeInTheDocument();
+  expect(calls.filter((config) => config.url === '/auth/legacy-session')).toHaveLength(0);
+  expect(localStorage.getItem('token')).toBeNull();
+});
+
+it('coalesces Strict Mode session restoration so a one-time exchange is not replayed', async () => {
+  localStorage.setItem('token', 'existing-legacy-session');
+  let exchanged = false;
+  respond = (config) => {
+    if (config.url === '/auth/me') return exchanged ? { user: { id: 7, role: 'student' } } : { status: 401 };
+    if (config.url === '/auth/legacy-session') {
+      if (exchanged) return { status: 401 };
+      exchanged = true;
+      return { exchanged: true };
+    }
+    return {};
+  };
+  render(<StrictMode><AuthProvider><MemoryRouter><ProtectedRoute><p>Restored once</p></ProtectedRoute></MemoryRouter></AuthProvider></StrictMode>);
+  expect(await screen.findByText('Restored once')).toBeInTheDocument();
+  expect(calls.filter((config) => config.url === '/auth/legacy-session')).toHaveLength(1);
 });

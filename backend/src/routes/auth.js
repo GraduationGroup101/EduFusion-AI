@@ -15,6 +15,7 @@ const { logAccountError } = require('../lib/accountError');
 const { googleConfig } = require('../lib/googleOAuth');
 const { listUserIdentities } = require('../db/identities');
 const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
+const { exchangeLegacySession } = require('../lib/legacySession');
 const {
   clearSessionCookie,
   createSession,
@@ -119,6 +120,23 @@ router.post('/login', loginLimiter, accountLoginLimiter, async (req, res) => {
     res.status(err.statusCode === 400 ? 400 : 503).json(err.statusCode === 400
       ? { error: err.message, code: 'invalid_request' }
       : { error: 'Account service is temporarily unavailable', code: 'unavailable' });
+  }
+});
+
+router.post('/legacy-session', loginLimiter, async (req, res) => {
+  // There is no session cookie yet, so enforce the same-origin check here too.
+  const origin = req.get('origin');
+  let sameOrigin = !origin;
+  try { if (origin) sameOrigin = new URL(origin).host === req.get('host'); } catch { /* Reject malformed origins. */ }
+  if (!req.get('x-requested-with') || !sameOrigin) {
+    return res.status(403).json({ error: 'Request blocked by cross-site protection', code: 'csrf_rejected' });
+  }
+  try {
+    if (!await exchangeLegacySession(req, res, req.body?.token)) return invalidCredentials(res);
+    res.json({ exchanged: true });
+  } catch (err) {
+    logAccountError('legacy_session_exchange', err);
+    res.status(503).json({ error: 'Account service is temporarily unavailable', code: 'unavailable' });
   }
 });
 

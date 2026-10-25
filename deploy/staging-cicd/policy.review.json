@@ -35,6 +35,7 @@
       "pin_writer": ["/usr/bin/python3", "/usr/local/lib/edufusion-staging-cicd/dokploy_pin.py", "quiz"]
     },
     "backend": {
+      "backend_migrations": "postgres-auth-v1",
       "enabled": false,
       "legacy_connections_safe": true,
       "kind": "swarm",
