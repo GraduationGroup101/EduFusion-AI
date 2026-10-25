@@ -31,6 +31,7 @@ export default function StudentPredictionPage() {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const predictionRequest = useRef(null);
   const scenarioRequest = useRef(null);
   const scenarioPredictionRequest = useRef(null);
@@ -41,7 +42,11 @@ export default function StudentPredictionPage() {
   );
   const payload = selected && form ? buildPayload(form, selected) : null;
   const canSave = Boolean(payload && hasChanges(payload));
-  const busy = saving || deleting;
+  const busy = saving || deleting || selecting;
+  // The existing owner-scoped plan selection is persisted by the API. Keep
+  // original predictions as evidence; adoption changes only the displayed view.
+  const scenarioActive = Boolean(scenario?.plan && scenarioPrediction && !scenarioError && USABLE_STATES.includes(status?.state));
+  const displayedPrediction = scenarioActive ? scenarioPrediction : prediction;
 
   const loadData = async (signal) => {
     setLoading(true);
@@ -164,12 +169,16 @@ export default function StudentPredictionPage() {
 
   const togglePlan = async () => {
     if (!selected || !scenario) return;
+    const adopting = !scenario.plan;
+    setSelecting(true);
     try {
-      const { data } = await studentService.setScenarioPlan(selected.enrollment_id, !scenario.plan);
+      const { data } = await studentService.setScenarioPlan(selected.enrollment_id, adopting);
       setScenario(data.scenario);
-      toast.success(data.message || 'Learning plan updated.');
+      toast.success(adopting ? 'Scenario selected as your current prediction. Your academic records are unchanged.' : 'Original prediction selected. Your saved scenario is unchanged.');
     } catch (err) {
       toast.error(err.response?.data?.error || 'Failed to update the learning plan');
+    } finally {
+      setSelecting(false);
     }
   };
 
@@ -221,7 +230,7 @@ export default function StudentPredictionPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <PageHeader title="EduPredict" icon={BookOpen} description="See your actual academic prediction, then explore a separate what-if scenario without changing any records.">
+      <PageHeader title="EduPredict" icon={BookOpen} description="Choose your current prediction from your original result or a saved what-if scenario. Your academic records stay unchanged.">
         <button onClick={() => runPrediction(selected, true)} disabled={loading || !selected} className="flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm text-light-accent disabled:opacity-60"><RefreshCw className={loading ? 'animate-spin' : ''} size={16} />Rerun actual prediction</button>
       </PageHeader>
 
@@ -255,36 +264,42 @@ export default function StudentPredictionPage() {
               </div>
             </div>
 
-            {prediction ? (
-              <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border bg-surface/40 p-5 space-y-4" aria-label="Actual academic prediction">
+            {scenario?.plan && !scenarioActive && (
+              <p role="status" className="text-sm text-light-accent/65">Your selected scenario is {scenarioError || !USABLE_STATES.includes(status?.state) ? 'unavailable or needs updating' : 'loading'}. Showing your original prediction until it is ready.</p>
+            )}
+            {displayedPrediction ? (
+              <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border bg-surface/40 p-5 space-y-4" aria-label={scenarioActive ? 'Active scenario prediction' : 'Actual academic prediction'}>
                 <div className="flex flex-wrap items-center gap-3">
                   <Sparkles className="w-5 h-5 text-accent" aria-hidden="true" />
-                  <h2 className="font-display font-semibold text-light-accent">Actual academic prediction</h2>
-                  <StatusBadge status="success">From real records</StatusBadge>
+                  <h2 className="font-display font-semibold text-light-accent">{scenarioActive ? 'Current prediction — saved scenario' : 'Actual academic prediction'}</h2>
+                  <StatusBadge status={scenarioActive ? 'warning' : 'success'}>{scenarioActive ? 'Active · hypothetical' : 'From real records'}</StatusBadge>
+                  {scenarioActive && <button type="button" className="button-outline" onClick={togglePlan} disabled={busy}>Use original prediction</button>}
+                  {!scenario?.plan && scenarioPrediction && USABLE_STATES.includes(status?.state) && <button type="button" className="button-outline" onClick={togglePlan} disabled={busy}>Use saved scenario as current prediction</button>}
                 </div>
+                {scenarioActive && <p className="text-sm text-light-accent/65">This saved what-if estimate is your selected view. Your original prediction, academic records and history are preserved.</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                   <div>
                     <p className="text-xs font-mono uppercase text-light-accent/45">Risk level</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{prediction.risk_level}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.risk_level}</p>
                   </div>
                   <div>
                     <p className="text-xs font-mono uppercase text-light-accent/45">Probability</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{formatPercent(prediction.risk_probability)}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{formatPercent(displayedPrediction.risk_probability)}</p>
                   </div>
                   <div>
                     <p className="text-xs font-mono uppercase text-light-accent/45">At risk</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{prediction.at_risk ? 'Yes' : 'No'}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.at_risk ? 'Yes' : 'No'}</p>
                   </div>
                   <div>
                     <p className="text-xs font-mono uppercase text-light-accent/45">Day</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{prediction.day_of_course ?? prediction.model_confidence?.day_of_course ?? selected.current_day}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.based_on_day ?? displayedPrediction.day_of_course ?? displayedPrediction.model_confidence?.day_of_course ?? selected.current_day}</p>
                   </div>
                 </div>
-                {reasonList(prediction.explanation).length > 0 && (
+                {reasonList(displayedPrediction.explanation).length > 0 && (
                   <div>
                     <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">Reasons</p>
                     <ul className="space-y-2">
-                      {reasonList(prediction.explanation).map((item, index) => (
+                      {reasonList(displayedPrediction.explanation).map((item, index) => (
                         <li key={index} className="rounded-xl border border-border bg-surface/70 px-4 py-3 text-sm text-light-accent/75">{item}</li>
                       ))}
                     </ul>

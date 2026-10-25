@@ -280,3 +280,64 @@ it('never offers an action to apply hypothetical results to academic records',as
   expect(screen.queryByRole('button',{name:/Save as Actual|Apply to actual data/i})).not.toBeInTheDocument();
   expect(screen.getByText(/Saving or evaluating a scenario does not change your academic records/)).toBeInTheDocument();
 });
+
+it('adopts a saved scenario as the main prediction and switches back without changing the original', async () => {
+  studentService.getScenario.mockResolvedValue({ data: { scenario: { data: saved() }, status: status('current') } });
+  render(<StudentPredictionPage />);
+  await screen.findByRole('region', { name: 'Scenario comparison' });
+  fireEvent.click(screen.getByRole('button', { name: 'Use saved scenario as current prediction' }));
+  const active = await screen.findByRole('region', { name: 'Active scenario prediction' });
+  expect(within(active).getByText('10.0%')).toBeInTheDocument();
+  expect(within(active).getByText('scenario reason')).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Actual academic prediction' })).not.toBeInTheDocument();
+  expect(studentService.setScenarioPlan).toHaveBeenLastCalledWith(1, true);
+  fireEvent.click(within(active).getByRole('button', { name: 'Use original prediction' }));
+  const original = await screen.findByRole('region', { name: 'Actual academic prediction' });
+  expect(within(original).getByText('30.0%')).toBeInTheDocument();
+  expect(studentService.setScenarioPlan).toHaveBeenLastCalledWith(1, false);
+  expect(screen.getByRole('region', { name: 'Saved scenario' })).toBeInTheDocument();
+  expect(studentService.saveScenario).not.toHaveBeenCalled();
+  expect(studentService.getPrediction).toHaveBeenCalledTimes(1);
+});
+
+it('restores the server-persisted selection after remounting and never depends on local browser state', async () => {
+  let serverScenario = saved(undefined, { prediction_available: true, prediction: hypothetical() });
+  studentService.getScenario.mockImplementation(async () => ({ data: { scenario: { data: serverScenario }, status: status('current') } }));
+  studentService.setScenarioPlan.mockImplementation(async (_, adopted) => {
+    serverScenario = { ...serverScenario, plan: adopted ? { adopted_at: '2026-10-25' } : null };
+    return { data: { scenario: serverScenario } };
+  });
+  const view = render(<StudentPredictionPage />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Use saved scenario as current prediction' }));
+  await screen.findByRole('region', { name: 'Active scenario prediction' });
+  view.unmount();
+  localStorage.clear();
+  render(<StudentPredictionPage />);
+  expect(within(await screen.findByRole('region', { name: 'Active scenario prediction' })).getByText('10.0%')).toBeInTheDocument();
+  expect(studentService.getScenario).toHaveBeenCalledTimes(2);
+  expect(studentService.getScenarioPrediction).not.toHaveBeenCalled();
+});
+
+it('does not display an adopted stale scenario as a current estimate', async () => {
+  studentService.getScenario.mockResolvedValue({ data: { scenario: { data: saved(undefined, {
+    plan: { adopted_at: '2026-10-24' }, based_on_day: 58, prediction_available: true, prediction: hypothetical(),
+  }) }, status: status('stale', { based_on_day: 58 }) } });
+  render(<StudentPredictionPage />);
+  const original = await screen.findByRole('region', { name: 'Actual academic prediction' });
+  expect(within(original).getByText('30.0%')).toBeInTheDocument();
+  expect(await screen.findByText(/Your selected scenario is unavailable or needs updating/)).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'Active scenario prediction' })).not.toBeInTheDocument();
+  expect(studentService.getScenarioPrediction).not.toHaveBeenCalled();
+});
+
+it('retains an active cached scenario when the original prediction service is unavailable', async () => {
+  studentService.getPrediction.mockRejectedValue({ response: { data: { error: 'Original temporarily unavailable' } } });
+  studentService.getScenario.mockResolvedValue({ data: { scenario: { data: saved(undefined, {
+    plan: { adopted_at: '2026-10-25' }, prediction_available: true, prediction: hypothetical(),
+  }) }, status: status('current') } });
+  render(<StudentPredictionPage />);
+  expect(within(await screen.findByRole('region', { name: 'Active scenario prediction' })).getByText('10.0%')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Delete scenario' }));
+  fireEvent.click(within(await screen.findByRole('dialog')).getByText('Delete scenario'));
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Active scenario prediction' })).not.toBeInTheDocument());
+});
