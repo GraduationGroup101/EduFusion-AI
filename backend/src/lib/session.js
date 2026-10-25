@@ -61,17 +61,17 @@ const ownerOf = (user) => (user.role === 'student'
 // Starts a new session for the user and sets its cookie. Any session the
 // request already carried is revoked first, so a token planted before sign-in
 // (session fixation) never becomes authenticated.
-const createSession = async (req, res, user, { persistent = false, authMethod = 'password' } = {}) => {
+const createSession = async (req, res, user, { persistent = false, authMethod = 'password', expiresAt = null, client = { query } } = {}) => {
   const previous = readSessionToken(req);
-  if (previous) await query('UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hashToken(previous)]);
+  if (previous) await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hashToken(previous)]);
   const token = crypto.randomBytes(32).toString('base64url');
   const owner = ownerOf(user);
   const idleMs = persistent ? PERSISTENT_IDLE_MS : BROWSER_IDLE_MS;
-  const result = await query(
+  const result = await client.query(
     `INSERT INTO auth_sessions (token_hash, ${owner.column}, persistent, auth_method, user_agent, idle_expires_at, absolute_expires_at)
-     VALUES ($1, $2, $3, $4, $5, NOW() + ($6 * INTERVAL '1 millisecond'), NOW() + ($7 * INTERVAL '1 millisecond'))
+     VALUES ($1, $2, $3, $4, $5, LEAST(NOW() + ($6 * INTERVAL '1 millisecond'), $8::timestamptz), LEAST(NOW() + ($7 * INTERVAL '1 millisecond'), $8::timestamptz))
      RETURNING id, idle_expires_at`,
-    [hashToken(token), owner.value, persistent, authMethod, String(req.get('user-agent') || '').slice(0, 300) || null, idleMs, ABSOLUTE_MS]
+    [hashToken(token), owner.value, persistent, authMethod, String(req.get('user-agent') || '').slice(0, 300) || null, idleMs, ABSOLUTE_MS, expiresAt]
   );
   setSessionCookie(res, token, persistent, result.rows[0].idle_expires_at);
   return { id: result.rows[0].id, persistent, auth_method: authMethod };

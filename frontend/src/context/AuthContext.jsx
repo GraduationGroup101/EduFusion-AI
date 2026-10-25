@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
   // app can offer a retry instead of pretending the visitor is signed out.
   const [bootError, setBootError] = useState(false);
   const channel = useRef(null);
+  const restoring = useRef(null);
 
   const adopt = useCallback((next) => {
     setSessionUser(next);
@@ -30,18 +31,34 @@ export const AuthProvider = ({ children }) => {
   // The session lives in an httpOnly cookie, so the only way to know who is
   // signed in is to ask the API. This runs on every page load, including a
   // hard refresh on a deep link, before any protected page renders.
-  const restore = useCallback(async () => {
-    setLoading(true);
-    setBootError(false);
-    try {
-      const { data } = await authService.me();
+  const restore = useCallback(() => {
+    if (restoring.current) return restoring.current;
+    restoring.current = (async () => {
+      setLoading(true);
+      setBootError(false);
+      try {
+      let response;
+      try { response = await authService.me(); }
+      catch (err) {
+        let legacy;
+        try { legacy = localStorage.getItem('token'); } catch { /* Storage may be unavailable. */ }
+        if (err.response?.status !== 401 || !legacy) throw err;
+        await authService.exchangeLegacy(legacy);
+        response = await authService.me();
+      }
+      // The old token is removed only after the httpOnly session works. An
+      // outage during exchange leaves it available for a bounded retry.
+      try { localStorage.removeItem('token'); localStorage.removeItem('user'); } catch { /* Optional legacy cleanup. */ }
+      const { data } = response;
       adopt(data.user);
-    } catch (err) {
-      if (err.response?.status === 401) forget();
-      else setBootError(true);
-    } finally {
-      setLoading(false);
-    }
+      } catch (err) {
+        if (err.response?.status === 401) forget();
+        else setBootError(true);
+      } finally {
+        setLoading(false);
+      }
+    })().finally(() => { restoring.current = null; });
+    return restoring.current;
   }, [adopt, forget]);
 
   useEffect(() => { restore(); }, [restore]);

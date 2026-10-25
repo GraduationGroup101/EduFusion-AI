@@ -1,6 +1,10 @@
 # Guarded EduFusion staging deployment controller
 
-Prepared code, not a claim of an installed or accepted pipeline. Parent must run the live broker/target checks and install the reviewed policy. All targets in `policy.review.json` deliberately start disabled. No deployment or GitHub mutation was performed by this subtask.
+Source for the existing guarded staging controller. `policy.review.json` is a
+disabled review template, not the live policy. Preserve the six enabled live
+targets, baselines, service specifications and native Auto Deploy=false guards.
+For the Backend auth adapter, see
+[Backend staging migrations](../../docs/operations/BACKEND_STAGING_MIGRATIONS.md).
 
 ## Why this lifecycle
 
@@ -20,6 +24,8 @@ The root service uses one global nonblocking lock across repositories. It builds
 - `github_app_token.py`: short-lived least-privilege GitHub app broker. `--check-contents` diagnoses whether the app can mint only Contents read and whether Actions access returns 403.
 - `dokploy_pin.py`: compare-and-swap saved staging image/status only after successful activation, with private root backups. No Reload, environment, replica or Auto Deploy mutation. The actual service remains managed under the existing Dokploy application/Compose identity.
 - `public_smoke.py`: fixed public HTTPS and anonymous auth checks, no AI or academic reads.
+- `backend_migrations.py`: opt-in protected PostgreSQL backup/isolated restore,
+  reviewed transactional auth migrations, data preservation and prior-reader checks.
 - `lecture_snapshot.py`: opt-in Lecture-only drain, explicit cold snapshot, isolated reader compatibility and full-spec recovery. It requires the app drain contract below and has no automatic old-image bootstrap bypass.
 - `policy.review.json`: six reviewed targets, all disabled pending installation/review. Lecture/Chatbot legacy gates are false.
 - systemd service/timer: bounded serial polling, no public webhook ingress, no privileged GitHub Actions runner.
@@ -41,7 +47,11 @@ The root service uses one global nonblocking lock across repositories. It builds
 - The private application backup files contain environment values and must remain root-only. Build output is also private and never printed to the journal because source-controlled build output cannot be assumed secret-free.
 - This controller updates saved Dokploy image/status metadata but does not create fabricated Dokploy build/deployment history rows. Source, immutable image, build logs, acceptance and rollback receipts live in the root controller state. If a complete native Dokploy history entry is required, add a supported explicit deployment-record API integration and test it; do not claim metadata pinning is a native Dokploy build receipt.
 - An activation failure, including an ambiguous Docker update response, restores or verifies the exact preceding spec/image and saved image pin only if no operator/configuration drift occurred. Rollback refuses to overwrite any third image. `rollback_completed` is accepted only while verifying recovery of the old image, never for candidate acceptance.
-- No data migration, role change, provider request, store restart or storage cleanup is part of automated smoke. Deployments with incompatible persistent-data formats require a separate reviewed plan; do not use a generic image rollback to assume database reversibility.
+- Backend's `postgres-auth-v1` adapter runs reviewed auth migrations before image
+  promotion, following a verified encrypted backup/isolated restore. Other targets
+  have no database migration step. Automated smoke makes no provider request,
+  store restart or storage cleanup. Incompatible data changes are rejected;
+  image rollback alone never establishes database reversibility.
 - Exact same-SHA CI can be pending immediately after a push. The timer will recheck later without building; an already attempted failing build/runtime requires explicit review before a retry of that SHA.
 
 ## Lecture cold-snapshot adapter prerequisites

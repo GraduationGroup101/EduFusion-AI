@@ -16,6 +16,10 @@ const assertDatabaseReady = async () => {
   await readQuery('SELECT id_student, student_name, pin_hash, pin_format, is_active, created_at FROM students LIMIT 0');
   await readQuery('SELECT id, token_hash, student_id, app_user_id, idle_expires_at, absolute_expires_at, revoked_at FROM auth_sessions LIMIT 0');
   await readQuery('SELECT id, provider, provider_subject, student_id, app_user_id FROM auth_identities LIMIT 0');
+  await readQuery('SELECT key, hits, reset_at FROM auth_rate_limits LIMIT 0');
+  await readQuery('SELECT id_hash, state_hash, stage, actor_student_id, actor_app_user_id FROM oauth_flows LIMIT 0');
+  await readQuery('SELECT issued_before FROM auth_legacy_cutover LIMIT 0');
+  await readQuery('SELECT token_hash, expires_at FROM auth_legacy_exchanges LIMIT 0');
   await readQuery('SELECT 1 FROM edufusion_clock_commands LIMIT 1');
   await readQuery('SELECT lease_client_id, lease_client_attempt FROM edufusion_oral_exam_sessions LIMIT 0');
 };
