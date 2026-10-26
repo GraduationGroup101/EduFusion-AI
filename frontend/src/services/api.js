@@ -102,8 +102,9 @@ export const dashboardService = {
 // Chatbot identity is issued only by the same-origin EduFusion Backend.
 const chatOptions = { baseURL: '/api' };
 export const chatbotService = {
-  health: () => api.get('/chatbot/health', { ...chatOptions, timeout: 25000 }),
-  sendMessage: (question, session_id, mode = 'general', document_ids = []) => api.post('/chatbot/chat', { question, session_id, mode, document_ids }, chatOptions),
+  health: ({ signal } = {}) => api.get('/chatbot/health', { ...chatOptions, timeout: 12000, signal }),
+  sendMessage: (question, session_id, mode = 'general', document_ids = [], { signal } = {}) =>
+    api.post('/chatbot/chat', { question, session_id, mode, document_ids }, { ...chatOptions, signal }),
   getHistory: (id) => api.get(`/chatbot/history/${encodeURIComponent(id)}`, chatOptions),
   clearHistory: (id) => api.delete(`/chatbot/history/${encodeURIComponent(id)}`, chatOptions),
   documents: () => api.get('/chatbot/documents', chatOptions),

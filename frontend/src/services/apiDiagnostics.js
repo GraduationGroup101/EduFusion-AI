@@ -1,4 +1,5 @@
 export const reportApiFailure = (error) => {
+  if (error.code === 'ERR_CANCELED') return;
   const status = error.response?.status;
   const category = ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code) ? 'timeout'
     : !status ? 'network_or_cors'

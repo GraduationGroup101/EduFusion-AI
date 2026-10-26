@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const { ownerKey } = require('./owner');
 const { requestUpstream, readJson } = require('./upstream');
+const { failure, requestId, upstreamFailure } = require('./chatbotErrors');
 
 const enabled = () => process.env.CHATBOT_IDENTITY_MODE === 'rs256';
 function configuration() {
@@ -33,24 +34,53 @@ function signShared(user, config = configuration()) {
   return jwt.sign({ ...claims(user), purpose: 'shared-management' }, config.key,
     { algorithm: 'RS256', issuer: config.issuer, audience: config.audience + ':shared-management', expiresIn: 45 });
 }
+async function contact(req, url, options, timeoutMs, maxBytes) {
+  if (req?.chatbotSignal?.aborted) throw failure(req.chatbotTimedOut ? 'request_timeout' : 'request_cancelled');
+  const remaining = req?.chatbotDeadline ? req.chatbotDeadline - Date.now() : timeoutMs;
+  if (remaining <= 0) throw failure('request_timeout');
+  const budget = Math.min(timeoutMs, remaining);
+  let response;
+  try {
+    response = await requestUpstream(req, url, {
+      ...options, redirect: 'error', headers: { ...options.headers,
+        'X-Request-ID': requestId(req), 'X-Request-Timeout-Ms': String(Math.min(45000, Math.floor(budget))) },
+    }, { timeoutMs: budget, retries: 0, maxBytes });
+  } catch (error) {
+    if (req?.chatbotCancelled || req?.res?.destroyed) throw failure('request_cancelled');
+    if (['AbortError', 'TimeoutError'].includes(error.name)) throw failure('request_timeout');
+    if (error.statusCode === 502) throw failure('provider_invalid_response');
+    throw failure('chatbot_unreachable');
+  }
+  if (!response.ok) throw await upstreamFailure(response);
+  return response;
+}
+function configured() {
+  try { return configuration(); }
+  catch { throw failure('chatbot_configuration_error'); }
+}
+async function ready(req) {
+  // Authentication is performed by the caller. Readiness never signs a user
+  // token, provisions a workspace, reads conversations or invokes a provider.
+  const config = configured();
+  const response = await contact(req, config.base + '/ready', { headers: { Accept: 'application/json' } }, 8000, 4096);
+  const data = await readJson(response).catch(() => { throw failure('provider_invalid_response'); });
+  if (data?.status !== 'ready') throw failure('chatbot_not_ready');
+  return data;
+}
 async function request(req, path, options = {}, shared = false) {
-  const config = configuration();
+  const config = configured();
   const token = shared ? signShared(req.user, config) : sign(req.user, false, config);
   if (!shared) {
-    const provision = await requestUpstream(req, `${config.base}/internal/individual-grant`, {
-    method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
-  }, { timeoutMs: 10000, maxBytes: 4096 });
-  if (!provision.ok) throw Object.assign(new Error('Chatbot workspace unavailable'), { statusCode: provision.status === 403 ? 403 : 503 });
+    await contact(req, `${config.base}/internal/individual-grant`, {
+      method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
+    }, 10000, 4096);
   }
   const { binary = false, ...fetchOptions } = options;
-  const response = await requestUpstream(req, config.base + path, {
+  const response = await contact(req, config.base + path, {
     ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
-  }, { timeoutMs: 60000, retries: 0, maxBytes: 2 * 1024 * 1024 });
-  if (!response.ok) throw Object.assign(new Error('Chatbot request unavailable'), {
-    statusCode: [400, 404, 409, 413, 422, 429].includes(response.status) ? response.status : 503,
-  });
+  }, 60000, 2 * 1024 * 1024);
   if (binary) return { content: Buffer.from(await response.arrayBuffer()), disposition: response.headers.get('Content-Disposition') };
-  return readJson(response);
+  return readJson(response).catch(() => { throw failure('provider_invalid_response'); });
 }
 const sharedRequest = (req, path, options) => request(req, path, options, true);
-module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest };
+module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready };

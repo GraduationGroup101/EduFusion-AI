@@ -3,15 +3,17 @@ const { setTimeout: delay } = require('node:timers/promises');
 // One deadline covers connection, retries and response body consumption.
 const requestUpstream = async (req, url, options = {}, { timeoutMs = 80000, retries = 0, maxBytes = 10 * 1024 * 1024 } = {}) => {
   const controller = new AbortController();
+  const signals = [controller.signal, options.signal, req?.chatbotSignal].filter(Boolean);
+  const signal = signals.length > 1 ? AbortSignal.any(signals) : controller.signal;
   const abort = () => { if (!req?.res?.writableEnded) controller.abort(); };
   req?.res?.once('close', abort);
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     for (let attempt = 0; ; attempt += 1) {
-      const response = await fetch(url, { ...options, signal: controller.signal });
+      const response = await fetch(url, { ...options, signal });
       if (response.status === 503 && attempt < retries && (!options.method || options.method === 'GET')) {
         await response.body?.cancel?.();
-        await delay(1000, undefined, { signal: controller.signal });
+        await delay(1000, undefined, { signal });
         continue;
       }
       const chunks = [];

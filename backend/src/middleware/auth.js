@@ -1,12 +1,14 @@
 const { resolveSession } = require('../lib/session');
 const { logAccountError } = require('../lib/accountError');
+const responseEnded = (req, res) => res.headersSent || res.destroyed || req.chatbotSignal?.aborted;
 
 // Authenticates the request from its httpOnly session cookie. The session row
 // and the account are both re-checked on every request, so logout, revocation
 // and deactivation take effect immediately.
 const authenticate = async (req, res, next) => {
   try {
-    const resolved = await resolveSession(req, res);
+    const resolved = await resolveSession(req, res, { touch: req.authReadOnly !== true });
+    if (responseEnded(req, res)) return;
     if (!resolved) {
       return res.status(401).json({ error: 'Not signed in', code: 'unauthenticated' });
     }
@@ -14,8 +16,10 @@ const authenticate = async (req, res, next) => {
     req.authSession = resolved.session;
     next();
   } catch (err) {
+    if (responseEnded(req, res)) return;
     logAccountError('session_lookup', err);
-    return res.status(503).json({ error: 'Account service is temporarily unavailable' });
+    return res.status(503).json({ error: 'Account service is temporarily unavailable',
+      code: 'account_service_unavailable', retryable: true });
   }
 };
 

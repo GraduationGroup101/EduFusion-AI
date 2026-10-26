@@ -5,13 +5,35 @@ const { aiLimiter } = require('../middleware/limits');
 const { getHistory, appendExchange, deleteHistory } = require('../db/appStore');
 const { text } = require('../lib/validation');
 const { ownerKey } = require('../lib/owner');
-const { requestUpstream, readJson, upstreamStatus } = require('../lib/upstream');
+const { requestUpstream, readJson } = require('../lib/upstream');
 const academic = require('../academicAssistant');
 const {toGuestHistory}=require('../lib/chatScope');
 const {providerHeaders}=require('../lib/providerAuth');
 const identity = require('../lib/chatbotIdentity');
+const { failure, requestId, sendFailure, upstreamFailure } = require('../lib/chatbotErrors');
 
 const router = express.Router();
+router.use((req, res, next) => {
+  req.chatbotStartedAt = Date.now();
+  const budget = req.path === '/health' ? 8000 : 80000;
+  req.chatbotDeadline = req.chatbotStartedAt + budget;
+  const controller = new AbortController();
+  req.chatbotSignal = controller.signal;
+  res.set('X-Request-ID', requestId(req));
+  res.set('Cache-Control', 'no-store');
+  const timer = setTimeout(() => {
+    req.chatbotTimedOut = true;
+    controller.abort();
+    sendFailure(req, res, failure('request_timeout'));
+  }, budget);
+  timer.unref?.();
+  res.once('finish', () => clearTimeout(timer));
+  res.once('close', () => {
+    clearTimeout(timer);
+    if (!res.writableEnded) { req.chatbotCancelled = true; controller.abort(); }
+  });
+  next();
+});
 
 const CURRENT_CHATBOT_BASE = 'https://final-iug-chat-botv3.onrender.com';
 const LEGACY_CHATBOT_BASES = new Set([
@@ -34,11 +56,8 @@ const normalizeSessionId = (value) => {
 };
 const getConversationId = (user, sessionId) => crypto.createHash('sha256').update(`${ownerKey(user)}:${sessionId}`).digest('hex');
 
-const upstreamErrorMessage = (data) => {
-  if (typeof data?.error === 'string') return data.error;
-  if (typeof data?.error?.message === 'string') return data.error.message;
-  if (typeof data?.detail === 'string') return data.detail;
-  return 'Chatbot service rejected the request';
+const assertActive = req => {
+  if (req.chatbotSignal.aborted) throw failure(req.chatbotTimedOut ? 'request_timeout' : 'request_cancelled');
 };
 
 // POST /api/chatbot/chat
@@ -49,13 +68,15 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
     const trimmedQuestion = text(question, 'Question', { max: 2000 });
 
     if (!trimmedQuestion) {
-      return res.status(400).json({ error: 'Question is required' });
+      throw failure('invalid_request');
     }
 
     const history = await getHistory(req.user, sessionId);
+    assertActive(req);
     // Questions about a student's own standing (or, for staff, any student's) are
     // answered from EduFusion's records; the university chatbot never sees them.
     const local = await academic.respond({ user: req.user, question: trimmedQuestion, history });
+    assertActive(req);
     if (local) {
       await appendExchange(req.user, sessionId, trimmedQuestion, local, {scope:'academic'});
       return res.json({ ...local, session_id: sessionId });
@@ -63,14 +84,15 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
 
     if (identity.enabled()) {
       const mode = req.body.mode || 'general';
-      if (!['general', 'documents'].includes(mode)) return res.status(400).json({ error: 'Invalid chat mode' });
+      if (!['general', 'documents'].includes(mode)) throw failure('invalid_request');
       const document_ids = req.body.document_ids || [];
       if (!Array.isArray(document_ids) || document_ids.length > 20 || document_ids.some(id => typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id)))
-        return res.status(400).json({ error: 'Invalid document selection' });
+        throw failure('invalid_request');
       const data = await identity.request(req, '/api/chat/gateway', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: trimmedQuestion, conversation_id: getConversationId(req.user, sessionId), mode, document_ids }),
       });
+      if (typeof data?.answer !== 'string' || !data.answer.trim()) throw failure('provider_invalid_response');
       // The scoped service owns non-academic history, including revocation.
       // Never duplicate document-derived answers into the legacy history store.
       return res.json({ ...data, session_id: sessionId });
@@ -90,16 +112,13 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
       { timeoutMs: 80000 }
     );
 
-    const data = await readJson(response);
     if (!response.ok) {
-      return res.status(upstreamStatus(response.status)).json({
-        error: upstreamErrorMessage(data),
-        session_id: sessionId,
-      });
+      throw await upstreamFailure(response);
     }
+    const data = await readJson(response);
 
     const answer = data.answer || data.response;
-    if (typeof answer !== 'string' || !answer.trim()) throw Object.assign(new Error('Invalid chatbot response'), { statusCode: 502 });
+    if (typeof answer !== 'string' || !answer.trim()) throw failure('provider_invalid_response');
     data.answer = answer;
     await appendExchange(req.user, sessionId, trimmedQuestion, data, {scope:'general'});
 
@@ -108,38 +127,30 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
       session_id: sessionId,
     });
   } catch (err) {
-    console.error('[chatbot] chat error:', err.message);
-    const isAbort = err.name === 'AbortError';
-    return res.status(err.statusCode || (err.name === 'AbortError' ? 504 : 503)).json({
-      error: err.statusCode === 400 ? err.message : isAbort
-        ? 'Chatbot is taking too long to respond. Please try again.'
-        : 'Chatbot service is unavailable. Please try again in a moment.',
-    });
+    return sendFailure(req, res, err);
   }
 });
 
-// Lightweight upstream liveness check used by the EduFusion chat page.
-router.get('/health', authenticate, async (req, res) => {
+// Non-mutating readiness: never initializes a workspace or invokes AI.
+router.get('/health', (req, res, next) => { req.authReadOnly = true; next(); }, authenticate, async (req, res) => {
   try {
     if (identity.enabled()) {
-      await identity.request(req, '/ready');
+      await identity.ready(req);
       return res.json({ status: 'online', identity: 'canonical', real_ai_verified: false });
     }
     const response = await requestUpstream(req,
       `${CHATBOT_BASE}/live`,
       { headers: { Accept: 'application/json' } },
-      { retries: 1, timeoutMs: 20000 }
+      { retries: 0, timeoutMs: 8000 }
     );
-    const data = await readJson(response);
-
     if (!response.ok) {
-      return res.status(upstreamStatus(response.status)).json({ error: upstreamErrorMessage(data) });
+      throw await upstreamFailure(response);
     }
+    const data = await readJson(response);
 
     return res.json({ status: 'online', upstream: data });
   } catch (err) {
-    console.error('[chatbot] health error:', err.message);
-    return res.status(503).json({ error: 'Chatbot service is unavailable' });
+    return sendFailure(req, res, err);
   }
 });
 
@@ -161,8 +172,7 @@ router.get('/history/:session_id', authenticate, async (req, res) => {
       messages: await getHistory(req.user, sessionId),
     });
   } catch (err) {
-    console.error('[chatbot] history error:', err.message);
-    res.status(err.statusCode || 503).json({ error: err.statusCode === 400 ? err.message : 'Unable to read chat history' });
+    sendFailure(req, res, err);
   }
 });
 
@@ -174,8 +184,7 @@ router.delete('/history/:session_id', authenticate, async (req, res) => {
     await deleteHistory(req.user, sessionId);
     res.json({ success: true, session_id: sessionId });
   } catch (err) {
-    console.error('[chatbot] history delete error:', err.message);
-    res.status(err.statusCode || 503).json({ error: err.statusCode === 400 ? err.message : 'Unable to clear chat history' });
+    sendFailure(req, res, err);
   }
 });
 
@@ -184,7 +193,7 @@ const requireCanonical = (req, res, next) => identity.enabled()
   ? next() : res.status(503).json({ error: 'Personal documents are unavailable' });
 const documentRoute = handler => async (req, res) => {
   try { await handler(req, res); }
-  catch (err) { res.status(err.statusCode || 503).json({ error: 'Document operation unavailable' }); }
+  catch (err) { sendFailure(req, res, err); }
 };
 router.get('/documents', authenticate, requireCanonical, documentRoute(async (req, res) => {
   res.json(await identity.request(req, '/api/documents'));

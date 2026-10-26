@@ -81,7 +81,7 @@ const loadOwner = (row) => (row.student_id != null ? getStudentUserById(row.stud
 
 // Resolves the request's session and its user, sliding the idle deadline when
 // due. Returns null for a missing, expired or revoked session or inactive user.
-const resolveSession = async (req, res) => {
+const resolveSession = async (req, res, { touch = true } = {}) => {
   const token = readSessionToken(req);
   if (!token) return null;
   const tokenHash = hashToken(token);
@@ -95,7 +95,7 @@ const resolveSession = async (req, res) => {
   if (!row) return null;
   const user = await loadOwner(row);
   if (!user?.is_active) return null;
-  if (new Date(row.server_now) - new Date(row.last_seen_at) >= TOUCH_INTERVAL_MS) {
+  if (touch && new Date(row.server_now) - new Date(row.last_seen_at) >= TOUCH_INTERVAL_MS) {
     const idleMs = row.persistent ? PERSISTENT_IDLE_MS : BROWSER_IDLE_MS;
     const touched = await query(
       `UPDATE auth_sessions

@@ -204,13 +204,33 @@ test('remember me sets a persistent cookie and expired or fixed sessions are rej
     .send({ username: '101', password: 'student-test-pin' });
   assert.notEqual(cookieOf(replaced), cookie);
   assert.equal((await request(app).get('/api/auth/me').set(as(cookie))).status, 401);
+  assert.equal((await request(app).get('/api/chatbot/health').set(as(cookie))).status, 401);
 
   const idle = cookieOf(await login('101', 'student-test-pin'));
   await database.query("UPDATE auth_sessions SET idle_expires_at = NOW() - INTERVAL '1 second' WHERE revoked_at IS NULL AND student_id = 101");
   assert.equal((await request(app).get('/api/auth/me').set(as(idle))).status, 401);
+  assert.equal((await request(app).get('/api/chatbot/health').set(as(idle))).status, 401);
   const absolute = cookieOf(await login('101', 'student-test-pin'));
   await database.query("UPDATE auth_sessions SET absolute_expires_at = NOW() - INTERVAL '1 second' WHERE revoked_at IS NULL AND student_id = 101");
   assert.equal((await request(app).get('/api/auth/me').set(as(absolute))).status, 401);
+  assert.equal((await request(app).get('/api/chatbot/health').set(as(absolute))).status, 401);
+});
+
+test('read-only chatbot health rejects a deactivated session owner without contacting a service', async () => {
+  const cookie = cookieOf(await login('101', 'student-test-pin'));
+  const originalFetch = global.fetch;
+  let contacts = 0;
+  global.fetch = async () => { contacts++; throw new Error('No external calls permitted'); };
+  try {
+    await database.query('UPDATE students SET is_active = FALSE WHERE id_student = 101');
+    const response = await request(app).get('/api/chatbot/health').set(as(cookie));
+    assert.equal(response.status, 401);
+    assert.equal(contacts, 0);
+    assert.equal(response.headers['set-cookie'], undefined);
+  } finally {
+    global.fetch = originalFetch;
+    await database.query('UPDATE students SET is_active = TRUE WHERE id_student = 101');
+  }
 });
 
 test('cookie-authenticated writes require the same-origin header and origin', async () => {

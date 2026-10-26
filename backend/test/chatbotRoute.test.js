@@ -38,6 +38,8 @@ global.fetch = async (input, options = {}) => {
   }
 
   upstreamCalls.push({ url, options });
+  if (upstreamMode === 'invalid-json') return new Response('PRIVATE malformed provider content');
+  if (upstreamMode === 'oversized') return new Response('x'.repeat(10 * 1024 * 1024 + 1));
   if (url.endsWith('/live')) {
     return new Response(JSON.stringify({ status: 'alive' }), {
       status: 200,
@@ -143,11 +145,30 @@ test('maps the chatbot error envelope to an EduFusion string error', async () =>
   upstreamMode = 'success';
 
   assert.equal(response.status, 429);
-  assert.deepEqual(await response.json(), {
-    error: 'Upstream rate limit',
-    session_id: 'a96580c9-cc4a-4fce-b46d-d98a1c48e377',
-  });
+  const body = await response.json();
+  assert.equal(body.code, 'chatbot_busy');
+  assert.equal(typeof body.error, 'string');
+  assert.match(body.request_id, /^[a-f0-9-]{36}$/);
+  assert.equal(body.retryable, true);
 });
+
+for (const mode of ['invalid-json', 'oversized']) {
+  test(`legacy gateway classifies ${mode} as a reachable invalid provider response`, async () => {
+    upstreamMode = mode;
+    try {
+      const response = await originalFetch(`${baseUrl}/api/chatbot/chat`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'Synthetic question', session_id: `failure-${mode}` }),
+      });
+      assert.equal(response.status, 502);
+      const body = await response.json();
+      assert.equal(body.code, 'provider_invalid_response');
+      assert.equal(body.retryable, true);
+      assert.doesNotMatch(JSON.stringify(body), /PRIVATE/);
+      assert.equal(histories.has(`failure-${mode}`), false);
+    } finally { upstreamMode = 'success'; }
+  });
+}
 
 test('reports live status from the current chatbot', async () => {
   const response = await originalFetch(`${baseUrl}/api/chatbot/health`);

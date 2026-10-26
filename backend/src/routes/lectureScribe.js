@@ -7,6 +7,7 @@ const library = require('../lectureLibrary');
 const tools = require('../lectureTools');
 const { text, integer, badRequest, object, choice } = require('../lib/validation');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
+const { isChatbotFailure, sendFailure } = require('../lib/chatbotErrors');
 const { LECTURESCRIBE_BASE: BASE, videoId } = require('../lib/lectureScribe');
 const router = express.Router();
 
@@ -217,14 +218,15 @@ const withTranscript=async(req,res)=>{
   const job=await store.getAnyJob(req.lectureJobId);
   return {transcript,title:jobTitle(job)};
 };
-const toolError=(res,error)=>{
+const toolError=(req,res,error)=>{
+  if(isChatbotFailure(error)) return sendFailure(req,res,error);
   if(error.statusCode&&error.statusCode<500) return res.status(error.statusCode).json({error:error.message});
   console.error('Lecture tool failed:',error.code||error.name);
   return res.status(error.name==='AbortError'||error.name==='TimeoutError'?504:503).json({error:'The lecture assistant is temporarily unavailable. Please try again.'});
 };
 router.get('/jobs/:jobId/chat',requireTools,async(req,res)=>{
   try { res.json({messages:await store.getHistory(req.user,chatSession(req.lectureJobId))}); }
-  catch(error) { toolError(res,error); }
+  catch(error) { toolError(req,res,error); }
 });
 router.post('/jobs/:jobId/chat',requireTools,aiLimiter,async(req,res)=>{
   try {
@@ -237,15 +239,15 @@ router.post('/jobs/:jobId/chat',requireTools,aiLimiter,async(req,res)=>{
     // A saved lecture's conversation lasts as long as the lecture.
     await store.appendExchange(req.user,chatSession(req.lectureJobId),question,reply,{persistent:true});
     res.json({...reply,session_id:chatSession(req.lectureJobId)});
-  } catch(error) { toolError(res,error); }
+  } catch(error) { toolError(req,res,error); }
 });
 router.delete('/jobs/:jobId/chat',requireTools,async(req,res)=>{
   try { await store.deleteHistory(req.user,chatSession(req.lectureJobId)); res.json({success:true}); }
-  catch(error) { toolError(res,error); }
+  catch(error) { toolError(req,res,error); }
 });
 router.get('/jobs/:jobId/quizzes',requireTools,async(req,res)=>{
   try { res.json({quizzes:await cache.listQuizzes(req.user,req.lectureJobId)}); }
-  catch(error) { toolError(res,error); }
+  catch(error) { toolError(req,res,error); }
 });
 router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
   try {
@@ -256,6 +258,6 @@ router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
     if(!material)return;
     const questions=await tools.generateQuestions({...material,wanted,language,request:req});
     res.status(201).json({quiz:await cache.saveQuiz(req.user,req.lectureJobId,language,questions)});
-  } catch(error) { toolError(res,error); }
+  } catch(error) { toolError(req,res,error); }
 });
 module.exports=router;

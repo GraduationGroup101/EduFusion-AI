@@ -6,6 +6,27 @@ import StatusBadge from '../components/ui/StatusBadge';
 import MarkdownText from '../components/ui/MarkdownText';
 import { BrandMark } from '../components/Brand';
 import toast from 'react-hot-toast';
+import useChatbotConnection from '../hooks/useChatbotConnection';
+import { chatbotFailure, isChatCancellation } from '../services/chatbotErrors';
+
+function FailedQuestion({ failure, retry, disabled }) {
+  const [waiting, setWaiting] = useState(() => failure.retryAt > Date.now());
+  useEffect(() => {
+    const delay = failure.retryAt - Date.now();
+    setWaiting(delay > 0);
+    if (delay <= 0) return;
+    const timer = setTimeout(() => setWaiting(false), delay);
+    return () => clearTimeout(timer);
+  }, [failure.retryAt]);
+  return <div role="alert" dir="auto" className="mt-3 border-t border-white/30 pt-2 space-y-2">
+    <p>{failure.text}</p>
+    {failure.retryable && <button type="button" onClick={retry} disabled={disabled || waiting}
+      className="underline underline-offset-4 disabled:opacity-60">
+      {waiting ? (failure.arabic ? 'انتظر قليلًا قبل المحاولة' : 'Please wait before retrying')
+        : (failure.arabic ? 'إعادة محاولة السؤال' : 'Retry question')}
+    </button>}
+  </div>;
+}
 
 function sessionFor(identity) {
   const key = `edufusion_chatbot_session_v2:${identity}`;
@@ -37,8 +58,11 @@ function ChatbotWorkspace({ identity }) {
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
-  const [serviceStatus, setServiceStatus] = useState('checking');
+  const connection = useChatbotConnection();
+  const serviceStatus = connection.status;
   const busy = useRef(false);
+  const alive = useRef(true);
+  const sending = useRef(null);
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
 
@@ -48,31 +72,70 @@ function ChatbotWorkspace({ identity }) {
       if (active) setMessages((data.messages || []).map((m, i) => ({ ...m, id: `history-${i}` })));
     }).catch(() => { if (active) toast.error('Unable to load conversation history'); })
       .finally(() => { if (active) setHistoryLoading(false); });
-    chatbotService.health().then(() => { if (active) setServiceStatus('online'); })
-      .catch(() => { if (active) setServiceStatus('offline'); });
     chatbotService.documents().then(({ data }) => { if (active) setDocuments(data.documents || []); }).catch(() => {});
     chatbotService.sharedDocuments().then(({ data }) => { if (active) setSharedDocuments(data.documents || []); }).catch(() => {});
     return () => { active = false; };
   }, [sessionId]);
 
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; sending.current?.abort(); };
+  }, []);
+
   useEffect(() => { messagesRef.current?.scrollTo?.({ top: messagesRef.current.scrollHeight }); }, [messages]);
 
-  async function sendMessage(event) {
-    event?.preventDefault();
-    const question = input.trim();
-    if (!question || busy.current || historyLoading) return;
+  async function submitTurn(turn) {
+    if (busy.current || historyLoading || uploading) return;
     busy.current = true;
     setLoading(true);
-    setInput('');
-    setMessages(previous => [...previous, { role: 'user', content: question, id: crypto.randomUUID() }]);
+    setMessages(previous => {
+      const current = previous.find(message => message.id === turn.id);
+      // A retry is a new server operation after the latest successful turn.
+      // Move its existing bubble to that position while retaining its ID and inputs.
+      if (current?.failure) return [...previous.filter(message => message.id !== turn.id), { ...current, failure: null }];
+      return previous.map(message => message.id === turn.id ? { ...message, failure: null } : message);
+    });
+    const observation = connection.observe();
+    const controller = new AbortController();
+    sending.current = controller;
     try {
-      const { data } = await chatbotService.sendMessage(question, sessionId, mode, mode === 'documents' ? selected : []);
-      setMessages(previous => [...previous, { role: 'assistant', content: data.answer || 'No answer was returned.', sources: data.sources || data.top_chunks || [], source: data.source, id: crypto.randomUUID() }]);
-      setServiceStatus('online');
+      const { data } = await chatbotService.sendMessage(turn.content, sessionId, turn.mode, turn.documentIds, { signal: controller.signal });
+      if (!alive.current || controller.signal.aborted) return;
+      if (typeof data?.answer !== 'string' || !data.answer.trim()) {
+        throw { response: { status: 502, data: { code: 'provider_invalid_response' } } };
+      }
+      setMessages(previous => {
+        const next = [...previous];
+        const index = next.findIndex(message => message.id === turn.id);
+        if (index >= 0) next.splice(index + 1, 0, { role: 'assistant', content: data.answer,
+          sources: data.sources || data.top_chunks || [], source: data.source, id: crypto.randomUUID() });
+        return next;
+      });
+      // Academic-record answers can succeed without contacting the chatbot.
+      if (data.source !== 'edufusion_records') connection.reachable(observation);
     } catch (error) {
-      toast.error(error.response?.data?.error || 'The assistant is unavailable. Your question was not resubmitted.');
-      if (!error.response || error.response.status >= 500) setServiceStatus('offline');
-    } finally { busy.current = false; setLoading(false); inputRef.current?.focus(); }
+      if (!alive.current || controller.signal.aborted || isChatCancellation(error)) return;
+      const failure = chatbotFailure(error, turn.content);
+      setMessages(previous => previous.map(message => message.id === turn.id
+        ? { ...message, failure: { ...failure, retryAt: Date.now() + failure.retryAfterSeconds * 1000 } } : message));
+      if (failure.connectivityFailure) connection.unavailable(observation);
+      else if (failure.provesReachable) connection.reachable(observation);
+    } finally {
+      busy.current = false;
+      if (sending.current === controller) sending.current = null;
+      if (alive.current) { setLoading(false); inputRef.current?.focus(); }
+    }
+  }
+
+  function sendMessage(event) {
+    event?.preventDefault();
+    const question = input.trim();
+    if (!question || busy.current || historyLoading || uploading) return;
+    const turn = { role: 'user', content: question, id: crypto.randomUUID(),
+      mode, documentIds: mode === 'documents' ? [...selected] : [] };
+    setInput('');
+    setMessages(previous => [...previous, turn]);
+    return submitTurn(turn);
   }
 
   async function clearChat() {
@@ -101,10 +164,14 @@ function ChatbotWorkspace({ identity }) {
         <h1 className="font-display font-semibold text-light-accent">Academic Chatbot</h1>
         <p className="text-xs text-accent/60">Learn in Arabic or English</p>
       </div></div>
-      <div className="flex items-center gap-3"><StatusBadge status={serviceStatus}>{serviceStatus === 'checking' ? 'Checking service' : serviceStatus === 'online' ? 'Online' : 'Offline'}</StatusBadge>
+      <div className="flex items-center gap-3"><StatusBadge status={serviceStatus}>{{ checking: 'Checking service', online: 'Online', offline: 'Offline', restricted: 'Access unavailable' }[serviceStatus]}</StatusBadge>
         <button onClick={clearChat} disabled={loading || uploading || historyLoading} className="flex items-center gap-1 text-sm"><Trash2 size={16} />Clear</button>
       </div>
     </div>
+    {serviceStatus === 'offline' && <div role="status" className="px-6 py-3 border-b border-border/50 text-sm flex flex-wrap gap-3 items-center">
+      <p>The connection is unavailable. Your questions stay here.</p>
+      <button type="button" className="underline" onClick={connection.check}>Check connection</button>
+    </div>}
     <div className="px-6 py-3 border-b border-border/50 space-y-3 text-sm">
       <label>Conversation mode <select aria-label="Conversation mode" disabled={loading || uploading} value={mode} onChange={e => setMode(e.target.value)} className="bg-surface border border-border rounded p-2 ml-2">
         <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
@@ -140,6 +207,8 @@ function ChatbotWorkspace({ identity }) {
         {message.role === 'user' ? <User className="shrink-0" /> : <Bot className="shrink-0 text-secondary" />}
         <div dir="auto" className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm break-words ${message.role === 'user' ? 'chat-bubble-user text-white' : 'chat-bubble-bot text-light-accent'}`}>
           {message.role === 'user' ? <p className="whitespace-pre-wrap">{message.content}</p> : <MarkdownText text={message.content} compact />}
+          {message.failure && <FailedQuestion failure={message.failure} retry={() => submitTurn(message)}
+            disabled={loading || uploading || historyLoading} />}
           {message.source === 'edufusion_records' && <p className="mt-2 text-xs text-secondary"><ShieldCheck className="inline w-4 h-4" /> From EduFusion academic records</p>}
           {!!message.sources?.length && <div className="mt-2 border-t border-border pt-2 text-xs"><p>Sources referenced</p><ul>{message.sources.map((source, i) => <li key={i}>{source.title || source.document_title || [...documents, ...sharedDocuments].find(doc => doc.id === source)?.title || `Document ${i + 1}`}{source.page ? ` · page ${source.page}` : ''}</li>)}</ul></div>}
         </div>
