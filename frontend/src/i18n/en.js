@@ -163,6 +163,9 @@ const en = {
   'profile.error.taken': "An account with this student ID already exists.",
   'profile.done': "Your account is ready!",
 
+  'legal.privacy': 'Privacy Policy',
+  'legal.terms': 'Terms of Service',
+
   'logout.done': 'Signed out',
 };
 

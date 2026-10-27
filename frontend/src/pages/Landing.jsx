@@ -450,6 +450,10 @@ export default function Landing() {
           <Brand />
         </Link>
         <p>All Your Learning, In One Place.</p>
+        <nav aria-label="Legal" className="flex gap-4 text-sm">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+        </nav>
         <a href="#main">Back to top ↑</a>
       </footer>
     </div>
