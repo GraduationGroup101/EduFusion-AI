@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { expect, it } from 'vitest';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../i18n';
 import LegalPage from '../pages/LegalPage';
 
@@ -12,7 +12,8 @@ it('publishes a privacy policy that names the data kept, its retention and a con
   page('privacy');
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
   expect(screen.getByText(/Google account identifier, name and verified email/)).toBeInTheDocument();
-  expect(screen.getByText(/expire after 24 hours/)).toBeInTheDocument();
+  expect(screen.getByText(/24 hours after their last message/)).toBeInTheDocument();
+  expect(screen.getByText(/kept until you clear them or remove the lecture/)).toBeInTheDocument();
   expect(screen.getAllByText(/basemdaqarem1@gmail.com/).length).toBeGreaterThan(0);
 });
 
@@ -22,4 +23,27 @@ it('shows the terms in Arabic, right to left', () => {
   expect(screen.getByRole('heading', { level: 1, name: 'شروط الاستخدام' })).toBeInTheDocument();
   expect(container.firstChild).toHaveAttribute('dir', 'rtl');
   expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');
+});
+
+it('opens each policy at the top, including when switching between them', () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={['/privacy']}>
+          <Routes>
+            <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+            <Route path="/terms" element={<LegalPage kind="terms" />} />
+          </Routes>
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+    scrollTo.mockClear();
+    fireEvent.click(screen.getByRole('link', { name: 'Terms of Service' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeInTheDocument();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  } finally {
+    scrollTo.mockRestore();
+  }
 });

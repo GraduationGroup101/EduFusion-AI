@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import Brand from '../components/Brand';
@@ -31,7 +32,8 @@ const CONTENT = {
           'Access inside EduFusion follows your role: students see only their own records; administrators manage academic data for the project.',
         ]],
         ['How long we keep it', [
-          'Chatbot conversations expire after 24 hours.',
+          'General chatbot conversations are deleted 24 hours after their last message; each new message restarts that period.',
+          'Conversations, questions and notes saved with a lecture are kept until you clear them or remove the lecture from your library.',
           'Sign-in sessions end after inactivity and at most 30 days after sign-in; ended sessions are deleted within about a week.',
           'Account and academic data are kept for the duration of the project unless you ask us to delete them.',
         ]],
@@ -62,7 +64,8 @@ const CONTENT = {
           'الوصول داخل EduFusion حسب دورك: الطالب يرى سجلاته فقط، والمسؤولون يديرون البيانات الأكاديمية للمشروع.',
         ]],
         ['مدة الاحتفاظ', [
-          'محادثات المساعد تنتهي بعد 24 ساعة.',
+          'محادثات المساعد العامة تُحذف بعد 24 ساعة من آخر رسالة فيها، وكل رسالة جديدة تبدأ هذه المدة من جديد.',
+          'المحادثات والأسئلة والملاحظات المحفوظة مع محاضرة تبقى حتى تمسحها أو تحذف المحاضرة من مكتبتك.',
           'جلسات الدخول تنتهي بعد عدم النشاط، وبحد أقصى 30 يوماً من الدخول، وتُحذف الجلسات المنتهية خلال أسبوع تقريباً.',
           'بيانات الحساب والبيانات الأكاديمية تُحفظ طوال مدة المشروع ما لم تطلب حذفها.',
         ]],
@@ -130,6 +133,9 @@ const CONTENT = {
 export default function LegalPage({ kind }) {
   const { lang, dir } = useLanguage();
   const page = CONTENT[kind][lang];
+  // Opening a policy from a link lower on another page, or switching between
+  // the two policies, must start at the heading, not at the old scroll position.
+  useEffect(() => { window.scrollTo(0, 0); }, [kind]);
   return (
     <div dir={dir} lang={lang} className="min-h-screen bg-primary px-5 py-8 sm:px-8">
       <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
