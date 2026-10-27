@@ -163,6 +163,9 @@ const ar = {
   'profile.error.taken': "يوجد حساب بهذا الرقم الجامعي.",
   'profile.done': "حسابك جاهز!",
 
+  'legal.privacy': 'سياسة الخصوصية',
+  'legal.terms': 'شروط الاستخدام',
+
   'logout.done': 'تم تسجيل الخروج',
 };
 

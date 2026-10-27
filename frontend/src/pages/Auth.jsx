@@ -387,7 +387,13 @@ export default function Auth({ mode: initialMode = 'login' }) {
           </ul>
         </div>
 
-        <p className="auth-project-note relative text-xs leading-relaxed text-white/40">{t('brand.note')}</p>
+        <p className="auth-project-note relative text-xs leading-relaxed text-white/40">
+          {t('brand.note')}
+          <span className="mt-1 flex gap-3">
+            <Link to="/privacy" className="hover:text-white">{t('legal.privacy')}</Link>
+            <Link to="/terms" className="hover:text-white">{t('legal.terms')}</Link>
+          </span>
+        </p>
       </aside>
     </div>
   );
