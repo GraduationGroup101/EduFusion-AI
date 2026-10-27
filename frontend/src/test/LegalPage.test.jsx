@@ -12,7 +12,7 @@ it('publishes a privacy policy that names the data kept, its retention and a con
   page('privacy');
   expect(screen.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
   expect(screen.getByText(/Google account identifier, name and verified email/)).toBeInTheDocument();
-  expect(screen.getByText(/24 hours after their last message/)).toBeInTheDocument();
+  expect(screen.getByText(/become unavailable 24 hours after their last message.*deleted during periodic cleanup/)).toBeInTheDocument();
   expect(screen.getByText(/kept until you clear them or remove the lecture/)).toBeInTheDocument();
   expect(screen.getAllByText(/basemdaqarem1@gmail.com/).length).toBeGreaterThan(0);
 });

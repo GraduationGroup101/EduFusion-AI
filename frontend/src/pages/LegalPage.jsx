@@ -32,9 +32,9 @@ const CONTENT = {
           'Access inside EduFusion follows your role: students see only their own records; administrators manage academic data for the project.',
         ]],
         ['How long we keep it', [
-          'General chatbot conversations are deleted 24 hours after their last message; each new message restarts that period.',
+          'General chatbot conversations become unavailable 24 hours after their last message; each new message restarts that period. Expired records are deleted during periodic cleanup.',
           'Conversations, questions and notes saved with a lecture are kept until you clear them or remove the lecture from your library.',
-          'Sign-in sessions end after inactivity and at most 30 days after sign-in; ended sessions are deleted within about a week.',
+          'Sign-in sessions end after inactivity and at most 30 days after sign-in; records of ended sessions are deleted during periodic cleanup, about a week after they end.',
           'Account and academic data are kept for the duration of the project unless you ask us to delete them.',
         ]],
         ['Your choices', [
@@ -64,9 +64,9 @@ const CONTENT = {
           'الوصول داخل EduFusion حسب دورك: الطالب يرى سجلاته فقط، والمسؤولون يديرون البيانات الأكاديمية للمشروع.',
         ]],
         ['مدة الاحتفاظ', [
-          'محادثات المساعد العامة تُحذف بعد 24 ساعة من آخر رسالة فيها، وكل رسالة جديدة تبدأ هذه المدة من جديد.',
+          'محادثات المساعد العامة تصبح غير متاحة بعد 24 ساعة من آخر رسالة فيها، وكل رسالة جديدة تبدأ هذه المدة من جديد. وتُحذف السجلات المنتهية أثناء التنظيف الدوري.',
           'المحادثات والأسئلة والملاحظات المحفوظة مع محاضرة تبقى حتى تمسحها أو تحذف المحاضرة من مكتبتك.',
-          'جلسات الدخول تنتهي بعد عدم النشاط، وبحد أقصى 30 يوماً من الدخول، وتُحذف الجلسات المنتهية خلال أسبوع تقريباً.',
+          'جلسات الدخول تنتهي بعد عدم النشاط، وبحد أقصى 30 يوماً من الدخول، وتُحذف سجلات الجلسات المنتهية أثناء التنظيف الدوري بعد نحو أسبوع من انتهائها.',
           'بيانات الحساب والبيانات الأكاديمية تُحفظ طوال مدة المشروع ما لم تطلب حذفها.',
         ]],
         ['خياراتك', [
