@@ -167,6 +167,14 @@ const ar = {
   'legal.privacy': 'سياسة الخصوصية',
   'legal.terms': 'شروط الاستخدام',
 
+  'auth.register.pin': "إنشاء حساب بالرقم الجامعي",
+  'auth.register.pin.hint': "استخدم رقمك الجامعي واختر رمزاً سرياً.",
+  'profile.pinTitle': "أنشئ حساب الطالب",
+  'profile.pinSubtitle': "أدخل بياناتك الدراسية. ستدخل لاحقاً برقمك الجامعي ورمزك السري.",
+  'profile.email': "البريد الإلكتروني",
+  'profile.email.hint': "اختياري.",
+  'profile.error.email': "أدخل بريداً إلكترونياً صحيحاً.",
+
   'logout.done': 'تم تسجيل الخروج',
 };
 

@@ -67,6 +67,7 @@ Sign-up requires a Google-verified email and can be restricted to the university
 | `APP_ORIGIN` | Public origin (defaults to `FRONTEND_URL`). Google redirects to `${APP_ORIGIN}/api/auth/google/callback`. Must be `https` in production. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Web OAuth client. Both or neither; empty hides Google. |
 | `GOOGLE_SIGNUP_ENABLED` | `true` lets verified Google users create student accounts. |
+| `PIN_SIGNUP_ENABLED` | `true` lets new students create an account with a student ID and PIN at `/register/student`, without identity verification. It uses the same scoped `edufusion_register_student` function as Google sign-up; requests need `X-Requested-With` and are rate-limited per IP. |
 | `GOOGLE_ALLOWED_DOMAINS` | Optional comma-separated Workspace domains; checked against the `hd` claim and the email. |
 | `SESSION_COOKIE_SECURE` | Override for local HTTPS testing only; production refuses `false`. |
 

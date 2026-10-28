@@ -87,6 +87,7 @@ before(async () => {
 
 beforeEach(() => {
   delete process.env.GOOGLE_SIGNUP_ENABLED;
+  delete process.env.PIN_SIGNUP_ENABLED;
   delete process.env.GOOGLE_ALLOWED_DOMAINS;
   googleDown = false;
 });
@@ -99,7 +100,7 @@ after(async () => {
 });
 
 test('providers report Google and the authorization URL uses PKCE, state and nonce', async () => {
-  assert.deepEqual((await request(app).get('/api/auth/providers')).body, { google: true, google_signup: false });
+  assert.deepEqual((await request(app).get('/api/auth/providers')).body, { google: true, google_signup: false, pin_signup: false });
   const flow = await start('login');
   assert.equal(flow.url.origin + flow.url.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
   assert.equal(flow.url.searchParams.get('redirect_uri'), 'http://localhost:3000/api/auth/google/callback');
@@ -222,4 +223,29 @@ test('a new student signs up with Google and completes the academic profile once
 test('password registration stays closed even when Google sign-up is enabled', async () => {
   process.env.GOOGLE_SIGNUP_ENABLED = 'true';
   assert.equal((await request(app).post('/api/auth/register-student').send(profile(510))).status, 403);
+});
+
+test('PIN sign-up creates a student only when enabled, from our own page, once per student ID', async () => {
+  const register = (body, headers = { 'X-Requested-With': 'test' }) => request(app).post('/api/auth/register-student').set(headers).send(body);
+  assert.equal((await register(profile(520))).body.code, 'registration_closed');
+  assert.equal((await database.query('SELECT COUNT(*)::int AS n FROM students WHERE id_student=520')).rows[0].n, 0);
+
+  process.env.PIN_SIGNUP_ENABLED = 'true';
+  assert.equal((await request(app).get('/api/auth/providers')).body.pin_signup, true);
+  assert.equal((await request(app).get('/api/auth/registration-courses')).body.registration_enabled, true);
+  assert.equal((await register(profile(520), {})).body.code, 'csrf_rejected');
+  assert.equal((await register({ ...profile(520), pin: '123' })).status, 400);
+
+  const created = await register({ ...profile(520), email: 'pin.student@example.edu' });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.user.id_student, 520);
+  assert.equal(created.body.token, undefined);
+  const session = sessionCookie(created);
+  assert.ok(session);
+  assert.equal((await request(app).get('/api/auth/me').set(as(session))).body.user.id_student, 520);
+  const stored = (await database.query('SELECT pin_hash, email FROM students WHERE id_student=520')).rows[0];
+  assert.notEqual(stored.pin_hash, 'google-pin-123');
+  assert.equal(stored.email, 'pin.student@example.edu');
+  assert.equal((await register(profile(520))).body.code, 'student_exists');
+  assert.equal((await request(app).post('/api/auth/login').send({ username: '520', password: 'google-pin-123' })).status, 200);
 });

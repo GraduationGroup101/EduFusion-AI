@@ -284,3 +284,40 @@ it('coalesces Strict Mode session restoration so a one-time exchange is not repl
   expect(await screen.findByText('Restored once')).toBeInTheDocument();
   expect(calls.filter((config) => config.url === '/auth/legacy-session')).toHaveLength(1);
 });
+
+it('creates an account with a student ID and PIN when the server allows it', async () => {
+  respond = (config) => {
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/registration-courses') return { courses: [{ id: 1, code_module: 'DEMO', code_presentation: '2026J', current_day: 60 }] };
+    if (config.url === '/auth/register-student') return { user: { id: 530, id_student: 530, role: 'student', username: '530' } };
+    return {};
+  };
+  page('/register/student', <GoogleComplete mode="pin" />);
+  expect(await screen.findByRole('heading', { name: 'Create your student account' })).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'PIN Student' } });
+  fireEvent.change(screen.getByLabelText('Student ID'), { target: { value: '530' } });
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: 'pin-530530' } });
+  fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: 'pin-530530' } });
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+  expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
+  const body = JSON.parse(calls.find((config) => config.url === '/auth/register-student').data);
+  expect(body).toMatchObject({ id_student: 530, pin: 'pin-530530', student_name: 'PIN Student', email: null });
+  expect(body).not.toHaveProperty('pin_confirm');
+  expect(calls.some((config) => config.url === '/auth/google/pending')).toBe(false);
+});
+
+it('offers the student-ID sign-up on the register tab only when enabled', async () => {
+  respond = (config) => {
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/providers') return { google: false, google_signup: false, pin_signup: true };
+    return {};
+  };
+  page('/register', <Auth mode="register" />);
+  expect(await screen.findByRole('link', { name: 'Create an account with your student ID' })).toHaveAttribute('href', '/register/student');
+  expect(screen.queryByRole('button', { name: 'Sign up with Google' })).toBeNull();
+});

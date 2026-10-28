@@ -167,6 +167,14 @@ const en = {
   'legal.privacy': 'Privacy Policy',
   'legal.terms': 'Terms of Service',
 
+  'auth.register.pin': "Create an account with your student ID",
+  'auth.register.pin.hint': "Use your university ID and choose a PIN.",
+  'profile.pinTitle': "Create your student account",
+  'profile.pinSubtitle': "Enter your student details. Your student ID and PIN will be how you sign in.",
+  'profile.email': "Email",
+  'profile.email.hint': "Optional.",
+  'profile.error.email': "Enter a valid email address.",
+
   'logout.done': 'Signed out',
 };
 

@@ -309,27 +309,42 @@ export default function Auth({ mode: initialMode = 'login' }) {
                     </button>
                   </p>
                 </form>
-              ) : providers.google_signup ? (
-                /* ---------------- Register with Google ---------------- */
+              ) : providers.google_signup || providers.pin_signup ? (
+                /* ---------------- Register (Google and/or student ID) ---------------- */
                 <section className="space-y-6">
                   <div>
                     <h1 id="auth-heading" className="font-display text-2xl font-bold text-light-accent">{t('auth.register.title')}</h1>
-                    <p className="mt-1.5 text-sm text-light-accent/55">{t('google.signup.subtitle')}</p>
+                    <p className="mt-1.5 text-sm text-light-accent/55">{t(providers.google_signup ? 'google.signup.subtitle' : 'auth.register.pin.hint')}</p>
                   </div>
                   {formError && (
                     <p role="alert" className="flex items-start gap-2 rounded-xl border border-accent/30 bg-accent/5 px-3 py-2.5 text-sm text-accent">
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{formError}
                     </p>
                   )}
-                  <ol className="space-y-3 text-sm text-light-accent/70">
-                    {['google.signup.step1', 'google.signup.step2', 'google.signup.step3'].map((key, index) => (
-                      <li key={key} className="flex items-start gap-3">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-xs font-bold text-secondary">{index + 1}</span>
-                        <span className="pt-0.5">{t(key)}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <GoogleButton intent="signup" label={t('google.signup.button')} />
+                  {providers.google_signup && (
+                    <>
+                      <ol className="space-y-3 text-sm text-light-accent/70">
+                        {['google.signup.step1', 'google.signup.step2', 'google.signup.step3'].map((key, index) => (
+                          <li key={key} className="flex items-start gap-3">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-xs font-bold text-secondary">{index + 1}</span>
+                            <span className="pt-0.5">{t(key)}</span>
+                          </li>
+                        ))}
+                      </ol>
+                      <GoogleButton intent="signup" label={t('google.signup.button')} />
+                    </>
+                  )}
+                  {providers.google_signup && providers.pin_signup && (
+                    <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-light-accent/40" aria-hidden="true">
+                      <span className="h-px flex-1 bg-border" />{t('auth.or')}<span className="h-px flex-1 bg-border" />
+                    </div>
+                  )}
+                  {providers.pin_signup && (
+                    <Link to="/register/student"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3 text-sm font-semibold text-white transition-transform hover:-translate-y-0.5">
+                      <User className="h-4 w-4" aria-hidden="true" />{t('auth.register.pin')}
+                    </Link>
+                  )}
                   <p className="text-center text-sm text-light-accent/50">
                     <button type="button" onClick={() => switchMode('login')} className="font-semibold text-secondary hover:underline">{t('auth.tab.login')}</button>
                   </p>
