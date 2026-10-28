@@ -32,6 +32,7 @@ import { lectureToolsService } from '../services/lectureTools';
 import { useAuth } from '../context/AuthContext';
 import LectureLibrary, { LectureCourseSelect } from '../components/lectures/LectureLibrary';
 import LectureToolsPanel from '../components/lectures/LectureToolsPanel';
+import VisualNotesSection from '../components/lectures/VisualNotesSection';
 import TranscriptView from '../components/lectures/TranscriptView';
 import AdminLectureSaves, { StatusPill, formatWhen, languageName, languageText, ownerName } from '../components/lectures/AdminLectureSaves';
 
@@ -995,6 +996,8 @@ export default function LectureScribePage() {
           </div>}
         </motion.section>
       )}
+
+      <VisualNotesSection />
 
       {isAdmin && <AdminLectureSaves onOpen={selectJob} />}
       {toolsJob && <LectureToolsPanel job={toolsJob.job} initialTab={toolsJob.tab} onClose={closeTools} />}
