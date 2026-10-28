@@ -193,32 +193,48 @@ test('a disabled account cannot sign in with Google; unlinking stops Google sign
   assert.equal((await callback(await start('login'))).headers.location, '/login?google_error=google_not_linked');
 });
 
-test('a new student signs up with Google and completes the academic profile once', async () => {
+test('a new Google account becomes a public learner who signs in with Google only', async () => {
   assert.equal((await callback(await start('login'), { sub: 'new-sub' })).headers.location, '/login?google_error=google_not_linked');
   process.env.GOOGLE_SIGNUP_ENABLED = 'true';
-  assert.equal((await request(app).get('/api/auth/registration-courses')).body.registration_enabled, true);
+  // Only student-ID sign-up needs the academic course list.
+  assert.equal((await request(app).get('/api/auth/registration-courses')).body.registration_enabled, false);
+  const students = (await database.query('SELECT count(*)::int AS n FROM students')).rows[0].n;
   const flow = await start('signup');
-  const response = await callback(flow, { sub: 'new-sub', email: 'new@example.edu', name: 'New Student' });
+  const response = await callback(flow, { sub: 'new-sub', email: 'new@example.edu', name: 'New Learner' });
   assert.equal(response.headers.location, '/auth/google/complete');
   assert.equal(sessionCookie(response), '');
 
   const browser = flow.flowCookie;
-  assert.deepEqual((await request(app).get('/api/auth/google/pending').set('Cookie', browser)).body, { email: 'new@example.edu', name: 'New Student' });
+  assert.deepEqual((await request(app).get('/api/auth/google/pending').set('Cookie', browser)).body, { email: 'new@example.edu', name: 'New Learner' });
   const complete = (body) => request(app).post('/api/auth/google/complete-signup').set(as(browser)).send(body);
-  assert.equal((await request(app).post('/api/auth/google/complete-signup').set('Cookie', browser).send(profile(502))).status, 403);
-  assert.equal((await complete({ ...profile(502), pin: '123' })).status, 400);
-  assert.equal((await complete(profile(501))).body.code, 'student_exists');
-  const created = await complete(profile(502));
+  const learner = { display_name: 'New Learner', education_level: 'secondary', age_band: 'under_18' };
+  assert.equal((await request(app).post('/api/auth/google/complete-signup').set('Cookie', browser).send(learner)).status, 403);
+  assert.equal((await complete({ ...learner, education_level: undefined })).status, 400);
+  const created = await complete(learner);
   assert.equal(created.status, 201);
-  assert.equal(created.body.user.id_student, 502);
+  assert.equal(created.body.user.role, 'learner');
+  assert.equal((await database.query('SELECT count(*)::int AS n FROM students')).rows[0].n, students);
   const session = sessionCookie(created);
-  assert.equal((await request(app).get('/api/auth/me').set(as(session))).body.session.auth_method, 'google');
-  assert.equal((await database.query('SELECT email FROM students WHERE id_student=502')).rows[0].email, 'new@example.edu');
-  assert.equal((await complete(profile(503))).status, 410);
+  const me = (await request(app).get('/api/auth/me').set(as(session))).body;
+  assert.equal(me.session.auth_method, 'google');
+  assert.deepEqual(me.user, { id: created.body.user.id, username: created.body.user.username, display_name: 'New Learner', role: 'learner' });
+  assert.deepEqual(me.linked_providers.map((provider) => provider.provider), ['google']);
+  assert.equal((await complete(learner)).status, 410);
+
+  // No password sign-in, no password, and Google cannot be unlinked.
+  for (const password of ['!', 'any-password-123']) {
+    const attempt = await request(app).post('/api/auth/login').send({ username: created.body.user.username, password });
+    assert.equal(attempt.status, 401);
+  }
+  const change = await request(app).post('/api/auth/change-credential').set(as(session)).send({ new_secret: 'a-new-password-123' });
+  assert.equal(change.status, 403); assert.equal(change.body.code, 'google_only_account');
+  assert.equal((await database.query('SELECT password_hash FROM app_users WHERE id=$1', [created.body.user.id])).rows[0].password_hash, '!');
+  const unlink = await request(app).delete('/api/auth/google/link').set(as(session));
+  assert.equal(unlink.status, 403); assert.equal(unlink.body.code, 'google_only_account');
 
   const again = await callback(await start('signup'), { sub: 'new-sub', email: 'new@example.edu' });
   assert.equal(again.headers.location, '/dashboard');
-  assert.equal((await request(app).post('/api/auth/login').send({ username: '502', password: 'google-pin-123' })).status, 200);
+  assert.equal((await request(app).get('/api/auth/me').set(as(sessionCookie(again)))).body.user.role, 'learner');
 });
 
 test('password registration stays closed even when Google sign-up is enabled', async () => {

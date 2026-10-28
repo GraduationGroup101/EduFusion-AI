@@ -45,7 +45,8 @@ APPROVED = {'001_core.sql': 'c3df91834623ad30c0540ff8da2ff357da5f6b1df6e46305690
  '017_auth_runtime_compatibility.sql': '7bb9ba757b4aa78b25179f92fd05a3adcef8b099006bb495a31cc4bd09faeb28',
  '018_legacy_session_exchange.sql': 'ec1a1a942aeb89e14eb26785feab4bd211ef8a62f450a1b2fec5d0f03c7ea9b8',
  '019_student_registration.sql': '64a7737e46e6114797fc92b0d7752f9a26eba87d9f71e9342b3c517cb6002bd5',
- '020_email_verification.sql': '3c48f675ae502b01213b077f20dc6069d367fee4fe39ca9feb4565a79cb9b8d7'}
+ '020_email_verification.sql': '3c48f675ae502b01213b077f20dc6069d367fee4fe39ca9feb4565a79cb9b8d7',
+ '021_public_learners.sql': '58c8068fd67d46e70eec0425c50aed5fc9bb20d0f60aa099a282b4d89b8d9aa7'}
 
 
 class MigrationDenied(RuntimeError):

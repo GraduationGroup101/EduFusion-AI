@@ -50,6 +50,22 @@ const registration = (body) => {
   };
 };
 
+const LEARNER_EDUCATION = ['school', 'secondary', 'university', 'postgraduate', 'self_learner'];
+const LEARNER_AGE = ['under_18', '18_24', '25_34', '35_44', '45_plus'];
+const LEARNER_GENDER = ['male', 'female'];
+const optionalChoice = (value, name, options) => (value == null || value === '' ? null : choice(value, name, options));
+
+// A public learner's profile: no student ID, PIN, course or academic fields.
+const learnerProfile = (body) => {
+  object(body);
+  return {
+    display_name: text(body.display_name, 'Full name'),
+    education_level: choice(body.education_level, 'education level', LEARNER_EDUCATION),
+    age_band: optionalChoice(body.age_band, 'age band', LEARNER_AGE),
+    gender: optionalChoice(body.gender, 'gender', LEARNER_GENDER),
+  };
+};
+
 const scenario = (body) => {
   object(body);
   const allowed = ['quiz_clicks', 'forum_clicks', 'resource_clicks', 'activity_days', 'latest_tma_score', 'tma_delay_days', 'latest_cma_score', 'cma_delay_days', 'new_submission_type', 'new_submission_score', 'new_submission_delay_days'];
@@ -67,4 +83,4 @@ const validate = (parser, location = 'body') => (req, res, next) => {
   catch (error) { res.status(error.statusCode || 400).json({ error: error.message }); }
 };
 
-module.exports = { badRequest, object, text, integer, choice, registration, scenario, validate };
+module.exports = { badRequest, object, text, integer, choice, registration, learnerProfile, scenario, validate };

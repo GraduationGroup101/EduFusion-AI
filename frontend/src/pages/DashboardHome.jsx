@@ -1,4 +1,5 @@
 import StatusBadge from '../components/ui/StatusBadge';
+import LearnerHome from './LearnerHome';
 import PageHeader from '../components/ui/PageHeader';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -78,6 +79,8 @@ export default function DashboardHome() {
   const errorNotice = loadError && <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm">
     <p>{loadError}</p><button onClick={() => setReload(value => value + 1)} className="mt-2 underline">Try again</button>
   </div>;
+
+  if (user?.role === 'learner') return <LearnerHome />;
 
   if (!['student', 'admin'].includes(user?.role)) {
     return <div className="p-6"><PageHeader title="My Workspace" description="Your learning tools are available in the sidebar. Academic records require authorized access." /></div>;

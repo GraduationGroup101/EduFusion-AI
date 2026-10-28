@@ -32,7 +32,7 @@ stub('../src/db/appStore', {
   deleteHistory: async () => {},
 });
 stub('../src/academicAssistant', { respond: async () => null });
-stub('../src/middleware/limits', { aiLimiter: (req,res,next) => next() });
+stub('../src/middleware/limits', { aiLimiter: (req,res,next) => next(), learnerBudget: () => (req,res,next) => next() });
 const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const originalRead = fs.readFileSync;
 const keyPath = 'synthetic-chatbot-key-for-reliability-test';

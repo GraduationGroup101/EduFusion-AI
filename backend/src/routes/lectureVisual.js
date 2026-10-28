@@ -9,7 +9,8 @@
 // /visual-notes/ through this prefix (LectureScribe reads the prefix from <meta name="vn-base">).
 const express = require('express');
 const { authenticate } = require('../middleware/auth');
-const { aiLimiter } = require('../middleware/limits');
+const { aiLimiter, learnerBudget } = require('../middleware/limits');
+const lectureBudget = learnerBudget('lecture');
 const { text, object, choice, badRequest } = require('../lib/validation');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const { LECTURESCRIBE_BASE: BASE, videoId, gatewayHeaders } = require('../lib/lectureScribe');
@@ -86,7 +87,7 @@ router.get('/requests', async (req, res) => {
   catch (error) { return sendError(res, error, 'Unable to load your visual notes'); }
 });
 
-router.post('/requests', aiLimiter, async (req, res) => {
+router.post('/requests', aiLimiter, lectureBudget, async (req, res) => {
   try {
     const { id, language } = validateLecture(req.body);
     const response = await upstream(req, '/visual-notes/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -96,7 +97,7 @@ router.post('/requests', aiLimiter, async (req, res) => {
 });
 
 for (const action of ['cancel', 'retry']) {
-  router.post(`/requests/:rid/${action}`, async (req, res) => {
+  router.post(`/requests/:rid/${action}`, ...(action === 'retry' ? [lectureBudget] : []), async (req, res) => {
     try {
       if (!REQUEST_ID.test(req.params.rid)) return res.status(404).json({ error: 'Request not found' });
       return await relayJson(res, await upstream(req, `/visual-notes/requests/${req.params.rid}/${action}`, { method: 'POST' }));
@@ -105,7 +106,7 @@ for (const action of ['cancel', 'retry']) {
 }
 
 // The notes of a finished lecture are assembled as a job of this student's; the reader opens that job.
-router.post('/open', async (req, res) => {
+router.post('/open', learnerBudget('ai'), async (req, res) => {
   try {
     object(req.body);
     const id = text(req.body.video_id, 'Lecture', { max: 11 });

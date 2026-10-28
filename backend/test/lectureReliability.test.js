@@ -13,7 +13,7 @@ stub('../src/middleware/auth', {
   authenticate: (req, res, next) => { req.user = { role: 'student', id_student: 1, is_active: true }; next(); },
   requireRole: () => (req, res, next) => next(),
 });
-stub('../src/middleware/limits', { aiLimiter: (req, res, next) => next() });
+stub('../src/middleware/limits', { aiLimiter: (req, res, next) => next(), learnerBudget: () => (req, res, next) => next() });
 stub('../src/db/appStore', {
   ownsJob: async () => true,
   getAnyJob: async () => ({ title: 'Synthetic lecture' }),

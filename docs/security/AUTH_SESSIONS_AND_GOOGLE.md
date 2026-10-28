@@ -50,15 +50,62 @@ The flow is the server-side Authorization Code flow with PKCE (S256), `state` an
 
 - **Link:** a signed-in user links Google from the account page. The callback checks that the account that started the link is still the one signed in.
 - **Login:** works only for linked accounts. A recent Google sign-in (within 10 minutes) allows setting a new PIN without the old one, which is the "forgot PIN" path; no email service is needed.
-- **Sign-up:** only when `GOOGLE_SIGNUP_ENABLED=true`.
+- **Sign-up:** only when `GOOGLE_SIGNUP_ENABLED=true`. It creates a **public learner**, never a student.
   1. A verified Google identity is held on the flow for 30 minutes.
-  2. The student completes the existing registration profile.
-  3. The student row, enrolment and identity are inserted in one transaction, which also consumes the flow.
-  - PIN-only registration remains closed. The email is taken from Google.
+  2. The person enters a name and an education level; age and gender are optional.
+  3. The learner account, its profile and the Google identity are created in one transaction, which also consumes the flow.
+  - The email is taken from Google. Student accounts are created only by the email-verified student-ID sign-up below.
 
-### Decision to re-open sign-up
+### Public learners
 
-Sign-up requires a Google-verified email and can be restricted to the university's Workspace domain. It is off by default. A deployment turns it on only after the team accepts that verified Google users may create student records.
+A public learner is an application account (`app_users.role = 'learner'`) with a
+row in `learner_profiles`. It has no `students` row, no enrollment and no access
+to academic records. Existing students and staff are not changed, and a student
+who already linked Google keeps signing in as that student, because identities
+match on the Google `sub` only.
+
+| | Public learner | Student |
+|---|---|---|
+| Sign-in | Google only | Student ID + PIN, or linked Google |
+| Chatbot, LectureScribe, Oral Exam, Quiz Generator | Yes, data keyed to `user:<id>` | Yes |
+| EduPredict | Shown in the menu and dashboard; opens an "For Educational Institutions" page | Yes |
+| Academic records, course linking | No | Own records |
+
+The backend enforces the limits, not the interface:
+
+- **EduPredict:** `/api/student/*` and `/api/dashboard/student-summary` require the student role, `/api/admin/*` and the staff dashboard require admin, and `providerHeaders('edupredict')` refuses anyone else. The chatbot's academic answers need a student or admin, and lecture course linking needs the student's own enrollment.
+- **Credentials:** password sign-in refuses learners (after the same hash delay as a miss), `/api/auth/change-credential` answers `403 google_only_account`, and `updateUserPassword` will not write a learner's hash. Their stored hash is `!`, which no password matches.
+- **Google:** `DELETE /api/auth/google/link` answers `403 google_only_account` for a learner, since Google is their only way in.
+
+#### Usage limits for public accounts
+
+Anyone with a Google account can sign up, and one person can open several
+accounts. Every costly tool therefore has two daily budgets for learners, kept
+in Postgres (`auth_rate_limits`) so restarts and extra instances share them:
+one per learner and one shared by all learners. Students and staff skip both;
+the existing 30-requests-per-15-minutes burst limit is unchanged where it applied.
+
+| Budget | Routes | Per learner (env, default) | All learners (env, default) |
+|---|---|---|---|
+| `ai` | chatbot, quiz generator, lecture chat and quizzes, lecture study chat and quizzes, opening visual notes, Oral Exam re-grading | `LEARNER_DAILY_AI_REQUESTS`, 40 | `LEARNERS_DAILY_AI_REQUESTS`, 2000 |
+| `lecture` | new LectureScribe jobs, visual-note analyses and their retries, lecture study uploads, imports and retries | `LEARNER_DAILY_LECTURES`, 3 | `LEARNERS_DAILY_LECTURES`, 100 |
+| `oral` | new Oral Exam sessions (each at most 10 minutes) | `LEARNER_DAILY_ORAL_EXAMS`, 3 | `LEARNERS_DAILY_ORAL_EXAMS`, 100 |
+| `upload` | Oral Exam material extraction, chatbot document uploads, quiz generator files | `LEARNER_DAILY_UPLOADS`, 20 | `LEARNERS_DAILY_UPLOADS`, 1000 |
+
+A refused request returns `429` with `learner_quota_reached` (this account) or
+`learner_capacity_reached` (all learners). The shared budgets cap the worst
+case for the paid providers whatever the number of accounts; lower them before
+opening sign-up widely, and watch provider dashboards during the first days.
+Sign-up itself is limited to 10 completions per IP per 15 minutes and 30 per IP per day.
+If the shared budgets are used up, only learners wait for the window to reset;
+students and staff are unaffected.
+
+### Decision to open sign-up to the public
+
+Sign-up requires a Google-verified email and is off by default. Because it now
+creates learner accounts only, opening it does not create student records or
+expose academic data. Keep `GOOGLE_ALLOWED_DOMAINS` empty to let anyone sign
+up; setting it limits every Google sign-in to those domains.
 
 ## Configuration
 
@@ -66,7 +113,8 @@ Sign-up requires a Google-verified email and can be restricted to the university
 |---|---|
 | `APP_ORIGIN` | Public origin (defaults to `FRONTEND_URL`). Google redirects to `${APP_ORIGIN}/api/auth/google/callback`. Must be `https` in production. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Web OAuth client. Both or neither; empty hides Google. |
-| `GOOGLE_SIGNUP_ENABLED` | `true` lets verified Google users create student accounts. |
+| `GOOGLE_SIGNUP_ENABLED` | `true` lets verified Google users create public learner accounts (never students). |
+| `LEARNER_DAILY_*`, `LEARNERS_DAILY_*` | Optional whole numbers overriding the learner usage budgets above. |
 | `PIN_SIGNUP_ENABLED` | `true` lets new students create an account with a student ID and PIN at `/register/student`, after confirming a 6-digit code emailed to them. Needs SMTP; without it the option stays hidden. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing mail for verification codes. `SMTP_HOST` and `MAIL_FROM` go together. |
 | `GOOGLE_ALLOWED_DOMAINS` | Optional comma-separated Workspace domains; checked against the `hd` claim and the email. |
@@ -145,6 +193,10 @@ The following settings and checks still apply:
 - `017_auth_runtime_compatibility.sql` preserves imported BIGINT staff IDs.
 - `019_student_registration.sql` permits only new student/initial enrollment
   creation without direct academic write grants; flow/identity work stays atomic.
+- `021_public_learners.sql` adds the `learner` role, `learner_profiles` and the
+  `edufusion_register_learner` function. It changes no existing row; the runtime
+  gets EXECUTE on the function and SELECT on `learner_profiles` only, never
+  INSERT on `app_users`.
 - `018_legacy_session_exchange.sql` preserves existing sessions with a bounded,
   one-time transition to cookies; protected APIs continue to reject bearers.
 - See [Backend staging migration operations](../operations/BACKEND_STAGING_MIGRATIONS.md)

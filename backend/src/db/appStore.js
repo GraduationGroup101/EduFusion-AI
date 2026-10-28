@@ -84,11 +84,13 @@ const listSaves = async ({ q = null, limit = 25, offset = 0 } = {}) => {
   const from = `FROM edufusion_lecture_jobs j
     LEFT JOIN students s ON j.owner_key = 'student:' || s.id_student::text
     LEFT JOIN app_users u ON j.owner_key = 'user:' || u.id::text
-    WHERE $1::text IS NULL OR s.student_name ILIKE $1 OR s.id_student::text=$2 OR u.username ILIKE $1
+    LEFT JOIN learner_profiles lp ON lp.app_user_id = u.id
+    WHERE $1::text IS NULL OR s.student_name ILIKE $1 OR s.id_student::text=$2 OR u.username ILIKE $1 OR lp.display_name ILIKE $1
       OR j.job->>'title' ILIKE $1 OR j.job->>'youtube_url' ILIKE $1 OR j.job->'request'->>'youtube_url' ILIKE $1 OR j.job->>'video_id'=$2`;
   const filters = [q ? escapeLike(q) : null, q];
   const page = (transcripts) => readQuery(
-    `SELECT j.owner_key, j.job_id, j.job, j.created_at, s.student_name, s.email, u.username, u.role,
+    `SELECT j.owner_key, j.job_id, j.job, j.created_at, s.student_name, COALESCE(s.email, lp.email) AS email,
+       COALESCE(lp.display_name, u.username) AS username, u.role,
        ${transcripts ? 'EXISTS(SELECT 1 FROM edufusion_lecture_transcripts t WHERE t.job_id=j.job_id)' : 'false'} AS has_transcript
      ${from} ORDER BY j.created_at DESC, j.owner_key, j.job_id LIMIT $3 OFFSET $4`, [...filters, limit, offset]);
   const [rows, count] = await Promise.all([
