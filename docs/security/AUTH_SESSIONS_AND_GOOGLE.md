@@ -67,7 +67,8 @@ Sign-up requires a Google-verified email and can be restricted to the university
 | `APP_ORIGIN` | Public origin (defaults to `FRONTEND_URL`). Google redirects to `${APP_ORIGIN}/api/auth/google/callback`. Must be `https` in production. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Web OAuth client. Both or neither; empty hides Google. |
 | `GOOGLE_SIGNUP_ENABLED` | `true` lets verified Google users create student accounts. |
-| `PIN_SIGNUP_ENABLED` | `true` lets new students create an account with a student ID and PIN at `/register/student`, without identity verification. It uses the same scoped `edufusion_register_student` function as Google sign-up; requests need `X-Requested-With` and are rate-limited per IP. |
+| `PIN_SIGNUP_ENABLED` | `true` lets new students create an account with a student ID and PIN at `/register/student`, after confirming a 6-digit code emailed to them. Needs SMTP; without it the option stays hidden. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Outgoing mail for verification codes. `SMTP_HOST` and `MAIL_FROM` go together. |
 | `GOOGLE_ALLOWED_DOMAINS` | Optional comma-separated Workspace domains; checked against the `hd` claim and the email. |
 | `SESSION_COOKIE_SECURE` | Override for local HTTPS testing only; production refuses `false`. |
 
@@ -148,3 +149,9 @@ The following settings and checks still apply:
   one-time transition to cookies; protected APIs continue to reject bearers.
 - See [Backend staging migration operations](../operations/BACKEND_STAGING_MIGRATIONS.md)
   for backup custody, recovery and intentional unsafe-release rejection.
+
+## Email-verified student-ID sign-up
+
+1. `POST /api/auth/signup/email {email, lang}` stores a verification (migration `020`) with hashes of its id and of a 6-digit code, sets an httpOnly `ef_signup` cookie, and emails the code (Arabic or English). An address that already belongs to an account gets a notice instead of a code, with an identical response, so the endpoint does not reveal registered addresses. One request per address per minute; per-IP and per-address rate limits.
+2. `POST /api/auth/signup/verify {code}` counts the attempt before comparing (5 attempts, 10 minutes), then marks the email verified for 30 minutes.
+3. `POST /api/auth/register-student` creates the student through `edufusion_register_student`, consumes the verification and links the email as an `email` identity in one transaction. One email belongs to at most one account (`409 email_taken`).

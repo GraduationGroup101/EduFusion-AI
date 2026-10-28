@@ -14,6 +14,9 @@ const validateEnvironment = (env = process.env) => {
   }
   if (env.DB_SSL !== undefined && !['true','false'].includes(env.DB_SSL)) issues.push('DB_SSL must be true or false');
   if (Boolean(String(env.GOOGLE_CLIENT_ID || '').trim()) !== Boolean(String(env.GOOGLE_CLIENT_SECRET || '').trim())) issues.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together');
+  if (env.SMTP_PORT !== undefined && !/^\d{2,5}$/.test(env.SMTP_PORT)) issues.push('SMTP_PORT must be a port number');
+  if (env.SMTP_SECURE !== undefined && !['true','false'].includes(env.SMTP_SECURE)) issues.push('SMTP_SECURE must be true or false');
+  if (Boolean(String(env.SMTP_HOST || '').trim()) !== Boolean(String(env.MAIL_FROM || '').trim())) issues.push('SMTP_HOST and MAIL_FROM must be set together');
   if (env.PIN_SIGNUP_ENABLED !== undefined && !['true','false'].includes(env.PIN_SIGNUP_ENABLED)) issues.push('PIN_SIGNUP_ENABLED must be true or false');
   if (env.GOOGLE_SIGNUP_ENABLED !== undefined && !['true','false'].includes(env.GOOGLE_SIGNUP_ENABLED)) issues.push('GOOGLE_SIGNUP_ENABLED must be true or false');
   if (env.APP_ORIGIN !== undefined) {

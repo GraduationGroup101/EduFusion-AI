@@ -7,8 +7,6 @@ const {
   findUserByUsername,
   findUserCredentialsById,
   listRegisterableCoursePresentations,
-  registerStudentWithEnrollment,
-  getStudentUserById,
   updateStudentPin,
   updateUserPassword,
 } = require('../db/queries');
@@ -143,10 +141,11 @@ router.post('/legacy-session', loginLimiter, async (req, res) => {
 });
 
 // New students can sign up with a verified Google identity
-// (GOOGLE_SIGNUP_ENABLED=true) and, separately, with a student ID and PIN
-// (PIN_SIGNUP_ENABLED=true). Both are off by default; either one creates the
+// (GOOGLE_SIGNUP_ENABLED=true) and, separately, with a student ID, a PIN and
+// an emailed verification code (PIN_SIGNUP_ENABLED=true, SMTP configured). Both are off by default; either one creates the
 // account through the same scoped registration function.
-const pinSignupEnabled = () => process.env.PIN_SIGNUP_ENABLED === 'true';
+const signupRoutes = require('./authSignup');
+const { pinSignupEnabled } = signupRoutes;
 const signupOpen = () => googleConfig().signupEnabled || pinSignupEnabled();
 
 router.get('/providers', (_req, res) => {
@@ -163,36 +162,9 @@ router.get('/registration-courses', async (_req, res) => {
     res.status(503).json({ error: 'Failed to load registration courses', code: 'unavailable' });
   }
 });
-const registrationLimiter = limiter('pin-signup', 10);
-router.post('/register-student', async (req, res, next) => {
-  if (!pinSignupEnabled()) {
-    return res.status(403).json({
-      error: 'Public student registration is unavailable. Use your existing account or contact your institution.',
-      code: 'registration_closed',
-    });
-  }
-  // No session exists yet, so the cookie-only CSRF guard does not apply: a
-  // cross-site form must not be able to sign a visitor in to a forged account.
-  if (!req.get('x-requested-with')) {
-    return res.status(403).json({ error: 'Request blocked by cross-site protection', code: 'csrf_rejected' });
-  }
-  next();
-}, registrationLimiter, async (req, res) => {
-  let stage = 'pin_signup_validation';
-  try {
-    const registered = await registerStudentWithEnrollment(req.body);
-    stage = 'pin_signup_session_creation';
-    const student = await getStudentUserById(registered.id_student);
-    await createSession(req, res, student);
-    res.status(201).json({ user: publicUser(student) });
-  } catch (err) {
-    if (err.statusCode && err.statusCode < 500) {
-      return res.status(err.statusCode).json({ error: err.message, code: err.code || 'invalid_request' });
-    }
-    logAccountError(stage, err);
-    res.status(503).json({ error: 'Registration service is temporarily unavailable', code: 'unavailable' });
-  }
-});
+// Email-verified student-ID sign-up: /signup/email, /signup/verify,
+// /signup/pending and /register-student.
+router.use(signupRoutes);
 
 router.use('/google', require('./authGoogle'));
 
