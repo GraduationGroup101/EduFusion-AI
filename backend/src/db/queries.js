@@ -56,23 +56,21 @@ const registerStudentWithEnrollment = async (values, { afterInsert } = {}) => {
         [coursePresentationId]
       );
       if (!course.rows[0]) throw badRequest('Selected course is not available for registration');
-      await client.query(
-        'INSERT INTO students (id_student, student_name, email, pin_hash, pin_format) VALUES ($1, $2, $3, $4, $5)',
-        [idStudent, values.student_name, values.email || null, pinHash, pinFormat]
+      // The restricted runtime may execute this fixed new-account operation,
+      // but still cannot insert arbitrary academic rows or use their sequences.
+      const created = await client.query(
+        `SELECT * FROM public.edufusion_register_student(
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+        [idStudent, coursePresentationId, values.student_name, values.email || null, pinHash, pinFormat,
+          values.gender, values.region, values.highest_education, values.imd_band, values.age_band,
+          values.num_of_prev_attempts, values.studied_credits, values.disability, values.date_registration]
       );
-      const enrollment = await client.query(
-        `INSERT INTO enrollments (id_student, course_presentation_id, gender, region, highest_education,
-          imd_band, age_band, num_of_prev_attempts, studied_credits, disability, final_result, date_registration, date_unregistration)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Registered',$11,NULL) RETURNING id AS enrollment_id`,
-        [idStudent, coursePresentationId, values.gender, values.region, values.highest_education, values.imd_band,
-         values.age_band, values.num_of_prev_attempts, values.studied_credits, values.disability, values.date_registration]
-      );
-      const registered = { id_student: idStudent, enrollment_id: enrollment.rows[0].enrollment_id,
-        code_module: course.rows[0].code_module, code_presentation: course.rows[0].code_presentation };
+      const registered = created.rows[0];
       if (afterInsert) await afterInsert(client, registered);
       return registered;
     });
   } catch (error) {
+    if (error.code === '22023') throw badRequest('Registration details or selected course are invalid');
     if (error.code === '23505' && error.constraint !== 'auth_identities_provider_provider_subject_key') {
       throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409, code: 'student_exists' });
     }

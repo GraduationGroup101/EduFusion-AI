@@ -103,18 +103,23 @@ The controller performs this sequence under its existing global release lock:
    table's row count and SHA-256 digest. Rehearse all pending migrations, test
    real student/staff password login and revocation with the restricted role,
    and verify the preceding Backend image can read the expanded schema.
-4. Apply `013`, `015`, `016`, `017` and `018` in one transaction, retaining all
+4. Apply pending approved migrations in one transaction, retaining all
    original rows and appending the migration ledger. `017` widens staff foreign
    keys to BIGINT and grants only required auth-table and credential-column
-   permissions. The runtime retains no DDL or academic insert/update rights.
+   permissions. `019` grants only the fixed registration function. The runtime
+   retains no DDL or direct academic insert/update rights.
 5. Recheck source/CI and the service specification, promote only the immutable
    image, require healthy authenticated-boundary/public smoke, and pin the
    accepted image. Any activation failure uses the existing verified image
    rollback; the compatible additive schema stays in place.
 
-Google sign-up additionally requires inserts into academic source records.
-It remains disabled in protected staging; no Google credentials or academic
-write grants are introduced by this fix. PIN-only registration stays closed.
+Google signup uses migration `019_student_registration.sql` to create a new
+student and initial enrollment through a fixed execute-only operation. Direct
+academic INSERT/UPDATE/DELETE and sequence access remain denied to the runtime.
+Google credentials and signup enablement require separate approved configuration.
+PIN-only registration stays closed. See the
+[restricted registration diagnosis](../operations/GOOGLE_SIGNUP_DIAGNOSIS_2026-10-28.md)
+for staging evidence, review and the migration approval gate.
 
 The following settings and checks still apply:
 4. **Backend environment:** `FRONTEND_URL=https://staging.edufusion.tech` (also used as `APP_ORIGIN`). Keep the accepted `TRUST_PROXY`. `JWT_SECRET` is no longer read by the gateway (the Chatbot identity signer uses its own RSA key).
@@ -136,6 +141,8 @@ The following settings and checks still apply:
 - Migrations `013_student_active.sql`, `015_auth_sessions.sql` and `016_auth_identities.sql` must be applied before the release serves traffic. `/api/ready` checks the new tables.
 - `014` is left free for the Phase 2 schema-integrity migration on its branch. Whichever branch merges second updates the Phase 2 migration manifest.
 - `017_auth_runtime_compatibility.sql` preserves imported BIGINT staff IDs.
+- `019_student_registration.sql` permits only new student/initial enrollment
+  creation without direct academic write grants; flow/identity work stays atomic.
 - `018_legacy_session_exchange.sql` preserves existing sessions with a bounded,
   one-time transition to cookies; protected APIs continue to reject bearers.
 - See [Backend staging migration operations](../operations/BACKEND_STAGING_MIGRATIONS.md)

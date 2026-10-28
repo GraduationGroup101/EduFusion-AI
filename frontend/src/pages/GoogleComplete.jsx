@@ -6,6 +6,7 @@ import Brand from '../components/Brand';
 import BrandedLoader from '../components/ui/BrandedLoader';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/api';
+import { authErrorKey } from '../services/authErrors';
 import { LanguageToggle, useLanguage, useT } from '../i18n';
 
 const EDUCATION = ['No Formal quals', 'Lower Than A Level', 'A Level or Equivalent', 'HE Qualification', 'Post Graduate Qualification'];
@@ -135,7 +136,7 @@ export default function GoogleComplete() {
       } else if (code === 'flow_expired' || code === 'google_already_linked' || code === 'signup_disabled') {
         navigate(`/register?google_error=${code}`, { replace: true });
       } else {
-        setFormError(err.response?.status === 400 ? err.response.data.error : t('auth.error.network'));
+        setFormError(err.response?.status === 400 ? err.response.data.error : t(authErrorKey(err)));
       }
     } finally {
       setSaving(false);

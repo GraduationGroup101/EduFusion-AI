@@ -38,6 +38,7 @@ const ar = {
   'auth.error.account_disabled': 'هذا الحساب موقوف. تواصل مع مؤسستك.',
   'auth.error.rate_limited': 'محاولات كثيرة. انتظر بضع دقائق ثم حاول مجدداً.',
   'auth.error.network': 'تعذّر الوصول إلى EduFusion. تحقّق من اتصالك وحاول مجدداً.',
+  'auth.error.unavailable': 'خدمة الحسابات في EduFusion غير متاحة مؤقتاً. يرجى المحاولة مرة أخرى بعد قليل.',
   'auth.error.generic': 'تعذّر تسجيل الدخول. حاول مجدداً.',
 
   'auth.register.title': 'أنشئ حسابك',
