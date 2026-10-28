@@ -285,30 +285,47 @@ it('coalesces Strict Mode session restoration so a one-time exchange is not repl
   expect(calls.filter((config) => config.url === '/auth/legacy-session')).toHaveLength(1);
 });
 
-it('creates an account with a student ID and PIN when the server allows it', async () => {
+it('creates a student-ID account only after the emailed code is confirmed', async () => {
   respond = (config) => {
     if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/signup/pending') return { status: 404, data: { code: 'email_unverified' } };
+    if (config.url === '/auth/signup/email') return { sent: true, email: 'pin@example.edu', resend_after_s: 60 };
+    if (config.url === '/auth/signup/verify') {
+      return JSON.parse(config.data).code === '123456'
+        ? { verified: true, email: 'pin@example.edu' }
+        : { status: 400, data: { code: 'wrong_code', attempts_left: 4 } };
+    }
     if (config.url === '/auth/registration-courses') return { courses: [{ id: 1, code_module: 'DEMO', code_presentation: '2026J', current_day: 60 }] };
     if (config.url === '/auth/register-student') return { user: { id: 530, id_student: 530, role: 'student', username: '530' } };
     return {};
   };
   page('/register/student', <GoogleComplete mode="pin" />);
-  expect(await screen.findByRole('heading', { name: 'Create your student account' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Student ID')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+  expect(screen.getByRole('alert').textContent).toMatch(/valid email/);
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'pin@example.edu' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+  expect(await screen.findByText(/We sent a 6-digit code to pin@example.edu/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Resend in \d+s/ })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '000000' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/4 attempts left/);
+  fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(await screen.findByText(/Email verified: pin@example.edu/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'PIN Student' } });
   fireEvent.change(screen.getByLabelText('Student ID'), { target: { value: '530' } });
   fireEvent.change(screen.getByLabelText('PIN'), { target: { value: 'pin-530530' } });
   fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: 'pin-530530' } });
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Email'), { target: { value: '' } });
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
   expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
   const body = JSON.parse(calls.find((config) => config.url === '/auth/register-student').data);
-  expect(body).toMatchObject({ id_student: 530, pin: 'pin-530530', student_name: 'PIN Student', email: null });
+  expect(body).toMatchObject({ id_student: 530, pin: 'pin-530530', student_name: 'PIN Student' });
+  expect(body).not.toHaveProperty('email');
   expect(body).not.toHaveProperty('pin_confirm');
-  expect(calls.some((config) => config.url === '/auth/google/pending')).toBe(false);
 });
 
 it('offers the student-ID sign-up on the register tab only when enabled', async () => {
