@@ -132,6 +132,19 @@ export const questionGeneratorService = {
   },
 };
 
+// Visual study notes (LectureScribe): the slides the lecturer explained on, his explanation written out, and a PDF.
+export const lectureVisualService = {
+  status: (options = {}) => api.get('/lecture-scribe/visual/status', { timeout: 20000, ...options }),
+  list: (options = {}) => api.get('/lecture-scribe/visual/requests', options),
+  create: ({ youtube_url, language = 'auto' }) => api.post('/lecture-scribe/visual/requests', { youtube_url, language }),
+  cancel: (id) => api.post(`/lecture-scribe/visual/requests/${encodeURIComponent(id)}/cancel`),
+  retry: (id) => api.post(`/lecture-scribe/visual/requests/${encodeURIComponent(id)}/retry`),
+  open: (videoId) => api.post('/lecture-scribe/visual/open', { video_id: videoId }),
+  job: (jobId, options = {}) => api.get(`/lecture-scribe/visual/visual-notes/jobs/${encodeURIComponent(jobId)}`, options),
+  // The reader runs on this origin (the session cookie signs its requests), in its own tab.
+  readerUrl: (jobId) => `${api.defaults.baseURL}/lecture-scribe/visual/reader?job=${encodeURIComponent(jobId)}&embed=1`,
+};
+
 export const lectureScribeService = {
   // Bounded wait: the page retries on its own while a sleeping service wakes up.
   health: (options = {}) => api.get('/lecture-scribe/health', { timeout: 30000, ...options }),
