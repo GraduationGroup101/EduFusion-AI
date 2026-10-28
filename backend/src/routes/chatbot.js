@@ -1,7 +1,8 @@
 const express = require('express');
 const crypto = require('crypto');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { aiLimiter } = require('../middleware/limits');
+const { aiLimiter, learnerBudget } = require('../middleware/limits');
+const uploadBudget = learnerBudget('upload');
 const { getHistory, appendExchange, deleteHistory } = require('../db/appStore');
 const { text } = require('../lib/validation');
 const { ownerKey } = require('../lib/owner');
@@ -240,7 +241,7 @@ for (const method of ['patch', 'delete']) router[method]('/shared/documents/:id'
         body: JSON.stringify({ title: text(req.body.title, 'Title', { max: 200 }) }) } : {}),
     }));
   }));
-router.post('/documents', authenticate, requireCanonical, aiLimiter,
+router.post('/documents', authenticate, requireCanonical, aiLimiter, uploadBudget,
   express.raw({ type: 'application/octet-stream', limit: '2mb' }), documentRoute(async (req, res) => {
     const filename = req.query.filename;
     if (typeof filename !== 'string' || !filename || filename.length > 200 || /[/\\\\\r\n\0]/.test(filename) || !Buffer.isBuffer(req.body))

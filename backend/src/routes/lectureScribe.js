@@ -1,6 +1,7 @@
 const express = require('express');
 const { authenticate, requireRole } = require('../middleware/auth');
-const { aiLimiter } = require('../middleware/limits');
+const { aiLimiter, learnerBudget } = require('../middleware/limits');
+const lectureBudget = learnerBudget('lecture');
 const store = require('../db/appStore');
 const cache = require('../db/lectureCache');
 const library = require('../lectureLibrary');
@@ -90,7 +91,7 @@ const providerRefusal = async (res, response) => {
   const message = [detail?.detail, detail?.error].find((value) => typeof value === 'string' && value.trim());
   return res.status(response.status).json({ error: message ? message.slice(0, 300) : 'The transcription service could not accept this lecture.' });
 };
-router.post('/jobs', aiLimiter, async (req, res) => {
+router.post('/jobs', aiLimiter, lectureBudget, async (req, res) => {
   try {
     const { videoId: id, request } = validateJob(req.body);
     const mode = library.modeOf(request);

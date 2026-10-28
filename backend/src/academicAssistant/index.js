@@ -145,6 +145,9 @@ const respond = async ({ user, question, history = [] }) => {
   if (!isAcademicQuestion(question)) return null;
   const role = user.role || (user.id_student != null ? 'student' : 'user');
   const staff = STAFF.has(role);
+  // A public learner has no academic record, so a question that only sounds
+  // academic ("how do models predict?") is answered by the general chatbot.
+  if (role === 'learner') return null;
   if (!staff && user.id_student == null) return { answer: 'Academic record access requires an authorized account. Contact your administrator.', source: SOURCE };
   const ar = arabic(question);
   const { intent, student: reference } = await classify({ question, history, role });

@@ -12,6 +12,7 @@ const titles = {
   "/dashboard/chatbot": "Academic Chatbot",
   "/dashboard/my-prediction": "EduPredict",
   "/dashboard/ai-tool": "EduPredict",
+  "/dashboard/edupredict": "EduPredict",
   "/dashboard/question-gen": "Quiz Generator",
   "/dashboard/lecturescribe": "LectureScribe",
   "/dashboard/oral-exam": "Oral Exam",
@@ -71,7 +72,7 @@ export default function DashboardLayout() {
           <div className="ml-auto flex items-center gap-2 text-xs text-secondary">
             <ShieldCheck size={16} />
             <span className="capitalize">
-              {user?.role === "student"
+              {["student", "learner"].includes(user?.role)
                 ? "My learning space"
                 : `${user?.role || "Staff"} workspace`}
             </span>

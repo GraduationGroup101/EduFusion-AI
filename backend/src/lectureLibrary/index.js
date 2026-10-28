@@ -282,7 +282,7 @@ const ownerDescriptor = (key, row = {}) => {
   const parsed = parseOwner(key);
   return parsed?.type === 'student'
     ? { owner_key: key, type: 'student', id: parsed.id, name: row?.student_name ?? null, email: row?.email ?? null, role: null }
-    : { owner_key: key, type: 'user', id: parsed?.id ?? null, name: row?.username ?? null, email: null, role: row?.role ?? null };
+    : { owner_key: key, type: 'user', id: parsed?.id ?? null, name: row?.username ?? null, email: row?.email ?? null, role: row?.role ?? null };
 };
 // Who saved a lecture: 'student:N' → students, 'user:N' → app_users.
 const describeOwners = async (ownerKeys) => {
@@ -291,7 +291,8 @@ const describeOwners = async (ownerKeys) => {
   const [students, users] = [ids('student'), ids('user')];
   const [studentRows, userRows] = await Promise.all([
     students.length ? readQuery('SELECT id_student, student_name, email FROM students WHERE id_student = ANY($1::int[])', [students]) : { rows: [] },
-    users.length ? readQuery('SELECT id, username, role FROM app_users WHERE id = ANY($1::int[])', [users]) : { rows: [] },
+    users.length ? readQuery(`SELECT u.id, COALESCE(lp.display_name, u.username) AS username, u.role, lp.email
+      FROM app_users u LEFT JOIN learner_profiles lp ON lp.app_user_id = u.id WHERE u.id = ANY($1::int[])`, [users]) : { rows: [] },
   ]);
   const rows = new Map([...studentRows.rows.map((row) => [`student:${row.id_student}`, row]), ...userRows.rows.map((row) => [`user:${row.id}`, row])]);
   return new Map(keys.map((key) => [key, ownerDescriptor(key, rows.get(key))]));

@@ -26,6 +26,9 @@ const validateEnvironment = (env = process.env) => {
       else if (env.NODE_ENV === 'production' && url.protocol !== 'https:') issues.push('APP_ORIGIN must use https in production');
     } catch { issues.push('Invalid APP_ORIGIN'); }
   }
+  for (const [key, value] of Object.entries(env)) {
+    if (/^LEARNERS?_DAILY_[A-Z_]+$/.test(key) && value !== '' && !/^\d{1,7}$/.test(value)) issues.push(`${key} must be a whole number`);
+  }
   if (env.TRUST_PROXY !== undefined && !/^[0-3]$/.test(env.TRUST_PROXY)) issues.push('TRUST_PROXY must be a hop count from 0 to 3');
   if (env.PREDICTION_SEED_TIMEOUT_MS && (!/^\d+$/.test(env.PREDICTION_SEED_TIMEOUT_MS) || Number(env.PREDICTION_SEED_TIMEOUT_MS)>10000 || Number(env.PREDICTION_SEED_TIMEOUT_MS)<100)) issues.push('Invalid PREDICTION_SEED_TIMEOUT_MS');
   if (issues.length) throw new Error(issues.join('; '));

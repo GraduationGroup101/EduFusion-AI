@@ -2,9 +2,8 @@ const crypto = require('node:crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { query, readQuery } = require('../db');
-const { getStudentUserById, getUserById, registerStudentWithEnrollment } = require('../db/queries');
+const { getStudentUserById, getUserById, registerLearner } = require('../db/queries');
 const { findIdentity, linkIdentity, touchIdentity, unlinkIdentity } = require('../db/identities');
-const { registration } = require('../lib/validation');
 const { logAccountError } = require('../lib/accountError');
 const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
 const { authenticate } = require('../middleware/auth');
@@ -21,7 +20,7 @@ const {
 const router = express.Router();
 
 const MINUTE = 60 * 1000;
-// Time to choose a Google account, then to fill in the academic profile.
+// Time to choose a Google account, then to fill in the learner profile.
 const START_TTL_MS = 10 * MINUTE;
 const SIGNUP_TTL_MS = 30 * MINUTE;
 const INTENTS = new Set(['login', 'signup', 'link']);
@@ -51,7 +50,15 @@ const limiter = (prefix, limit) => rateLimit({
   message: { error: 'Too many attempts. Please wait a few minutes and try again.', code: 'rate_limited' },
 });
 const startLimiter = limiter('google-start', 30);
-const signupLimiter = limiter('google-signup', 10);
+const signupLimiter = [limiter('google-signup', 10), rateLimit({
+  windowMs: 24 * 60 * MINUTE,
+  limit: relaxedLimits ? 1000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  passOnStoreError: true,
+  store: new PostgresRateLimitStore('google-signup-daily'),
+  message: { error: 'Too many new accounts from this network today. Please try again tomorrow.', code: 'rate_limited' },
+})];
 
 // Only same-app paths are honoured as a destination after sign-in.
 const safeReturnTo = (value) => (typeof value === 'string' && /^\/(?!\/)/.test(value) && !value.startsWith('/api')
@@ -219,39 +226,29 @@ router.post('/complete-signup', requireGoogle, requireAjax, signupLimiter, async
     const pending = await pendingSignup(req);
     if (!pending) return res.status(410).json({ error: 'The Google sign-up expired. Please start again.', code: 'flow_expired' });
     const { profile, flowId } = pending;
-    let values;
-    try {
-      values = registration({ ...req.body, email: profile.email });
-    } catch (err) {
-      return res.status(400).json({ error: err.message, code: 'invalid_request' });
-    }
 
-    stage = 'google_student_registration';
-    const registered = await registerStudentWithEnrollment(values, {
-      afterInsert: async (client, created) => {
+    // New Google accounts are public learners: an application account with a
+    // learning profile, never a student, an enrollment or academic records.
+    stage = 'google_learner_registration';
+    const learnerId = await registerLearner(req.body, profile.email, {
+      afterInsert: async (client, id) => {
         // Consume the pending sign-up in the same transaction as the account.
         const claimed = await client.query(
           "UPDATE oauth_flows SET stage = 'done' WHERE id_hash = $1 AND stage = 'pending_signup' AND expires_at > NOW() RETURNING id_hash",
           [sha256(flowId)]
         );
         if (!claimed.rowCount) throw Object.assign(new Error('flow_expired'), { statusCode: 410, code: 'flow_expired' });
-        const linked = await linkIdentity({ role: 'student', id_student: created.id_student }, { provider: 'google', ...profile }, client);
+        const linked = await linkIdentity({ role: 'learner', id }, { provider: 'google', ...profile }, client);
         if (!linked) throw Object.assign(new Error('google_already_linked'), { statusCode: 409, code: 'google_already_linked' });
       },
     });
 
     stage = 'google_session_creation';
-    const student = await getStudentUserById(registered.id_student);
-    await createSession(req, res, student, { authMethod: 'google' });
+    const learner = await getUserById(learnerId);
+    await createSession(req, res, learner, { authMethod: 'google' });
     clearFlowCookie(res);
     res.status(201).json({
-      user: {
-        id: student.id_student,
-        id_student: student.id_student,
-        username: String(student.id_student),
-        student_name: student.student_name,
-        role: 'student',
-      },
+      user: { id: learner.id, username: learner.username, display_name: learner.display_name, role: 'learner' },
     });
   } catch (err) {
     if (err.statusCode && err.statusCode < 500) {
@@ -264,6 +261,10 @@ router.post('/complete-signup', requireGoogle, requireAjax, signupLimiter, async
 
 router.delete('/link', authenticate, async (req, res) => {
   try {
+    // Google is a learner's only way to sign in; unlinking would lock them out.
+    if (req.user.role === 'learner') {
+      return res.status(403).json({ error: 'This account signs in with Google only', code: 'google_only_account' });
+    }
     if (!await unlinkIdentity(req.user, 'google')) return res.status(404).json({ error: 'Google is not linked', code: 'not_found' });
     res.json({ message: 'Google unlinked' });
   } catch (err) {

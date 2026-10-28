@@ -44,10 +44,9 @@ function Stepper({ step, t }) {
   );
 }
 
-// One profile form for both ways to create a student account: after a verified
-// Google sign-in (mode="google"), or directly with a student ID and PIN (mode="pin").
-export default function GoogleComplete({ mode = 'google' }) {
-  const pinMode = mode === 'pin';
+// Creates a student account with a student ID, a PIN and a verified email.
+// (Google sign-up creates a public learner instead: see LearnerSignup.)
+export default function GoogleComplete() {
   const t = useT();
   const { dir, lang } = useLanguage();
   const { establish } = useAuth();
@@ -65,16 +64,9 @@ export default function GoogleComplete({ mode = 'google' }) {
     let cancelled = false;
     // PIN sign-up resumes a verification this browser already finished;
     // otherwise the page asks for the email address first.
-    if (pinMode) authService.signupPending()
+    authService.signupPending()
       .then(({ data }) => { if (!cancelled) setPending({ email: data.email, name: '' }); })
       .catch(() => { if (!cancelled) setPending({ email: null, name: '' }); });
-    else authService.googlePending()
-      .then(({ data }) => {
-        if (cancelled) return;
-        setPending(data);
-        setForm((prev) => ({ ...prev, student_name: prev.student_name || data.name || '' }));
-      })
-      .catch(() => { if (!cancelled) navigate('/register?google_error=flow_expired', { replace: true }); });
     authService.registrationCourses()
       .then(({ data }) => {
         if (cancelled) return;
@@ -83,7 +75,7 @@ export default function GoogleComplete({ mode = 'google' }) {
       })
       .catch(() => { if (!cancelled) setCourses([]); });
     return () => { cancelled = true; };
-  }, [navigate, pinMode]);
+  }, []);
 
   const update = (name) => (event) => {
     setForm((prev) => ({ ...prev, [name]: event.target.value }));
@@ -126,8 +118,7 @@ export default function GoogleComplete({ mode = 'google' }) {
       const profile = { ...form };
       delete profile.pin_confirm;
       delete profile.email;
-      const save = pinMode ? authService.registerStudent : authService.completeGoogleSignup;
-      const { data } = await save({
+      const { data } = await authService.registerStudent({
         ...profile,
         id_student: Number(profile.id_student),
         course_presentation_id: Number(profile.course_presentation_id),
@@ -144,15 +135,13 @@ export default function GoogleComplete({ mode = 'google' }) {
         setStep(1);
         setErrors({ id_student: t('profile.error.taken') });
         setTimeout(() => fields.current.id_student?.focus());
-      } else if (pinMode && code === 'registration_closed') {
+      } else if (code === 'registration_closed') {
         setFormError(t('auth.register.closed.body'));
-      } else if (pinMode && (code === 'email_unverified' || code === 'code_expired')) {
+      } else if ((code === 'email_unverified' || code === 'code_expired')) {
         setPending({ email: null, name: '' });
         setFormError(t('verify.error.code_expired'));
-      } else if (pinMode && code === 'email_taken') {
+      } else if (code === 'email_taken') {
         setFormError(t('verify.error.email_taken'));
-      } else if (!pinMode && (code === 'flow_expired' || code === 'google_already_linked' || code === 'signup_disabled')) {
-        navigate(`/register?google_error=${code}`, { replace: true });
       } else {
         setFormError(err.response?.status === 400 ? err.response.data.error : t(authErrorKey(err)));
       }
@@ -214,10 +203,10 @@ export default function GoogleComplete({ mode = 'google' }) {
         <LanguageToggle />
       </div>
       <main className="mx-auto max-w-xl py-10" aria-labelledby="profile-heading">
-        <h1 id="profile-heading" className="font-display text-2xl font-bold text-light-accent">{t(pinMode ? 'profile.pinTitle' : 'profile.title')}</h1>
-        <p className="mt-1.5 text-sm text-light-accent/60">{pinMode ? (pending.email ? t('profile.pinVerified', { email: pending.email }) : t('profile.pinSubtitle')) : t('profile.subtitle', { email: pending.email })}</p>
+        <h1 id="profile-heading" className="font-display text-2xl font-bold text-light-accent">{t('profile.pinTitle')}</h1>
+        <p className="mt-1.5 text-sm text-light-accent/60">{pending.email ? t('profile.pinVerified', { email: pending.email }) : t('profile.pinSubtitle')}</p>
 
-        {pinMode && !pending.email ? (
+        {!pending.email ? (
           <div className="mt-8">
             {formError && <p role="alert" className="mb-4 text-sm text-accent">{formError}</p>}
             <EmailVerification onVerified={(email) => { setFormError(''); setPending({ email, name: '' }); }} />

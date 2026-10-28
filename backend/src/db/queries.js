@@ -1,6 +1,6 @@
 const { query, readQuery, transaction } = require('./index');
 const { hashPin } = require('../lib/studentPin');
-const { badRequest, integer, registration } = require('../lib/validation');
+const { badRequest, integer, learnerProfile, registration } = require('../lib/validation');
 
 const findUserByUsername = async (username) => {
   const result = await readQuery('SELECT id, username, password_hash, role, is_active FROM app_users WHERE username = $1',
@@ -78,8 +78,29 @@ const registerStudentWithEnrollment = async (values, { afterInsert } = {}) => {
   }
 };
 
+// Creates a public learner (an application account, never a student) with
+// `afterInsert(client, learnerId)` in the same transaction, like registration.
+const registerLearner = async (values, email, { afterInsert } = {}) => {
+  values = learnerProfile(values);
+  try {
+    return await transaction(async (client) => {
+      const created = await client.query('SELECT public.edufusion_register_learner($1, $2, $3, $4, $5) AS id',
+        [values.display_name, email, values.education_level, values.age_band, values.gender]);
+      const learnerId = created.rows[0].id;
+      if (afterInsert) await afterInsert(client, learnerId);
+      return learnerId;
+    });
+  } catch (error) {
+    if (error.code === '22023') throw badRequest('Profile details are invalid');
+    throw error;
+  }
+};
+
 const getUserById = async (id) => {
-  const result = await readQuery('SELECT id, username, role, is_active, created_at FROM app_users WHERE id = $1',
+  const result = await readQuery(
+    `SELECT u.id, u.username, u.role, u.is_active, u.created_at, lp.display_name
+       FROM app_users u LEFT JOIN learner_profiles lp ON lp.app_user_id = u.id
+      WHERE u.id = $1`,
     [id]
   );
   return result.rows[0] || null;
@@ -114,7 +135,10 @@ const updateStudentPin = async (idStudent, pin) => {
 };
 
 const updateUserPassword = async (id, password) => {
-  await query('UPDATE app_users SET password_hash = $1 WHERE id = $2', [await hashPin(password), id]);
+  // Learners sign in with Google only and can never be given a password.
+  const result = await query("UPDATE app_users SET password_hash = $1 WHERE id = $2 AND role <> 'learner'",
+    [await hashPin(password), id]);
+  if (!result.rowCount) throw Object.assign(new Error('Password cannot be set for this account'), { statusCode: 403 });
 };
 
 const getDashboardStats = async () => {
@@ -571,6 +595,7 @@ module.exports = {
   findStudentById,
   listRegisterableCoursePresentations,
   registerStudentWithEnrollment,
+  registerLearner,
   getUserById,
   getStudentUserById,
   findUserCredentialsById,

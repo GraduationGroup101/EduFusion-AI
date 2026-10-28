@@ -18,6 +18,9 @@ const insights = [
   { path: '/dashboard/admin/chatbot-files', icon: MessageSquare, label: 'Academic Chatbot' },
 ];
 
+// Learners see EduPredict too: their page explains it is for institutions.
+const EDUPREDICT = { student: '/dashboard/my-prediction', admin: '/dashboard/ai-tool', learner: '/dashboard/edupredict' };
+
 export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) {
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -31,8 +34,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
     { title: 'Overview', items: [overview] },
     ...(user?.role === 'admin' ? [{ title: 'Academic insights', items: insights }] : []),
     { title: 'Learning tools', items: [
-      ...(['student','admin'].includes(user?.role) ? [{ path: user?.role === 'student' ? '/dashboard/my-prediction' : '/dashboard/ai-tool', icon: TrendingUp, label: 'EduPredict' }] : []),
-      ...learning.filter(item=>user?.role==='student'||item.path!=='/dashboard/chatbot'),
+      ...(EDUPREDICT[user?.role] ? [{ path: EDUPREDICT[user.role], icon: TrendingUp, label: 'EduPredict' }] : []),
+      ...learning.filter(item=>['student','learner'].includes(user?.role)||item.path!=='/dashboard/chatbot'),
     ] },
   ];
 
@@ -97,7 +100,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
     <div className="sidebar-account">
       <NavLink to="/dashboard/account" onClick={onMobileClose} title="Account and security" aria-label={compact ? 'Account and security' : undefined}
         className={({isActive}) => `account-identity account-link ${isActive ? 'sidebar-item-active' : ''}`}><span className="account-avatar"><User size={17}/></span>
-        {!compact && <div className="min-w-0 flex-1"><p className="truncate font-semibold">{user?.student_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{user?.role}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
+        {!compact && <div className="min-w-0 flex-1"><p className="truncate font-semibold">{user?.student_name || user?.display_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{user?.role}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
         {!compact && <ShieldCheck size={15} className="shrink-0 text-muted" aria-hidden="true"/>}
       </NavLink>
       <div className="account-actions">

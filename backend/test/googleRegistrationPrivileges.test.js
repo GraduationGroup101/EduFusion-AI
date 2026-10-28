@@ -52,6 +52,7 @@ before(async () => {
   // privileges used by older tests. No academic INSERT or sequence grant.
   await database.exec(`GRANT SELECT ON course_presentations, academic_clocks, assessments, enrollments TO edufusion_backend_runtime;
     GRANT SELECT (id_student, student_name, email, pin_hash, pin_format, is_active, created_at) ON students TO edufusion_backend_runtime;
+    GRANT SELECT ON app_users TO edufusion_backend_runtime;
     SET ROLE edufusion_backend_runtime;`);
 });
 after(async () => { pool.query = originalQuery; pool.connect = originalConnect; await database.close(); await pool.end(); });
@@ -74,58 +75,99 @@ test('unlinked Google sign-in stays blocked even with a matching existing studen
   assert.equal((await database.query('SELECT count(*)::int AS n FROM auth_identities')).rows[0].n, 0);
 });
 
-test('restricted runtime completes verified Google signup and signs in the new account without broad grants', async () => {
-  const flow = await begin('signup', 'new-student-subject');
+const learner = (overrides = {}) => ({ display_name: 'New Learner', education_level: 'university', age_band: '18_24', gender: 'female', ...overrides });
+const academicCounts = async () => (await database.query(
+  'SELECT (SELECT count(*)::int FROM students) AS students, (SELECT count(*)::int FROM enrollments) AS enrollments')).rows[0];
+const learnerCount = async () => (await database.query("SELECT count(*)::int AS n FROM app_users WHERE role='learner'")).rows[0].n;
+
+test('restricted runtime completes Google sign-up as a public learner, never a student', async () => {
+  const before = await academicCounts();
+  const flow = await begin('signup', 'new-learner-subject');
   assert.equal(flow.callback.headers.location, '/auth/google/complete');
-  const created = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(profile(502));
+  const created = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(learner());
   assert.equal(created.status, 201);
-  assert.equal(created.body.user.id_student, 502);
+  assert.equal(created.body.user.role, 'learner');
+  assert.equal(created.body.user.display_name, 'New Learner');
+  assert.equal(created.body.user.id_student, undefined);
   assert.ok(created.headers['set-cookie'].some((value) => value.startsWith('ef_session=')));
-  const enrollment = (await database.query('SELECT final_result,date_unregistration FROM enrollments WHERE id_student=502')).rows[0];
-  assert.deepEqual(enrollment, { final_result: 'Registered', date_unregistration: null });
-  const identity = (await database.query('SELECT student_id,email_verified FROM auth_identities WHERE provider_subject=$1', ['new-student-subject'])).rows[0];
-  assert.equal(identity.student_id, 502); assert.equal(identity.email_verified, true);
-  const replay = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(profile(503));
+  assert.deepEqual(await academicCounts(), before);
+  const account = (await database.query(
+    `SELECT u.role, u.password_hash, lp.email, lp.education_level, lp.age_band, lp.gender
+       FROM app_users u JOIN learner_profiles lp ON lp.app_user_id = u.id WHERE u.id = $1`, [created.body.user.id])).rows[0];
+  assert.deepEqual(account, { role: 'learner', password_hash: '!', email: 'new@example.edu', education_level: 'university', age_band: '18_24', gender: 'female' });
+  const identity = (await database.query('SELECT student_id,app_user_id,email_verified FROM auth_identities WHERE provider_subject=$1', ['new-learner-subject'])).rows[0];
+  assert.equal(identity.student_id, null); assert.equal(Number(identity.app_user_id), Number(created.body.user.id)); assert.equal(identity.email_verified, true);
+  const replay = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(learner());
   assert.equal(replay.status, 410);
-  const login = await begin('login', 'new-student-subject');
+  const login = await begin('login', 'new-learner-subject');
   assert.equal(login.callback.headers.location, '/dashboard');
-  assert.equal((await database.query("SELECT has_table_privilege(current_user,'students','INSERT') AS students,has_table_privilege(current_user,'enrollments','INSERT') AS enrollments")).rows[0].students, false);
+  const privileges = (await database.query("SELECT has_table_privilege(current_user,'students','INSERT') AS students, has_table_privilege(current_user,'app_users','INSERT') AS users")).rows[0];
+  assert.deepEqual(privileges, { students: false, users: false });
+});
+
+test('learner sign-up needs only a name and education level; age and gender are optional', async () => {
+  const flow = await begin('signup', 'minimal-learner-subject');
+  const created = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie))
+    .send({ display_name: 'Minimal', education_level: 'self_learner' });
+  assert.equal(created.status, 201);
+  const row = (await database.query('SELECT age_band, gender FROM learner_profiles WHERE app_user_id=$1', [created.body.user.id])).rows[0];
+  assert.deepEqual(row, { age_band: null, gender: null });
+  let index = 0;
+  for (const body of [{ education_level: 'school' }, { display_name: 'X', education_level: 'phd' }, { display_name: 'X', education_level: 'school', gender: 'other' }]) {
+    const again = await begin('signup', `invalid-learner-${index++}`);
+    const response = await request(app).post('/api/auth/google/complete-signup').set(headers(again.cookie)).send(body);
+    assert.equal(response.status, 400);
+  }
 });
 
 test('a database permission failure returns 503, preserves the flow and creates no partial account', async () => {
   const flow = await begin('signup', 'temporarily-denied-subject');
-  const signature = 'public.edufusion_register_student(INTEGER,INTEGER,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT,INTEGER,INTEGER,TEXT,INTEGER)';
+  const signature = 'public.edufusion_register_learner(TEXT,TEXT,TEXT,TEXT,TEXT)';
+  const before = await learnerCount();
   await database.exec(`RESET ROLE; REVOKE EXECUTE ON FUNCTION ${signature} FROM edufusion_backend_runtime; SET ROLE edufusion_backend_runtime;`);
   try {
-    const response = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(profile(506));
+    const response = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(learner());
     assert.equal(response.status, 503); assert.equal(response.body.code, 'unavailable');
-    assert.equal((await database.query('SELECT count(*)::int AS n FROM students WHERE id_student=506')).rows[0].n, 0);
-    assert.equal((await database.query('SELECT count(*)::int AS n FROM enrollments WHERE id_student=506')).rows[0].n, 0);
+    assert.equal(await learnerCount(), before);
     assert.equal((await request(app).get('/api/auth/google/pending').set('Cookie', flow.cookie)).status, 200);
   } finally {
     await database.exec(`RESET ROLE; GRANT EXECUTE ON FUNCTION ${signature} TO edufusion_backend_runtime; SET ROLE edufusion_backend_runtime;`);
   }
-  const retried = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(profile(506));
+  const retried = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(learner());
   assert.equal(retried.status, 201);
 });
 
-test('an existing student ID cannot be overwritten or linked during signup', async () => {
-  const original = (await database.query('SELECT pin_hash,email FROM students WHERE id_student=501')).rows[0];
-  const flow = await begin('signup', 'existing-id-subject');
-  const response = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(profile(501));
-  assert.equal(response.status, 409); assert.equal(response.body.code, 'student_exists');
-  assert.deepEqual((await database.query('SELECT pin_hash,email FROM students WHERE id_student=501')).rows[0], original);
-  assert.equal((await database.query('SELECT count(*)::int AS n FROM auth_identities WHERE provider_subject=$1', ['existing-id-subject'])).rows[0].n, 0);
+test('Google sign-up never touches an existing student, even with the same email or a student ID', async () => {
+  const original = (await database.query('SELECT * FROM students WHERE id_student=501')).rows[0];
+  const enrollments = (await database.query('SELECT * FROM enrollments WHERE id_student=501 ORDER BY id')).rows;
+  const flow = await begin('signup', 'same-email-subject');
+  const response = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send({ ...learner(), id_student: 501, pin: 'x' });
+  assert.equal(response.status, 201); assert.equal(response.body.user.role, 'learner');
+  assert.deepEqual((await database.query('SELECT * FROM students WHERE id_student=501')).rows[0], original);
+  assert.deepEqual((await database.query('SELECT * FROM enrollments WHERE id_student=501 ORDER BY id')).rows, enrollments);
 });
 
-test('identity collision rolls back student, enrollment and flow consumption together', async () => {
+test('identity collision rolls back the learner and flow consumption together', async () => {
   const flow = await begin('signup', 'racing-subject');
   await linkIdentity({ role: 'student', id_student: 501 }, { provider: 'google', subject: 'racing-subject', email: 'new@example.edu' });
-  const response = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(profile(504));
+  const before = await learnerCount();
+  const response = await request(app).post('/api/auth/google/complete-signup').set(headers(flow.cookie)).send(learner());
   assert.equal(response.status, 409); assert.equal(response.body.code, 'google_already_linked');
-  assert.equal((await database.query('SELECT count(*)::int AS n FROM students WHERE id_student=504')).rows[0].n, 0);
-  assert.equal((await database.query('SELECT count(*)::int AS n FROM enrollments WHERE id_student=504')).rows[0].n, 0);
+  assert.equal(await learnerCount(), before);
+  assert.equal((await database.query('SELECT count(*)::int AS n FROM learner_profiles lp LEFT JOIN app_users u ON u.id=lp.app_user_id WHERE u.id IS NULL')).rows[0].n, 0);
   assert.equal((await request(app).get('/api/auth/google/pending').set('Cookie', flow.cookie)).status, 200);
+});
+
+test('learner operation is not executable by PUBLIC or unrelated roles, and cannot mint other roles', async () => {
+  await database.exec('SET ROLE unrelated_runtime');
+  try {
+    await assert.rejects(database.query("SELECT public.edufusion_register_learner('Name','a@b.co','school',NULL,NULL)"), { code: '42501' });
+  } finally { await database.exec('SET ROLE edufusion_backend_runtime'); }
+  const fn = (await database.query("SELECT prosecdef,proconfig,pg_get_function_arguments(oid) AS arguments FROM pg_proc WHERE proname='edufusion_register_learner'")).rows[0];
+  assert.equal(fn.prosecdef, true);
+  assert.ok(fn.proconfig.includes('search_path=pg_catalog, pg_temp'));
+  assert.doesNotMatch(fn.arguments, /role|password|is_active|student/);
+  await assert.rejects(database.query("SELECT public.edufusion_register_learner('Name','a@b.co','school','0-35',NULL)"), { code: '22023' });
 });
 
 test('registration operation is not executable by PUBLIC or unrelated roles', async () => {

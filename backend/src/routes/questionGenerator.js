@@ -1,6 +1,6 @@
 const express = require('express');
 const { authenticate } = require('../middleware/auth');
-const { aiLimiter } = require('../middleware/limits');
+const { aiLimiter, learnerBudget } = require('../middleware/limits');
 const { integer, badRequest } = require('../lib/validation');
 const { readMultipart } = require('../lib/multipart');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
@@ -24,7 +24,7 @@ const readForm=async(req)=>{
   if(!count) throw badRequest('Choose at least one question');
   return result;
 };
-router.post('/generate',aiLimiter,async(req,res)=>{
+router.post('/generate',aiLimiter,learnerBudget('upload'),async(req,res)=>{
   try {
     const body=await readForm(req);
     const response=await requestUpstream(req,`${BASE}/generate`,{method:'POST',body,headers:providerHeaders('quiz',req.user)},{timeoutMs:170000});

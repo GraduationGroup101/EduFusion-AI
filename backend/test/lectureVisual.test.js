@@ -19,7 +19,7 @@ stub('../src/middleware/auth', {
   },
   requireRole: () => (req, res, next) => next(),
 });
-stub('../src/middleware/limits', { aiLimiter: (req, res, next) => next() });
+stub('../src/middleware/limits', { aiLimiter: (req, res, next) => next(), learnerBudget: () => (req, res, next) => next() });
 
 const app = express();
 app.use(express.json());
