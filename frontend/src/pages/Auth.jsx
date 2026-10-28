@@ -11,6 +11,7 @@ import {
 import { authService, clearReturnTo, peekReturnTo } from '../services/api';
 import { LanguageToggle, googleErrorKey, useLanguage, useT } from '../i18n';
 import GoogleButton from '../components/auth/GoogleButton';
+import { authErrorKey } from '../services/authErrors';
 
 const BRAND_POINTS = [
   { icon: TrendingUp, label: 'EduPredict', key: 'brand.edupredict' },
@@ -39,16 +40,6 @@ const Field = ({ id, label, hint, error, children }) => (
 );
 
 const describedBy = (id, error, hint) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
-
-const errorKey = (err) => {
-  const code = err.response?.data?.code;
-  if (['invalid_credentials', 'account_disabled', 'rate_limited'].includes(code)) return `auth.error.${code}`;
-  const status = err.response?.status;
-  if (status === 401) return 'auth.error.invalid_credentials';
-  if (status === 429) return 'auth.error.rate_limited';
-  if (!err.response || status >= 500) return 'auth.error.network';
-  return 'auth.error.generic';
-};
 
 export default function Auth({ mode: initialMode = 'login' }) {
   const [mode, setMode] = useState(initialMode);
@@ -144,7 +135,7 @@ export default function Auth({ mode: initialMode = 'login' }) {
       await login(form.username.trim(), form.password, form.remember);
       toast.success(t('auth.welcome'));
     } catch (err) {
-      setFormError(t(errorKey(err)));
+      setFormError(t(authErrorKey(err)));
       setForm((prev) => ({ ...prev, password: '' }));
       passwordRef.current?.focus();
     } finally {

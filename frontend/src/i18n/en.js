@@ -38,6 +38,7 @@ const en = {
   'auth.error.account_disabled': 'This account is disabled. Contact your institution.',
   'auth.error.rate_limited': 'Too many attempts. Wait a few minutes, then try again.',
   'auth.error.network': 'We could not reach EduFusion. Check your connection and try again.',
+  'auth.error.unavailable': 'EduFusion’s account service is temporarily unavailable. Please try again shortly.',
   'auth.error.generic': 'Sign-in failed. Please try again.',
 
   'auth.register.title': 'Create your account',

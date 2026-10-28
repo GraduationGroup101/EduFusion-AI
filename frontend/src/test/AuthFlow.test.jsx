@@ -77,11 +77,15 @@ it('signs in once with "remember me" and returns to the page that needed a sessi
   expect(sessionStorage.getItem('edufusion:returnTo')).toBeNull();
 });
 
-it('explains a disabled account and an unreachable server in the form', async () => {
+it('explains disabled accounts, service outages and unreachable servers in the form', async () => {
   let mode = 'disabled';
   respond = (config) => {
     if (config.url === '/auth/me') return { status: 401 };
-    if (config.url === '/auth/login') return mode === 'disabled' ? { status: 403, data: { code: 'account_disabled' } } : { network: true };
+    if (config.url === '/auth/login') {
+      if (mode === 'disabled') return { status: 403, data: { code: 'account_disabled' } };
+      if (mode === 'unavailable') return { status: 503, data: { code: 'unavailable' } };
+      return { network: true };
+    }
     return {};
   };
   page('/login', <Auth mode="login" />);
@@ -89,6 +93,10 @@ it('explains a disabled account and an unreachable server in the form', async ()
   fireEvent.change(screen.getByLabelText('PIN or password'), { target: { value: 'pin-1234' } });
   fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: 'Sign in' }));
   expect((await screen.findByRole('alert')).textContent).toMatch(/disabled/);
+  mode = 'unavailable';
+  fireEvent.change(screen.getByLabelText('PIN or password'), { target: { value: 'pin-1234' } });
+  fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/account service is temporarily unavailable/));
   mode = 'offline';
   fireEvent.change(screen.getByLabelText('PIN or password'), { target: { value: 'pin-1234' } });
   fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: 'Sign in' }));
@@ -164,6 +172,35 @@ it('completes a Google sign-up in two validated steps', async () => {
   const body = JSON.parse(calls.find((config) => config.url === '/auth/google/complete-signup').data);
   expect(body).toMatchObject({ id_student: 502, course_presentation_id: 1, pin: 'pin-123456', student_name: 'New Student', studied_credits: 60 });
   expect(body).not.toHaveProperty('pin_confirm');
+});
+
+it.each([
+  [{ status: 503, data: { code: 'unavailable' } }, /account service is temporarily unavailable/],
+  [{ network: true }, /could not reach EduFusion/],
+])('distinguishes Google signup service errors from transport failures and preserves a retry (%j)', async (failure, message) => {
+  let available = false;
+  respond = (config) => {
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/google/pending') return { email: 'new@example.edu', name: 'New Student' };
+    if (config.url === '/auth/registration-courses') return { courses: [{ id: 1, code_module: 'DEMO', code_presentation: '2026J', current_day: 60 }] };
+    if (config.url === '/auth/google/complete-signup') return available
+      ? { user: { id: 502, id_student: 502, role: 'student', username: '502' } } : failure;
+    return {};
+  };
+  page('/auth/google/complete', <GoogleComplete />);
+  await screen.findByText(/new@example.edu/);
+  fireEvent.change(screen.getByLabelText('Student ID'), { target: { value: '502' } });
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: 'pin-123456' } });
+  fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: 'pin-123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(message);
+  available = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
+  const attempts = calls.filter((config) => config.url === '/auth/google/complete-signup');
+  expect(attempts).toHaveLength(2);
+  expect(JSON.parse(attempts[1].data)).toEqual(JSON.parse(attempts[0].data));
 });
 
 it('offers a retry instead of a sign-in form when the session cannot be checked', async () => {
