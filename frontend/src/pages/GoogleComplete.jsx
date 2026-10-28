@@ -18,7 +18,7 @@ const inputClass = (invalid) =>
   (invalid ? 'border-accent focus:ring-accent/20' : 'border-border focus:border-secondary focus:ring-secondary/20');
 
 const initialProfile = {
-  student_name: '', id_student: '', pin: '', pin_confirm: '', course_presentation_id: '',
+  student_name: '', id_student: '', pin: '', pin_confirm: '', email: '', course_presentation_id: '',
   gender: 'M', age_band: '0-35', disability: 'N', highest_education: 'A Level or Equivalent',
   imd_band: '50-60%', region: 'Unknown', num_of_prev_attempts: '0', studied_credits: '60',
 };
@@ -43,7 +43,10 @@ function Stepper({ step, t }) {
   );
 }
 
-export default function GoogleComplete() {
+// One profile form for both ways to create a student account: after a verified
+// Google sign-in (mode="google"), or directly with a student ID and PIN (mode="pin").
+export default function GoogleComplete({ mode = 'google' }) {
+  const pinMode = mode === 'pin';
   const t = useT();
   const { dir, lang } = useLanguage();
   const { establish } = useAuth();
@@ -59,7 +62,8 @@ export default function GoogleComplete() {
 
   useEffect(() => {
     let cancelled = false;
-    authService.googlePending()
+    if (pinMode) setPending({ email: null, name: '' });
+    else authService.googlePending()
       .then(({ data }) => {
         if (cancelled) return;
         setPending(data);
@@ -74,7 +78,7 @@ export default function GoogleComplete() {
       })
       .catch(() => { if (!cancelled) setCourses([]); });
     return () => { cancelled = true; };
-  }, [navigate]);
+  }, [navigate, pinMode]);
 
   const update = (name) => (event) => {
     setForm((prev) => ({ ...prev, [name]: event.target.value }));
@@ -94,6 +98,7 @@ export default function GoogleComplete() {
       pin: form.pin.length >= 6 ? undefined : t('account.error.short.pin'),
       pin_confirm: form.pin_confirm === form.pin ? undefined : t('account.error.mismatch'),
       course_presentation_id: form.course_presentation_id ? undefined : t('profile.error.required'),
+      email: !pinMode || !form.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) ? undefined : t('profile.error.email'),
     } : {
       num_of_prev_attempts: range('num_of_prev_attempts', 0, 100),
       studied_credits: range('studied_credits', 1, 1000),
@@ -116,7 +121,10 @@ export default function GoogleComplete() {
     try {
       const profile = { ...form };
       delete profile.pin_confirm;
-      const { data } = await authService.completeGoogleSignup({
+      if (pinMode) profile.email = profile.email.trim() || null;
+      else delete profile.email;
+      const save = pinMode ? authService.registerStudent : authService.completeGoogleSignup;
+      const { data } = await save({
         ...profile,
         id_student: Number(profile.id_student),
         course_presentation_id: Number(profile.course_presentation_id),
@@ -133,7 +141,9 @@ export default function GoogleComplete() {
         setStep(1);
         setErrors({ id_student: t('profile.error.taken') });
         setTimeout(() => fields.current.id_student?.focus());
-      } else if (code === 'flow_expired' || code === 'google_already_linked' || code === 'signup_disabled') {
+      } else if (pinMode && code === 'registration_closed') {
+        setFormError(t('auth.register.closed.body'));
+      } else if (!pinMode && (code === 'flow_expired' || code === 'google_already_linked' || code === 'signup_disabled')) {
         navigate(`/register?google_error=${code}`, { replace: true });
       } else {
         setFormError(err.response?.status === 400 ? err.response.data.error : t(authErrorKey(err)));
@@ -196,8 +206,8 @@ export default function GoogleComplete() {
         <LanguageToggle />
       </div>
       <main className="mx-auto max-w-xl py-10" aria-labelledby="profile-heading">
-        <h1 id="profile-heading" className="font-display text-2xl font-bold text-light-accent">{t('profile.title')}</h1>
-        <p className="mt-1.5 text-sm text-light-accent/60">{t('profile.subtitle', { email: pending.email })}</p>
+        <h1 id="profile-heading" className="font-display text-2xl font-bold text-light-accent">{t(pinMode ? 'profile.pinTitle' : 'profile.title')}</h1>
+        <p className="mt-1.5 text-sm text-light-accent/60">{pinMode ? t('profile.pinSubtitle') : t('profile.subtitle', { email: pending.email })}</p>
 
         <form onSubmit={submit} noValidate className="mt-8 rounded-2xl border border-border bg-surface p-5 sm:p-6">
           <Stepper step={step} t={t} />
@@ -214,6 +224,7 @@ export default function GoogleComplete() {
               <div className="hidden sm:block" />
               {field('pin', t('profile.pin'), { hint: t('profile.pin.hint'), type: 'password', ltr: true, autoComplete: 'new-password' })}
               {field('pin_confirm', t('profile.pinConfirm'), { type: 'password', ltr: true, autoComplete: 'new-password' })}
+              {pinMode && <div className="sm:col-span-2">{field('email', t('profile.email'), { hint: t('profile.email.hint'), type: 'email', ltr: true, autoComplete: 'email' })}</div>}
               <div className="sm:col-span-2">
                 {courses.length
                   ? select('course_presentation_id', t('profile.course'), courses.map((course) => ({

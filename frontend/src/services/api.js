@@ -79,6 +79,7 @@ export const authService = {
   registrationCourses: () => api.get('/auth/registration-courses'),
   providers: () => api.get('/auth/providers', { skipAuthRedirect: true, timeout: 15000 }),
   googlePending: () => api.get('/auth/google/pending', { skipAuthRedirect: true }),
+  registerStudent: (profile) => api.post('/auth/register-student', profile, { skipAuthRedirect: true }),
   completeGoogleSignup: (profile) => api.post('/auth/google/complete-signup', profile, { skipAuthRedirect: true }),
   unlinkGoogle: () => api.delete('/auth/google/link'),
 };

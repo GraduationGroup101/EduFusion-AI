@@ -45,6 +45,7 @@ export default function App() {
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
           <Route path="/auth/google/complete" element={<GoogleComplete />} />
+          <Route path="/register/student" element={<GoogleComplete mode="pin" />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
           <Route path="/terms" element={<LegalPage kind="terms" />} />
 
