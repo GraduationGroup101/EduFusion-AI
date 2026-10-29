@@ -177,6 +177,39 @@ const QuestionCountControl = ({ label, value, onChange }) => {
   );
 };
 
+const DIFFICULTY_LEVELS = [
+  { value: 'easy', label: 'Easy', hint: 'Recall key facts and definitions.' },
+  { value: 'medium', label: 'Medium', hint: 'Explain and apply the main ideas.' },
+  { value: 'hard', label: 'Hard', hint: 'Analyze, compare and solve multi-step problems.' },
+];
+
+const DifficultyControl = ({ value, onChange }) => {
+  const level = DIFFICULTY_LEVELS[value];
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="quiz-difficulty" className="text-sm font-medium text-light-accent">Difficulty</label>
+        <span className="text-sm font-semibold text-secondary">{level.label}</span>
+      </div>
+      <input
+        id="quiz-difficulty"
+        type="range"
+        min="0"
+        max={DIFFICULTY_LEVELS.length - 1}
+        step="1"
+        value={value}
+        aria-valuetext={level.label}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full accent-secondary cursor-pointer"
+      />
+      <div className="flex justify-between text-xs text-light-accent/55" aria-hidden="true">
+        {DIFFICULTY_LEVELS.map((item) => <span key={item.value}>{item.label}</span>)}
+      </div>
+      <p className="text-xs text-light-accent/55">{level.hint}</p>
+    </div>
+  );
+};
+
 const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 export function QuestionGeneratorPage() {
@@ -187,6 +220,7 @@ export function QuestionGeneratorPage() {
   const [numMcq, setNumMcq] = useState(5);
   const [numTf, setNumTf] = useState(5);
   const [numEssay, setNumEssay] = useState(3);
+  const [difficulty, setDifficulty] = useState(1);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -252,6 +286,7 @@ export function QuestionGeneratorPage() {
         num_mcq: numMcq,
         num_tf: numTf,
         num_essay: numEssay,
+        difficulty: DIFFICULTY_LEVELS[difficulty].value,
       });
 
       setResult(data);
@@ -274,6 +309,7 @@ export function QuestionGeneratorPage() {
     setNumMcq(5);
     setNumTf(5);
     setNumEssay(3);
+    setDifficulty(1);
     setResult(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -328,6 +364,7 @@ export function QuestionGeneratorPage() {
             <QuestionCountControl label="Essay" value={numEssay} onChange={setNumEssay} />
           </div>
           <p className="text-xs text-light-accent/55">Up to 10 questions per type.</p>
+          <DifficultyControl value={difficulty} onChange={setDifficulty} />
 
           {!loading && (!file || totalQuestions <= 0) && (
             <p className="text-xs text-light-accent/55">{!file ? 'Upload a course file to start.' : 'Choose at least one question.'}</p>
@@ -362,6 +399,7 @@ export function QuestionGeneratorPage() {
             <div className="flex justify-between"><span>MCQ</span><span className="font-semibold text-light-accent">{numMcq}</span></div>
             <div className="flex justify-between"><span>True / False</span><span className="font-semibold text-light-accent">{numTf}</span></div>
             <div className="flex justify-between"><span>Essay</span><span className="font-semibold text-light-accent">{numEssay}</span></div>
+            <div className="flex justify-between"><span>Difficulty</span><span className="font-semibold text-light-accent">{DIFFICULTY_LEVELS[difficulty].label}</span></div>
           </div>
           {result?.filename && (
             <div className="rounded-xl border border-border bg-white px-4 py-3">

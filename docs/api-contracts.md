@@ -88,8 +88,9 @@ Grounded chat and practice questions over a saved transcript. Available on any b
 
 ## Question generation
 
-- `POST /api/question-generator/generate`: multipart `file`, `num_mcq`, `num_tf`, `num_essay`. Each count is 0–50, at least one must be positive.
-- Accepted file extensions: PDF, DOC/DOCX, TXT, PPT/PPTX. The entire multipart body is limited to 4 MiB, including requests without Content-Length. The provider remains responsible for validating/parsing actual file contents.
+- `POST /api/question-generator/generate`: multipart `file`, `num_mcq`, `num_tf`, `num_essay`, optional `difficulty`. Each count is 0–10, at least one must be positive.
+- `difficulty` is `easy`, `medium` or `hard` and is forwarded unchanged; when omitted, nothing is forwarded and the provider keeps its default level. Providers without difficulty support ignore the field.
+- Accepted file extensions: PDF, DOCX, TXT, PPTX. The entire multipart body is limited to 4 MiB, including requests without Content-Length. The provider remains responsible for validating/parsing actual file contents.
 - Gateway request budget: 170 seconds; browser: 180 seconds. Provider responses are bounded to 10 MiB. Hosting must support this duration; use a job API if it cannot.
 
 ## Academic clocks
