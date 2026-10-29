@@ -2,7 +2,8 @@ import Brand from '../Brand';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X, ShieldCheck } from 'lucide-react';
+import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X, ShieldCheck, Compass } from 'lucide-react';
+import { useLearnerTour } from '../onboarding/LearnerTour';
 import toast from 'react-hot-toast';
 
 const overview = { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', exact: true };
@@ -21,6 +22,23 @@ const insights = [
 // Learners see EduPredict too: their page explains it is for institutions.
 const EDUPREDICT = { student: '/dashboard/my-prediction', admin: '/dashboard/ai-tool', learner: '/dashboard/edupredict' };
 
+// Public learners follow one path through the tools: turn a lecture into
+// notes, ask about it, practise with a quiz, then explain it aloud. EduPredict
+// sits apart because it is information about an institutional service.
+// Students and admins keep the groups above unchanged.
+const learnerGroups = [
+  { title: 'Overview', items: [{ ...overview, tour: 'dashboard' }] },
+  { title: 'Your learning path', path: true, items: [
+    { path: '/dashboard/lecturescribe', icon: Youtube, label: 'LectureScribe', step: 1, tour: 'lecturescribe' },
+    { path: '/dashboard/chatbot', icon: MessageSquare, label: 'Academic Chatbot', step: 2, tour: 'chatbot' },
+    { path: '/dashboard/question-gen', icon: FileQuestion, label: 'Quiz Generator', step: 3, tour: 'quiz' },
+    { path: '/dashboard/oral-exam', icon: Mic, label: 'Oral Exam', step: 4, tour: 'oral' },
+  ] },
+  { title: 'For institutions', institutional: true, items: [
+    { path: EDUPREDICT.learner, icon: TrendingUp, label: 'EduPredict', note: 'Info', tour: 'edupredict' },
+  ] },
+];
+
 export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) {
   const [collapsed, setCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 767px)').matches);
@@ -29,8 +47,9 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
   closeRef.current = onMobileClose;
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const tour = useLearnerTour();
   const compact = collapsed && !isMobile;
-  const groups = [
+  const groups = user?.role === 'learner' ? learnerGroups : [
     { title: 'Overview', items: [overview] },
     ...(user?.role === 'admin' ? [{ title: 'Academic insights', items: insights }] : []),
     { title: 'Learning tools', items: [
@@ -89,11 +108,16 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       <button type="button" onClick={onMobileClose} className="icon-button md:hidden" aria-label="Close navigation"><X size={20} /></button>
     </div>
     <nav aria-label="Main navigation" className="sidebar-links">
-      {groups.map(group => <div key={group.title} className="nav-group">
+      {groups.map(group => <div key={group.title} className={`nav-group${group.path ? ' nav-path' : ''}${group.institutional ? ' nav-institutional' : ''}`}
+        role={group.path || group.institutional ? 'group' : undefined} aria-label={group.path || group.institutional ? group.title : undefined}>
         {!compact && <p className="nav-section">{group.title}</p>}
-        {group.items.map(({ path, icon: Icon, label, exact }) => <NavLink key={path} to={path} title={label} aria-label={compact ? label : undefined} end={exact} onClick={onMobileClose}
+        {group.items.map(({ path, icon: Icon, label, exact, step, note, tour: target }) => <NavLink key={path} to={path} title={label}
+          aria-label={compact ? (step ? `Step ${step}: ${label}` : label) : undefined} end={exact} onClick={onMobileClose} data-tour={target}
           className={({isActive}) => `sidebar-link ${isActive ? 'sidebar-item-active' : ''}`}>
-          <Icon size={19} aria-hidden="true" />{!compact && <span>{label}</span>}
+          {step && !compact ? <span className="path-step" aria-hidden="true">{step}</span> : <Icon size={19} aria-hidden="true" />}
+          {!compact && (step || note ? <span className="min-w-0 flex-1 truncate">{step && <span className="sr-only">Step {step}: </span>}{label}</span> : <span>{label}</span>)}
+          {!compact && step && <Icon size={16} className="path-icon" aria-hidden="true" />}
+          {!compact && note && <><span className="nav-note" aria-hidden="true">{note}</span><span className="sr-only">, information for institutions</span></>}
         </NavLink>)}
       </div>)}
     </nav>
@@ -103,6 +127,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
         {!compact && <div className="min-w-0 flex-1"><p className="truncate font-semibold">{user?.student_name || user?.display_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{user?.role}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
         {!compact && <ShieldCheck size={15} className="shrink-0 text-muted" aria-hidden="true"/>}
       </NavLink>
+      {tour && <button type="button" onClick={() => { onMobileClose(); tour.start(); }} className="sidebar-link tour-replay" title="Replay tour"
+        aria-label={compact ? 'Replay tour' : undefined}><Compass size={17} aria-hidden="true" />{!compact && <span>Replay tour</span>}</button>}
       <div className="account-actions">
         <button onClick={handleLogout} className="sidebar-link" aria-label="Sign out" title="Sign out"><LogOut size={17}/>{!compact && <span>Sign out</span>}</button>
         <button onClick={() => setCollapsed(value => !value)} className="icon-button hidden md:inline-flex" aria-label={compact ? 'Expand navigation' : 'Collapse navigation'} title={compact ? 'Expand navigation' : 'Collapse navigation'}>

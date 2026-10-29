@@ -1,46 +1,57 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowRight, Building2, FileQuestion, MessageSquare, Mic, TrendingUp, Youtube } from 'lucide-react';
+import { ArrowRight, Building2, Compass, FileQuestion, MessageSquare, Mic, TrendingUp, Youtube } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import StatusBadge from '../components/ui/StatusBadge';
 import { useAuth } from '../context/AuthContext';
+import { useLearnerTour } from '../components/onboarding/LearnerTour';
 import { useLanguage, useT } from '../i18n';
 
-const TOOLS = [
-  { path: '/dashboard/chatbot', icon: MessageSquare, key: 'learner.home.chatbot' },
-  { path: '/dashboard/lecturescribe', icon: Youtube, key: 'learner.home.lecturescribe' },
-  { path: '/dashboard/oral-exam', icon: Mic, key: 'learner.home.oral' },
-  { path: '/dashboard/question-gen', icon: FileQuestion, key: 'learner.home.quiz' },
+// The same learning path as the sidebar: lecture, questions, practice, oral.
+export const LEARNER_PATH = [
+  { path: '/dashboard/lecturescribe', icon: Youtube, key: 'learner.home.lecturescribe', tour: 'lecturescribe' },
+  { path: '/dashboard/chatbot', icon: MessageSquare, key: 'learner.home.chatbot', tour: 'chatbot' },
+  { path: '/dashboard/question-gen', icon: FileQuestion, key: 'learner.home.quiz', tour: 'quiz' },
+  { path: '/dashboard/oral-exam', icon: Mic, key: 'learner.home.oral', tour: 'oral' },
 ];
 
-// A public learner's dashboard: the tools they can use, and EduPredict shown
-// for what it is (an institutional feature) rather than hidden.
+// A public learner's dashboard: their learning path, and EduPredict shown for
+// what it is (an institutional feature) rather than hidden.
 export default function LearnerHome() {
   const t = useT();
   const { dir, lang } = useLanguage();
   const { user } = useAuth();
+  const tour = useLearnerTour();
   return (
     <div dir={dir} lang={lang} className="space-y-6 p-6">
-      <PageHeader title={t('learner.home.title', { name: user?.display_name || '' })} description={t('learner.home.subtitle')}>
-        <StatusBadge status="neutral">{t('account.role.learner')}</StatusBadge>
-      </PageHeader>
-      <div className="grid gap-4 sm:grid-cols-2">
-        {TOOLS.map(({ path, icon: Icon, key }, index) => (
-          <motion.div key={path} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * index }}>
-            <Link to={path} className="glass group flex h-full items-start gap-4 rounded-2xl p-5 transition-colors hover:border-secondary/40">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary/10">
-                <Icon className="h-5 w-5 text-secondary" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold text-light-accent">{t(`${key}.title`)}</span>
-                <span className="mt-1 block text-sm leading-relaxed text-light-accent/60">{t(`${key}.body`)}</span>
-              </span>
-              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-light-accent/30 transition-colors group-hover:text-secondary rtl:rotate-180" aria-hidden="true" />
-            </Link>
-          </motion.div>
-        ))}
+      <div data-tour="welcome">
+        <PageHeader title={t('learner.home.title', { name: user?.display_name || '' })} description={t('learner.home.subtitle')}>
+          <StatusBadge status="neutral">{t('account.role.learner')}</StatusBadge>
+          {tour && <button type="button" onClick={tour.start} className="button-outline inline-flex items-center gap-2">
+            <Compass className="h-4 w-4" aria-hidden="true" />{t('tour.take')}
+          </button>}
+        </PageHeader>
       </div>
-      <Link to="/dashboard/edupredict" className="glass glow-border flex flex-wrap items-center gap-4 rounded-2xl p-5">
+      <section aria-labelledby="learning-path-heading">
+        <h2 id="learning-path-heading" className="mb-3 font-semibold text-light-accent">{t('learner.home.path')}</h2>
+        <ol className="learning-path">
+          {LEARNER_PATH.map(({ path, icon: Icon, key, tour: target }, index) => (
+            <li key={path}>
+              <Link to={path} className="learning-step glass group" data-tour={target}>
+                <span className="learning-step-number" aria-hidden="true">{index + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2 font-semibold text-light-accent">
+                    <Icon className="h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+                    <span className="sr-only">{t('learner.home.stepLabel', { n: index + 1 })} </span>{t(`${key}.title`)}
+                  </span>
+                  <span className="mt-1 block text-sm leading-relaxed text-light-accent/60">{t(`${key}.body`)}</span>
+                </span>
+                <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-light-accent/30 transition-colors group-hover:text-secondary rtl:rotate-180" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <Link to="/dashboard/edupredict" data-tour="edupredict" className="glass flex flex-wrap items-center gap-4 rounded-2xl border-dashed p-5">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10">
           <TrendingUp className="h-5 w-5 text-accent" aria-hidden="true" />
         </span>

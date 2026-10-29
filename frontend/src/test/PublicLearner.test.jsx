@@ -31,10 +31,10 @@ beforeEach(() => {
 it('shows a learner the four tools and EduPredict, which leads to the institutions page', () => {
   view(<Sidebar onMobileClose={() => {}} />);
   const nav = screen.getByRole('navigation', { name: 'Main navigation' });
-  for (const name of ['Oral Exam', 'Academic Chatbot', 'Quiz Generator', 'LectureScribe']) {
+  for (const name of [/Step 4:\s*Oral Exam/, /Step 2:\s*Academic Chatbot/, /Step 3:\s*Quiz Generator/, /Step 1:\s*LectureScribe/]) {
     expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
   }
-  expect(within(nav).getByRole('link', { name: 'EduPredict' })).toHaveAttribute('href', '/dashboard/edupredict');
+  expect(within(nav).getByRole('link', { name: /^EduPredict/ })).toHaveAttribute('href', '/dashboard/edupredict');
   expect(within(nav).queryByRole('link', { name: 'At-Risk Students' })).not.toBeInTheDocument();
   expect(screen.getByText('Lina Learner')).toBeInTheDocument();
 });
