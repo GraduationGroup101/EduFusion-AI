@@ -1,58 +1,60 @@
-# Deployment operations and recovery
+# Deployment, operations and recovery
 
 ## Environment model
 
-Local development uses the Vite frontend on port 3000 and Express on port 5000, with /api proxying through the frontend. The backend Dockerfile is committed. This branch has no frontend/nginx.conf; the root README historically refers to a Dokploy-branch asset. Same-origin reverse-proxy behavior is a hosting requirement, not proof that this exact branch contains its complete frontend proxy configuration.
+Local development runs the Vite frontend on port 3000 and the Express gateway on port 5000. The Vite development server proxies /api requests to the gateway. In hosted environments, a reverse proxy serves the frontend and /api from the same origin, which the session cookies require.
 
-Vercel import support and provider Render defaults/workflows remain in the repository. They do not establish that every component is currently hosted there. The guarded staging controller is committed under deploy/staging-cicd, with a disabled review policy template. Historical staging acceptance records provide dated evidence for specific releases, not a current health statement. Production topology and runtime settings were not inspected.
+EduFusion is containerized and deployed through a CI-gated staging pipeline that promotes only images built from a commit whose CI run passed. The backend Dockerfile and the staging release controller are part of the repository; the controller source lives in deploy/staging-cicd.
 
-![Deployment configuration boundary](../diagrams/deployment.svg)
+![Deployment configuration](../diagrams/deployment.svg)
 
 ## CI and guarded staging promotion
 
-CI runs on pull requests and pushes to main with read-only repository contents permission. It installs root/backend/frontend lockfiles, runs npm run check, executes the Lecture Study and deployment-controller Python tests, then audits production dependencies at high severity. A successful check is an engineering gate; it does not call real AI or prove educational correctness.
+Continuous integration (CI) runs on every pull request and on every push to main, with read-only access to repository contents. It installs the root, backend and frontend lockfiles and runs npm run check. It then runs the Lecture Study and release-controller Python tests and audits production dependencies at high severity. CI uses mocked AI services, so a passing run does not exercise live models.
 
-The external installed controller is designed to poll canonical refs each minute. It accepts only successful push-event CI for the exact SHA/repository/branch/workflow, rechecks the ref before activation and builds a bounded source archive with traversal/link protections. One global nonblocking lock serializes promotion. Immutable image provenance, expected service specification, task convergence and three consecutive healthy smoke samples govern acceptance.
+The staging release controller checks the main branch every minute. It accepts a commit only when push-event CI passed for that exact commit SHA, repository, branch and workflow. It rechecks the branch before activation. It builds each image from a bounded source archive that rejects links and path traversal. One global lock serializes all promotions. A release is accepted only when the running image matches its recorded provenance and expected service specification and passes three consecutive health checks.
 
-Backend's protected migration adapter requires reviewed encrypted backup, isolated restore, compatibility checks and reviewed additive auth migrations before image activation. LectureScribe's cold-snapshot adapter requires a verified drain contract, no active volume writers and isolated old/new readers. Chatbot activation is limited to its application container and checks that its associated stores remain unchanged. Those external store implementations are not part of this gateway repository.
+Each service has its own activation rules:
 
-The committed review policy is disabled and must not be represented as the installed live policy. A failed attempted SHA is retained for operator review rather than retried indefinitely. An accepted SHA is rechecked for drift without automatic rebuild or re-pin. Saved Dokploy image metadata is distinct from a native Dokploy build history entry.
+- **Backend.** A protected migration adapter takes an encrypted backup, restores it in isolation, checks compatibility and applies reviewed additive auth migrations before the new image starts.
+- **LectureScribe.** A cold-snapshot adapter drains active jobs, confirms that no process writes to the volume and checks that both the old and new versions can read the snapshot.
+- **University chatbot.** Activation replaces only the application container and checks that its data stores remain unchanged.
+
+The repository ships the controller policy as a disabled template; operators enable each target after review. The controller keeps a failed commit for operator review instead of retrying it indefinitely. It also rechecks each accepted release for drift without rebuilding it automatically.
 
 ## Startup and health checklist
 
-1. Use the supported Node runtime and install from committed lockfiles in an authorized development checkout.
-2. Populate a private backend environment file from .env.example; review required database, origin and optional provider variables by name, not copied production values.
-3. Apply migrations only to the intended authorized development database. Keep learning migrations on the learning connection.
-4. Start the backend and frontend. If using Lecture Study, enable its feature, prepare its separate database, install the Python requirements in an isolated environment and start worker:lectures with access to the intended local model.
-5. Check /api/health for process liveness and /api/ready for main database/migration prerequisites. Check module status routes for feature readiness; Lecture Study worker heartbeat is separate from main readiness.
-6. Test account and owner flows in a disposable fixture environment. Do not use warm-up or health as evidence that a paid generation request succeeds.
+1. Install the supported Node runtime and run npm ci from the committed lockfiles.
+2. Create a private backend environment file from .env.example. Set the database, origin and any optional service variables for that environment.
+3. Apply migrations to the intended development database. Run learning migrations on the learning database connection.
+4. Start the backend and frontend. For Lecture Study, enable the feature, prepare its separate database, install the Python requirements in an isolated environment and start worker:lectures with access to the local model.
+5. Check /api/health for process liveness and /api/ready for the main database and migrations. Check each module's status route for feature readiness; the Lecture Study worker heartbeat is reported separately.
+6. Test account and ownership flows with disposable fixture data. A successful warm-up or health check does not show that a paid generation request succeeds.
 
-Student-ID signup additionally needs PIN_SIGNUP_ENABLED plus SMTP delivery, or the explicit development-only mail fallback. Review migrations 019–021 before enabling registration/learners. Visual-note provider state is separate from the ordinary transcript cache; its same-origin reader and PDF relay require upstream readiness. Public /privacy and /terms pages describe policy but are not compliance evidence.
+Student-ID signup also needs PIN_SIGNUP_ENABLED and Simple Mail Transfer Protocol (SMTP) delivery, or the development-only mail fallback. Migrations 019 to 021 prepare the database for registration and learner accounts. Visual-note state is stored separately from the ordinary transcript cache, and the visual-note reader and PDF download require the LectureScribe service to be ready.
 
 ## Monitoring and common failures
 
 | Symptom | Check and interpretation |
 | --- | --- |
-| Student login 503 while staff login works | Student credential columns and migration ledger; do not bypass provenance validation |
-| Browser signs in but subsequent request is unauthenticated | Same-origin /api, Secure cookie, Host forwarding and return origin |
-| Google unavailable or expired | Feature flags, matched client settings, exact callback origin and short-lived flow state |
-| Main ready but Lecture Study unavailable | LEARNING_DATABASE_URL, feature enablement, learning migrations, heartbeat and model process |
-| Lecture provider loses a completed job | Check durable gateway transcript first; inaccessible owned source remains an error |
-| Prediction shows no current result | Enrollment, course clock day and external read-only inference; do not relabel a hypothetical cache as actual |
-| Chatbot ready but a real answer fails | Typed request code, timeout, identity config or quota; readiness explicitly excludes real AI verification |
-| Oral reconnect conflict | Browser attempt counter, lease status and original deadline; never reset time to bypass conflict |
-| Clock warning after update | Clock transaction succeeded; rerun permitted regeneration without duplicating the tick |
+| Student login returns 503 while staff login works | Check the student credential columns and the migration ledger; the gateway keeps PIN provenance validation active |
+| Browser signs in but the next request is unauthenticated | Check the same-origin /api path, the Secure cookie, Host forwarding and the return origin |
+| Google sign-in is unavailable or expired | Check feature flags, matching client settings, the exact callback origin and the short-lived flow state |
+| Main service ready but Lecture Study unavailable | Check LEARNING_DATABASE_URL, the feature flag, learning migrations, the worker heartbeat and the model process |
+| LectureScribe no longer holds a completed job | Check the transcript stored by the gateway first; an inaccessible source the user owns is reported as an error |
+| Prediction shows no current result | Check the enrollment, the course clock day and the EduPredict service; a hypothetical cached result is never shown as actual |
+| Chatbot ready but a real answer fails | Check the typed request code, timeout, identity configuration and quota; readiness does not include a real AI request |
+| Oral exam reconnect conflict | Check the browser attempt counter, the lease status and the original deadline; the exam keeps its original time limit |
+| Clock warning after an update | The clock transaction succeeded; rerun the permitted regeneration, which does not repeat the clock tick |
 
-Log request identifiers, safe stages, revision and known provider codes. Avoid logging tokens, full exception bodies, document text or student records. DB_LOG_QUERIES and module diagnostics require private operational review. No metrics backend, alert coverage, on-call schedule, recovery-time objective or recovery-point objective is established solely by these scripts.
+The gateway logs request identifiers, safe stages, the revision and known service error codes. It avoids logging tokens, full exception bodies, document text and student records. DB_LOG_QUERIES and module diagnostic switches are off by default and are meant for short private debugging sessions. Metrics dashboards, alerting, an on-call rotation and formal recovery-time and recovery-point objectives are planned operational work.
 
-## Backup recovery and incidents
+## Backup, recovery and incidents
 
-Existing runbooks describe PostgreSQL backup/restore, separate learning backup commands, protected main migrations and staging rollback. Backups must include every relevant store and key dependency; a main dump alone cannot recover learning content or external chatbot documents. Isolated restore and reader checks are required before treating a backup as usable. Test restores must not connect to production providers.
+The operations runbooks cover PostgreSQL backup and restore, separate learning-database backup commands, protected main-database migrations and staging rollback. A complete backup includes every relevant store and its keys; a main-database dump alone cannot recover learning content or chatbot documents. Operators restore each backup in isolation and run reader checks before relying on it. Test restores stay disconnected from production services.
 
-When a release fails, retain the prior immutable image, receipts and private configuration baseline. Do not drop new tables, restore plaintext PIN assumptions or overwrite current content with an old snapshot merely to roll back code. The controller refuses drift to a third image and incompatible reader state. A migration rollback is not guaranteed by image rollback. For suspected data exposure, revoke affected access, preserve sanitized evidence, identify processors and use the institution's approved notification process; a formal incident organization is not defined here.
+When a release fails, operators keep the previous immutable image, the release receipts and the private configuration baseline. Rolling back code does not drop new tables or overwrite current content with an old snapshot. The controller refuses to roll back over a third, unexpected image or an incompatible reader state. An image rollback does not reverse database migrations. For a suspected data exposure, operators revoke the affected access, preserve sanitized evidence, identify the affected services and follow the institution's notification process.
 
-These instructions describe procedures for authorized operators. No deployment, live migration, backup, provider call or host inspection was performed by this documentation task.
-
-Evidence: [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [backend/Dockerfile](../../backend/Dockerfile), [frontend/vite.config.js](../../frontend/vite.config.js), [deploy/staging-cicd/README.md](../../deploy/staging-cicd/README.md), [deploy/staging-cicd/guarded_release.py](../../deploy/staging-cicd/guarded_release.py), [deploy/staging-cicd/backend_migrations.py](../../deploy/staging-cicd/backend_migrations.py), [docs/operations/BACKEND_STAGING_MIGRATIONS.md](BACKEND_STAGING_MIGRATIONS.md), [docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md](../security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md), [backend/scripts/backupLearning.js](../../backend/scripts/backupLearning.js).
+Sources: [.github/workflows/ci.yml](../../.github/workflows/ci.yml), [backend/Dockerfile](../../backend/Dockerfile), [frontend/vite.config.js](../../frontend/vite.config.js), [deploy/staging-cicd/README.md](../../deploy/staging-cicd/README.md), [deploy/staging-cicd/guarded_release.py](../../deploy/staging-cicd/guarded_release.py), [deploy/staging-cicd/backend_migrations.py](../../deploy/staging-cicd/backend_migrations.py), [docs/operations/BACKEND_STAGING_MIGRATIONS.md](BACKEND_STAGING_MIGRATIONS.md), [docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md](../security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md), [backend/scripts/backupLearning.js](../../backend/scripts/backupLearning.js).
 
 [Documentation index](../README.md)

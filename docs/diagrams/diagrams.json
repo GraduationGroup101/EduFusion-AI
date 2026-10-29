@@ -6,13 +6,13 @@
     "nodes": [
       [
         "users",
-        "Learners students and staff",
+        "Learners, students and staff",
         40,
         200
       ],
       [
         "ui",
-        "EduFusion AI",
+        "EduFusion web app and gateway",
         340,
         200
       ],
@@ -24,13 +24,13 @@
       ],
       [
         "services",
-        "External educational APIs",
+        "EduPredict and chatbot services",
         660,
         200
       ],
       [
         "voice",
-        "Language and speech APIs",
+        "Third-party model and speech APIs",
         660,
         350
       ],
@@ -39,6 +39,12 @@
         "SMTP email delivery",
         660,
         500
+      ],
+      [
+        "lsqg",
+        "LectureScribe and Quiz Generator",
+        340,
+        400
       ]
     ],
     "edges": [
@@ -55,7 +61,12 @@
       [
         "ui",
         "services",
-        "Server integration"
+        "Service API calls"
+      ],
+      [
+        "ui",
+        "lsqg",
+        "Service API calls"
       ],
       [
         "ui",
@@ -88,9 +99,15 @@
       ],
       [
         "providers",
-        "External AI services",
+        "LectureScribe, Quiz Generator, EduPredict, chatbot",
         690,
         30
+      ],
+      [
+        "thirdparty",
+        "Third-party model and speech APIs",
+        690,
+        210
       ],
       [
         "main",
@@ -132,6 +149,11 @@
       [
         "gateway",
         "providers",
+        "HTTPS"
+      ],
+      [
+        "gateway",
+        "thirdparty",
         "HTTPS"
       ],
       [
@@ -192,7 +214,7 @@
       ],
       [
         "upstream",
-        "Provider transport",
+        "Service requests",
         370,
         220
       ],
@@ -254,7 +276,7 @@
   },
   {
     "name": "deployment",
-    "title": "Deployment configuration and evidence",
+    "title": "Deployment configuration",
     "kind": "flow",
     "nodes": [
       [
@@ -330,7 +352,7 @@
   },
   {
     "name": "academic-erd",
-    "title": "Academic domain declared relationships",
+    "title": "Academic data model",
     "kind": "flow",
     "nodes": [
       [
@@ -443,7 +465,7 @@
   },
   {
     "name": "gateway-erd",
-    "title": "Gateway identity and oral relationships",
+    "title": "Gateway identity and Oral Exam data model",
     "kind": "flow",
     "nodes": [
       [
@@ -556,7 +578,7 @@
   },
   {
     "name": "learning-erd",
-    "title": "Learning domain declared relationships",
+    "title": "Learning data model",
     "kind": "flow",
     "nodes": [
       [
@@ -652,7 +674,7 @@
   },
   {
     "name": "seq-google",
-    "title": "Google sign in and registration",
+    "title": "Google sign-in and registration",
     "kind": "sequence",
     "participants": [
       "Browser",
@@ -720,7 +742,7 @@
   },
   {
     "name": "seq-student-login",
-    "title": "Institutional student sign in",
+    "title": "Institutional student sign-in",
     "kind": "sequence",
     "participants": [
       "Browser",
@@ -794,7 +816,7 @@
       [
         3,
         1,
-        "External prediction JSON"
+        "Prediction JSON"
       ],
       [
         1,
@@ -885,7 +907,7 @@
       [
         1,
         2,
-        "Save owner entitlement"
+        "Save owner access record"
       ],
       [
         1,
@@ -1021,39 +1043,141 @@
     ]
   },
   {
-    "name": "seq-quiz",
-    "title": "Document question generation",
+    "name": "seq-visual-notes",
+    "title": "Visual study notes",
     "kind": "sequence",
     "participants": [
       "Browser",
       "Gateway",
-      "Quiz provider"
+      "LectureScribe"
     ],
     "steps": [
       [
         0,
         1,
-        "Multipart document and counts"
+        "Lecture link and language"
       ],
       [
         1,
         1,
-        "Authenticate bound file and validate counts"
+        "Check single video and budget"
       ],
       [
         1,
         2,
-        "POST generate with service key"
+        "Watch URL, language, digest"
       ],
       [
         2,
         1,
-        "External generated JSON"
+        "Request and current stage"
+      ],
+      [
+        0,
+        1,
+        "Poll own lectures every 6 s"
+      ],
+      [
+        1,
+        2,
+        "List this account's requests"
+      ],
+      [
+        0,
+        1,
+        "Open notes for a ready lecture"
+      ],
+      [
+        1,
+        2,
+        "Assemble notes job"
+      ],
+      [
+        0,
+        1,
+        "Poll job until completed"
+      ],
+      [
+        0,
+        1,
+        "Load reader in a new tab"
+      ],
+      [
+        1,
+        2,
+        "Fetch reader page"
       ],
       [
         1,
         0,
-        "Mapped provider status and JSON"
+        "Reader with rewritten links"
+      ],
+      [
+        0,
+        1,
+        "Notes JSON, images and PDF"
+      ],
+      [
+        1,
+        2,
+        "Relay allowlisted paths only"
+      ],
+      [
+        1,
+        0,
+        "Files within size limits"
+      ]
+    ]
+  },
+  {
+    "name": "seq-quiz",
+    "title": "Quiz Generator question generation",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Quiz Generator"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "File, counts, difficulty, language"
+      ],
+      [
+        1,
+        1,
+        "Check session, file type, 4 MiB"
+      ],
+      [
+        1,
+        1,
+        "Validate counts and allowlists"
+      ],
+      [
+        1,
+        1,
+        "Reject invalid values with 400"
+      ],
+      [
+        1,
+        2,
+        "POST /generate with service key"
+      ],
+      [
+        2,
+        1,
+        "Generated questions JSON"
+      ],
+      [
+        1,
+        1,
+        "Parse practice quiz or null"
+      ],
+      [
+        1,
+        0,
+        "Status, questions text and quiz"
       ]
     ]
   },

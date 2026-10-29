@@ -7,16 +7,16 @@ The Express gateway uses revocable server-side cookie sessions and owns access c
 ## Documentation
 
 - [Documentation index](docs/README.md)
-- [Complete official project documentation](docs/official/EDUFUSION_PROJECT_DOCUMENTATION.md)
+- [Complete technical documentation](docs/official/EDUFUSION_PROJECT_DOCUMENTATION.md)
 - [Architecture and technology](docs/architecture/overview.md)
 - [Database domains and full schema](docs/database/overview.md)
 - [HTTP API and OpenAPI](docs/api/overview.md)
 - [Developer onboarding](docs/guides/developer-onboarding.md)
 - [Student guide](docs/guides/student-and-learner-guide.md) and [Arabic guide](docs/guides/user-guide-ar.md)
 - [Operations and recovery](docs/operations/deployment-and-runbooks.md)
-- [Audit and verification record](docs/audit/DOCUMENTATION_VALIDATION_REPORT.md)
+- [Testing, results and limitations](docs/testing/testing-and-validation.md)
 
-The documentation baseline is 14d0063ec6696f6f83d692abda06131ffc3abf28, prepared on 29 October 2026. Dated review and staging reports remain historical evidence; they do not establish current provider or deployment health.
+Documentation version 1.0 (29 October 2026) describes commit 14d0063ec6696f6f83d692abda06131ffc3abf28.
 
 ## Local development
 
@@ -56,4 +56,4 @@ Saved lecture entitlements govern shared transcript access. Lecture Study uses a
 
 ## Document exports
 
-The complete editable DOCX and matching PDF are local artifacts under output/documentation using the requested EduFusion_AI_Complete_Project_Documentation filenames. They are generated from the full official Markdown, excluded from Git and provided separately from the documentation pull request. See the [maintenance guide](docs/contributing/documentation-maintenance.md) for rebuilding and verification.
+`python scripts/documentation/build_documentation.py` generates the complete Markdown document and an editable DOCX (EduFusion_AI_Complete_Project_Documentation.docx) under output/documentation. `scripts/documentation/export_word.ps1` updates the fields and exports the matching PDF. The generated DOCX and PDF are not stored in Git.

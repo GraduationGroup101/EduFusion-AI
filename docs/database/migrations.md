@@ -1,6 +1,6 @@
-# Complete migration inventory
+# Migration inventory
 
-Execution sorts complete filenames in each domain. Registration functions are fixed SECURITY DEFINER capabilities; review migrations 019 and 021 and the ownership chapter for their privilege boundaries.
+The migration runners apply files in full filename order within each domain. Migrations 019 and 021 define the registration functions as fixed SECURITY DEFINER functions; the data architecture chapter explains their privilege boundaries.
 
 | Domain | Ordered migration file | Introduced or changed tables and functions |
 | --- | --- | --- |
@@ -30,6 +30,6 @@ Execution sorts complete filenames in each domain. Registration functions are fi
 | learning | 003_usage_ledger.sql | study_usage |
 | learning | 004_member_removal.sql | study_members |
 
-Runners also create the main/learning schema migration ledgers. No live migration was run.
+Each runner also creates the migration ledger table for its domain.
 
 [Documentation index](../README.md)

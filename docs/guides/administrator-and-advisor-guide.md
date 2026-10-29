@@ -1,27 +1,91 @@
-# Administrator and advisor user guide
+# Administrator guide
 
-## Administrator prerequisites and navigation
+Administrators review students' academic risk, control the simulated academic day for each course, manage the documents the Academic Chatbot shares with all users, and review saved lectures. Administrators also use the common study tools. Each task below lists its goal, the steps with the on-screen labels in **bold**, and the expected result.
 
-Use an active app_users account with admin role and an assigned private password or linked Google identity. Sign in through the same /login page; do not use database hashes as passwords. The admin workspace exposes risk views, academic clocks and shared chatbot files in addition to common authenticated tools. Password updates require at least twelve characters and at most 72 UTF-8 bytes unless the account flow explicitly rejects an unsupported role.
+Advisor role (reserved): the system recognizes an Advisor account type, but this release provides no advisor-specific pages; advisor dashboards are planned future work.
 
-Review At-risk students using the available risk/at-risk filters and bounded list limit. Results reflect current academic clock days and saved prediction data. Inspect an individual prediction when authorized, keeping student information private. A missing or outdated result is a dependency/data freshness issue, not permission to change academic evidence through a scenario.
+## Sign in and find your way around
 
-## Academic clock operations
+Goal: open the administrator workspace.
 
-Inspect the selected module/presentation and current day. Choose tick or reset, confirm the intended scope and use the interface's request key. Global commands affect all selected course clocks. A repeated request must retain the same key to avoid duplicate action. After a successful clock update, a regeneration warning means the clock changed even if predictions could not refresh. Do not keep ticking merely to retry generation.
+1. Open EduFusion and select **Sign in**.
+2. In **Student ID or username**, enter the username your institution assigned to you. In **PIN or password**, enter your password. If your Google account is linked, you can select **Continue with Google** instead.
+3. Select **Sign in**.
 
-Batch demo prediction is an admin operation with a bounded limit and configured provider admin credential. It can cause external work and should be run only under the institution's operational authorization. The documentation task did not invoke it.
+Expected result: the sidebar shows **Overview** (**Dashboard**), **Academic insights** (**At-Risk Students**, **Academic Clock** and **Academic Chatbot**) and **Learning tools** (**EduPredict**, **Oral Exam**, **Quiz Generator** and **LectureScribe**).
 
-## Shared content and lecture oversight
+To change your password, select your name at the bottom of the sidebar, then fill in **Current password**, **New password** and **Confirm new password** and select **Save**. Administrator passwords must be at least 12 characters long (very long passwords are rejected).
 
-Shared chatbot document management is available only in canonical identity mode. Use supported uploads and plain filenames, review the document before sharing, and keep personal student material out of shared knowledge. Admins can inspect saved lecture content and memberships where the relevant module is enabled. Visibility into historical removed memberships must not be confused with active student access.
+## Review at-risk students
 
-## Advisor capability boundary
+Goal: find the students who may need support.
 
-An advisor can authenticate because the database role value and application-account path support it. This baseline has no dedicated advisor route hierarchy. Admin-only dashboards, clock commands and shared-file writes reject advisor accounts. Common owner-scoped tools are governed by their backend rules. An advisor-specific case-management or intervention workflow is not verified from available evidence.
+1. Select **At-Risk Students**.
+2. Choose a **Risk level**: **High risk**, **Medium risk** or **Low risk**.
+3. Optionally choose a **Course**, or type an ID in **Search student ID**.
+4. Read the list under **Latest Results**. Select **Refresh** to reload it.
+5. To recompute the predictions of all students in the demonstration data, select **Run Demo Batch**.
 
-To request additional advisor functions, record explicit access requirements, update both backend and frontend guards, add negative tests and revise the role matrix. This is future engineering guidance, not an authorization to change roles or permissions in the current documentation work.
+Expected result: the list shows the matching students with their predictions for the current academic day. If no student matches, the page shows **No matching students**. Keep student information private and use it only for academic support.
 
-Evidence: [frontend/src/App.jsx](../../frontend/src/App.jsx), [frontend/src/components/layout/Sidebar.jsx](../../frontend/src/components/layout/Sidebar.jsx), [backend/src/routes/dashboard.js](../../backend/src/routes/dashboard.js), [backend/src/routes/admin.js](../../backend/src/routes/admin.js), [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js), [backend/src/routes/auth.js](../../backend/src/routes/auth.js).
+## Look up one student's prediction
+
+Goal: see the risk outlook of a single student.
+
+1. Select **EduPredict** in the sidebar.
+2. Enter the **Student ID**. Optionally enter the **Course module** and **Presentation** to narrow the search.
+3. Select **Search**.
+
+Expected result: the page shows **Risk Level**, **Probability**, **At Risk**, **Day**, **Recommended Action** and **Reasons** for that student.
+
+## Change the academic day
+
+Goal: move the simulated academic calendar forward or set it to a specific day.
+
+1. Open **Academic Clock** and check the current day for each course in **Clock Snapshot**.
+2. Click **Advance 1 day** or **Advance 10 days**, or type a day in **Set academic day** and click **Set all clocks**. This changes every course clock.
+3. Wait for the confirmation message. If a warning says predictions could not refresh, the day change was still saved. Leave the day as it is and click **Update Predictions** later.
+
+Expected result: the confirmation reports how many clocks changed and how many predictions were recomputed, and **Clock Snapshot** shows the new day. **Update Predictions** refreshes the predictions without changing the day.
+
+## Manage shared chatbot documents
+
+Goal: publish university documents that the Academic Chatbot can use in every general conversation.
+
+1. Under **Academic insights**, select **Academic Chatbot**. The **Shared Knowledge Base** page opens.
+2. Select **Upload shared document** and choose a TXT, MD, JSON or text PDF file of up to 2 MiB.
+3. Review the document with **View text**.
+4. Use **Rename** and **Save title** to change its title, **Replace file** to upload a new version, **Download original** to get the file back, or **Delete** to remove it.
+
+Expected result: published documents are available to general Academic Chatbot conversations for all signed-in users. Students' private documents stay separate. Keep personal student information out of shared documents.
+
+## Review saved lectures
+
+Goal: see which lectures students have transcribed and saved.
+
+1. Select **LectureScribe**.
+2. In **All lecture transcriptions**, search by title, link or student, and filter by status.
+3. In **Every student save**, search by student name or ID, lecture title or URL, and select **Open** to view a saved lecture.
+4. In the saved lecture library, choose **All lectures** to view lecture summaries and transcripts across all accounts, or **My study library** for your own.
+
+Expected result: you see who saved which lecture, in which language and when.
+
+## Advisor accounts
+
+An advisor can sign in and use the common study tools (**Oral Exam**, **Quiz Generator** and **LectureScribe**). Administrator pages, clock changes and shared document changes reject advisor accounts. The EduPredict information page mentions advisor dashboards; these are planned future work.
+
+## Troubleshooting
+
+| Message or problem | Meaning | What to do |
+| --- | --- | --- |
+| **That ID or PIN is not correct.** | The username or password does not match. | Check both and try again. |
+| **Use at least 12 characters.** | The new password is too short. | Choose a longer password. |
+| A warning after a clock change says predictions could not refresh. | The new day was saved, but predictions were not recomputed. | Leave the day as it is and click **Update Predictions** later. |
+| **No course clocks available** | No course clock was found. | Refresh the page before changing the academic day. |
+| **Failed to run predictions** | The predictions could not be recomputed. | Try again later. |
+| **Shared knowledge could not be loaded.** | The shared document list is unavailable. | Reload the page; if it persists, contact the technical team. |
+| **You do not have access to that page.** | The account is not an administrator account. | Sign in with an administrator account. |
+
+Sources: [route boundaries](../../frontend/src/App.jsx), [sidebar](../../frontend/src/components/layout/Sidebar.jsx), [administrator pages](../../frontend/src/pages/AdminPages.jsx), [student lookup page](../../frontend/src/pages/Placeholders.jsx), [shared knowledge panel](../../frontend/src/components/SharedKnowledge.jsx), [saved lectures table](../../frontend/src/components/lectures/AdminLectureSaves.jsx), [administrator routes](../../backend/src/routes/admin.js), [chatbot routes](../../backend/src/routes/chatbot.js), [account routes](../../backend/src/routes/auth.js).
 
 [Documentation index](../README.md)

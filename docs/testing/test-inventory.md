@@ -1,6 +1,6 @@
-# Complete test file inventory
+# Test file inventory
 
-Current baseline test files. Helpers are not counted as additional tests; mock coverage does not establish real-provider correctness.
+The baseline contains 71 test files: 37 backend, 28 frontend, 5 deployment-controller and 1 Lecture Study file. Shared test helpers are not listed.
 
 - [backend/test/academicAssistant.test.js](../../backend/test/academicAssistant.test.js)
 - [backend/test/authMigration.test.js](../../backend/test/authMigration.test.js)

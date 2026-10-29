@@ -1,35 +1,42 @@
-# Architecture and technology
+# System architecture and technology
 
 ## Context and solution strategy
 
-The browser is a presentation client. It calls the gateway API rather than receiving provider keys or database access. Cookies require a same-origin deployment of the frontend and /api. Google identity uses a server callback. The gateway routes requests into database queries, local processing modules and authenticated provider integrations. Logical ownership is preserved even where lecture content is physically shared.
+We designed the browser as a presentation client. It calls the gateway API and never receives service keys or database access. Session cookies require the frontend and `/api` to share one origin. Google sign-in completes through a server-side callback. The gateway turns each request into database queries, local processing steps or authenticated calls to other services. Each data domain keeps a single logical owner, even where lecture content is physically shared between users.
+
+## EduFusion services and third-party APIs
+
+This chapter uses two terms consistently.
+
+- **EduFusion services** are the services the team built. The gateway (this repository) serves the web application, Oral Exam and Lecture Study. EduPredict, LectureScribe, the Quiz Generator and the university chatbot run as separately deployed EduFusion services behind the gateway. Each of these four services keeps its internal pipeline in its own repository; this chapter documents how the gateway integrates with them.
+- **Third-party APIs** are external services that EduFusion calls: Google OAuth for sign-in, YouTube for lecture video metadata, ElevenLabs for speech-to-text and text-to-speech, Groq and OpenRouter for hosted language models, a configurable Ollama-compatible model endpoint (hosted or local) for Lecture Study, and an SMTP provider for email delivery.
 
 ![System context](../diagrams/system-context.svg)
 
-The system context shows logical dependencies rather than live hosting inventory. Arrows represent browser interaction, HTTPS integration or database access. External service implementation belongs to its own codebase and is not inferred from names or historic architecture descriptions.
+The system context figure shows logical dependencies between the browser, the gateway, EduFusion services, third-party APIs and PostgreSQL. Arrows represent browser interaction, HTTPS integration or database access.
 
 ## Containers and database boundaries
 
 ![Container architecture](../diagrams/containers.svg)
 
-The main PostgreSQL connection combines gateway-owned state and consumed academic tables. Lecture Study uses LEARNING_DATABASE_URL through a separate pool. Its owner_key and enrollment_id values reference main-domain identity logically; PostgreSQL does not enforce foreign keys across these connections. Transcript tools over saved LectureScribe jobs and the queued Lecture Study workspace are distinct processing paths.
+The main PostgreSQL connection holds both gateway-owned state and the academic tables the gateway reads. Lecture Study uses `LEARNING_DATABASE_URL` through a separate connection pool. Its `owner_key` and `enrollment_id` values refer to main-database identities at the application level only. PostgreSQL does not enforce foreign keys across the two connections. Transcript tools over saved LectureScribe jobs and the queued Lecture Study workspace are separate processing paths.
 
-The Node lecture worker acquires leased jobs from the learning store and communicates with engine.py by JSON lines over standard input/output. That engine calls a configurable Ollama-compatible endpoint and optionally a sentence-transformers encoder. No general-purpose Python HTTP microservice is implemented here. Optional local models may require a download and significant CPU/memory; they were not fetched in this audit.
+The Node lecture worker claims jobs from the learning database under a lease. A lease is a time-limited claim recorded with a random token; only the holder of the current token can complete the job. The worker exchanges JSON lines with `engine.py` over standard input and output. The engine calls a configurable Ollama-compatible model endpoint and, optionally, a sentence-transformers encoder. Lecture Study does not run a separate Python HTTP service. Optional local models need a one-time download and significant CPU and memory.
 
 ## Components and cross-cutting behavior
 
 ![Gateway component architecture](../diagrams/components.svg)
 
-Express registers auth, dashboard, chatbot, admin, student, question-generator, lecture-scribe, lecture-study, oral-exam and service warm-up routers. Global middleware applies configured CORS, response security headers, bounded JSON and cookie-write origin checks. Authentication resolves the session and active account on each HTTP request. Role checks and owner-scoped stores then narrow access. requestUpstream manages bounded provider work and sanitized errors; chatbot additionally has an overall deadline and cancellation signal.
+Express registers routers for authentication, dashboard, chatbot, administration, student records, the Quiz Generator, LectureScribe, LectureScribe visual notes, Lecture Study, Oral Exam and service warm-up. Global middleware applies configured cross-origin resource sharing (CORS), security response headers and a 128 KB JSON body limit. A same-origin check rejects cookie-authenticated write requests from foreign pages. Authentication resolves the session and the active account on every HTTP request. Role checks and owner-scoped stores then narrow access. A shared request helper bounds the duration of calls to other services and returns sanitized errors. Chatbot requests also have an overall deadline and a cancellation signal.
 
-Oral Exam attaches its WebSocket server to the long-running HTTP server in index.js. A serverless import of app.js does not by itself provide a persistent WebSocket server or periodic oral-session sweep. Hosts must support upgrade forwarding and the lifetime of active sockets.
+Oral Exam attaches its WebSocket server to the long-running HTTP server started in `index.js`. Oral Exam therefore needs a persistent Node process that forwards WebSocket upgrades and keeps active sockets open. Importing `app.js` into a serverless function provides the HTTP API only, without the WebSocket server or the periodic sweep of expired oral sessions.
 
-## Actual stack
+## Technology stack
 
-| Layer | Baseline dependency declarations | Responsibility |
+| Layer | Declared dependency ranges | Responsibility |
 | --- | --- | --- |
 | Runtime | Root Node ^22.13.0 or >=24.0.0 | Gateway, tooling and worker |
-| Frontend | React ^18.2.0, Router ^7.18.4, Vite ^8.3.1 | Routed lazy-loaded workspace |
+| Frontend | React ^18.2.0, Router ^7.18.4, Vite ^8.3.1 | Routed, lazy-loaded workspace |
 | Presentation | Tailwind ^3.3.6, Framer Motion ^10.16.5, Recharts ^3.10.1, Lucide | Layout, motion, charts and icons |
 | Transport | Axios ^1.20.0; Express ^4.22.3; ws ^8.22.0 | Browser HTTP, gateway and oral socket |
 | Persistence | pg ^8.11.3 and PostgreSQL | Main and learning pools |
@@ -37,14 +44,14 @@ Oral Exam attaches its WebSocket server to the long-running HTTP server in index
 | Testing | node:test, Supertest, PGlite, Vitest and Testing Library | Offline regression and component tests |
 | Learning engine | Python; sentence-transformers >=3.4,<6 | Chunking, retrieval and model generation |
 
-These are package manifest ranges, not a statement that every runtime currently uses the newest compatible version. Lockfiles determine reproducible JavaScript installation. jsonwebtoken remains a dependency for bounded legacy exchange and server-to-server signed chatbot identity; it is not the browser protected-API authentication mechanism.
+The table lists the version ranges declared in the package manifests. The lockfiles pin the exact JavaScript versions for reproducible installation. The gateway uses `jsonwebtoken` for two narrow purposes: the bounded exchange of legacy tokens and the signed server-to-server identity sent to the chatbot service. Browser requests to protected APIs authenticate with the session cookie, not with a JSON Web Token (JWT).
 
 ## Constraints and quality tradeoffs
 
-Provider latency dominates some interactions. Prediction and chat allow long waits; document generation permits 170 seconds. Such paths require host timeouts consistent with the application budgets. Cold starts and provider quotas remain visible failure modes. Durable caching reduces transcription dependence after successful storage but cannot reconstruct missing work that was never stored.
+Response time from the AI services dominates some interactions. Prediction and chat allow long waits, and document question generation allows up to 170 seconds. Hosting timeouts must therefore match these application budgets. Cold starts and API quotas remain the most visible failure modes. Durable transcript caching removes repeated transcription once a transcript is stored.
 
-Owner-scoped rows simplify isolation without per-user databases. Shared transcripts save repeated work, which makes entitlement checks essential. PostgreSQL lease tokens fence old oral and worker operations; they do not guarantee network availability. Read retries are explicitly separate from arbitrary write retries because a lost acknowledgement may follow a committed write.
+Owner-scoped rows isolate users without a database per user. Shared transcripts avoid repeated work, so the gateway returns a transcript only to a user who owns a saved job for it (an entitlement check) or to an administrator. PostgreSQL lease tokens stop stale oral connections and stale worker runs from overwriting newer state. The query helper retries only reads that the caller declares safe. It never retries writes, because a lost acknowledgement can follow a write that has already committed.
 
-Evidence: [backend/src/app.js](../../backend/src/app.js), [backend/src/index.js](../../backend/src/index.js), [backend/src/db/index.js](../../backend/src/db/index.js), [backend/src/lectureStudy/database.js](../../backend/src/lectureStudy/database.js), [backend/scripts/lectureStudyWorker.js](../../backend/scripts/lectureStudyWorker.js), [services/lecture-study/engine.py](../../services/lecture-study/engine.py), [package.json](../../package.json), [backend/package.json](../../backend/package.json), [frontend/package.json](../../frontend/package.json).
+Sources: [backend/src/app.js](../../backend/src/app.js), [backend/src/index.js](../../backend/src/index.js), [backend/src/config.js](../../backend/src/config.js), [backend/src/middleware/csrf.js](../../backend/src/middleware/csrf.js), [backend/src/db/index.js](../../backend/src/db/index.js), [backend/src/lectureStudy/database.js](../../backend/src/lectureStudy/database.js), [backend/scripts/lectureStudyWorker.js](../../backend/scripts/lectureStudyWorker.js), [services/lecture-study/engine.py](../../services/lecture-study/engine.py), [backend/src/oralExam/voice.js](../../backend/src/oralExam/voice.js), [backend/src/lib/mailer.js](../../backend/src/lib/mailer.js), [package.json](../../package.json), [backend/package.json](../../backend/package.json), [frontend/package.json](../../frontend/package.json).
 
 [Documentation index](../README.md)

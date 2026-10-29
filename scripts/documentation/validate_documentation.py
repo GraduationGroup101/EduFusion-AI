@@ -5,7 +5,7 @@ from urllib.parse import unquote
 ROOT=Path(__file__).resolve().parents[2]
 if len(sys.argv)>1:sys.path.insert(0,sys.argv[1])
 manifest=json.loads((ROOT/'scripts/documentation/manifest.json').read_text(encoding='utf-8'))
-files=[ROOT/'README.md',ROOT/'docs/README.md',ROOT/'docs/diagrams/README.md',ROOT/'docs/official/EXECUTIVE_SUMMARY.md',ROOT/'docs/official/PROJECT_FACT_SHEET.md',ROOT/'docs/official/EDUFUSION_PROJECT_DOCUMENTATION.md']+[ROOT/f for f in manifest['chapters']]
+files=[ROOT/'README.md',ROOT/'docs/README.md',ROOT/'docs/diagrams/README.md',ROOT/'docs/official/EXECUTIVE_SUMMARY.md',ROOT/'docs/official/PROJECT_FACT_SHEET.md',ROOT/'docs/official/EDUFUSION_PROJECT_DOCUMENTATION.md']+[ROOT/f for f in manifest['chapters']+manifest['appendices']]
 errors=[];links=0
 for file in files:
  text=file.read_text(encoding='utf-8')
@@ -41,9 +41,12 @@ report=(ROOT/'docs/official/EDUFUSION_PROJECT_DOCUMENTATION.md').read_text(encod
 for i,f in enumerate(manifest['chapters'],1):
  title=(ROOT/f).read_text(encoding='utf-8').splitlines()[0][2:]
  if '## '+str(i)+' '+title not in report:errors.append('Omitted chapter '+f)
+for i,f in enumerate(manifest['appendices']):
+ title=(ROOT/f).read_text(encoding='utf-8').splitlines()[0][2:]
+ if '## Appendix '+chr(65+i)+': '+title not in report:errors.append('Omitted appendix '+f)
 try:
  from openapi_spec_validator import validate
  validate(api);openapi='passed'
 except ImportError:openapi='validator not installed; inventory/JSON checks passed only'
-result={'primary_files':len(files),'checked_local_links':links,'http_operations':len(actual),'sql_owned_tables':tables,'included_chapters':len(manifest['chapters']),'openapi_schema_validation':openapi,'errors':errors}
+result={'primary_files':len(files),'checked_local_links':links,'http_operations':len(actual),'sql_owned_tables':tables,'included_chapters':len(manifest['chapters']),'included_appendices':len(manifest['appendices']),'openapi_schema_validation':openapi,'errors':errors}
 print(json.dumps(result,indent=2));sys.exit(bool(errors))

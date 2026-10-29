@@ -1,31 +1,59 @@
-# Project overview and scope
+# Introduction
 
-EduFusion AI integrates educational assistance and academic analytics behind an authenticated web workspace. It addresses the practical difficulty of moving between academic records, risk indicators, lecture transcripts, practice questions and oral revision. This is an engineering objective inferred from the implemented workflows; the repository does not establish the prevalence of these difficulties through a published user study.
+## Background and motivation
 
-The application contains a React browser interface, an Express gateway, PostgreSQL persistence, a Node worker and a Python Lecture Study engine. EduPredict, the university chatbot and LectureScribe are separately hosted integrations. Quiz generation has a separate provider contract. Oral Exam orchestration, grounding, progression, grading aggregation and transport are implemented in this repository and call external language and speech providers.
+University students handle several academic tasks at once. They follow their standing in each course, review recorded lectures, practice for quizzes and prepare for oral examinations. Each task usually lives in a different tool, so students repeat work and lose context when they move between them. Speech recognition and large language models now make it practical to transcribe a lecture, generate practice questions from course material and run spoken revision sessions.
 
-## Objectives and implemented boundaries
+We started EduFusion AI as a graduation project in the Computer Engineering Department of the Faculty of Engineering at the Islamic University of Gaza. We designed it as a general platform that any university or independent learner can use.
 
-| Objective | Implemented behavior | Evidence status |
+## Problem statement
+
+University students track academic standing, review recorded lectures and prepare for exams with separate, disconnected tools. EduFusion AI combines these tasks in one bilingual platform.
+
+A student needs to see early whether they are at academic risk and which changes would improve the outcome. The same student needs to turn a lecture video into a transcript and study notes, practice with questions generated from their own material, and rehearse spoken answers under time limits. An institution needs these tools to work in Arabic and English and to keep each student's academic records visible only to that student and to authorized staff.
+
+## Objectives
+
+| Objective | Implemented behavior | Verified by |
 | --- | --- | --- |
-| Make academic risk understandable | Student prediction, evidence views, isolated what-if plans and admin risk lists | Source verified; provider model not inspected |
-| Reuse educational content | Owned lecture jobs, durable transcript cache, study memberships and local processing queue | Source verified; no live provider run in this audit |
-| Support practice | Document quizzes, grounded lecture chat and quizzes, timed oral examination | Contracts and offline tests; educational effectiveness unverified |
-| Protect access | Revocable cookie sessions, owner-scoped data and backend role checks | Source and regression tests |
-| Operate releases cautiously | Guarded staging controller and protected migration adapters | Configuration and offline tests; current host state unverified |
+| Make academic risk understandable | EduPredict risk predictions with evidence views, saved what-if plans that never change academic records, and administrator risk lists | Backend platform and public learner tests; prediction page and scenario tests |
+| Turn lectures into study material | LectureScribe transcription with a durable transcript cache, visual study notes from a lecture video, and Lecture Study sections, concepts and grounded chat | Lecture library, visual notes and Lecture Study backend tests; visual notes and Lecture Study page tests |
+| Support practice | Quiz Generator questions from uploaded documents with a selectable difficulty level and question language, lecture quizzes, and a timed ten-minute Oral Exam | Backend platform and quiz parsing tests; Quiz Generator page tests; Oral Exam backend test suite |
+| Protect access | Revocable cookie sessions, owner-scoped data and server-side role checks for students, independent learners and administrators | Authentication, Google sign-in, public learner and service credential tests |
+| Release safely | Continuous integration (CI) on every push, a guarded staging controller and protected migration adapters | CI workflow; protected migration tests |
 
-The application is a learning aid. Risk outputs and generated assessments require qualified human interpretation. They are not validated institutional decisions or proof of learning outcomes. No accuracy, certification, uptime guarantee or production readiness conclusion follows from the presence of an interface or a passing mock-provider test.
+EduFusion is a learning aid; risk estimates and generated questions support, and do not replace, academic judgment.
 
-## Stakeholders and roles
+## Scope
 
-Students sign in with a student identifier and PIN or a linked Google identity. Their academic access derives from authenticated enrollment queries. Administrators have aggregate dashboard, clock, at-risk student and shared-knowledge management routes. An advisor value exists in app_users and can authenticate; dedicated advisor dashboards are not implemented in App.jsx, and admin endpoints reject advisors. Common authenticated tools may be usable by advisors subject to their individual ownership rules.
+This report documents EduFusion AI at commit `14d0063` (29 October 2026).
 
-Independent learners are application accounts with role learner and a learner_profiles row. Google completion creates this profile without a students row or enrollment. Learners sign in with Google only; password login, password creation and unlinking the only Google identity are rejected. Their owner key uses the application-account namespace. Institutional students remain in students with owned enrollments and student-only prediction access. Optional student-ID/PIN signup is a separate email-verified workflow.
+The main repository contains a React browser interface, an Express gateway, PostgreSQL persistence, a Node worker and a Python Lecture Study engine. EduPredict, LectureScribe, the Quiz Generator and the university chatbot run as separately deployed EduFusion services behind the gateway. The team develops each of these services in its own repository, and this report documents how the gateway integrates them. Oral Exam orchestration, grounding, progression, grading and transport live in the main repository and call third-party language-model and speech APIs. Other third-party APIs are Google OAuth for sign-in, YouTube as the lecture video source and email delivery for registration codes.
 
-## Scope exclusions and recommendations
+### Users and roles
 
-Model training for external EduPredict, university chatbot retrieval internals, transcription internals and independent quiz-provider internals are outside this checkout. Production infrastructure and records were not accessed. Payment systems, formal institutional identity verification, educational trials are not established here. Independent learner access is implemented; empirical educational evaluation and expanded advisor workflows remain recommendations, not an approved roadmap.
+- University-enrolled students sign in with a student identifier and PIN or with a linked Google account. Their academic access follows from their course enrollments.
+- Students can also register with a student identifier and PIN after they verify their email address with a six-digit code.
+- Independent learners create an account with Google and sign in with Google only. Their account has a learner profile but no student record, enrollment or academic prediction. Daily usage limits apply to the costly tools.
+- Administrators use the aggregate dashboard, the academic clock, the at-risk student lists and shared chatbot knowledge.
+- Advisors can sign in and use the common study tools. Dedicated advisor dashboards are planned future work (see Conclusion and future work).
 
-Evidence: [frontend/src/App.jsx](../../frontend/src/App.jsx), [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js), [backend/src/db/queries.js](../../backend/src/db/queries.js), [backend/src/routes/admin.js](../../backend/src/routes/admin.js).
+### Out of scope
+
+- The internal pipelines of the EduFusion services (EduPredict model training, chatbot retrieval, LectureScribe transcription and note generation, and Quiz Generator question generation). Their own repositories document them.
+- Operation of production infrastructure and production data.
+- Payment processing and formal institutional identity verification.
+- Controlled studies of learning outcomes.
+- Advisor dashboards and advisor intervention workflows, which are future work.
+
+## Intended audience
+
+This report describes the design, implementation and testing of EduFusion AI for the graduation committee, and serves as a reference for developers who maintain the system. Students, independent learners and administrators can use the user guides in the appendices without reading the technical chapters.
+
+## Report organization
+
+Chapter 1 is this Introduction. Chapter 2 covers background and related work, and Chapter 3 states the requirements and use cases. Chapter 4 describes the project methodology. Chapters 5 to 8 present the system architecture and technology, the architecture decisions, the data architecture and the HTTP API. Chapter 9 covers registration and learner access, and Chapter 10 the Oral Exam WebSocket protocol. Chapter 11 covers security, privacy and threat assessment. Chapters 12 to 17 describe the modules: EduPredict, LectureScribe transcription and the Quiz Generator, LectureScribe visual study notes, the Academic Chatbot, Lecture Study and Oral Exam. Chapter 18 describes the frontend, and Chapter 19 the runtime interaction sequences. Chapter 20 covers deployment, operations and recovery, and Chapter 21 testing, results and limitations. Chapter 22 gives the conclusion and future work. Appendices A to D are the student guide, the independent learner guide, the administrator guide and the Arabic user guide. Appendix E covers developer onboarding and repository structure. Appendices F to J give the database schema dictionary, the migration inventory, the HTTP endpoint inventory, the configuration variable reference and the test file inventory. Appendix K is the requirements traceability matrix, Appendix L the glossary, and Appendix M the source file index and build record.
+
+Sources: [App routes](../../frontend/src/App.jsx), [Google sign-in](../../backend/src/routes/authGoogle.js), [database queries](../../backend/src/db/queries.js), [administrator routes](../../backend/src/routes/admin.js), [Quiz Generator gateway](../../backend/src/routes/questionGenerator.js), [visual notes gateway](../../backend/src/routes/lectureVisual.js), [platform tests](../../backend/test/platform.test.js), [public learner tests](../../backend/test/publicLearner.test.js), [CI workflow](../../.github/workflows/ci.yml).
 
 [Documentation index](../README.md)

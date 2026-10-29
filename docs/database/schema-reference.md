@@ -1,6 +1,6 @@
-# Complete schema dictionary
+# Database schema dictionary
 
-Generated from fresh isolated replay of all baseline SQL files. This is not the full imported live schema. NOT NULL appears as required in column tables.
+This dictionary lists every table, column, constraint and index that the baseline SQL migration files create when replayed into a fresh, isolated database. Column tables show NOT NULL columns as required.
 
 ## Main database
 

@@ -1,17 +1,78 @@
 # Independent learner guide
 
-Public learners use Google signup when enabled. Start from /register, select Google, complete consent and enter your display name and education level. Age band and gender are optional. This creates an application account and learner profile; it creates no student record, course enrollment, grades or academic prediction history.
+Independent learners use EduFusion with a Google account and without a university record. A learner account includes the Academic Chatbot, LectureScribe with visual study notes, the Quiz Generator and the Oral Exam. Each task below lists its goal, the steps with the on-screen labels in **bold**, and the expected result.
 
-Sign in with the same Google identity. Learner accounts are Google-only: password login, credential creation and unlinking the sole Google identity are rejected. You can inspect/revoke sessions and sign out from Account. Existing institutional students should sign in to their existing account instead of creating a new learner and expecting its academic records to transfer.
+## Create a learner account
 
-Use the available chatbot, lecture library, visual notes, question generator, Lecture Study and Oral Exam workflows. Each still checks your own content entitlement and feature readiness. Select quiz difficulty and output language, answer objective practice items and compare essay responses with the model answer. Generated answers require review against the original source.
+Goal: start using EduFusion as an independent learner.
 
-EduPredict in the learner navigation is an institutional information page. It does not authorize risk predictions or another student's academic data. The backend rejects learner access to student/admin academic routes. An optional course link in Lecture Study can only refer to an authenticated student's enrollment, not a learner-selected academic identifier.
+1. Open EduFusion and select **Create account**.
+2. Select **Sign up with Google** and choose your Google account. EduFusion reads only your name and verified email address.
+3. On **Set up your learner profile**, choose your **Education level**. **Age** and **Gender** are optional.
+4. Select **Start learning**.
 
-Costly tools apply both per-learner and shared daily budgets stored in PostgreSQL. Defaults are 40 AI requests, three lecture operations, three oral exams and 20 uploads per learner; shared defaults are 2000, 100, 100 and 1000 respectively. Environment configuration can change these values. A shared-capacity response can occur before you reach your personal allowance. Retry after the indicated window rather than switching accounts to bypass limits.
+Expected result: your dashboard opens with **Welcome**, your name, and one card per tool. A learner account has no student record, course enrollment, grades or academic prediction history. If you are already enrolled at a university that uses EduFusion, sign in with your student account instead; a new learner account does not receive your university records. If the page shows **Signing up with Google is not available right now.**, learner signup is switched off.
 
-For LectureScribe, submit one supported YouTube video and wait for preparation. Visual notes may show a separate request, reader and PDF depending on provider readiness. For Oral Exam, review the material, allow the microphone and remember that reconnect does not restart the ten-minute timer. These are practice tools, not certified academic grading or proof of educational improvement.
+## Sign in and manage your devices
 
-[Authentication source](../../backend/src/routes/authGoogle.js), [quota policy](../../backend/src/middleware/limits.js), [route boundaries](../../frontend/src/App.jsx).
+Goal: open your dashboard and control where you are signed in.
+
+1. Open EduFusion, select **Sign in** and select **Continue with Google**.
+2. Choose the same Google account you signed up with.
+3. To review your devices, select your name at the bottom of the sidebar. The **Account & security** page opens.
+4. Under **Where you are signed in**, select **Sign out** for one device or **Sign out everywhere**.
+
+Expected result: your dashboard opens. A learner account signs in with Google only. It has no PIN or password, and Google stays linked because it is your only way to sign in.
+
+## Use the study tools
+
+The study tools work the same way as in the Student guide (university-enrolled). Follow the procedures there for these tasks:
+
+- Transcribe a lecture with LectureScribe.
+- Study a saved lecture with Lecture Study, when it is enabled.
+- Create visual study notes from a lecture video.
+- Generate practice questions with the Quiz Generator, including the **Difficulty** slider (**Easy**, **Medium**, **Hard**), the **Question language** choice and the **Practice view**.
+- Ask the Academic Chatbot in **General tutoring and shared knowledge** or **My documents** mode.
+- Practise with the Oral Exam.
+
+Visual study notes work the same way for learners; creating or retrying a lecture uses your daily lecture allowance and opening notes uses your AI allowance.
+
+Learners do not have course enrollments, so the Lecture Study course option and questions about academic progress in the chatbot do not apply. Generated questions and answers can contain errors; check them against the source.
+
+## Learn about EduPredict
+
+Goal: understand what EduPredict offers.
+
+1. Select **EduPredict** in the sidebar.
+2. Read the **For Educational Institutions** page.
+
+Expected result: the page describes EduPredict, the early-warning analytics that partner institutions use for their enrolled students. Learner accounts cannot run predictions or see academic data. The page also lists advisor dashboards, which are planned future work.
+
+## Daily usage limits
+
+Learner accounts have daily limits on tools that use AI processing. Each tool has a personal daily allowance and a capacity shared by all learners. The institution running EduFusion can change these values.
+
+| Allowance | Used by | Your daily default | Shared daily default for all learners |
+| --- | --- | --- | --- |
+| AI requests | Chatbot questions, Quiz Generator requests, lecture chat and lecture questions, transcription requests, opening visual notes, oral exam feedback | 40 | 2,000 |
+| Lecture operations | New transcriptions, saved Lecture Study lectures and their retries, new visual notes and their retries | 3 | 100 |
+| Oral exams | Starting an oral exam | 3 | 100 |
+| Uploads | Chatbot documents, Quiz Generator files, oral exam study material | 20 | 1,000 |
+
+When you reach your own allowance, the message **You have reached the daily limit for this tool. Please try again later.** appears. When all learners together reach the shared capacity, the message **This tool has reached its daily capacity for public accounts. Please try again later.** appears, even if you still have personal allowance left. Try again the next day. A new account does not add shared capacity.
+
+## Troubleshooting
+
+| Message or problem | Meaning | What to do |
+| --- | --- | --- |
+| **Signing up with Google is not available right now.** | Learner signup is switched off. | Try again later or contact the institution running EduFusion. |
+| **The Google sign-in took too long or was already used.** | The Google step expired. | Start again from **Sign in** or **Create account**. |
+| **Your Google email address is not verified.** | Google reports the address as unverified. | Verify the address with Google, then try again. |
+| **You have reached the daily limit for this tool.** | Your personal allowance for today is used up. | Try again the next day. |
+| **This tool has reached its daily capacity for public accounts.** | The shared learner capacity for today is used up. | Try again the next day. |
+| EduPredict shows an information page only. | Predictions need a university enrollment. | Use the other study tools. |
+| **That lecture could not be found.** | The lecture was removed or belongs to another account. | Open the lecture from your own **Saved lectures** list. |
+
+Sources: [Google sign-in route](../../backend/src/routes/authGoogle.js), [learner signup page](../../frontend/src/pages/LearnerSignup.jsx), [learner dashboard](../../frontend/src/pages/LearnerHome.jsx), [daily limits](../../backend/src/middleware/limits.js), [route boundaries](../../frontend/src/App.jsx), [English UI strings](../../frontend/src/i18n/en.js).
 
 [Documentation index](../README.md)

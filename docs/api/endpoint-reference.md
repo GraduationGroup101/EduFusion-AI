@@ -1,8 +1,8 @@
-# Complete HTTP endpoint inventory
+# HTTP endpoint inventory
 
-121 HTTP operation patterns. Includes dynamically expanded visual actions/PDF paths and one constrained regex static-asset family; the latter is represented as /front/:file and may match an allowlisted nested path. Feature gates and owner checks apply after the route access minimum.
+The gateway registers 121 HTTP operation patterns, listed below by route group. The list includes the dynamically expanded visual study notes actions and PDF paths. It also includes one constrained static-asset family, shown as /front/:file, which can match an allowlisted nested path. The Access column gives the minimum access level of each route; feature gates and owner checks apply after it. Each Source line number marks the registering statement or its enclosing loop. The HTTP API chapter describes the request contracts of the principal operations.
 
-## admin routes
+## Administration routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | GET /api/admin/students/:id_student/prediction | admin | [backend/src/routes/admin.js](../../backend/src/routes/admin.js) line 36 |
 | GET /api/admin/students/at-risk | admin | [backend/src/routes/admin.js](../../backend/src/routes/admin.js) line 21 |
 
-## auth routes
+## Authentication routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -40,7 +40,7 @@
 | GET /api/auth/signup/pending | public | [backend/src/routes/authSignup.js](../../backend/src/routes/authSignup.js) line 163 |
 | POST /api/auth/signup/verify | public | [backend/src/routes/authSignup.js](../../backend/src/routes/authSignup.js) line 119 |
 
-## chatbot routes
+## Chatbot routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -61,7 +61,7 @@
 | PUT /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 224 |
 | GET /api/chatbot/shared/documents/:id/content | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 220 |
 
-## dashboard routes
+## Dashboard routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -71,18 +71,18 @@
 | GET /api/dashboard/stats | admin | [backend/src/routes/dashboard.js](../../backend/src/routes/dashboard.js) line 14 |
 | GET /api/dashboard/student-summary | student | [backend/src/routes/dashboard.js](../../backend/src/routes/dashboard.js) line 27 |
 
-## health routes
+## Health routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
 | GET /api/health | public | [backend/src/app.js](../../backend/src/app.js) line 30 |
 
-## lecture-scribe routes
+## LectureScribe routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
 | GET /api/lecture-scribe/admin/saves | admin | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 163 |
-| POST /api/lecture-scribe/callback | provider signature | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 40 |
+| POST /api/lecture-scribe/callback | LectureScribe service signature | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 40 |
 | GET /api/lecture-scribe/health | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 58 |
 | GET /api/lecture-scribe/jobs | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 148 |
 | POST /api/lecture-scribe/jobs | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 94 |
@@ -95,7 +95,7 @@
 | GET /api/lecture-scribe/jobs/:jobId/transcript | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 203 |
 | GET /api/lecture-scribe/tools/status | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 62 |
 
-## visual-study-notes routes
+## Visual study notes routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -114,7 +114,7 @@
 | GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 157 |
 | GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes.pdf | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 173 |
 
-## lecture-study routes
+## Lecture Study routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -139,7 +139,7 @@
 | POST /api/lecture-study/quizzes/:id/attempts | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 139 |
 | GET /api/lecture-study/status | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 46 |
 
-## oral-exam routes
+## Oral Exam routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
@@ -154,26 +154,28 @@
 | POST /api/oral-exam/sessions/:id/start | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 71 |
 | GET /api/oral-exam/status | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 23 |
 
-## question-generator routes
+## Quiz Generator routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
 | POST /api/question-generator/generate | authenticated | [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js) line 43 |
 | GET /api/question-generator/health | authenticated | [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js) line 14 |
 
-## ready routes
+POST /api/question-generator/generate takes a multipart file (PDF, DOCX, TXT or PPTX, at most 4 MiB) and num_mcq, num_tf and num_essay (0-10 each, at least one). It also takes an optional difficulty (easy, medium or hard) and an optional language (auto, ar or en). The gateway rejects any other option value with 400 before it calls the Quiz Generator service.
+
+## Readiness routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
 | GET /api/ready | public | [backend/src/app.js](../../backend/src/app.js) line 31 |
 
-## services routes
+## Services routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
 | GET /api/services/warm-up | authenticated | [backend/src/routes/services.js](../../backend/src/routes/services.js) line 34 |
 
-## student routes
+## Student routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |

@@ -1,31 +1,37 @@
-# Lecture Study local retrieval and practice
+# Lecture Study: local retrieval and practice
 
 ## Inputs and preparation
 
-Lecture Study is an optional workflow enabled by its feature flag and separate learning database. It accepts a validated lecture source or imports an owned LectureScribe job. Optional enrollment linkage is checked against the authenticated student's main database enrollment. Browser-supplied transcript text and arbitrary provider URLs are not trusted as import provenance.
+Lecture Study turns a stored lecture transcript into a study space with a summary, a lecture chat and practice quizzes. It is an optional workflow, enabled by its feature flag, with its own learning database. Its engine lives in this repository under services/lecture-study and runs a local language model.
 
-A source_key deduplicates prepared content, while study_members scopes access. The queue records prepare, chat or quiz jobs with an owner request key. The worker acquires eligible jobs under a database lock, refreshes its lease and starts Python through JSONL standard I/O. It can recover stored transcripts before asking the external transcription service. Model or provider failure produces a failed/retryable job state rather than silently labeling work ready.
+Lecture Study summarizes the text of a stored transcript into sections and concepts. Visual study notes are a different feature: LectureScribe turns a lecture video into notes beside lettered slide frames, described in [Visual study notes](visual-study-notes.md).
+
+Lecture Study accepts a validated lecture source or imports a LectureScribe job that the student owns. An optional course link is checked against the student's enrollment in the main database. For an import, the gateway trusts only the stored LectureScribe job as the source, not transcript text or arbitrary URLs sent by the browser.
+
+A source_key deduplicates prepared content, and study_members controls who can open it. The queue records prepare, chat and quiz jobs with an owner request key. A worker claims each eligible job under a database lock with a lease, a time-limited claim that it renews while the job runs. The worker starts the Python engine and exchanges JSON Lines (JSONL) messages over standard input and output. It reuses a stored transcript when one exists before it asks the team's LectureScribe service. A model failure marks the job as failed or retryable, never as ready.
 
 ## Processing and retrieval
 
-engine.py uses qwen2.5:7b-instruct by default at a configurable Ollama-compatible endpoint. The configuration is a default, not proof of the model installed on a host. With embeddings enabled, intfloat/multilingual-e5-small runs on CPU with normalized 384-dimensional embeddings and trust_remote_code=false. Queries and passages receive their appropriate prefixes. An explicit lexical mode is available; it does not justify claiming semantic retrieval.
+The engine uses qwen2.5:7b-instruct by default through an Ollama-compatible endpoint. Operators can change the model with LECTURE_STUDY_MODEL. With embeddings enabled, intfloat/multilingual-e5-small runs on the CPU and produces normalized 384-dimensional embeddings, with trust_remote_code=false. Queries and passages receive their matching prefixes. A lexical mode, which matches words only, is also available.
 
-Preparation chunks the transcript into at most 500 chunks, records stable chunk IDs and sections, produces section summaries and concepts, and validates citations. Chat combines lexical retrieval with compatible embeddings when present. It includes a bounded evidence selection of roughly 6000 characters and recent conversation context. Empty evidence can produce a no-evidence answer instead of invented citations. Generated JSON is checked again in Node before completion is stored.
+Preparation splits the transcript into chunks with stable IDs and sections, and rejects a lecture that produces more than 500 chunks. It then produces section summaries and concepts and validates their citations. Chat combines lexical retrieval with the embeddings when they are present. Each answer uses a bounded evidence selection of about 6,000 characters plus recent conversation context. When no evidence matches, the engine returns a no-evidence answer without citations. The Node gateway checks the generated JSON again before it stores the result.
 
-The engine uses transcript language, or a script-based auto heuristic, and generates English or Arabic output. A heuristic based on script distribution is not a validated language-identification model. Prompt instructions treat evidence as quoted untrusted data, which reduces but does not eliminate prompt-injection and hallucination risk.
+The engine follows the transcript language, or detects it from the script of the text, and answers in English or Arabic. Prompts mark the lecture evidence as quoted, untrusted data to reduce prompt injection.
 
 ## Outputs and practice
 
-Prepared lectures provide transcript, summary, sections, concepts and chunks. Chat returns an answer, citation identifiers and retrieval mode. Quizzes contain mcq, tf or essay items with prompts, choices where appropriate, answers, explanations, concepts and citations. Node validation checks requested counts, duplicate prompts, answer types, MCQ distinct choices and essay rubric presence.
+A prepared lecture provides the transcript, summary, sections, concepts and chunks. Chat returns an answer, citation identifiers and the retrieval mode. Quizzes contain multiple-choice (mcq), true/false (tf) or essay items with prompts, choices where needed, answers, explanations, concepts and citations. The gateway checks the requested item count, duplicate prompts, answer types, distinct multiple-choice options and the presence of an essay rubric.
 
-Attempts are owner-scoped and idempotent. Recommendation routes aggregate objective feedback; a weak concept requires at least three graded observations and a correct fraction below 0.6. Linked current academic prediction data can be displayed as context. The response explicitly says academic_records_changed=false. This is a deterministic study recommendation rule, not a trained personalization model or evidence of improved outcomes.
+Quiz attempts belong to their owner and are idempotent. The recommendation route aggregates objective feedback. A concept counts as weak when it has at least three graded answers and fewer than 60% of them are correct. When weak concepts exist, the response suggests next steps, such as reviewing the cited lecture sections. A linked EduPredict prediction can appear as context, and the response states academic_records_changed=false. Recommendations follow this fixed rule rather than a trained personalization model.
 
-## Operational constraints and evaluation
+## Operational constraints
 
-Jobs have lease tokens, automatic attempt limits and a separate retry budget. Daily usage is retained in study_usage so removing visible work does not reset the ledger. Content preparation can be long-running; worker heartbeat and stage changes are the useful readiness indicators. The engine's generation call allows a 240-second HTTP timeout; the queue and lease design must be considered alongside that budget.
+Jobs have lease tokens, automatic attempt limits and a separate retry budget. Daily usage is kept in study_usage, so deleting visible work does not reset a student's usage count. Preparing a long lecture can take time; worker heartbeats and stage changes show progress. Each generation call allows a 240-second HTTP timeout.
 
-The Python tests inject generation/embedding behavior and exercise normalization, retrieval and validation without downloading models. Gateway tests cover queue behavior, ownership, attempts, usage and membership. Real Ollama performance, embedding download integrity in an installed environment, retrieval recall and educational correctness were not measured in this audit. Hardware sizing, current local model availability and provider costs remain unverified.
+## Evaluation
 
-Evidence: [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js), [backend/src/lectureStudy/store.js](../../backend/src/lectureStudy/store.js), [backend/src/lectureStudy/contracts.js](../../backend/src/lectureStudy/contracts.js), [backend/scripts/lectureStudyWorker.js](../../backend/scripts/lectureStudyWorker.js), [services/lecture-study/engine.py](../../services/lecture-study/engine.py), [services/lecture-study/test_engine.py](../../services/lecture-study/test_engine.py).
+The Python tests replace generation and embedding with test doubles and check normalization, retrieval and validation without downloading models. Gateway tests cover the queue, ownership, attempts, usage and membership. Retrieval recall, answer correctness and performance on a production Ollama host have not yet been measured.
+
+Sources: [Lecture Study routes](../../backend/src/routes/lectureStudy.js), [study store](../../backend/src/lectureStudy/store.js), [contracts](../../backend/src/lectureStudy/contracts.js), [worker](../../backend/scripts/lectureStudyWorker.js), [engine](../../services/lecture-study/engine.py), [engine tests](../../services/lecture-study/test_engine.py).
 
 [Documentation index](../README.md)

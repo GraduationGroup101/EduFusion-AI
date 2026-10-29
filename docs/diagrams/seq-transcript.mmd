@@ -6,7 +6,7 @@ sequenceDiagram
   P0->>P1: Submit canonical video request
   P1->>P2: Find compatible cache or shared job
   P1->>P3: If needed submit new transcription
-  P1->>P2: Save owner entitlement
+  P1->>P2: Save owner access record
   P1->>P0: 200 reuse or 202 accepted
   P3->>P1: Async signed completion callback
   P1->>P3: Fetch completed transcript

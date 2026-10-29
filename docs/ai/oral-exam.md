@@ -1,35 +1,50 @@
-# Oral Exam adaptive voice practice and scoring
+# Oral Exam: adaptive voice practice and scoring
 
 ## Material and preparation
 
-Oral Exam is locally orchestrated practice over a ready owned study lecture, an entitled transcript or pasted normalized text from 100 to 90000 characters with a title. Document extraction runs through a bounded ingestion worker before session creation; the extraction route returns normalized text for review and does not itself persist an exam. Source resolution and private context construction happen server-side.
+Oral Exam is a timed voice conversation in which an AI examiner asks questions about a lecture and adapts its follow-up questions to the student's answers. The gateway orchestrates the whole session. A student can practice on a ready Lecture Study lecture that they own, a saved transcript they have access to, or pasted text of 100 to 90,000 characters with a title.
 
-Feature readiness requires ORAL_EXAM_ENABLED and the configured language-model key, ElevenLabs key and both Arabic and English voice identifiers. The model transport defaults to OpenRouter with openai/gpt-oss-120b and permits a validated base/model override. The default is a configuration fact, not proof of the effective provider or model on a deployment. Other modules also expose a Groq transport; do not confuse it with the oral-exam default.
+Uploaded documents pass through a bounded extraction worker before a session starts. The extraction route returns normalized text for the student to review and does not create an exam by itself. The server resolves the source and builds the private examiner context.
+
+The feature needs ORAL_EXAM_ENABLED, a language-model API key, an ElevenLabs API key and both an Arabic and an English voice identifier. By default, the model transport uses the OpenRouter API with openai/gpt-oss-120b. Operators can set a validated base URL and model instead. The Groq transport used by other modules is separate from this default.
 
 ## Interaction and adaptive control
 
-Starting creates a fixed ten-minute stored deadline. A prepared first question can be generated while instructions are read, before active voice interaction. The socket claims an owner-scoped lease and sends persisted questions, audio and clock updates. ElevenLabs STT uses scribe_v2_realtime with pcm_16000 audio and VAD commit. Speech generation uses eleven_flash_v2_5 and MP3 output. Audio/provider internals remain external.
+Starting an exam stores a fixed ten-minute deadline. The first question can be prepared while the student reads the instructions. The WebSocket connection claims a session lease, an exclusive, time-limited claim on the session, so only one connection drives an exam at a time. It sends the saved questions, audio and clock updates. ElevenLabs speech-to-text (STT) uses scribe_v2_realtime with pcm_16000 audio and commits each answer on voice activity detection (VAD). ElevenLabs text-to-speech (TTS) uses eleven_flash_v2_5 with MP3 output.
 
-The examiner classifies answers and conversational controls such as repeat, clarify, dont_know and unclear. Control exchanges remain attached to the current question without being scored as new answers. Allowances and progression prevent unlimited clarification loops. Core, follow-up and bonus questions are tracked separately. A malformed next proposal can be recovered after saving the accepted assessment; reconnect must not re-grade a saved answer simply because its next question failed.
+The examiner classifies each response as an answer or a conversational control: repeat, clarify, dont_know or unclear. Control exchanges stay attached to the current question and are not scored. Allowances limit how often a student can ask for clarification on one question. The examiner tracks core, follow-up and bonus questions separately. If the model proposes a malformed next question, the session recovers after saving the accepted assessment. A reconnect does not re-grade a saved answer when only its next question failed.
 
 ## Grounding and grading
 
-Structured outputs are validated with Zod-derived schemas. New grounded questions select evidence-backed criteria and citation IDs from the server context. Assessment validation checks evidence scope and rebuilds stored assessments; cited identifiers are a provenance check, not a proof that the model's semantic judgment is correct. Grounding versions preserve compatibility with earlier sessions.
+Zod schemas validate every structured model output. Each new question selects evidence-backed criteria and citation IDs from the server context. Assessment validation checks that cited evidence belongs to the question's scope before it stores the assessment. Citation IDs record which evidence the model used; they do not confirm its judgment. Grounding versions keep earlier sessions readable.
 
-The final core report is computed in grading.js. Understanding and accuracy each weigh 35%, completeness 20% and communication 10%. For a concept with follow-ups, the initial assessment contributes 60% and the mean follow-up assessment 40%; otherwise the initial assessment stands alone. Concept scores are averaged. Valid answered turns only contribute, and incomplete coverage and unassessed answers are reported explicitly. Required concepts default to five, bounded from one to eight by configuration.
+grading.js computes the final core report:
 
-An optional bonus uses the best completed bonus assessment only, requires all core concepts completed and is capped at five points; the final score is capped at 100. A model-generated narrative does not replace the deterministic aggregate. Core results and narrative evaluation have separate states so provider failure can leave useful saved evidence and retryable feedback.
+| Dimension | Weight |
+| --- | --- |
+| Understanding | 35% |
+| Accuracy | 35% |
+| Completeness | 20% |
+| Communication | 10% |
 
-## Data and limits
+For a concept with follow-ups, the initial assessment contributes 60% and the mean follow-up assessment 40%. Without follow-ups, the initial assessment stands alone. Concept scores are then averaged. Only valid answered turns count, and the report lists incomplete coverage and unassessed answers. The number of required concepts defaults to five and can be configured from one to eight.
 
-Sessions store source metadata, private material context, language, status, timestamps, leases, interruptions and evaluations; turns store questions, transcripts, assessments, exchanges and rubric references. Upload bytes are not stored by the extraction endpoint. The code does not establish a provider-side deletion or zero-retention guarantee for submitted text or audio.
+An optional bonus uses the best completed bonus assessment. It requires all core concepts to be completed and adds at most five points; the final score is capped at 100. A model-written narrative accompanies the score but does not change it. Core results and the narrative have separate states, so a model failure keeps the saved score and lets the student retry the feedback.
 
-The realtime protocol has bounded frames, traffic, reconnect fencing and heartbeat checks described in the separate WebSocket reference. The sweep depends on a running enabled process. TTS failure can fall back to displayed question text while STT remains available. A provider quota is shared across accounts; changing accounts does not increase the provider allocation.
+The results view shows the overall score, the four weighted dimensions, what went well, what to work on and the topics explored. The example below, from the 28 September 2026 build, uses test data.
 
-## Evidence and educational limits
+![Oral Exam results view with test data](../reviews/oral-exam/results-desktop.png)
 
-Tests cover material extraction, deterministic grading, grounding validation, conversation controls, leases, resume, model failures, quota handling and voice contracts with fakes. Historical browser/mobile reports provide dated observations only. No controlled human-grader agreement, speech recognition error study, accent fairness evaluation, construct validity or student learning gain result is established. Scores are practice feedback and should not be treated as validated academic marks.
+## Data and runtime behavior
 
-Evidence: [backend/src/oralExam/material.js](../../backend/src/oralExam/material.js), [backend/src/oralExam/ingest/index.js](../../backend/src/oralExam/ingest/index.js), [backend/src/oralExam/examiner.js](../../backend/src/oralExam/examiner.js), [backend/src/oralExam/modelProvider.js](../../backend/src/oralExam/modelProvider.js), [backend/src/oralExam/grounding.js](../../backend/src/oralExam/grounding.js), [backend/src/oralExam/grading.js](../../backend/src/oralExam/grading.js), [backend/src/oralExam/voice.js](../../backend/src/oralExam/voice.js), [backend/src/oralExam/realtime.js](../../backend/src/oralExam/realtime.js), [backend/test/oralExamGrading.test.js](../../backend/test/oralExamGrading.test.js).
+Sessions store source metadata, the private material context, language, status, timestamps, leases, interruptions and evaluations. Turns store questions, transcripts, assessments, exchanges and rubric references. The extraction endpoint does not store uploaded file bytes. Submitted text is processed by the configured language-model API and audio by ElevenLabs, under those third-party services' own retention terms.
+
+The realtime protocol bounds frame size and traffic, fences stale reconnects and checks heartbeats; the [WebSocket reference](../api/websocket-reference.md) describes it. While the feature is enabled, a background sweep expires sessions past their deadline and retries pending final reports. If TTS fails, the question appears as text and STT keeps working. The language-model API quota is shared by all accounts, so switching accounts does not increase it.
+
+## Evaluation
+
+Tests cover material extraction, deterministic grading, grounding validation, conversation controls, leases, resume, model failures, quota handling and voice contracts with test doubles. Dated live sessions are reported in the [testing chapter](../testing/testing-and-validation.md). Agreement with human graders and speech recognition accuracy across accents have not yet been studied. Oral Exam scores are practice feedback, not academic marks.
+
+Sources: [material](../../backend/src/oralExam/material.js), [ingestion](../../backend/src/oralExam/ingest/index.js), [examiner](../../backend/src/oralExam/examiner.js), [model transport](../../backend/src/oralExam/modelProvider.js), [grounding](../../backend/src/oralExam/grounding.js), [grading](../../backend/src/oralExam/grading.js), [voice](../../backend/src/oralExam/voice.js), [realtime](../../backend/src/oralExam/realtime.js), [grading tests](../../backend/test/oralExamGrading.test.js).
 
 [Documentation index](../README.md)

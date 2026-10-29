@@ -9,6 +9,10 @@ for i,f in enumerate(manifest['chapters'],1):
  title=(root/f).read_text(encoding='utf-8').splitlines()[0][2:];key=norm(str(i)+' '+title)
  if key not in dn:errors.append('DOCX chapter '+title)
  if key not in pn:errors.append('PDF chapter '+title)
+for i,f in enumerate(manifest['appendices']):
+ title=(root/f).read_text(encoding='utf-8').splitlines()[0][2:];key=norm('Appendix '+chr(65+i)+': '+title)
+ if key not in dn:errors.append('DOCX appendix '+title)
+ if key not in pn and not re.search('[؀-ۿ]',title):errors.append('PDF appendix '+title)
 for r in routes:
  key=norm(r['method']+' '+r['path'])
  if key not in dn:errors.append('DOCX route '+r['path'])
