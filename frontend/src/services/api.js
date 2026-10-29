@@ -126,13 +126,14 @@ export const chatbotService = {
 
 export const questionGeneratorService = {
   health: () => api.get('/question-generator/health', { timeout: 65000 }),
-  generate: ({ file, num_mcq, num_tf, num_essay, difficulty }) => {
+  generate: ({ file, num_mcq, num_tf, num_essay, difficulty, language }) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('num_mcq', String(num_mcq));
     formData.append('num_tf', String(num_tf));
     formData.append('num_essay', String(num_essay));
     if (difficulty) formData.append('difficulty', difficulty);
+    if (language && language !== 'auto') formData.append('language', language);
     return api.post('/question-generator/generate', formData, { timeout: 180000 });
   },
 };
