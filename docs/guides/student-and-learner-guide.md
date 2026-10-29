@@ -1,12 +1,12 @@
-# Student and learner user guide
+# Institutional student user guide
 
 ## Access prerequisites
 
-An institutional student needs an active existing student account and its PIN, or a Google identity previously linked to that account. Google signup appears only when enabled and creates a student/enrollment profile in this baseline. Independent learner registration without academic enrollment is not implemented at this commit. A visitor who only wants a learner account should ask the project owner about availability instead of using an unrelated student identifier.
+An institutional student needs an active student account and PIN, or an already linked Google identity. When PIN_SIGNUP_ENABLED and mail delivery are available, student-ID registration verifies an email and creates a student with an available course enrollment. Public Google signup creates an independent learner instead; see the separate learner guide.
 
 ## Sign in and account management
 
-Open /login on the EduFusion frontend, enter your student identifier and PIN and choose Remember me only on an appropriate device. If Google is already linked, choose Google sign-in. A Google account is not matched to an existing student by email alone. New Google registration, when offered, requires the academic profile and an available course. A declined, expired or unlinked Google flow returns a specific message; restart from the correct account page.
+Open /login on the EduFusion frontend, enter your student identifier and PIN and choose Remember me only on an appropriate device. If Google is already linked, choose Google sign-in. A Google account is not matched to an existing student by email alone. For optional student-ID registration, request a code, enter the six-digit email code within ten minutes, then complete the academic profile and PIN within the verified flow window. Requests for a new code must wait a minute; the flow permits at most five guesses. Public Google signup does not create a student enrollment. A declined, expired or unlinked Google flow returns a specific message; restart from the correct account page.
 
 In Account, inspect sessions, sign out another owned device, sign out everywhere or change your PIN. A current credential is normally required; a recent verified Google sign-in can satisfy the reset proof. New student PINs require at least six characters and at most 72 UTF-8 bytes. Keep the PIN private and sign out after use. Account disablement and network unavailability require different operator assistance.
 
@@ -20,7 +20,7 @@ Create a what-if scenario with activity/score/timing presets or supported custom
 
 For a lecture, submit one HTTPS YouTube video in LectureScribe, choose supported language/processing and wait for the job. Open the saved transcript; durable text can remain available when the provider is offline. Lecture-specific chat and quizzes depend on their enabled processing path. Lecture Study preparation can take longer and exposes a job stage; avoid creating repeated jobs to bypass a reported limit.
 
-For Question Generator, select a supported document within 4 MiB and at least one requested question, with at most ten per type. Review generated questions and answers against the source. For Chatbot, ask a focused question, select available document scope if applicable and inspect the answer's evidence. Do not submit another person's private records.
+For Question Generator, select a supported document within 4 MiB and at least one requested question, with at most ten per type. Choose easy, medium or hard difficulty and auto, Arabic or English output language. When the returned question text parses, answer MCQ/true-false items in place; objective scores are computed in the browser. Essay comparison uses the model answer and is not an automatically validated essay grade. The original text remains available when parsing fails. Review generated questions and answers against the source. For Chatbot, ask a focused question, select available document scope if applicable and inspect the answer's evidence. Do not submit another person's private records.
 
 For Oral Exam, select owned ready material, paste notes or extract supported document text, review that text, choose English/Arabic and start. Allow microphone permission on a secure supported browser. The timer continues during reconnect. Read the displayed question if speech playback fails. End the session and wait for feedback; report generation can be retried after the exam ends. A practice score is not an institutional mark.
 

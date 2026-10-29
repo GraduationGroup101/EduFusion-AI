@@ -1,17 +1,17 @@
 # Repository inventory and audit baseline
 
-Repository: GraduationGroup101/EduFusion-AI. Origin is the matching GitHub HTTPS repository. Default branch and inspected branch are main. Baseline is d74dc9b81365adc4945161959b4f6cd13b6308ad. Documentation branch: docs/edufusion-comprehensive-documentation. Prepared 29 October 2026.
+Repository: GraduationGroup101/EduFusion-AI. Origin is the matching GitHub HTTPS repository. Default branch and inspected branch are main. Baseline is 14d0063ec6696f6f83d692abda06131ffc3abf28. Documentation branch: docs/edufusion-comprehensive-documentation. Prepared 29 October 2026.
 
-The primary checkout had untracked .playwright-cli, .playwright-mcp and output directories; these were preserved. Documentation uses a separate managed worktree at the same commit. No repository or parent AGENTS.md instructions were found in the inspected paths.
+The primary checkout had untracked .playwright-cli, .playwright-mcp and output directories; these were preserved. Documentation uses a separate managed worktree at the same commit. The initial local checkout was behind GitHub main; the audit was refreshed after fetching current main, and incoming implementation changes were merged unchanged. No repository or parent AGENTS.md instructions were found in the inspected paths.
 
 | Directory | Responsibility and evidence |
 | --- | --- |
-| backend/src/routes | Eleven route modules plus Google subrouter; 104 HTTP method/path registrations including health/ready |
+| backend/src/routes | 13 route files including nested signup, Google and visual-note routers; 121 HTTP method/path registrations including health/ready |
 | backend/src/db | Main pool, academic queries, scenarios, clocks, durable app state and cache |
 | backend/src/oralExam | Local ingestion, examiner, grounding, grading, persistence, voice integration and WebSocket |
 | backend/src/lectureStudy | Separate pool, ownership, queue, contracts and validation |
 | backend/scripts | Main/learning migration, seed, cleanup, backups, worker and live verification utilities |
-| backend/migrations | 18 SQL files creating 25 fresh SQL-owned tables |
+| backend/migrations | 21 SQL files creating 27 fresh SQL-owned tables |
 | backend/learning-migrations | Four SQL files creating nine learning tables |
 | frontend/src | React routes, contexts, hooks, service adapters, pages, reusable UI and Arabic/English dictionaries |
 | frontend/public/brand | Approved transparent logo crops used in cover |

@@ -1,10 +1,12 @@
 flowchart TB
-  users["Students and staff"]
+  users["Learners students and staff"]
   ui["EduFusion AI"]
   google["Google identity"]
   services["External educational APIs"]
   voice["Language and speech APIs"]
+  mail["SMTP email delivery"]
   users -->|"Browser HTTPS"| ui
   ui -->|"OAuth code flow"| google
   ui -->|"Server integration"| services
   ui -->|"Model and speech"| voice
+  ui -->|"Verification email"| mail

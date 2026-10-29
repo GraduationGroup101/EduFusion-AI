@@ -27,6 +27,8 @@ The committed review policy is disabled and must not be represented as the insta
 5. Check /api/health for process liveness and /api/ready for main database/migration prerequisites. Check module status routes for feature readiness; Lecture Study worker heartbeat is separate from main readiness.
 6. Test account and owner flows in a disposable fixture environment. Do not use warm-up or health as evidence that a paid generation request succeeds.
 
+Student-ID signup additionally needs PIN_SIGNUP_ENABLED plus SMTP delivery, or the explicit development-only mail fallback. Review migrations 019–021 before enabling registration/learners. Visual-note provider state is separate from the ordinary transcript cache; its same-origin reader and PDF relay require upstream readiness. Public /privacy and /terms pages describe policy but are not compliance evidence.
+
 ## Monitoring and common failures
 
 | Symptom | Check and interpretation |

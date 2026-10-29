@@ -6,6 +6,8 @@ flowchart TB
   oauth["oauth_flows"]
   oral["oral_exam_sessions"]
   turns["oral_exam_turns"]
+  profile["learner_profiles"]
+  email["email_verifications no FK"]
   sess -->|"FK student_id"| students
   sess -->|"FK app_user_id"| users
   ident -->|"FK student_id"| students
@@ -15,3 +17,4 @@ flowchart TB
   oral -->|"FK id_student"| students
   oral -->|"FK user_id"| users
   turns -->|"FK session cascade"| oral
+  profile -->|"FK app_user_id cascade"| users

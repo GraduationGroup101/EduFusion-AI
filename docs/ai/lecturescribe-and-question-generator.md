@@ -18,7 +18,7 @@ Risks include incorrect transcript words, speaker ambiguity, translated historic
 
 Document question generation accepts a nonempty PDF, DOCX, TXT or PPTX file, at most 4 MiB, through a multipart request. num_mcq, num_tf and num_essay are integers from zero to ten with a positive combined count. The gateway validates the container request and forwards it to the configured quiz service with server-side provider authentication. The request budget is 170 seconds.
 
-The gateway relays provider JSON. A fully versioned provider response schema and provider-side extraction/model internals are not established by this source. Document-based generation must not be described as local model training. Its visible UI supports selecting counts and reviewing generated results; output usability does not prove factual or pedagogical validity.
+The gateway validates optional difficulty easy/medium/hard and output language auto/ar/en, forwards them and adds a parsed quiz on a successful supported response. The practice UI scores objective items locally and displays essay model answers; unsupported text formatting falls back to the original question text. The gateway relays the remaining provider JSON. A fully versioned provider response schema and provider-side extraction/model internals are not established by this source. Document-based generation must not be described as local model training. Its visible UI supports selecting counts and reviewing generated results; output usability does not prove factual or pedagogical validity.
 
 ## Saved transcript tools are a distinct path
 

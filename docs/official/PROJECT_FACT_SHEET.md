@@ -3,13 +3,13 @@
 | Field | Verified baseline fact |
 | --- | --- |
 | Repository | GraduationGroup101/EduFusion-AI |
-| Baseline | d74dc9b81365adc4945161959b4f6cd13b6308ad |
-| Prepared | 29 October 2026; documentation version 1.0 |
+| Baseline | 14d0063ec6696f6f83d692abda06131ffc3abf28 |
+| Prepared | 29 October 2026; documentation version 1.1 |
 | Frontend and gateway | React and Express; same-origin cookie sessions |
-| Roles | Student, admin, advisor value; no independent learner role |
-| API | 104 HTTP operations and separate Oral Exam WebSocket |
-| SQL migrations | 18 main and four separate learning files |
-| Fresh SQL-owned tables | 25 main and nine learning, plus runner-created ledgers |
+| Roles | Student, admin, advisor and learner; learners have no institutional academic access and advisors have no dedicated dashboard |
+| API | 121 HTTP operations and separate Oral Exam WebSocket |
+| SQL migrations | 21 main and four separate learning files |
+| Fresh SQL-owned tables | 27 main and nine learning, plus runner-created ledgers |
 | Diagram views | 17 architecture, relationship and sequence figures |
 | Research | Model metrics and educational effectiveness unverified |
 

@@ -39,6 +39,10 @@ ASVS 5.0 is used as a review reference by category; no requirement-level certifi
 | Release substitution | Source archive to deployed image | Exact-SHA CI, archive validation, immutable provenance, ref recheck | Compromised trusted repository/CI or host remains outside these controls |
 | Sensitive-data retention | Local persistence to providers/backups | Scope separation and deletion operations | Complete cross-provider retention and erasure policy not established |
 
+## Public account and email controls
+
+Learners use Google only and cannot acquire a password or unlink their sole identity. Per-owner and shared daily PostgreSQL budgets limit AI requests, lectures, oral exams and uploads; student/staff accounts skip these learner-specific daily limits. Student signup requires a browser-bound hashed six-digit code, ten-minute code expiry, five counted guesses and one-minute resend spacing. Email possession is not independent proof of institutional eligibility. Production mail uses configured SMTP; development without SMTP can print verification codes, so development logs are sensitive. The public Privacy Policy and Terms pages state project policy but do not establish audited compliance or provider retention behavior.
+
 ## Privacy and data protection
 
 The system handles student identifiers, names, credential hashes, academic behavior, risk results, questions, documents, transcript text and oral-answer transcripts. Keep such data out of public documentation, screenshots and diagnostic samples. This report contains no student records or environment secret values. Main and learning database backups, canonical chatbot storage and provider-side retention must be considered together.

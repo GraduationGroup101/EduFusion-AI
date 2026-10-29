@@ -1,6 +1,6 @@
 # Complete HTTP endpoint inventory
 
-This inventory includes 104 HTTP operations discovered from current router registrations and four explicitly expanded dynamic chatbot methods. Authentication labels state the route minimum; feature gates and ownership still apply. An admin viewing owned lecture content is an explicit exception to normal owner access. Provider signature refers to the timestamp/job/status authenticated completion callback.
+121 HTTP operation patterns. Includes dynamically expanded visual actions/PDF paths and one constrained regex static-asset family; the latter is represented as /front/:file and may match an allowlisted nested path. Feature gates and owner checks apply after the route access minimum.
 
 ## admin routes
 
@@ -20,43 +20,46 @@ This inventory includes 104 HTTP operations discovered from current router regis
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| POST /api/auth/change-credential | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 242 |
-| GET /api/auth/google/callback | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 122 |
-| POST /api/auth/google/complete-signup | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 215 |
-| DELETE /api/auth/google/link | authenticated | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 265 |
-| GET /api/auth/google/pending | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 204 |
-| POST /api/auth/google/start | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 82 |
-| POST /api/auth/legacy-session | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 126 |
-| POST /api/auth/login | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 83 |
-| POST /api/auth/logout | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 184 |
-| POST /api/auth/logout-all | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 195 |
-| GET /api/auth/me | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 166 |
-| GET /api/auth/providers | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 145 |
-| POST /api/auth/register-student | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 159 |
-| GET /api/auth/registration-courses | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 150 |
-| GET /api/auth/sessions | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 206 |
-| DELETE /api/auth/sessions/:id | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 216 |
+| POST /api/auth/change-credential | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 253 |
+| GET /api/auth/google/callback | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 129 |
+| POST /api/auth/google/complete-signup | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 222 |
+| DELETE /api/auth/google/link | authenticated | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 262 |
+| GET /api/auth/google/pending | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 211 |
+| POST /api/auth/google/start | public | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) line 89 |
+| POST /api/auth/legacy-session | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 131 |
+| POST /api/auth/login | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 85 |
+| POST /api/auth/logout | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 195 |
+| POST /api/auth/logout-all | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 206 |
+| GET /api/auth/me | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 177 |
+| GET /api/auth/providers | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 157 |
+| POST /api/auth/register-student | public | [backend/src/routes/authSignup.js](../../backend/src/routes/authSignup.js) line 175 |
+| GET /api/auth/registration-courses | public | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 162 |
+| GET /api/auth/sessions | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 217 |
+| DELETE /api/auth/sessions/:id | authenticated | [backend/src/routes/auth.js](../../backend/src/routes/auth.js) line 227 |
+| POST /api/auth/signup/email | public | [backend/src/routes/authSignup.js](../../backend/src/routes/authSignup.js) line 86 |
+| GET /api/auth/signup/pending | public | [backend/src/routes/authSignup.js](../../backend/src/routes/authSignup.js) line 163 |
+| POST /api/auth/signup/verify | public | [backend/src/routes/authSignup.js](../../backend/src/routes/authSignup.js) line 119 |
 
 ## chatbot routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| POST /api/chatbot/chat | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 64 |
-| GET /api/chatbot/documents | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 198 |
-| POST /api/chatbot/documents | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 243 |
-| DELETE /api/chatbot/documents/:id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 252 |
-| GET /api/chatbot/documents/:id/content | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 208 |
-| POST /api/chatbot/documents/from-lecture/:jobId | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 257 |
-| GET /api/chatbot/health | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 135 |
-| DELETE /api/chatbot/history/:session_id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 180 |
-| GET /api/chatbot/history/:session_id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 158 |
-| GET /api/chatbot/shared/documents | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 212 |
-| POST /api/chatbot/shared/documents | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 223 |
-| DELETE /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 235 |
-| GET /api/chatbot/shared/documents/:id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 215 |
-| PATCH /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 235 |
-| PUT /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 223 |
-| GET /api/chatbot/shared/documents/:id/content | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 219 |
+| POST /api/chatbot/chat | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 65 |
+| GET /api/chatbot/documents | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 199 |
+| POST /api/chatbot/documents | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 244 |
+| DELETE /api/chatbot/documents/:id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 253 |
+| GET /api/chatbot/documents/:id/content | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 209 |
+| POST /api/chatbot/documents/from-lecture/:jobId | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 258 |
+| GET /api/chatbot/health | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 136 |
+| DELETE /api/chatbot/history/:session_id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 181 |
+| GET /api/chatbot/history/:session_id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 159 |
+| GET /api/chatbot/shared/documents | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 213 |
+| POST /api/chatbot/shared/documents | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 224 |
+| DELETE /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 236 |
+| GET /api/chatbot/shared/documents/:id | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 216 |
+| PATCH /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 236 |
+| PUT /api/chatbot/shared/documents/:id | admin | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 224 |
+| GET /api/chatbot/shared/documents/:id/content | authenticated | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) line 220 |
 
 ## dashboard routes
 
@@ -72,78 +75,97 @@ This inventory includes 104 HTTP operations discovered from current router regis
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/health | public | [backend/src/app.js](../../backend/src/app.js) line 28 |
+| GET /api/health | public | [backend/src/app.js](../../backend/src/app.js) line 30 |
 
 ## lecture-scribe routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/lecture-scribe/admin/saves | admin | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 162 |
-| POST /api/lecture-scribe/callback | provider signature | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 39 |
-| GET /api/lecture-scribe/health | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 57 |
-| GET /api/lecture-scribe/jobs | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 147 |
-| POST /api/lecture-scribe/jobs | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 93 |
-| GET /api/lecture-scribe/jobs/:jobId | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 186 |
-| DELETE /api/lecture-scribe/jobs/:jobId/chat | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 244 |
-| GET /api/lecture-scribe/jobs/:jobId/chat | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 227 |
-| POST /api/lecture-scribe/jobs/:jobId/chat | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 231 |
-| GET /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 248 |
-| POST /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 252 |
-| GET /api/lecture-scribe/jobs/:jobId/transcript | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 202 |
-| GET /api/lecture-scribe/tools/status | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 61 |
+| GET /api/lecture-scribe/admin/saves | admin | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 163 |
+| POST /api/lecture-scribe/callback | provider signature | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 40 |
+| GET /api/lecture-scribe/health | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 58 |
+| GET /api/lecture-scribe/jobs | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 148 |
+| POST /api/lecture-scribe/jobs | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 94 |
+| GET /api/lecture-scribe/jobs/:jobId | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 187 |
+| DELETE /api/lecture-scribe/jobs/:jobId/chat | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 245 |
+| GET /api/lecture-scribe/jobs/:jobId/chat | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 228 |
+| POST /api/lecture-scribe/jobs/:jobId/chat | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 232 |
+| GET /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 249 |
+| POST /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 253 |
+| GET /api/lecture-scribe/jobs/:jobId/transcript | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 203 |
+| GET /api/lecture-scribe/tools/status | authenticated | [backend/src/routes/lectureScribe.js](../../backend/src/routes/lectureScribe.js) line 62 |
+
+## visual-study-notes routes
+
+| Method and path | Access | Source |
+| --- | --- | --- |
+| GET /api/lecture-scribe/visual/front/:file | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 135 |
+| POST /api/lecture-scribe/visual/open | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 109 |
+| GET /api/lecture-scribe/visual/reader | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 121 |
+| GET /api/lecture-scribe/visual/requests | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 85 |
+| POST /api/lecture-scribe/visual/requests | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 90 |
+| POST /api/lecture-scribe/visual/requests/:rid/cancel | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 99 |
+| POST /api/lecture-scribe/visual/requests/:rid/retry | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 99 |
+| GET /api/lecture-scribe/visual/status | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 74 |
+| GET /api/lecture-scribe/visual/visual-notes/health | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 145 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 150 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/assets/:name | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 165 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/export.pdf | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 173 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 157 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes.pdf | authenticated | [backend/src/routes/lectureVisual.js](../../backend/src/routes/lectureVisual.js) line 173 |
 
 ## lecture-study routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/lecture-study/admin/lectures | admin | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 57 |
-| GET /api/lecture-study/admin/lectures/:id | admin | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 61 |
-| POST /api/lecture-study/import | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 70 |
-| GET /api/lecture-study/jobs/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 143 |
-| POST /api/lecture-study/jobs/:id/retry | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 144 |
-| GET /api/lecture-study/lectures | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 53 |
-| POST /api/lecture-study/lectures | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 64 |
-| DELETE /api/lecture-study/lectures/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 118 |
-| GET /api/lecture-study/lectures/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 116 |
-| GET /api/lecture-study/lectures/:id/attempts | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 142 |
-| DELETE /api/lecture-study/lectures/:id/messages | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 128 |
-| GET /api/lecture-study/lectures/:id/messages | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 121 |
-| POST /api/lecture-study/lectures/:id/messages | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 122 |
-| GET /api/lecture-study/lectures/:id/quizzes | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 132 |
-| POST /api/lecture-study/lectures/:id/quizzes | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 133 |
-| GET /api/lecture-study/lectures/:id/recommendations | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 145 |
-| GET /api/lecture-study/lectures/:id/transcript | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 117 |
-| GET /api/lecture-study/quizzes/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 137 |
-| POST /api/lecture-study/quizzes/:id/attempts | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 138 |
-| GET /api/lecture-study/status | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 45 |
+| GET /api/lecture-study/admin/lectures | admin | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 58 |
+| GET /api/lecture-study/admin/lectures/:id | admin | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 62 |
+| POST /api/lecture-study/import | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 71 |
+| GET /api/lecture-study/jobs/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 144 |
+| POST /api/lecture-study/jobs/:id/retry | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 145 |
+| GET /api/lecture-study/lectures | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 54 |
+| POST /api/lecture-study/lectures | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 65 |
+| DELETE /api/lecture-study/lectures/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 119 |
+| GET /api/lecture-study/lectures/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 117 |
+| GET /api/lecture-study/lectures/:id/attempts | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 143 |
+| DELETE /api/lecture-study/lectures/:id/messages | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 129 |
+| GET /api/lecture-study/lectures/:id/messages | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 122 |
+| POST /api/lecture-study/lectures/:id/messages | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 123 |
+| GET /api/lecture-study/lectures/:id/quizzes | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 133 |
+| POST /api/lecture-study/lectures/:id/quizzes | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 134 |
+| GET /api/lecture-study/lectures/:id/recommendations | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 146 |
+| GET /api/lecture-study/lectures/:id/transcript | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 118 |
+| GET /api/lecture-study/quizzes/:id | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 138 |
+| POST /api/lecture-study/quizzes/:id/attempts | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 139 |
+| GET /api/lecture-study/status | authenticated | [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js) line 46 |
 
 ## oral-exam routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/oral-exam/materials | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 24 |
-| POST /api/oral-exam/materials/extract | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 39 |
-| GET /api/oral-exam/sessions | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 52 |
-| POST /api/oral-exam/sessions | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 53 |
-| DELETE /api/oral-exam/sessions/:id | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 66 |
-| GET /api/oral-exam/sessions/:id | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 62 |
-| POST /api/oral-exam/sessions/:id/end | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 77 |
-| POST /api/oral-exam/sessions/:id/evaluation | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 88 |
-| POST /api/oral-exam/sessions/:id/start | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 70 |
-| GET /api/oral-exam/status | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 22 |
+| GET /api/oral-exam/materials | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 25 |
+| POST /api/oral-exam/materials/extract | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 40 |
+| GET /api/oral-exam/sessions | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 53 |
+| POST /api/oral-exam/sessions | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 54 |
+| DELETE /api/oral-exam/sessions/:id | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 67 |
+| GET /api/oral-exam/sessions/:id | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 63 |
+| POST /api/oral-exam/sessions/:id/end | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 78 |
+| POST /api/oral-exam/sessions/:id/evaluation | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 89 |
+| POST /api/oral-exam/sessions/:id/start | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 71 |
+| GET /api/oral-exam/status | authenticated | [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js) line 23 |
 
 ## question-generator routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| POST /api/question-generator/generate | authenticated | [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js) line 27 |
-| GET /api/question-generator/health | authenticated | [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js) line 12 |
+| POST /api/question-generator/generate | authenticated | [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js) line 43 |
+| GET /api/question-generator/health | authenticated | [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js) line 14 |
 
 ## ready routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/ready | public | [backend/src/app.js](../../backend/src/app.js) line 29 |
+| GET /api/ready | public | [backend/src/app.js](../../backend/src/app.js) line 31 |
 
 ## services routes
 
@@ -165,7 +187,5 @@ This inventory includes 104 HTTP operations discovered from current router regis
 | POST /api/student/scenarios/:enrollment_id/actual | student | [backend/src/routes/student.js](../../backend/src/routes/student.js) line 85 |
 | PATCH /api/student/scenarios/:enrollment_id/plan | student | [backend/src/routes/student.js](../../backend/src/routes/student.js) line 71 |
 | GET /api/student/scenarios/:enrollment_id/prediction | student | [backend/src/routes/student.js](../../backend/src/routes/student.js) line 89 |
-
-The main API chapter explains payloads, failure variants and compatibility routes. Source line references identify registration; whole-router middleware and downstream validators must also be followed. OpenAPI responses intentionally leave external branch-dependent JSON unconstrained where a full stable DTO is not established.
 
 [Documentation index](../README.md)

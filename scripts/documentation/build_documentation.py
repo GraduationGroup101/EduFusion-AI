@@ -26,9 +26,9 @@ def assemble():
   blocks.append('## '+str(i)+' '+title+'\n\n'+t)
  pre='''# EduFusion AI Complete Project Documentation
 
-Version 1.0
+Version 1.1
 Prepared 29 October 2026
-Baseline d74dc9b81365adc4945161959b4f6cd13b6308ad
+Baseline 14d0063ec6696f6f83d692abda06131ffc3abf28
 
 ## Document control
 
@@ -36,19 +36,19 @@ This official report describes EduFusion AI as implemented at the recorded sourc
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0 |
+| Version | 1.1 |
 | Preparation date | 29 October 2026 |
-| Source baseline | d74dc9b81365adc4945161959b4f6cd13b6308ad |
+| Source baseline | 14d0063ec6696f6f83d692abda06131ffc3abf28 |
 | Repository | GraduationGroup101/EduFusion-AI |
 | Documentation branch | docs/edufusion-comprehensive-documentation |
 | Status | Prepared for project owner and technical review |
 | Classification | Internal technical documentation; sharing classification requires project-owner approval |
 | Project ownership | Repository organization GraduationGroup101; individual authorship and academic institution not verified |
-| Revision | 1.0 Initial comprehensive source-based documentation and complete document exports |
+| Revision | 1.1 Comprehensive report aligned with current upstream learner, email verification, visual notes and quiz updates; initial 1.0 draft superseded |
 
 ## Executive summary
 
-EduFusion AI combines academic risk prediction, university and academic assistance, lecture transcription and study, document question generation and adaptive oral practice. Students use their own academic enrollments; administrators inspect aggregate risk, control academic clocks and manage shared knowledge. The current Google onboarding flow creates an enrolled student. A separate independent learner role and dedicated advisor dashboard are not implemented at this baseline.
+EduFusion AI combines academic risk prediction, university and academic assistance, lecture transcription and study, document question generation and adaptive oral practice. Students use their own academic enrollments; administrators inspect aggregate risk, control academic clocks and manage shared knowledge. The current Google onboarding flow creates a public learner without academic records. Optional email-verified student-ID registration creates a student enrollment. Dedicated advisor dashboards are not implemented.
 
 A React frontend communicates with an Express gateway through same-origin HTTP and an Oral Exam WebSocket. PostgreSQL stores academic and gateway state; a separate learning database and leased worker support local Python retrieval and generation. External providers supply predictive inference, university chatbot behavior, transcription, independent quiz generation, language-model reasoning and voice processing. Local code owns validation, state, access boundaries and substantial learning/oral orchestration.
 
@@ -62,7 +62,7 @@ The documentation records current offline test outcomes, full route and migratio
 
 The inspected implementation provides coherent educational workflows with explicit account, academic, content and worker boundaries. Current offline checks establish tested engineering behavior within their stated scope. The document and its appendices expose the implementation rather than promising unverified production or educational outcomes.
 
-Outstanding evidence includes external model/dataset provenance, predictive calibration and fairness, generative answer quality, human-grader agreement, live provider availability, effective host/database configuration, full backup recoverability, provider retention, formal accessibility and a project-approved independent learner design. Recommendations are proposed engineering/evaluation work and do not constitute an approved roadmap.
+Outstanding evidence includes external model/dataset provenance, predictive calibration and fairness, generative answer quality, human-grader agreement, live provider availability, effective host/database configuration, full backup recoverability, provider retention, formal accessibility and validated learner quota/access behavior in the installed environment. Recommendations are proposed engineering/evaluation work and do not constitute an approved roadmap.
 
 The assembled Markdown is the authoritative complete export source. Chapters and source inventories are version controlled. Binary exports and rendering intermediates are local deliverables excluded from the documentation commit.
 
@@ -120,16 +120,16 @@ def export(text,out,images):
  # Remove inherited title and subtitle rules and theme overrides.
  for style in d.styles:
   for border in list(style.element.xpath('.//w:pBdr')):border.getparent().remove(border)
- d.core_properties.title='EduFusion AI Complete Project Documentation';d.core_properties.author='';d.core_properties.version='1.0'
+ d.core_properties.title='EduFusion AI Complete Project Documentation';d.core_properties.author='';d.core_properties.version='1.1'
  p=d.add_paragraph();p.alignment=1;p.paragraph_format.space_before=Pt(30);p.add_run().add_picture(str(ROOT/'frontend/public/brand/edufusion-mark-alpha.png'),width=Inches(2.1))
  p=d.add_paragraph();p.alignment=1;p.add_run().add_picture(str(ROOT/'frontend/public/brand/edufusion-wordmark-alpha.png'),width=Inches(3.5))
  p=d.add_paragraph('Complete Project Documentation','Title');p.alignment=1
  p=d.add_paragraph('Architecture implementation operations and evaluation','Subtitle');p.alignment=1
- for line in ['Version 1.0','Prepared 29 October 2026','Repository GraduationGroup101/EduFusion-AI','Baseline d74dc9b81365adc4945161959b4f6cd13b6308ad','Prepared for academic and technical evaluation']:
+ for line in ['Version 1.1','Prepared 29 October 2026','Repository GraduationGroup101/EduFusion-AI','Baseline 14d0063ec6696f6f83d692abda06131ffc3abf28','Prepared for academic and technical evaluation']:
   p=d.add_paragraph(line);p.alignment=1
   if line.startswith('Baseline'):p.runs[0].font.size=Pt(8)
  d.add_page_break();h=s.header.paragraphs[0];h.text='EduFusion AI  |  Complete Project Documentation';h.style='Header'
- p=s.footer.paragraphs[0];p.alignment=2;p.add_run('Version 1.0  |  ');field(p,'PAGE');p.add_run(' / ');field(p,'NUMPAGES')
+ p=s.footer.paragraphs[0];p.alignment=2;p.add_run('Version 1.1  |  ');field(p,'PAGE');p.add_run(' / ');field(p,'NUMPAGES')
  lines=text.splitlines();i=lines.index('## Document control')
  while i<len(lines):
   line=lines[i].strip()

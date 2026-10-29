@@ -1,6 +1,6 @@
 # Complete test file inventory
 
-This appendix lists source test files at the baseline. Helper modules and setup files are supporting code, not additional passing tests. Counts of test files do not measure behavioral coverage.
+Current baseline test files. Helpers are not counted as additional tests; mock coverage does not establish real-provider correctness.
 
 - [backend/test/academicAssistant.test.js](../../backend/test/academicAssistant.test.js)
 - [backend/test/authMigration.test.js](../../backend/test/authMigration.test.js)
@@ -14,10 +14,12 @@ This appendix lists source test files at the baseline. Helper modules and setup 
 - [backend/test/cors.test.js](../../backend/test/cors.test.js)
 - [backend/test/dbConnection.test.js](../../backend/test/dbConnection.test.js)
 - [backend/test/googleAuth.test.js](../../backend/test/googleAuth.test.js)
+- [backend/test/googleRegistrationPrivileges.test.js](../../backend/test/googleRegistrationPrivileges.test.js)
 - [backend/test/lectureLibrary.test.js](../../backend/test/lectureLibrary.test.js)
 - [backend/test/lectureReliability.test.js](../../backend/test/lectureReliability.test.js)
 - [backend/test/lectureStudy.test.js](../../backend/test/lectureStudy.test.js)
 - [backend/test/lectureTools.test.js](../../backend/test/lectureTools.test.js)
+- [backend/test/lectureVisual.test.js](../../backend/test/lectureVisual.test.js)
 - [backend/test/oralExam.test.js](../../backend/test/oralExam.test.js)
 - [backend/test/oralExamConversation.test.js](../../backend/test/oralExamConversation.test.js)
 - [backend/test/oralExamDiagnostics.test.js](../../backend/test/oralExamDiagnostics.test.js)
@@ -34,6 +36,7 @@ This appendix lists source test files at the baseline. Helper modules and setup 
 - [backend/test/platform.test.js](../../backend/test/platform.test.js)
 - [backend/test/protectedAuthMigration.test.js](../../backend/test/protectedAuthMigration.test.js)
 - [backend/test/providerAuth.test.js](../../backend/test/providerAuth.test.js)
+- [backend/test/publicLearner.test.js](../../backend/test/publicLearner.test.js)
 - [backend/test/quizText.test.js](../../backend/test/quizText.test.js)
 - [backend/test/upstream.test.js](../../backend/test/upstream.test.js)
 - [deploy/staging-cicd/test_backend_migrations.py](../../deploy/staging-cicd/test_backend_migrations.py)
@@ -50,24 +53,25 @@ This appendix lists source test files at the baseline. Helper modules and setup 
 - [frontend/src/test/LectureScribePage.test.jsx](../../frontend/src/test/LectureScribePage.test.jsx)
 - [frontend/src/test/LectureStudy.test.jsx](../../frontend/src/test/LectureStudy.test.jsx)
 - [frontend/src/test/LectureTools.test.jsx](../../frontend/src/test/LectureTools.test.jsx)
+- [frontend/src/test/LegalPage.test.jsx](../../frontend/src/test/LegalPage.test.jsx)
 - [frontend/src/test/OralExam.test.jsx](../../frontend/src/test/OralExam.test.jsx)
 - [frontend/src/test/OralExamLectureHandoff.test.jsx](../../frontend/src/test/OralExamLectureHandoff.test.jsx)
 - [frontend/src/test/OralExamReport.test.jsx](../../frontend/src/test/OralExamReport.test.jsx)
 - [frontend/src/test/OralExamUpload.test.jsx](../../frontend/src/test/OralExamUpload.test.jsx)
 - [frontend/src/test/OralExamVoice.test.jsx](../../frontend/src/test/OralExamVoice.test.jsx)
 - [frontend/src/test/ProtectedRoute.test.jsx](../../frontend/src/test/ProtectedRoute.test.jsx)
+- [frontend/src/test/PublicLearner.test.jsx](../../frontend/src/test/PublicLearner.test.jsx)
 - [frontend/src/test/QuestionGenerator.test.jsx](../../frontend/src/test/QuestionGenerator.test.jsx)
 - [frontend/src/test/Refinement.test.jsx](../../frontend/src/test/Refinement.test.jsx)
 - [frontend/src/test/SharedKnowledge.test.jsx](../../frontend/src/test/SharedKnowledge.test.jsx)
 - [frontend/src/test/StudentPredictionPage.test.jsx](../../frontend/src/test/StudentPredictionPage.test.jsx)
 - [frontend/src/test/UxWalkthrough.test.jsx](../../frontend/src/test/UxWalkthrough.test.jsx)
+- [frontend/src/test/VisualNotesSection.test.jsx](../../frontend/src/test/VisualNotesSection.test.jsx)
 - [frontend/src/test/api.test.js](../../frontend/src/test/api.test.js)
 - [frontend/src/test/apiDiagnostics.test.js](../../frontend/src/test/apiDiagnostics.test.js)
 - [frontend/src/test/chatbotGateway.test.js](../../frontend/src/test/chatbotGateway.test.js)
 - [frontend/src/test/scenario.test.js](../../frontend/src/test/scenario.test.js)
 - [frontend/src/test/warmup.test.jsx](../../frontend/src/test/warmup.test.jsx)
 - [services/lecture-study/test_engine.py](../../services/lecture-study/test_engine.py)
-
-Test organization and current execution results are described in the testing chapter.
 
 [Documentation index](../README.md)

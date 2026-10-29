@@ -18,6 +18,8 @@ Relationship figures show declared constraints in the fresh migration catalog. o
 
 | Data | Authority and isolation rule |
 | --- | --- |
+| learner_profiles | Main application-account profile; FK app_user_id; no academic enrollment |
+| email_verifications | Hashed browser-flow/code, counted attempts, verification/consumption and expiry |
 | students and enrollments | Main academic identity and enrollment; queries use authenticated student ID |
 | predictions | Actual enrollment/day result; current selection matches academic clock day |
 | edufusion_student_scenarios | Composite student/enrollment key, JSON revision and evidence snapshots |
@@ -32,13 +34,13 @@ Relationship figures show declared constraints in the fresh migration catalog. o
 
 The main query helper retries declared safe reads after recognized transient connection failures. It does not automatically replay writes. transaction checks out one pool client and wraps the callback with BEGIN, COMMIT or ROLLBACK. Migration runners sort complete filenames lexicographically, take a transaction advisory lock and record each filename in a migration ledger. Duplicate numeric prefixes 007 and 012 are intentional distinct filenames; never collapse them into one migration or assume missing 009/014 files are an error.
 
-Google completion inserts the student and enrollment, consumes pending OAuth state and links identity within the same transaction. Session creation follows that operation. Clock command keys prevent repeated changes. Scenario prediction uses before/after evidence checks and a conditional revision update to avoid attaching a delayed result to replaced evidence.
+Google completion creates a learner application account/profile, consumes pending OAuth state and links identity in one transaction. Email-verified student signup consumes its verification and links the email identity alongside new student/enrollment creation. Migrations 019 and 021 define narrow SECURITY DEFINER registration functions with a fixed search_path, no PUBLIC execute and conditional runtime execute grants; they do not grant arbitrary academic inserts or modify existing students. Session creation follows the relevant transaction. Clock command keys prevent repeated changes. Scenario prediction uses before/after evidence checks and a conditional revision update to avoid attaching a delayed result to replaced evidence.
 
 Worker claims use FOR UPDATE SKIP LOCKED and rotating leases. Completion is checked against the lease and active membership. An interrupted job can be reclaimed without trusting an old worker's later response. Oral session writes use a comparable token fence and persist assessment before recovering a malformed next-question proposal.
 
 ## Migration procedure and recovery boundary
 
-For an authorized disposable local database, use npm run migrate --prefix backend. For an authorized separate learning database use npm run migrate:learning --prefix backend. Review the filenames in the migration appendix before an existing-environment upgrade. The migration ledger is edufusion_schema_migrations for main and study_schema_migrations for learning. These runner-created tables are separate from the 34 tables created directly by SQL migration files.
+For an authorized disposable local database, use npm run migrate --prefix backend. For an authorized separate learning database use npm run migrate:learning --prefix backend. Review the filenames in the migration appendix before an existing-environment upgrade. The migration ledger is edufusion_schema_migrations for main and study_schema_migrations for learning. These runner-created tables are separate from the 36 tables created directly by SQL migration files.
 
 No live database or migration was used in this documentation task. The isolated replay constructs fresh catalogs without application records. Operational migrations require the existing protected backup, isolated restore and compatibility process in the staging runbook; do not use a documentation validation command as authorization to upgrade a host.
 

@@ -1,8 +1,8 @@
 # Complete migration inventory
 
-Migration filenames are the execution identity. Ordering is lexicographic in each independent runner, inside a transaction advisory lock. SQL files do not replace an imported external academic schema.
+Execution sorts complete filenames in each domain. Registration functions are fixed SECURITY DEFINER capabilities; review migrations 019 and 021 and the ownership chapter for their privilege boundaries.
 
-| Domain | Ordered migration file | Introduced or changed tables |
+| Domain | Ordered migration file | Introduced or changed tables and functions |
 | --- | --- | --- |
 | main | 001_core.sql | app_users, students, course_presentations, academic_clocks, enrollments, vle_sites, student_vle_events, assessments, student_assessments, predictions |
 | main | 002_gateway_state.sql | students, edufusion_chat_history, edufusion_lecture_jobs, edufusion_student_scenarios |
@@ -22,13 +22,14 @@ Migration filenames are the execution identity. Ordering is lexicographic in eac
 | main | 016_auth_identities.sql | auth_identities, oauth_flows |
 | main | 017_auth_runtime_compatibility.sql | auth_sessions, auth_identities, oauth_flows |
 | main | 018_legacy_session_exchange.sql | auth_legacy_cutover, auth_legacy_exchanges |
+| main | 019_student_registration.sql | public.edufusion_register_student |
+| main | 020_email_verification.sql | email_verifications, auth_identities |
+| main | 021_public_learners.sql | app_users, learner_profiles, public.edufusion_register_learner |
 | learning | 001_lecture_study.sql | study_lectures, study_members, study_chunks, study_jobs, study_messages, study_quizzes, study_attempts, study_workers |
 | learning | 002_retry_budget.sql | study_jobs |
 | learning | 003_usage_ledger.sql | study_usage |
 | learning | 004_member_removal.sql | study_members |
 
-The runners also create edufusion_schema_migrations and study_schema_migrations respectively. Both ledgers use name as primary key and an applied_at timestamp. Duplicate numeric prefixes remain separate entries.
-
-Evidence: [backend/scripts/migrate.js](../../backend/scripts/migrate.js), [backend/scripts/migrateLearning.js](../../backend/scripts/migrateLearning.js).
+Runners also create the main/learning schema migration ledgers. No live migration was run.
 
 [Documentation index](../README.md)

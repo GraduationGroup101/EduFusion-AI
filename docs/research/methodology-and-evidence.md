@@ -2,7 +2,7 @@
 
 ## Evidence method
 
-This document uses implementation inspection, configuration/migration analysis and offline regression execution. Current source has priority over historical descriptions. The baseline is d74dc9b81365adc4945161959b4f6cd13b6308ad, inspected on 29 October 2026. Static verification, offline execution, dated operational observations and external-service assumptions are labeled separately.
+This document uses implementation inspection, configuration/migration analysis and offline regression execution. Current source has priority over historical descriptions. The baseline is 14d0063ec6696f6f83d692abda06131ffc3abf28, refreshed from GitHub main and inspected on 29 October 2026. Static verification, offline execution, dated operational observations and external-service assumptions are labeled separately.
 
 No complete scientific protocol, dataset card, consent process, train/validation/test split, external model artifact, comparative benchmark or statistical educational outcome analysis is established by the inspected gateway repository. Academic demo columns do not prove that a specific research dataset was imported under an approved license. Historical operations reports are engineering acceptance evidence rather than controlled educational experiments.
 
@@ -11,10 +11,11 @@ No complete scientific protocol, dataset card, consent process, train/validation
 | Reported result | Evidence type and source | Permitted conclusion |
 | --- | --- | --- |
 | npm run check exited zero on 29 October 2026 | Current lint, backend regression, frontend test and build execution | The available local check suite passes at the inspected source baseline |
-| 222 frontend tests in 25 files passed | Current Vitest output | Tested simulated UI/service behavior passes; not a real browser/provider outcome |
+| 244 frontend tests in 28 files passed | Current Vitest output | Tested simulated UI/service behavior passes; not a real browser/provider outcome |
+| 387 backend tests passed | Current node:test output | Offline application and SQL/provider-fake contracts pass |
 | 15 Lecture Study Python tests passed | Current unittest output | Injected engine/retrieval/validation cases pass; no model download or real inference |
 | 57 controller Python tests ran with two skips | Current unittest output | 55 tests passed on Windows; Linux-only controls remain unexecuted here |
-| 18 main and four learning migrations replayed | Current isolated PGlite catalog extraction | Fresh migration SQL is executable in that engine; live schema/privileges differ by environment |
+| 21 main and four learning migrations replayed | Current isolated PGlite catalog extraction | Fresh migration SQL is executable in that engine; live schema/privileges differ by environment |
 | Historical quiz real-E2E report | docs/security/QUIZ_REAL_E2E_VERIFICATION.md | Dated provider/browser observation at its own baseline only |
 | Historical backend staging acceptance | docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md | Dated release/recovery acceptance; not current health or new acceptance |
 

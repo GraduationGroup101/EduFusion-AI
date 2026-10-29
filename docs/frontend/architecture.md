@@ -12,7 +12,10 @@ The approved visual identity is the transparent image artwork in frontend/public
 | --- | --- |
 | / | Public landing page |
 | /login and /register | Public account entry; registration depends on Google feature settings |
-| /auth/google/complete | Pending Google academic-profile completion |
+| /auth/google/complete | Public learner profile completion after Google verification |
+| /register/student | Email-verified student academic-profile completion |
+| /privacy and /terms | Public bilingual legal information pages |
+| /dashboard/edupredict | Learner-only institutional information page; no prediction permission |
 | /dashboard | Authenticated workspace home |
 | /dashboard/chatbot | Authenticated university/academic/document assistant |
 | /dashboard/my-prediction | Student-only actual evidence and scenario workspace |
@@ -26,7 +29,7 @@ The approved visual identity is the transparent image artwork in frontend/public
 | /dashboard/oral-exam | Authenticated voice practice |
 | /dashboard/account | Authenticated sessions, credentials and linked identity |
 
-Unknown workspace paths return to /dashboard; other unknown paths return to the public home. Sidebar visibility is role-specific but does not replace backend guards. An advisor account does not gain admin routes because it is staff. A role string in a SQL check does not prove a complete role-specific product journey.
+Unknown workspace paths return to /dashboard; other unknown paths return to the public home. Sidebar visibility is role-specific but does not replace backend guards. LearnerHome provides a learner workspace and EduPredictInstitutions is informational; student prediction routes reject learners. New quiz components offer language/difficulty selection, structured practice and an original-text fallback. VisualNotesSection embeds the proxied upstream reader. An advisor account does not gain admin routes because it is staff. A role string in a SQL check does not prove a complete role-specific product journey.
 
 ## Authentication and state
 

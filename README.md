@@ -1,6 +1,6 @@
 # EduFusion AI
 
-EduFusion AI integrates academic risk views, university and academic assistance, lecture transcription and study, document question generation and timed oral practice in an authenticated React workspace.
+EduFusion AI integrates academic risk views, university and academic assistance, lecture transcription and study, document question generation and timed oral practice, visual study notes and interactive quizzes in an authenticated React workspace.
 
 The Express gateway uses revocable server-side cookie sessions and owns access checks, durable state and local learning/oral orchestration. External services supply predictive inference, university chatbot functions, transcription and independent quiz generation. The optional Lecture Study worker includes a local Python retrieval and generation engine.
 
@@ -16,7 +16,7 @@ The Express gateway uses revocable server-side cookie sessions and owns access c
 - [Operations and recovery](docs/operations/deployment-and-runbooks.md)
 - [Audit and verification record](docs/audit/DOCUMENTATION_VALIDATION_REPORT.md)
 
-The documentation baseline is d74dc9b81365adc4945161959b4f6cd13b6308ad, prepared on 29 October 2026. Dated review and staging reports remain historical evidence; they do not establish current provider or deployment health.
+The documentation baseline is 14d0063ec6696f6f83d692abda06131ffc3abf28, prepared on 29 October 2026. Dated review and staging reports remain historical evidence; they do not establish current provider or deployment health.
 
 ## Local development
 
@@ -50,7 +50,7 @@ The JavaScript integration tests use isolated PGlite databases and provider mock
 
 ## Accounts and data boundaries
 
-Students access their own enrollments and actual predictions. What-if scenarios remain separate from academic records. Administrators manage risk views, clocks and shared knowledge. Advisors can authenticate but have no dedicated advisor dashboard in this baseline. Google signup creates a student with enrollment; a separate independent learner role is not implemented.
+Students access their own enrollments and actual predictions. What-if scenarios remain separate from academic records. Administrators manage risk views, clocks and shared knowledge. Advisors can authenticate but have no dedicated advisor dashboard in this baseline. Google signup creates a public learner without academic records. Optional student-ID signup verifies email before creating a student/enrollment. Learners can use learning tools within configured budgets, while EduPredict academic access remains student/admin only.
 
 Saved lecture entitlements govern shared transcript access. Lecture Study uses a separately configured database; its enrollment references are logical. Oral Exam uses cookie-authenticated WebSockets with durable lease fencing and a continuing ten-minute deadline.
 

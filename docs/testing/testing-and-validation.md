@@ -13,16 +13,16 @@ The Python learning suite injects model behavior to test retrieval, language han
 | Command | Result on 29 October 2026 | Scope |
 | --- | --- | --- |
 | npm run check | Passed, exit 0 | ESLint, backend regression/integration, frontend tests and production build |
-| Frontend stage of check | 25 files, 222 tests passed | jsdom/component/service tests |
+| Frontend stage of check | 28 files, 244 tests passed | jsdom/component/service tests |
 | Python unittest services/lecture-study | 15 tests passed | Injected engine tests |
 | Python unittest deploy/staging-cicd | 57 run, 55 passed, two skipped | Offline release tooling; Linux-only checks pending |
-| Isolated migration replay | 18 main and four learning files passed | Fresh PGlite catalogs, no external database |
+| Isolated migration replay | 21 main and four learning files passed | Fresh PGlite catalogs, no external database |
 
-The JavaScript check used existing installed dependencies in the primary checkout at the exact same baseline; documentation was authored in an isolated worktree. No tracked application file changed. The backend count is not restated because the combined captured output was truncated; its command passed as part of check. Mock failures printed by expected negative tests are not live provider incidents.
+The refreshed JavaScript check ran in the isolated documentation worktree after installing committed lockfiles. No tracked application file changed. The refreshed backend run captured 387 passing tests with zero failures. Mock failures printed by expected negative tests are not live provider incidents.
 
 ## Boundaries and remaining manual checks
 
-No new paid AI request, production query, staging deployment or real-browser authenticated user journey was run for this audit. Existing real-provider reports are dated historical evidence. Dependency audits are configured in CI but were not run locally in this documentation task. There is no new load/soak measurement, formal accessibility review or educational correctness study.
+No new paid AI request, production query, staging deployment or real-browser authenticated user journey was run for this audit. Existing real-provider reports are dated historical evidence. Production-only dependency audits passed for backend and frontend with zero findings. The installation audit reported six frontend development-tool findings (three moderate, three high), retained as an upstream tooling limitation. There is no new load/soak measurement, formal accessibility review or educational correctness study.
 
 Before a release, authorized testers should use sanitized fixtures to verify the same-origin cookie lifecycle, configured Google callback, cross-owner denial, current/stale scenario behavior, signed lecture callback, worker crash/reclaim, oral reconnect and deterministic report persistence. Real provider checks require explicit environment and spending authorization. Linux-only controller tests must pass on Linux before their platform-specific controls are accepted.
 

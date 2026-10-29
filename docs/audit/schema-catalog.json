@@ -18,7 +18,10 @@
       "015_auth_sessions.sql",
       "016_auth_identities.sql",
       "017_auth_runtime_compatibility.sql",
-      "018_legacy_session_exchange.sql"
+      "018_legacy_session_exchange.sql",
+      "019_student_registration.sql",
+      "020_email_verification.sql",
+      "021_public_learners.sql"
     ],
     "columns": [
       {
@@ -981,6 +984,62 @@
         "column_default": "now()"
       },
       {
+        "table_name": "email_verifications",
+        "column_name": "id_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "email",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "code_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "attempts",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "verified_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "consumed_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
         "table_name": "enrollments",
         "column_name": "id",
         "data_type": "integer",
@@ -1077,6 +1136,55 @@
         "data_type": "integer",
         "is_nullable": "YES",
         "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "app_user_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "display_name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "email",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "education_level",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "age_band",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "gender",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
       },
       {
         "table_name": "oauth_flows",
@@ -1463,7 +1571,7 @@
       {
         "table_name": "app_users",
         "conname": "app_users_role_check",
-        "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text])))"
+        "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text, 'learner'::text])))"
       },
       {
         "table_name": "app_users",
@@ -1538,7 +1646,7 @@
       {
         "table_name": "auth_identities",
         "conname": "auth_identities_provider_check",
-        "definition": "CHECK ((provider = 'google'::text))"
+        "definition": "CHECK ((provider = ANY (ARRAY['google'::text, 'email'::text])))"
       },
       {
         "table_name": "auth_identities",
@@ -2161,6 +2269,41 @@
         "definition": "NOT NULL updated_at"
       },
       {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_attempts_not_null",
+        "definition": "NOT NULL attempts"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_code_hash_not_null",
+        "definition": "NOT NULL code_hash"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_email_not_null",
+        "definition": "NOT NULL email"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_expires_at_not_null",
+        "definition": "NOT NULL expires_at"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_id_hash_not_null",
+        "definition": "NOT NULL id_hash"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_pkey",
+        "definition": "PRIMARY KEY (id_hash)"
+      },
+      {
         "table_name": "enrollments",
         "conname": "enrollments_course_presentation_id_fkey",
         "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)"
@@ -2209,6 +2352,66 @@
         "table_name": "enrollments",
         "conname": "enrollments_studied_credits_not_null",
         "definition": "NOT NULL studied_credits"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_age_band_check",
+        "definition": "CHECK ((age_band = ANY (ARRAY['under_18'::text, '18_24'::text, '25_34'::text, '35_44'::text, '45_plus'::text])))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_app_user_id_fkey",
+        "definition": "FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_app_user_id_not_null",
+        "definition": "NOT NULL app_user_id"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_display_name_check",
+        "definition": "CHECK (((length(btrim(display_name)) >= 1) AND (length(btrim(display_name)) <= 200)))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_display_name_not_null",
+        "definition": "NOT NULL display_name"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_education_level_check",
+        "definition": "CHECK ((education_level = ANY (ARRAY['school'::text, 'secondary'::text, 'university'::text, 'postgraduate'::text, 'self_learner'::text])))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_education_level_not_null",
+        "definition": "NOT NULL education_level"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_email_check",
+        "definition": "CHECK (((length(email) >= 3) AND (length(email) <= 254)))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_email_not_null",
+        "definition": "NOT NULL email"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_gender_check",
+        "definition": "CHECK ((gender = ANY (ARRAY['male'::text, 'female'::text])))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_pkey",
+        "definition": "PRIMARY KEY (app_user_id)"
       },
       {
         "table_name": "oauth_flows",
@@ -2668,6 +2871,21 @@
         "indexdef": "CREATE UNIQUE INDEX edufusion_student_scenarios_pkey ON public.edufusion_student_scenarios USING btree (id_student, enrollment_id)"
       },
       {
+        "tablename": "email_verifications",
+        "indexname": "email_verifications_email_idx",
+        "indexdef": "CREATE INDEX email_verifications_email_idx ON public.email_verifications USING btree (email, created_at DESC)"
+      },
+      {
+        "tablename": "email_verifications",
+        "indexname": "email_verifications_expiry_idx",
+        "indexdef": "CREATE INDEX email_verifications_expiry_idx ON public.email_verifications USING btree (expires_at)"
+      },
+      {
+        "tablename": "email_verifications",
+        "indexname": "email_verifications_pkey",
+        "indexdef": "CREATE UNIQUE INDEX email_verifications_pkey ON public.email_verifications USING btree (id_hash)"
+      },
+      {
         "tablename": "enrollments",
         "indexname": "edufusion_enrollments_student_idx",
         "indexdef": "CREATE INDEX edufusion_enrollments_student_idx ON public.enrollments USING btree (id_student)"
@@ -2681,6 +2899,11 @@
         "tablename": "enrollments",
         "indexname": "enrollments_pkey",
         "indexdef": "CREATE UNIQUE INDEX enrollments_pkey ON public.enrollments USING btree (id)"
+      },
+      {
+        "tablename": "learner_profiles",
+        "indexname": "learner_profiles_pkey",
+        "indexdef": "CREATE UNIQUE INDEX learner_profiles_pkey ON public.learner_profiles USING btree (app_user_id)"
       },
       {
         "tablename": "oauth_flows",

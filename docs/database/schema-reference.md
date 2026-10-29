@@ -1,6 +1,6 @@
 # Complete schema dictionary
 
-The following dictionary is generated from a fresh isolated replay of all baseline SQL files. It describes that catalog, not the complete imported live schema. Runner-owned migration ledgers are described in the lifecycle chapter. Main application-account references widened by migration 017 are BIGINT even though a fresh app_users.id is INTEGER.
+Generated from fresh isolated replay of all baseline SQL files. This is not the full imported live schema. NOT NULL appears as required in column tables.
 
 ## Main database
 
@@ -15,7 +15,7 @@ The following dictionary is generated from a fresh isolated replay of all baseli
 | last_tick_at | timestamp with time zone | nullable |
 | updated_at | timestamp with time zone | required; now() |
 
-Constraints (NOT NULL is represented as required in the column table):
+Constraints:
 
 - FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)
 - UNIQUE (course_presentation_id)
@@ -35,7 +35,7 @@ Constraints (NOT NULL is represented as required in the column table):
 Constraints:
 
 - PRIMARY KEY (id)
-- CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text])))
+- CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text, 'learner'::text])))
 - UNIQUE (username)
 
 ### assessments
@@ -72,7 +72,7 @@ Constraints:
 - FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE
 - CHECK (((student_id IS NULL) <> (app_user_id IS NULL)))
 - PRIMARY KEY (id)
-- CHECK ((provider = 'google'::text))
+- CHECK ((provider = ANY (ARRAY['google'::text, 'email'::text])))
 - UNIQUE (provider, provider_subject)
 - FOREIGN KEY (student_id) REFERENCES students(id_student) ON DELETE CASCADE
 
@@ -381,6 +381,28 @@ Constraints:
 - FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE
 - PRIMARY KEY (id_student, enrollment_id)
 
+### email_verifications
+
+| Column | SQL type | Nullable and default |
+| --- | --- | --- |
+| id_hash | text | required |
+| email | text | required |
+| code_hash | text | required |
+| attempts | integer | required; 0 |
+| created_at | timestamp with time zone | required; now() |
+| expires_at | timestamp with time zone | required |
+| verified_at | timestamp with time zone | nullable |
+| consumed_at | timestamp with time zone | nullable |
+
+Constraints:
+
+- PRIMARY KEY (id_hash)
+
+Additional indexes:
+
+- CREATE INDEX email_verifications_email_idx ON public.email_verifications USING btree (email, created_at DESC)
+- CREATE INDEX email_verifications_expiry_idx ON public.email_verifications USING btree (expires_at)
+
 ### enrollments
 
 | Column | SQL type | Nullable and default |
@@ -410,6 +432,28 @@ Constraints:
 Additional indexes:
 
 - CREATE INDEX edufusion_enrollments_student_idx ON public.enrollments USING btree (id_student)
+
+### learner_profiles
+
+| Column | SQL type | Nullable and default |
+| --- | --- | --- |
+| app_user_id | bigint | required |
+| display_name | text | required |
+| email | text | required |
+| education_level | text | required |
+| age_band | text | nullable |
+| gender | text | nullable |
+| created_at | timestamp with time zone | required; now() |
+
+Constraints:
+
+- CHECK ((age_band = ANY (ARRAY['under_18'::text, '18_24'::text, '25_34'::text, '35_44'::text, '45_plus'::text])))
+- FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE
+- CHECK (((length(btrim(display_name)) >= 1) AND (length(btrim(display_name)) <= 200)))
+- CHECK ((education_level = ANY (ARRAY['school'::text, 'secondary'::text, 'university'::text, 'postgraduate'::text, 'self_learner'::text])))
+- CHECK (((length(email) >= 3) AND (length(email) <= 254)))
+- CHECK ((gender = ANY (ARRAY['male'::text, 'female'::text])))
+- PRIMARY KEY (app_user_id)
 
 ### oauth_flows
 

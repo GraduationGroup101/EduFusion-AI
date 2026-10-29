@@ -4,6 +4,8 @@ Coverage is tied to code and validation scope, not to the number of files produc
 
 | Feature | Implementation | Test evidence | Documentation | Verification and gap |
 | --- | --- | --- | --- | --- |
+| Public learner and email signup | [auth signup](../../backend/src/routes/authSignup.js), [Google completion](../../backend/src/routes/authGoogle.js) | [learner tests](../../backend/test/publicLearner.test.js), [registration grants](../../backend/test/googleRegistrationPrivileges.test.js) | [registration reference](../api/registration-and-learner-access.md) | Source and offline suite; no live mail/OAuth request |
+| Visual study notes | [proxy](../../backend/src/routes/lectureVisual.js) | [route tests](../../backend/test/lectureVisual.test.js) | [visual integration](../ai/visual-study-notes.md) | Provider internals unverified |
 | Accounts and Google | [backend/src/routes/authGoogle.js](../../backend/src/routes/authGoogle.js) | [backend/test/googleAuth.test.js](../../backend/test/googleAuth.test.js) | [docs/api/overview.md](../api/overview.md) | Source and offline checks; live provider or environment unverified |
 | Academic prediction and scenarios | [backend/src/routes/student.js](../../backend/src/routes/student.js) | [backend/test/platform.test.js](../../backend/test/platform.test.js) | [docs/ai/edupredict.md](../ai/edupredict.md) | Source and offline checks; live provider or environment unverified |
 | Chatbot and documents | [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js) | [backend/test/chatbotCanonicalRoutes.test.js](../../backend/test/chatbotCanonicalRoutes.test.js) | [docs/ai/chatbot.md](../ai/chatbot.md) | Source and offline checks; live provider or environment unverified |
@@ -15,6 +17,6 @@ Coverage is tied to code and validation scope, not to the number of files produc
 | Frontend and Arabic | [frontend/src/i18n/index.jsx](../../frontend/src/i18n/index.jsx) | [frontend/src/test/AuthFlow.test.jsx](../../frontend/src/test/AuthFlow.test.jsx) | [docs/frontend/architecture.md](../frontend/architecture.md) | Source and offline checks; live provider or environment unverified |
 | Guarded deployment | [deploy/staging-cicd/guarded_release.py](../../deploy/staging-cicd/guarded_release.py) | [deploy/staging-cicd/test_guarded_release.py](../../deploy/staging-cicd/test_guarded_release.py) | [docs/operations/deployment-and-runbooks.md](../operations/deployment-and-runbooks.md) | Source and offline checks; live provider or environment unverified |
 
-The 104 HTTP operation inventory is checked against registration, and every table/constraint/index produced by 22 isolated migrations appears in the schema appendix. This does not establish live-catalog equivalence. Research provenance and external model correctness remain gaps even where contract tests pass.
+The 121 HTTP operation inventory is checked against registration, and every table/constraint/index produced by 25 isolated migrations appears in the schema appendix. This does not establish live-catalog equivalence. Research provenance and external model correctness remain gaps even where contract tests pass.
 
 [Documentation index](../README.md)

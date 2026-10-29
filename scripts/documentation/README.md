@@ -20,7 +20,7 @@ Use the Codex bundled Python and Node runtimes returned by load_workspace_depend
 
 catalog_schema.cjs accepts the repository whose backend dependencies supply PGlite, the source repository root and an output JSON path. It runs only fresh in-memory SQL replays and does not use environment database credentials. The output records columns, constraints and indexes for both domains. Refresh the schema dictionary and ER diagrams after comparing the catalog with SQL and access-layer changes; NOT NULL is represented by required in column tables.
 
-Route inventory changes require inspection of router-wide middleware, parameterized paths and computed registrations; the validator compares the source-linked inventory with OpenAPI. The four computed chatbot shared-document methods are explicitly represented. A matching inventory cannot prove every payload branch was modeled.
+Route inventory changes require inspection of router-wide middleware, parameterized paths and computed registrations; the validator compares the source-linked inventory with OpenAPI. The four computed chatbot shared-document methods, visual cancel/retry and PDF templates, and the constrained visual static-file regex family are explicitly represented. A matching inventory cannot prove every payload branch was modeled.
 
 The literature review is purposive. Recheck primary references and preserve study design, outcome denominator, comparator and version whenever updating it. Do not convert external study outcomes into EduFusion results.
 

@@ -1,6 +1,6 @@
 # EduFusion AI documentation
 
-Version 1.0, prepared 29 October 2026 against d74dc9b81365adc4945161959b4f6cd13b6308ad.
+Version 1.1, prepared 29 October 2026 against 14d0063ec6696f6f83d692abda06131ffc3abf28.
 
 Start with the [complete official report](official/EDUFUSION_PROJECT_DOCUMENTATION.md), [executive summary](official/EXECUTIVE_SUMMARY.md) or [fact sheet](official/PROJECT_FACT_SHEET.md). The official report includes all technical chapters and appendices and is the full export source.
 
@@ -13,7 +13,12 @@ Start with the [complete official report](official/EDUFUSION_PROJECT_DOCUMENTATI
 
 - [Literature Review Related Work and Educational Impact](research/literature-review-and-educational-impact.md)
 
+- [Independent learner guide](guides/learner-guide.md)
+
 ## Explanation and reference
+
+- [Registration and learner access](api/registration-and-learner-access.md)
+- [Visual study notes](ai/visual-study-notes.md)
 
 - [Project overview and scope](product/overview.md)
 - [Requirements and use cases](product/requirements-and-use-cases.md)

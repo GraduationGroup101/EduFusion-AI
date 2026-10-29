@@ -14,7 +14,9 @@ Browser sessions idle out after 12 hours; persistent sessions have seven-day sli
 | --- | --- | --- |
 | POST /auth/login | username, password, optional boolean remember | user object and cookie; no returned token |
 | POST /auth/google/start | intent login/signup/link, optional safe returnTo | URL to navigate; flow cookie |
-| POST /auth/google/complete-signup | Student registration profile and PIN, verified pending Google identity | 201 user; transaction creates student and enrollment |
+| POST /auth/google/complete-signup | display_name, education_level, optional age_band/gender; verified pending Google identity | 201 learner; no academic records |
+| POST /auth/signup/email and /auth/signup/verify | Email/lang, then six-digit code bound to signup cookie | Enabled PIN-signup verification flow |
+| POST /auth/register-student | Verified email flow plus validated academic profile and PIN | 201 student/enrollment through scoped registration function |
 | POST /auth/change-credential | new_secret, current_secret unless recent Google verification | Updates own PIN/password; revokes other sessions |
 | GET or POST /student/prediction | Optional code_module and code_presentation query | GET may use current-day cache; POST bypasses cache but upstream inference remains GET |
 | PUT /student/scenarios/{enrollment_id} | Scenario inputs/activity accepted by saveScenario validation | Saved isolated JSON and revision; no academic mutation |
@@ -38,7 +40,7 @@ Chatbot failures have string error, code and retryability metadata with a reques
 
 ## Idempotency and compatibility
 
-Clock commands, learning queue requests, quiz attempts and oral preparation have explicit request keys where implemented. Reuse the same key for a network retry of the same operation; do not use one key for different payloads. The student /prediction-data/{enrollment_id} PUT alias saves an isolated scenario. /scenarios/{enrollment_id}/actual is deliberately rejected. POST /auth/register-student is deliberately closed. These are API behavior, not absent implementations to silently omit.
+Clock commands, learning queue requests, quiz attempts and oral preparation have explicit request keys where implemented. Reuse the same key for a network retry of the same operation; do not use one key for different payloads. The student /prediction-data/{enrollment_id} PUT alias saves an isolated scenario. /scenarios/{enrollment_id}/actual is deliberately rejected. POST /auth/register-student is feature-gated and requires an unconsumed verified email flow; it is no longer a permanently closed compatibility route. These are API behavior, not absent implementations to silently omit.
 
 Evidence: [backend/src/app.js](../../backend/src/app.js), [backend/src/middleware/csrf.js](../../backend/src/middleware/csrf.js), [backend/src/lib/session.js](../../backend/src/lib/session.js), [backend/src/lib/legacySession.js](../../backend/src/lib/legacySession.js), [backend/src/routes/questionGenerator.js](../../backend/src/routes/questionGenerator.js), [backend/src/routes/chatbot.js](../../backend/src/routes/chatbot.js), [backend/src/routes/student.js](../../backend/src/routes/student.js), [backend/src/routes/lectureStudy.js](../../backend/src/routes/lectureStudy.js), [backend/src/routes/oralExam.js](../../backend/src/routes/oralExam.js).
 

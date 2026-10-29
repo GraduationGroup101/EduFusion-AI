@@ -67,224 +67,245 @@
     "path": "/api/auth/change-credential",
     "role": "authenticated",
     "source": "backend/src/routes/auth.js",
-    "line": 242
+    "line": 253
   },
   {
     "method": "GET",
     "path": "/api/auth/google/callback",
     "role": "public",
     "source": "backend/src/routes/authGoogle.js",
-    "line": 122
+    "line": 129
   },
   {
     "method": "POST",
     "path": "/api/auth/google/complete-signup",
     "role": "public",
     "source": "backend/src/routes/authGoogle.js",
-    "line": 215
+    "line": 222
   },
   {
     "method": "DELETE",
     "path": "/api/auth/google/link",
     "role": "authenticated",
     "source": "backend/src/routes/authGoogle.js",
-    "line": 265
+    "line": 262
   },
   {
     "method": "GET",
     "path": "/api/auth/google/pending",
     "role": "public",
     "source": "backend/src/routes/authGoogle.js",
-    "line": 204
+    "line": 211
   },
   {
     "method": "POST",
     "path": "/api/auth/google/start",
     "role": "public",
     "source": "backend/src/routes/authGoogle.js",
-    "line": 82
+    "line": 89
   },
   {
     "method": "POST",
     "path": "/api/auth/legacy-session",
     "role": "public",
     "source": "backend/src/routes/auth.js",
-    "line": 126
+    "line": 131
   },
   {
     "method": "POST",
     "path": "/api/auth/login",
     "role": "public",
     "source": "backend/src/routes/auth.js",
-    "line": 83
+    "line": 85
   },
   {
     "method": "POST",
     "path": "/api/auth/logout",
     "role": "authenticated",
     "source": "backend/src/routes/auth.js",
-    "line": 184
+    "line": 195
   },
   {
     "method": "POST",
     "path": "/api/auth/logout-all",
     "role": "authenticated",
     "source": "backend/src/routes/auth.js",
-    "line": 195
+    "line": 206
   },
   {
     "method": "GET",
     "path": "/api/auth/me",
     "role": "authenticated",
     "source": "backend/src/routes/auth.js",
-    "line": 166
+    "line": 177
   },
   {
     "method": "GET",
     "path": "/api/auth/providers",
     "role": "public",
     "source": "backend/src/routes/auth.js",
-    "line": 145
+    "line": 157
   },
   {
     "method": "POST",
     "path": "/api/auth/register-student",
     "role": "public",
-    "source": "backend/src/routes/auth.js",
-    "line": 159
+    "source": "backend/src/routes/authSignup.js",
+    "line": 175
   },
   {
     "method": "GET",
     "path": "/api/auth/registration-courses",
     "role": "public",
     "source": "backend/src/routes/auth.js",
-    "line": 150
+    "line": 162
   },
   {
     "method": "GET",
     "path": "/api/auth/sessions",
     "role": "authenticated",
     "source": "backend/src/routes/auth.js",
-    "line": 206
+    "line": 217
   },
   {
     "method": "DELETE",
     "path": "/api/auth/sessions/:id",
     "role": "authenticated",
     "source": "backend/src/routes/auth.js",
-    "line": 216
+    "line": 227
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/signup/email",
+    "role": "public",
+    "source": "backend/src/routes/authSignup.js",
+    "line": 86
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/signup/pending",
+    "role": "public",
+    "source": "backend/src/routes/authSignup.js",
+    "line": 163
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/signup/verify",
+    "role": "public",
+    "source": "backend/src/routes/authSignup.js",
+    "line": 119
   },
   {
     "method": "POST",
     "path": "/api/chatbot/chat",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 64
+    "line": 65
   },
   {
     "method": "GET",
     "path": "/api/chatbot/documents",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 198
+    "line": 199
   },
   {
     "method": "POST",
     "path": "/api/chatbot/documents",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 243
+    "line": 244
   },
   {
     "method": "DELETE",
     "path": "/api/chatbot/documents/:id",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 252
+    "line": 253
   },
   {
     "method": "GET",
     "path": "/api/chatbot/documents/:id/content",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 208
+    "line": 209
   },
   {
     "method": "POST",
     "path": "/api/chatbot/documents/from-lecture/:jobId",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 257
+    "line": 258
   },
   {
     "method": "GET",
     "path": "/api/chatbot/health",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 135
+    "line": 136
   },
   {
     "method": "DELETE",
     "path": "/api/chatbot/history/:session_id",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 180
+    "line": 181
   },
   {
     "method": "GET",
     "path": "/api/chatbot/history/:session_id",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 158
+    "line": 159
   },
   {
     "method": "GET",
     "path": "/api/chatbot/shared/documents",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 212
+    "line": 213
   },
   {
     "method": "POST",
     "path": "/api/chatbot/shared/documents",
     "role": "admin",
     "source": "backend/src/routes/chatbot.js",
-    "line": 223
+    "line": 224
   },
   {
     "method": "DELETE",
     "path": "/api/chatbot/shared/documents/:id",
     "role": "admin",
     "source": "backend/src/routes/chatbot.js",
-    "line": 235
+    "line": 236
   },
   {
     "method": "GET",
     "path": "/api/chatbot/shared/documents/:id",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 215
+    "line": 216
   },
   {
     "method": "PATCH",
     "path": "/api/chatbot/shared/documents/:id",
     "role": "admin",
     "source": "backend/src/routes/chatbot.js",
-    "line": 235
+    "line": 236
   },
   {
     "method": "PUT",
     "path": "/api/chatbot/shared/documents/:id",
     "role": "admin",
     "source": "backend/src/routes/chatbot.js",
-    "line": 223
+    "line": 224
   },
   {
     "method": "GET",
     "path": "/api/chatbot/shared/documents/:id/content",
     "role": "authenticated",
     "source": "backend/src/routes/chatbot.js",
-    "line": 219
+    "line": 220
   },
   {
     "method": "GET",
@@ -326,329 +347,433 @@
     "path": "/api/health",
     "role": "public",
     "source": "backend/src/app.js",
-    "line": 28
+    "line": 30
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/admin/saves",
     "role": "admin",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 162
+    "line": 163
   },
   {
     "method": "POST",
     "path": "/api/lecture-scribe/callback",
     "role": "provider signature",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 39
+    "line": 40
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/health",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 57
+    "line": 58
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/jobs",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 147
+    "line": 148
   },
   {
     "method": "POST",
     "path": "/api/lecture-scribe/jobs",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 93
+    "line": 94
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/jobs/:jobId",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 186
+    "line": 187
   },
   {
     "method": "DELETE",
     "path": "/api/lecture-scribe/jobs/:jobId/chat",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 244
+    "line": 245
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/jobs/:jobId/chat",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 227
+    "line": 228
   },
   {
     "method": "POST",
     "path": "/api/lecture-scribe/jobs/:jobId/chat",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 231
+    "line": 232
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/jobs/:jobId/quizzes",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 248
+    "line": 249
   },
   {
     "method": "POST",
     "path": "/api/lecture-scribe/jobs/:jobId/quizzes",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 252
+    "line": 253
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/jobs/:jobId/transcript",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 202
+    "line": 203
   },
   {
     "method": "GET",
     "path": "/api/lecture-scribe/tools/status",
     "role": "authenticated",
     "source": "backend/src/routes/lectureScribe.js",
-    "line": 61
+    "line": 62
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/front/:file",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 135,
+    "expressPattern": "/^\\/front\\/(.+)$/",
+    "note": "Allowlisted file remainder may include slashes; constrained by FRONT_FILE, not arbitrary filesystem access"
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/visual/open",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 109
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/reader",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 121
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/requests",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 85
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/visual/requests",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 90
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/visual/requests/:rid/cancel",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 99,
+    "dynamic": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/visual/requests/:rid/retry",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 99,
+    "dynamic": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/status",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 74
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/visual-notes/health",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 145
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/visual-notes/jobs/:job",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 150
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/visual-notes/jobs/:job/assets/:name",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 165
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/visual-notes/jobs/:job/export.pdf",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 173,
+    "dynamic": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/visual-notes/jobs/:job/notes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 157
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/visual/visual-notes/jobs/:job/notes.pdf",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureVisual.js",
+    "line": 173,
+    "dynamic": true
   },
   {
     "method": "GET",
     "path": "/api/lecture-study/admin/lectures",
     "role": "admin",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 57
+    "line": 58
   },
   {
     "method": "GET",
     "path": "/api/lecture-study/admin/lectures/:id",
     "role": "admin",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 61
+    "line": 62
   },
   {
     "method": "POST",
     "path": "/api/lecture-study/import",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 70
+    "line": 71
   },
   {
     "method": "GET",
     "path": "/api/lecture-study/jobs/:id",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 143
+    "line": 144
   },
   {
     "method": "POST",
     "path": "/api/lecture-study/jobs/:id/retry",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 144
-  },
-  {
-    "method": "GET",
-    "path": "/api/lecture-study/lectures",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 53
-  },
-  {
-    "method": "POST",
-    "path": "/api/lecture-study/lectures",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 64
-  },
-  {
-    "method": "DELETE",
-    "path": "/api/lecture-study/lectures/:id",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 118
-  },
-  {
-    "method": "GET",
-    "path": "/api/lecture-study/lectures/:id",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 116
-  },
-  {
-    "method": "GET",
-    "path": "/api/lecture-study/lectures/:id/attempts",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 142
-  },
-  {
-    "method": "DELETE",
-    "path": "/api/lecture-study/lectures/:id/messages",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 128
-  },
-  {
-    "method": "GET",
-    "path": "/api/lecture-study/lectures/:id/messages",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 121
-  },
-  {
-    "method": "POST",
-    "path": "/api/lecture-study/lectures/:id/messages",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 122
-  },
-  {
-    "method": "GET",
-    "path": "/api/lecture-study/lectures/:id/quizzes",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 132
-  },
-  {
-    "method": "POST",
-    "path": "/api/lecture-study/lectures/:id/quizzes",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
-    "line": 133
-  },
-  {
-    "method": "GET",
-    "path": "/api/lecture-study/lectures/:id/recommendations",
-    "role": "authenticated",
-    "source": "backend/src/routes/lectureStudy.js",
     "line": 145
   },
   {
     "method": "GET",
-    "path": "/api/lecture-study/lectures/:id/transcript",
+    "path": "/api/lecture-study/lectures",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 54
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/lectures",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 65
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lecture-study/lectures/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 119
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
     "line": 117
   },
   {
     "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/attempts",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 143
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lecture-study/lectures/:id/messages",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 129
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/messages",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 122
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/lectures/:id/messages",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 123
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/quizzes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 133
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/lectures/:id/quizzes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 134
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/recommendations",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 146
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/transcript",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 118
+  },
+  {
+    "method": "GET",
     "path": "/api/lecture-study/quizzes/:id",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 137
+    "line": 138
   },
   {
     "method": "POST",
     "path": "/api/lecture-study/quizzes/:id/attempts",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 138
+    "line": 139
   },
   {
     "method": "GET",
     "path": "/api/lecture-study/status",
     "role": "authenticated",
     "source": "backend/src/routes/lectureStudy.js",
-    "line": 45
+    "line": 46
   },
   {
     "method": "GET",
     "path": "/api/oral-exam/materials",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 24
+    "line": 25
   },
   {
     "method": "POST",
     "path": "/api/oral-exam/materials/extract",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 39
+    "line": 40
   },
   {
     "method": "GET",
-    "path": "/api/oral-exam/sessions",
-    "role": "authenticated",
-    "source": "backend/src/routes/oralExam.js",
-    "line": 52
-  },
-  {
-    "method": "POST",
     "path": "/api/oral-exam/sessions",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
     "line": 53
   },
   {
+    "method": "POST",
+    "path": "/api/oral-exam/sessions",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 54
+  },
+  {
     "method": "DELETE",
     "path": "/api/oral-exam/sessions/:id",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 66
+    "line": 67
   },
   {
     "method": "GET",
     "path": "/api/oral-exam/sessions/:id",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 62
+    "line": 63
   },
   {
     "method": "POST",
     "path": "/api/oral-exam/sessions/:id/end",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 77
+    "line": 78
   },
   {
     "method": "POST",
     "path": "/api/oral-exam/sessions/:id/evaluation",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 88
+    "line": 89
   },
   {
     "method": "POST",
     "path": "/api/oral-exam/sessions/:id/start",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 70
+    "line": 71
   },
   {
     "method": "GET",
     "path": "/api/oral-exam/status",
     "role": "authenticated",
     "source": "backend/src/routes/oralExam.js",
-    "line": 22
+    "line": 23
   },
   {
     "method": "POST",
     "path": "/api/question-generator/generate",
     "role": "authenticated",
     "source": "backend/src/routes/questionGenerator.js",
-    "line": 27
+    "line": 43
   },
   {
     "method": "GET",
     "path": "/api/question-generator/health",
     "role": "authenticated",
     "source": "backend/src/routes/questionGenerator.js",
-    "line": 12
+    "line": 14
   },
   {
     "method": "GET",
     "path": "/api/ready",
     "role": "public",
     "source": "backend/src/app.js",
-    "line": 29
+    "line": 31
   },
   {
     "method": "GET",

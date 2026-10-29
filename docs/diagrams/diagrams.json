@@ -6,7 +6,7 @@
     "nodes": [
       [
         "users",
-        "Students and staff",
+        "Learners students and staff",
         40,
         200
       ],
@@ -33,6 +33,12 @@
         "Language and speech APIs",
         660,
         350
+      ],
+      [
+        "mail",
+        "SMTP email delivery",
+        660,
+        500
       ]
     ],
     "edges": [
@@ -55,6 +61,11 @@
         "ui",
         "voice",
         "Model and speech"
+      ],
+      [
+        "ui",
+        "mail",
+        "Verification email"
       ]
     ]
   },
@@ -476,6 +487,18 @@
         "oral_exam_turns",
         360,
         730
+      ],
+      [
+        "profile",
+        "learner_profiles",
+        40,
+        550
+      ],
+      [
+        "email",
+        "email_verifications no FK",
+        40,
+        730
       ]
     ],
     "edges": [
@@ -523,6 +546,11 @@
         "turns",
         "oral",
         "FK session cascade"
+      ],
+      [
+        "profile",
+        "users",
+        "FK app_user_id cascade"
       ]
     ]
   },
@@ -681,12 +709,12 @@
       [
         1,
         3,
-        "Atomic student enrollment and link"
+        "Atomic learner account profile and link"
       ],
       [
         1,
         0,
-        "Cookie and student profile"
+        "Cookie and learner profile"
       ]
     ]
   },

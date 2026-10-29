@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "EduFusion AI Gateway API",
-    "version": "1.0",
-    "description": "Baseline d74dc9b81365adc4945161959b4f6cd13b6308ad, 2026-10-29. All 104 HTTP registrations. Cookie sessions apply to protected browser routes. Provider responses without an established stable full schema are intentionally unconstrained. Oral Exam WebSocket is documented separately. This is not a production server inventory."
+    "version": "1.1",
+    "description": "Baseline 14d0063ec6696f6f83d692abda06131ffc3abf28, 2026-10-29. Complete HTTP operation patterns, including constrained visual static route. Cookie sessions, public Google learners and email-verified optional student signup. Provider JSON remains intentionally unconstrained where no stable complete DTO is established."
   },
   "servers": [
     {
@@ -191,6 +191,55 @@
             ]
           }
         }
+      },
+      "LearnerProfile": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "education_level"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "education_level": {
+            "type": "string",
+            "enum": [
+              "school",
+              "secondary",
+              "university",
+              "postgraduate",
+              "self_learner"
+            ]
+          },
+          "age_band": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "under_18",
+              "18_24",
+              "25_34",
+              "35_44",
+              "45_plus",
+              null
+            ]
+          },
+          "gender": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "male",
+              "female",
+              null
+            ]
+          }
+        }
       }
     }
   },
@@ -199,7 +248,7 @@
       "get": {
         "operationId": "get__api_admin_clock",
         "summary": "GET /api/admin/clock",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L45. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L45. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -234,7 +283,7 @@
       "post": {
         "operationId": "post__api_admin_clock_reset",
         "summary": "POST /api/admin/clock/reset",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L65. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L65. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -279,7 +328,7 @@
       "post": {
         "operationId": "post__api_admin_clock_reset_all",
         "summary": "POST /api/admin/clock/reset-all",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L63. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L63. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -324,7 +373,7 @@
       "post": {
         "operationId": "post__api_admin_clock_tick",
         "summary": "POST /api/admin/clock/tick",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L64. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L64. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -369,7 +418,7 @@
       "post": {
         "operationId": "post__api_admin_clock_tick_all",
         "summary": "POST /api/admin/clock/tick-all",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L62. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L62. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -414,7 +463,7 @@
       "get": {
         "operationId": "get__api_admin_predictions_risk_counts",
         "summary": "GET /api/admin/predictions/risk-counts",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L30. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L30. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -449,7 +498,7 @@
       "post": {
         "operationId": "post__api_admin_predictions_run_demo",
         "summary": "POST /api/admin/predictions/run-demo",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L33. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L33. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -494,7 +543,7 @@
       "get": {
         "operationId": "get__api_admin_students_id_student_prediction",
         "summary": "GET /api/admin/students/:id_student/prediction",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L36. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L36. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -538,7 +587,7 @@
       "get": {
         "operationId": "get__api_admin_students_at_risk",
         "summary": "GET /api/admin/students/at-risk",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L21. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js#L21. Feature gates and owner checks apply.",
         "tags": [
           "admin"
         ],
@@ -573,12 +622,12 @@
       "post": {
         "operationId": "post__api_auth_change_credential",
         "summary": "POST /api/auth/change-credential",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L242. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L253. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 242,
+        "x-source-line": 253,
         "x-access": "authenticated",
         "security": [
           {
@@ -618,12 +667,12 @@
       "get": {
         "operationId": "get__api_auth_google_callback",
         "summary": "GET /api/auth/google/callback",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L122. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js#L129. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/authGoogle.js",
-        "x-source-line": 122,
+        "x-source-line": 129,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -641,12 +690,12 @@
       "post": {
         "operationId": "post__api_auth_google_complete_signup",
         "summary": "POST /api/auth/google/complete-signup",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L215. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js#L222. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/authGoogle.js",
-        "x-source-line": 215,
+        "x-source-line": 222,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -662,19 +711,29 @@
             "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
           }
         },
-        "parameters": []
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LearnerProfile"
+              }
+            }
+          }
+        }
       }
     },
     "/api/auth/google/link": {
       "delete": {
         "operationId": "delete__api_auth_google_link",
         "summary": "DELETE /api/auth/google/link",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L265. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js#L262. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/authGoogle.js",
-        "x-source-line": 265,
+        "x-source-line": 262,
         "x-access": "authenticated",
         "security": [
           {
@@ -714,12 +773,12 @@
       "get": {
         "operationId": "get__api_auth_google_pending",
         "summary": "GET /api/auth/google/pending",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L204. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js#L211. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/authGoogle.js",
-        "x-source-line": 204,
+        "x-source-line": 211,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -742,12 +801,12 @@
       "post": {
         "operationId": "post__api_auth_google_start",
         "summary": "POST /api/auth/google/start",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L82. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js#L89. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/authGoogle.js",
-        "x-source-line": 82,
+        "x-source-line": 89,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -770,12 +829,12 @@
       "post": {
         "operationId": "post__api_auth_legacy_session",
         "summary": "POST /api/auth/legacy-session",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L126. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L131. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 126,
+        "x-source-line": 131,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -798,12 +857,12 @@
       "post": {
         "operationId": "post__api_auth_login",
         "summary": "POST /api/auth/login",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L83. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L85. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 83,
+        "x-source-line": 85,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -836,52 +895,7 @@
       "post": {
         "operationId": "post__api_auth_logout",
         "summary": "POST /api/auth/logout",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L184. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
-        "tags": [
-          "auth"
-        ],
-        "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 184,
-        "x-access": "authenticated",
-        "security": [
-          {
-            "secureSession": []
-          },
-          {
-            "developmentSession": []
-          }
-        ],
-        "responses": {
-          "2XX": {
-            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "default": {
-            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
-          }
-        },
-        "parameters": [
-          {
-            "name": "X-Requested-With",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
-          }
-        ]
-      }
-    },
-    "/api/auth/logout-all": {
-      "post": {
-        "operationId": "post__api_auth_logout_all",
-        "summary": "POST /api/auth/logout-all",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L195. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L195. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
@@ -922,16 +936,61 @@
         ]
       }
     },
-    "/api/auth/me": {
-      "get": {
-        "operationId": "get__api_auth_me",
-        "summary": "GET /api/auth/me",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L166. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+    "/api/auth/logout-all": {
+      "post": {
+        "operationId": "post__api_auth_logout_all",
+        "summary": "POST /api/auth/logout-all",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L206. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 166,
+        "x-source-line": 206,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "get__api_auth_me",
+        "summary": "GET /api/auth/me",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L177. Feature gates and owner checks apply.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 177,
         "x-access": "authenticated",
         "security": [
           {
@@ -961,12 +1020,12 @@
       "get": {
         "operationId": "get__api_auth_providers",
         "summary": "GET /api/auth/providers",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L145. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L157. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 145,
+        "x-source-line": 157,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -989,17 +1048,20 @@
       "post": {
         "operationId": "post__api_auth_register_student",
         "summary": "POST /api/auth/register-student",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L159. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js#L175. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
-        "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 159,
+        "x-source": "backend/src/routes/authSignup.js",
+        "x-source-line": 175,
         "x-access": "public",
         "security": [],
         "responses": {
-          "403": {
-            "description": "Compatibility route deliberately rejects this operation"
+          "201": {
+            "description": "Email-verified student and enrollment created"
+          },
+          "default": {
+            "description": "Signup disabled, missing/expired verification or invalid/conflicting academic profile"
           }
         },
         "parameters": []
@@ -1009,12 +1071,12 @@
       "get": {
         "operationId": "get__api_auth_registration_courses",
         "summary": "GET /api/auth/registration-courses",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L150. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L162. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 150,
+        "x-source-line": 162,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -1037,12 +1099,12 @@
       "get": {
         "operationId": "get__api_auth_sessions",
         "summary": "GET /api/auth/sessions",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L206. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L217. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 206,
+        "x-source-line": 217,
         "x-access": "authenticated",
         "security": [
           {
@@ -1072,12 +1134,12 @@
       "delete": {
         "operationId": "delete__api_auth_sessions_id",
         "summary": "DELETE /api/auth/sessions/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L216. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js#L227. Feature gates and owner checks apply.",
         "tags": [
           "auth"
         ],
         "x-source": "backend/src/routes/auth.js",
-        "x-source-line": 216,
+        "x-source-line": 227,
         "x-access": "authenticated",
         "security": [
           {
@@ -1121,16 +1183,85 @@
         ]
       }
     },
+    "/api/auth/signup/email": {
+      "post": {
+        "operationId": "post__api_auth_signup_email",
+        "summary": "POST /api/auth/signup/email",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js#L86. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/authSignup.js",
+        "x-source-line": 86,
+        "x-access": "public",
+        "security": []
+      }
+    },
+    "/api/auth/signup/pending": {
+      "get": {
+        "operationId": "get__api_auth_signup_pending",
+        "summary": "GET /api/auth/signup/pending",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js#L163. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/authSignup.js",
+        "x-source-line": 163,
+        "x-access": "public",
+        "security": []
+      }
+    },
+    "/api/auth/signup/verify": {
+      "post": {
+        "operationId": "post__api_auth_signup_verify",
+        "summary": "POST /api/auth/signup/verify",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js#L119. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/authSignup.js",
+        "x-source-line": 119,
+        "x-access": "public",
+        "security": []
+      }
+    },
     "/api/chatbot/chat": {
       "post": {
         "operationId": "post__api_chatbot_chat",
         "summary": "POST /api/chatbot/chat",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L64. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L65. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 64,
+        "x-source-line": 65,
         "x-access": "authenticated",
         "security": [
           {
@@ -1180,12 +1311,12 @@
       "get": {
         "operationId": "get__api_chatbot_documents",
         "summary": "GET /api/chatbot/documents",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L198. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L199. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 198,
+        "x-source-line": 199,
         "x-access": "authenticated",
         "security": [
           {
@@ -1213,12 +1344,12 @@
       "post": {
         "operationId": "post__api_chatbot_documents",
         "summary": "POST /api/chatbot/documents",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L243. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L244. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 243,
+        "x-source-line": 244,
         "x-access": "authenticated",
         "security": [
           {
@@ -1258,12 +1389,12 @@
       "delete": {
         "operationId": "delete__api_chatbot_documents_id",
         "summary": "DELETE /api/chatbot/documents/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L252. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L253. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 252,
+        "x-source-line": 253,
         "x-access": "authenticated",
         "security": [
           {
@@ -1311,12 +1442,12 @@
       "get": {
         "operationId": "get__api_chatbot_documents_id_content",
         "summary": "GET /api/chatbot/documents/:id/content",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L208. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L209. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 208,
+        "x-source-line": 209,
         "x-access": "authenticated",
         "security": [
           {
@@ -1358,12 +1489,12 @@
       "post": {
         "operationId": "post__api_chatbot_documents_from_lecture_jobId",
         "summary": "POST /api/chatbot/documents/from-lecture/:jobId",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L257. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L258. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 257,
+        "x-source-line": 258,
         "x-access": "authenticated",
         "security": [
           {
@@ -1411,12 +1542,12 @@
       "get": {
         "operationId": "get__api_chatbot_health",
         "summary": "GET /api/chatbot/health",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L135. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L136. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 135,
+        "x-source-line": 136,
         "x-access": "authenticated",
         "security": [
           {
@@ -1446,12 +1577,12 @@
       "delete": {
         "operationId": "delete__api_chatbot_history_session_id",
         "summary": "DELETE /api/chatbot/history/:session_id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L180. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L181. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 180,
+        "x-source-line": 181,
         "x-access": "authenticated",
         "security": [
           {
@@ -1497,12 +1628,12 @@
       "get": {
         "operationId": "get__api_chatbot_history_session_id",
         "summary": "GET /api/chatbot/history/:session_id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L158. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L159. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 158,
+        "x-source-line": 159,
         "x-access": "authenticated",
         "security": [
           {
@@ -1541,12 +1672,12 @@
       "get": {
         "operationId": "get__api_chatbot_shared_documents",
         "summary": "GET /api/chatbot/shared/documents",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L212. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L213. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 212,
+        "x-source-line": 213,
         "x-access": "authenticated",
         "security": [
           {
@@ -1574,12 +1705,12 @@
       "post": {
         "operationId": "post__api_chatbot_shared_documents",
         "summary": "POST /api/chatbot/shared/documents",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L223. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L224. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 223,
+        "x-source-line": 224,
         "x-access": "admin",
         "security": [
           {
@@ -1619,12 +1750,12 @@
       "delete": {
         "operationId": "delete__api_chatbot_shared_documents_id",
         "summary": "DELETE /api/chatbot/shared/documents/:id",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L235. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L236. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 235,
+        "x-source-line": 236,
         "x-access": "admin",
         "security": [
           {
@@ -1670,12 +1801,12 @@
       "get": {
         "operationId": "get__api_chatbot_shared_documents_id",
         "summary": "GET /api/chatbot/shared/documents/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L215. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L216. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 215,
+        "x-source-line": 216,
         "x-access": "authenticated",
         "security": [
           {
@@ -1712,12 +1843,12 @@
       "patch": {
         "operationId": "patch__api_chatbot_shared_documents_id",
         "summary": "PATCH /api/chatbot/shared/documents/:id",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L235. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L236. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 235,
+        "x-source-line": 236,
         "x-access": "admin",
         "security": [
           {
@@ -1763,12 +1894,12 @@
       "put": {
         "operationId": "put__api_chatbot_shared_documents_id",
         "summary": "PUT /api/chatbot/shared/documents/:id",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L223. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L224. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 223,
+        "x-source-line": 224,
         "x-access": "admin",
         "security": [
           {
@@ -1816,12 +1947,12 @@
       "get": {
         "operationId": "get__api_chatbot_shared_documents_id_content",
         "summary": "GET /api/chatbot/shared/documents/:id/content",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L219. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js#L220. Feature gates and owner checks apply.",
         "tags": [
           "chatbot"
         ],
         "x-source": "backend/src/routes/chatbot.js",
-        "x-source-line": 219,
+        "x-source-line": 220,
         "x-access": "authenticated",
         "security": [
           {
@@ -1863,7 +1994,7 @@
       "get": {
         "operationId": "get__api_dashboard_course_stats",
         "summary": "GET /api/dashboard/course-stats",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L68. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js#L68. Feature gates and owner checks apply.",
         "tags": [
           "dashboard"
         ],
@@ -1898,7 +2029,7 @@
       "get": {
         "operationId": "get__api_dashboard_predictions_recent",
         "summary": "GET /api/dashboard/predictions/recent",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L41. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js#L41. Feature gates and owner checks apply.",
         "tags": [
           "dashboard"
         ],
@@ -1933,7 +2064,7 @@
       "get": {
         "operationId": "get__api_dashboard_risk_distribution",
         "summary": "GET /api/dashboard/risk-distribution",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L55. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js#L55. Feature gates and owner checks apply.",
         "tags": [
           "dashboard"
         ],
@@ -1968,7 +2099,7 @@
       "get": {
         "operationId": "get__api_dashboard_stats",
         "summary": "GET /api/dashboard/stats",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L14. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js#L14. Feature gates and owner checks apply.",
         "tags": [
           "dashboard"
         ],
@@ -2003,7 +2134,7 @@
       "get": {
         "operationId": "get__api_dashboard_student_summary",
         "summary": "GET /api/dashboard/student-summary",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L27. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js#L27. Feature gates and owner checks apply.",
         "tags": [
           "dashboard"
         ],
@@ -2038,12 +2169,12 @@
       "get": {
         "operationId": "get__api_health",
         "summary": "GET /api/health",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js#L28. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js#L30. Feature gates and owner checks apply.",
         "tags": [
           "health"
         ],
         "x-source": "backend/src/app.js",
-        "x-source-line": 28,
+        "x-source-line": 30,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -2066,12 +2197,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_admin_saves",
         "summary": "GET /api/lecture-scribe/admin/saves",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L162. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L163. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 162,
+        "x-source-line": 163,
         "x-access": "admin",
         "security": [
           {
@@ -2101,12 +2232,12 @@
       "post": {
         "operationId": "post__api_lecture_scribe_callback",
         "summary": "POST /api/lecture-scribe/callback",
-        "description": "Access: provider signature. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L39. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: provider signature. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L40. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 39,
+        "x-source-line": 40,
         "x-access": "provider signature",
         "security": [
           {
@@ -2134,12 +2265,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_health",
         "summary": "GET /api/lecture-scribe/health",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L57. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L58. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 57,
+        "x-source-line": 58,
         "x-access": "authenticated",
         "security": [
           {
@@ -2169,12 +2300,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_jobs",
         "summary": "GET /api/lecture-scribe/jobs",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L147. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L148. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 147,
+        "x-source-line": 148,
         "x-access": "authenticated",
         "security": [
           {
@@ -2202,12 +2333,12 @@
       "post": {
         "operationId": "post__api_lecture_scribe_jobs",
         "summary": "POST /api/lecture-scribe/jobs",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L93. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L94. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 93,
+        "x-source-line": 94,
         "x-access": "authenticated",
         "security": [
           {
@@ -2257,12 +2388,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_jobs_jobId",
         "summary": "GET /api/lecture-scribe/jobs/:jobId",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L186. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L187. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 186,
+        "x-source-line": 187,
         "x-access": "authenticated",
         "security": [
           {
@@ -2301,12 +2432,12 @@
       "delete": {
         "operationId": "delete__api_lecture_scribe_jobs_jobId_chat",
         "summary": "DELETE /api/lecture-scribe/jobs/:jobId/chat",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L244. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L245. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 244,
+        "x-source-line": 245,
         "x-access": "authenticated",
         "security": [
           {
@@ -2352,12 +2483,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_jobs_jobId_chat",
         "summary": "GET /api/lecture-scribe/jobs/:jobId/chat",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L227. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L228. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 227,
+        "x-source-line": 228,
         "x-access": "authenticated",
         "security": [
           {
@@ -2394,12 +2525,12 @@
       "post": {
         "operationId": "post__api_lecture_scribe_jobs_jobId_chat",
         "summary": "POST /api/lecture-scribe/jobs/:jobId/chat",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L231. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L232. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 231,
+        "x-source-line": 232,
         "x-access": "authenticated",
         "security": [
           {
@@ -2447,12 +2578,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_jobs_jobId_quizzes",
         "summary": "GET /api/lecture-scribe/jobs/:jobId/quizzes",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L248. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L249. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 248,
+        "x-source-line": 249,
         "x-access": "authenticated",
         "security": [
           {
@@ -2489,12 +2620,12 @@
       "post": {
         "operationId": "post__api_lecture_scribe_jobs_jobId_quizzes",
         "summary": "POST /api/lecture-scribe/jobs/:jobId/quizzes",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L252. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L253. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 252,
+        "x-source-line": 253,
         "x-access": "authenticated",
         "security": [
           {
@@ -2542,12 +2673,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_jobs_jobId_transcript",
         "summary": "GET /api/lecture-scribe/jobs/:jobId/transcript",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L202. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L203. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 202,
+        "x-source-line": 203,
         "x-access": "authenticated",
         "security": [
           {
@@ -2588,12 +2719,12 @@
       "get": {
         "operationId": "get__api_lecture_scribe_tools_status",
         "summary": "GET /api/lecture-scribe/tools/status",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L61. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js#L62. Feature gates and owner checks apply.",
         "tags": [
           "lecture-scribe"
         ],
         "x-source": "backend/src/routes/lectureScribe.js",
-        "x-source-line": 61,
+        "x-source-line": 62,
         "x-access": "authenticated",
         "security": [
           {
@@ -2619,16 +2750,515 @@
         "parameters": []
       }
     },
+    "/api/lecture-scribe/visual/front/{file}": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_front_file",
+        "summary": "GET /api/lecture-scribe/visual/front/:file",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L135. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 135,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "x-express-regexp": "/^\\/front\\/(.+)$/"
+      }
+    },
+    "/api/lecture-scribe/visual/open": {
+      "post": {
+        "operationId": "post__api_lecture_scribe_visual_open",
+        "summary": "POST /api/lecture-scribe/visual/open",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L109. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 109,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/reader": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_reader",
+        "summary": "GET /api/lecture-scribe/visual/reader",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L121. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 121,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/requests": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_requests",
+        "summary": "GET /api/lecture-scribe/visual/requests",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L85. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 85,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post__api_lecture_scribe_visual_requests",
+        "summary": "POST /api/lecture-scribe/visual/requests",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L90. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 90,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/requests/{rid}/cancel": {
+      "post": {
+        "operationId": "post__api_lecture_scribe_visual_requests_rid_cancel",
+        "summary": "POST /api/lecture-scribe/visual/requests/:rid/cancel",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L99. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 99,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/requests/{rid}/retry": {
+      "post": {
+        "operationId": "post__api_lecture_scribe_visual_requests_rid_retry",
+        "summary": "POST /api/lecture-scribe/visual/requests/:rid/retry",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L99. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 99,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/status": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_status",
+        "summary": "GET /api/lecture-scribe/visual/status",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L74. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 74,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/visual-notes/health": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_visual_notes_health",
+        "summary": "GET /api/lecture-scribe/visual/visual-notes/health",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L145. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 145,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/visual-notes/jobs/{job}": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_visual_notes_jobs_job",
+        "summary": "GET /api/lecture-scribe/visual/visual-notes/jobs/:job",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L150. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 150,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/visual-notes/jobs/{job}/assets/{name}": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_visual_notes_jobs_job_assets_name",
+        "summary": "GET /api/lecture-scribe/visual/visual-notes/jobs/:job/assets/:name",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L165. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 165,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/visual-notes/jobs/{job}/export.pdf": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_visual_notes_jobs_job_export_pdf",
+        "summary": "GET /api/lecture-scribe/visual/visual-notes/jobs/:job/export.pdf",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L173. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 173,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/visual-notes/jobs/{job}/notes": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_visual_notes_jobs_job_notes",
+        "summary": "GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L157. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 157,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/visual/visual-notes/jobs/{job}/notes.pdf": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_visual_visual_notes_jobs_job_notes_pdf",
+        "summary": "GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes.pdf",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Branch-dependent success; inspect source for JSON, HTML, static bytes or PDF media variants."
+          },
+          "default": {
+            "description": "Validation identity feature ownership quota or provider failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js#L173. Feature gates and owner checks apply.",
+        "x-source": "backend/src/routes/lectureVisual.js",
+        "x-source-line": 173,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ]
+      }
+    },
     "/api/lecture-study/admin/lectures": {
       "get": {
         "operationId": "get__api_lecture_study_admin_lectures",
         "summary": "GET /api/lecture-study/admin/lectures",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L57. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L58. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 57,
+        "x-source-line": 58,
         "x-access": "admin",
         "security": [
           {
@@ -2658,12 +3288,12 @@
       "get": {
         "operationId": "get__api_lecture_study_admin_lectures_id",
         "summary": "GET /api/lecture-study/admin/lectures/:id",
-        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L61. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: admin. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L62. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 61,
+        "x-source-line": 62,
         "x-access": "admin",
         "security": [
           {
@@ -2702,12 +3332,12 @@
       "post": {
         "operationId": "post__api_lecture_study_import",
         "summary": "POST /api/lecture-study/import",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L70. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L71. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 70,
+        "x-source-line": 71,
         "x-access": "authenticated",
         "security": [
           {
@@ -2747,12 +3377,12 @@
       "get": {
         "operationId": "get__api_lecture_study_jobs_id",
         "summary": "GET /api/lecture-study/jobs/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L143. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L144. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 143,
+        "x-source-line": 144,
         "x-access": "authenticated",
         "security": [
           {
@@ -2791,12 +3421,12 @@
       "post": {
         "operationId": "post__api_lecture_study_jobs_id_retry",
         "summary": "POST /api/lecture-study/jobs/:id/retry",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L144. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L145. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 144,
+        "x-source-line": 145,
         "x-access": "authenticated",
         "security": [
           {
@@ -2844,12 +3474,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures",
         "summary": "GET /api/lecture-study/lectures",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L53. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L54. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 53,
+        "x-source-line": 54,
         "x-access": "authenticated",
         "security": [
           {
@@ -2877,12 +3507,12 @@
       "post": {
         "operationId": "post__api_lecture_study_lectures",
         "summary": "POST /api/lecture-study/lectures",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L64. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L65. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 64,
+        "x-source-line": 65,
         "x-access": "authenticated",
         "security": [
           {
@@ -2922,12 +3552,12 @@
       "delete": {
         "operationId": "delete__api_lecture_study_lectures_id",
         "summary": "DELETE /api/lecture-study/lectures/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L118. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L119. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 118,
+        "x-source-line": 119,
         "x-access": "authenticated",
         "security": [
           {
@@ -2973,12 +3603,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures_id",
         "summary": "GET /api/lecture-study/lectures/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L116. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L117. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 116,
+        "x-source-line": 117,
         "x-access": "authenticated",
         "security": [
           {
@@ -3017,12 +3647,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures_id_attempts",
         "summary": "GET /api/lecture-study/lectures/:id/attempts",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L142. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L143. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 142,
+        "x-source-line": 143,
         "x-access": "authenticated",
         "security": [
           {
@@ -3061,12 +3691,12 @@
       "delete": {
         "operationId": "delete__api_lecture_study_lectures_id_messages",
         "summary": "DELETE /api/lecture-study/lectures/:id/messages",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L128. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L129. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 128,
+        "x-source-line": 129,
         "x-access": "authenticated",
         "security": [
           {
@@ -3112,12 +3742,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures_id_messages",
         "summary": "GET /api/lecture-study/lectures/:id/messages",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L121. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L122. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 121,
+        "x-source-line": 122,
         "x-access": "authenticated",
         "security": [
           {
@@ -3154,12 +3784,12 @@
       "post": {
         "operationId": "post__api_lecture_study_lectures_id_messages",
         "summary": "POST /api/lecture-study/lectures/:id/messages",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L122. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L123. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 122,
+        "x-source-line": 123,
         "x-access": "authenticated",
         "security": [
           {
@@ -3207,12 +3837,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures_id_quizzes",
         "summary": "GET /api/lecture-study/lectures/:id/quizzes",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L132. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L133. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 132,
+        "x-source-line": 133,
         "x-access": "authenticated",
         "security": [
           {
@@ -3249,12 +3879,12 @@
       "post": {
         "operationId": "post__api_lecture_study_lectures_id_quizzes",
         "summary": "POST /api/lecture-study/lectures/:id/quizzes",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L133. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L134. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 133,
+        "x-source-line": 134,
         "x-access": "authenticated",
         "security": [
           {
@@ -3302,12 +3932,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures_id_recommendations",
         "summary": "GET /api/lecture-study/lectures/:id/recommendations",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L145. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L146. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 145,
+        "x-source-line": 146,
         "x-access": "authenticated",
         "security": [
           {
@@ -3346,12 +3976,12 @@
       "get": {
         "operationId": "get__api_lecture_study_lectures_id_transcript",
         "summary": "GET /api/lecture-study/lectures/:id/transcript",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L117. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L118. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 117,
+        "x-source-line": 118,
         "x-access": "authenticated",
         "security": [
           {
@@ -3390,12 +4020,12 @@
       "get": {
         "operationId": "get__api_lecture_study_quizzes_id",
         "summary": "GET /api/lecture-study/quizzes/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L137. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L138. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 137,
+        "x-source-line": 138,
         "x-access": "authenticated",
         "security": [
           {
@@ -3434,12 +4064,12 @@
       "post": {
         "operationId": "post__api_lecture_study_quizzes_id_attempts",
         "summary": "POST /api/lecture-study/quizzes/:id/attempts",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L138. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L139. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 138,
+        "x-source-line": 139,
         "x-access": "authenticated",
         "security": [
           {
@@ -3487,12 +4117,12 @@
       "get": {
         "operationId": "get__api_lecture_study_status",
         "summary": "GET /api/lecture-study/status",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L45. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js#L46. Feature gates and owner checks apply.",
         "tags": [
           "lecture-study"
         ],
         "x-source": "backend/src/routes/lectureStudy.js",
-        "x-source-line": 45,
+        "x-source-line": 46,
         "x-access": "authenticated",
         "security": [
           {
@@ -3522,12 +4152,12 @@
       "get": {
         "operationId": "get__api_oral_exam_materials",
         "summary": "GET /api/oral-exam/materials",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L24. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L25. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 24,
+        "x-source-line": 25,
         "x-access": "authenticated",
         "security": [
           {
@@ -3557,12 +4187,12 @@
       "post": {
         "operationId": "post__api_oral_exam_materials_extract",
         "summary": "POST /api/oral-exam/materials/extract",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L39. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L40. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 39,
+        "x-source-line": 40,
         "x-access": "authenticated",
         "security": [
           {
@@ -3602,12 +4232,12 @@
       "get": {
         "operationId": "get__api_oral_exam_sessions",
         "summary": "GET /api/oral-exam/sessions",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L52. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L53. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 52,
+        "x-source-line": 53,
         "x-access": "authenticated",
         "security": [
           {
@@ -3635,12 +4265,12 @@
       "post": {
         "operationId": "post__api_oral_exam_sessions",
         "summary": "POST /api/oral-exam/sessions",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L53. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L54. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 53,
+        "x-source-line": 54,
         "x-access": "authenticated",
         "security": [
           {
@@ -3690,12 +4320,12 @@
       "delete": {
         "operationId": "delete__api_oral_exam_sessions_id",
         "summary": "DELETE /api/oral-exam/sessions/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L66. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L67. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 66,
+        "x-source-line": 67,
         "x-access": "authenticated",
         "security": [
           {
@@ -3736,12 +4366,12 @@
       "get": {
         "operationId": "get__api_oral_exam_sessions_id",
         "summary": "GET /api/oral-exam/sessions/:id",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L62. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L63. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 62,
+        "x-source-line": 63,
         "x-access": "authenticated",
         "security": [
           {
@@ -3780,12 +4410,12 @@
       "post": {
         "operationId": "post__api_oral_exam_sessions_id_end",
         "summary": "POST /api/oral-exam/sessions/:id/end",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L77. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L78. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 77,
+        "x-source-line": 78,
         "x-access": "authenticated",
         "security": [
           {
@@ -3833,12 +4463,12 @@
       "post": {
         "operationId": "post__api_oral_exam_sessions_id_evaluation",
         "summary": "POST /api/oral-exam/sessions/:id/evaluation",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L88. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L89. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 88,
+        "x-source-line": 89,
         "x-access": "authenticated",
         "security": [
           {
@@ -3886,12 +4516,12 @@
       "post": {
         "operationId": "post__api_oral_exam_sessions_id_start",
         "summary": "POST /api/oral-exam/sessions/:id/start",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L70. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L71. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 70,
+        "x-source-line": 71,
         "x-access": "authenticated",
         "security": [
           {
@@ -3939,12 +4569,12 @@
       "get": {
         "operationId": "get__api_oral_exam_status",
         "summary": "GET /api/oral-exam/status",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L22. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js#L23. Feature gates and owner checks apply.",
         "tags": [
           "oral-exam"
         ],
         "x-source": "backend/src/routes/oralExam.js",
-        "x-source-line": 22,
+        "x-source-line": 23,
         "x-access": "authenticated",
         "security": [
           {
@@ -3974,12 +4604,12 @@
       "post": {
         "operationId": "post__api_question_generator_generate",
         "summary": "POST /api/question-generator/generate",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js#L27. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js#L43. Feature gates and owner checks apply.",
         "tags": [
           "question-generator"
         ],
         "x-source": "backend/src/routes/questionGenerator.js",
-        "x-source-line": 27,
+        "x-source-line": 43,
         "x-access": "authenticated",
         "security": [
           {
@@ -4045,6 +4675,22 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10
+                  },
+                  "difficulty": {
+                    "type": "string",
+                    "enum": [
+                      "easy",
+                      "medium",
+                      "hard"
+                    ]
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "ar",
+                      "en"
+                    ]
                   }
                 },
                 "description": "At least one requested question overall."
@@ -4058,12 +4704,12 @@
       "get": {
         "operationId": "get__api_question_generator_health",
         "summary": "GET /api/question-generator/health",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js#L12. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js#L14. Feature gates and owner checks apply.",
         "tags": [
           "question-generator"
         ],
         "x-source": "backend/src/routes/questionGenerator.js",
-        "x-source-line": 12,
+        "x-source-line": 14,
         "x-access": "authenticated",
         "security": [
           {
@@ -4093,12 +4739,12 @@
       "get": {
         "operationId": "get__api_ready",
         "summary": "GET /api/ready",
-        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js#L29. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: public. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js#L31. Feature gates and owner checks apply.",
         "tags": [
           "ready"
         ],
         "x-source": "backend/src/app.js",
-        "x-source-line": 29,
+        "x-source-line": 31,
         "x-access": "public",
         "security": [],
         "responses": {
@@ -4121,7 +4767,7 @@
       "get": {
         "operationId": "get__api_services_warm_up",
         "summary": "GET /api/services/warm-up",
-        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/services.js#L34. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: authenticated. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/services.js#L34. Feature gates and owner checks apply.",
         "tags": [
           "services"
         ],
@@ -4156,7 +4802,7 @@
       "get": {
         "operationId": "get__api_student_prediction",
         "summary": "GET /api/student/prediction",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L174. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L174. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4189,7 +4835,7 @@
       "post": {
         "operationId": "post__api_student_prediction",
         "summary": "POST /api/student/prediction",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L176. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L176. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4234,7 +4880,7 @@
       "get": {
         "operationId": "get__api_student_prediction_data",
         "summary": "GET /api/student/prediction-data",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L28. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L28. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4269,7 +4915,7 @@
       "put": {
         "operationId": "put__api_student_prediction_data_enrollment_id",
         "summary": "PUT /api/student/prediction-data/:enrollment_id",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L51. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L51. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4322,7 +4968,7 @@
       "delete": {
         "operationId": "delete__api_student_scenarios_enrollment_id",
         "summary": "DELETE /api/student/scenarios/:enrollment_id",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L61. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L61. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4373,7 +5019,7 @@
       "get": {
         "operationId": "get__api_student_scenarios_enrollment_id",
         "summary": "GET /api/student/scenarios/:enrollment_id",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L52. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L52. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4415,7 +5061,7 @@
       "put": {
         "operationId": "put__api_student_scenarios_enrollment_id",
         "summary": "PUT /api/student/scenarios/:enrollment_id",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L49. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L49. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4468,7 +5114,7 @@
       "post": {
         "operationId": "post__api_student_scenarios_enrollment_id_actual",
         "summary": "POST /api/student/scenarios/:enrollment_id/actual",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L85. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L85. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4513,7 +5159,7 @@
       "patch": {
         "operationId": "patch__api_student_scenarios_enrollment_id_plan",
         "summary": "PATCH /api/student/scenarios/:enrollment_id/plan",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L71. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L71. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],
@@ -4566,7 +5212,7 @@
       "get": {
         "operationId": "get__api_student_scenarios_enrollment_id_prediction",
         "summary": "GET /api/student/scenarios/:enrollment_id/prediction",
-        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L89. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "description": "Access: student. Source: https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js#L89. Feature gates and owner checks apply.",
         "tags": [
           "student"
         ],

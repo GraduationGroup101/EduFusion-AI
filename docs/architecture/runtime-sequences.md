@@ -2,7 +2,7 @@
 
 ## Google sign in and registration
 
-Linked identities sign in directly. Unlinked signup requires enabled registration and an academic enrollment profile; login does not match email to an existing account.
+Linked identities sign in directly. Unlinked Google signup requires enabled registration and creates an independent learner profile; login does not match email to an existing student. Student-ID signup separately verifies email.
 
 ![Google sign in and registration](../diagrams/seq-google.svg)
 

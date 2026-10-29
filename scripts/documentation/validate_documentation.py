@@ -20,8 +20,11 @@ actual={(r['method'].lower(),re.sub(r':(\w+)',r'{\1}',r['path'])) for r in route
 if actual!=declared:errors.append('OpenAPI route inventory mismatch')
 for r in routes:
  source=(ROOT/r['source']).read_text(encoding='utf-8');path=r['path'].split('/api/')[1].split('/',1)[1] if r['path'].count('/')>2 else r['path']
- if r['path'].startswith('/api/auth/google/'):path='/'+r['path'].split('/api/auth/google/')[1]
+ if r['path'].startswith('/api/lecture-scribe/visual/'):
+  path='/'+r['path'].split('/api/lecture-scribe/visual/')[1]
+ elif r['path'].startswith('/api/auth/google/'):path='/'+r['path'].split('/api/auth/google/')[1]
  elif r['path'] not in ['/api/ready','/api/health']:path='/'+path
+ if r.get('expressPattern') or r.get('dynamic'):continue
  if path not in source:errors.append('Missing registered path '+r['path'])
 cat=json.loads((ROOT/'docs/audit/schema-catalog.json').read_text(encoding='utf-8'));schema=(ROOT/'docs/database/schema-reference.md').read_text(encoding='utf-8');tables=0
 for domain,data in cat.items():

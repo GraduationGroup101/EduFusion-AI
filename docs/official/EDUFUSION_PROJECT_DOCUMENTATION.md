@@ -1,8 +1,8 @@
 # EduFusion AI Complete Project Documentation
 
-Version 1.0
+Version 1.1
 Prepared 29 October 2026
-Baseline d74dc9b81365adc4945161959b4f6cd13b6308ad
+Baseline 14d0063ec6696f6f83d692abda06131ffc3abf28
 
 ## Document control
 
@@ -10,19 +10,19 @@ This official report describes EduFusion AI as implemented at the recorded sourc
 
 | Field | Value |
 | --- | --- |
-| Version | 1.0 |
+| Version | 1.1 |
 | Preparation date | 29 October 2026 |
-| Source baseline | d74dc9b81365adc4945161959b4f6cd13b6308ad |
+| Source baseline | 14d0063ec6696f6f83d692abda06131ffc3abf28 |
 | Repository | GraduationGroup101/EduFusion-AI |
 | Documentation branch | docs/edufusion-comprehensive-documentation |
 | Status | Prepared for project owner and technical review |
 | Classification | Internal technical documentation; sharing classification requires project-owner approval |
 | Project ownership | Repository organization GraduationGroup101; individual authorship and academic institution not verified |
-| Revision | 1.0 Initial comprehensive source-based documentation and complete document exports |
+| Revision | 1.1 Comprehensive report aligned with current upstream learner, email verification, visual notes and quiz updates; initial 1.0 draft superseded |
 
 ## Executive summary
 
-EduFusion AI combines academic risk prediction, university and academic assistance, lecture transcription and study, document question generation and adaptive oral practice. Students use their own academic enrollments; administrators inspect aggregate risk, control academic clocks and manage shared knowledge. The current Google onboarding flow creates an enrolled student. A separate independent learner role and dedicated advisor dashboard are not implemented at this baseline.
+EduFusion AI combines academic risk prediction, university and academic assistance, lecture transcription and study, document question generation and adaptive oral practice. Students use their own academic enrollments; administrators inspect aggregate risk, control academic clocks and manage shared knowledge. The current Google onboarding flow creates a public learner without academic records. Optional email-verified student-ID registration creates a student enrollment. Dedicated advisor dashboards are not implemented.
 
 A React frontend communicates with an Express gateway through same-origin HTTP and an Oral Exam WebSocket. PostgreSQL stores academic and gateway state; a separate learning database and leased worker support local Python retrieval and generation. External providers supply predictive inference, university chatbot behavior, transcription, independent quiz generation, language-model reasoning and voice processing. Local code owns validation, state, access boundaries and substantial learning/oral orchestration.
 
@@ -36,33 +36,36 @@ The documentation records current offline test outcomes, full route and migratio
 - [4 Architecture decisions reconstructed from code](#4-architecture-decisions-reconstructed-from-code)
 - [5 Data architecture ownership and lifecycle](#5-data-architecture-ownership-and-lifecycle)
 - [6 HTTP API authentication and contracts](#6-http-api-authentication-and-contracts)
-- [7 Oral Exam WebSocket reference](#7-oral-exam-websocket-reference)
-- [8 EduPredict academic risk integration](#8-edupredict-academic-risk-integration)
-- [9 LectureScribe and document question generation](#9-lecturescribe-and-document-question-generation)
-- [10 Chatbot academic and document assistance](#10-chatbot-academic-and-document-assistance)
-- [11 Lecture Study local retrieval and practice](#11-lecture-study-local-retrieval-and-practice)
-- [12 Oral Exam adaptive voice practice and scoring](#12-oral-exam-adaptive-voice-practice-and-scoring)
-- [13 Security privacy and threat assessment](#13-security-privacy-and-threat-assessment)
-- [14 Frontend routing state and accessibility](#14-frontend-routing-state-and-accessibility)
-- [15 Deployment operations and recovery](#15-deployment-operations-and-recovery)
-- [16 Literature Review Related Work and Educational Impact](#16-literature-review-related-work-and-educational-impact)
-- [17 Research methodology evaluation and reproducibility](#17-research-methodology-evaluation-and-reproducibility)
-- [18 Developer onboarding and safe local setup](#18-developer-onboarding-and-safe-local-setup)
-- [19 Student and learner user guide](#19-student-and-learner-user-guide)
-- [20 Administrator and advisor user guide](#20-administrator-and-advisor-user-guide)
-- [21 Arabic user guide](#21-arabic-user-guide)
-- [22 Testing strategy execution and known limitations](#22-testing-strategy-execution-and-known-limitations)
-- [23 Contribution documentation maintenance and release review](#23-contribution-documentation-maintenance-and-release-review)
-- [24 Runtime interaction sequences](#24-runtime-interaction-sequences)
-- [25 Complete schema dictionary](#25-complete-schema-dictionary)
-- [26 Complete migration inventory](#26-complete-migration-inventory)
-- [27 Complete HTTP endpoint inventory](#27-complete-http-endpoint-inventory)
-- [28 Configuration variable reference](#28-configuration-variable-reference)
-- [29 Complete test file inventory](#29-complete-test-file-inventory)
-- [30 Documentation discrepancies and evidence gaps](#30-documentation-discrepancies-and-evidence-gaps)
-- [31 Repository inventory and audit baseline](#31-repository-inventory-and-audit-baseline)
-- [32 Implementation traceability matrix](#32-implementation-traceability-matrix)
-- [33 Glossary and evidence terminology](#33-glossary-and-evidence-terminology)
+- [7 Registration and learner access reference](#7-registration-and-learner-access-reference)
+- [8 Oral Exam WebSocket reference](#8-oral-exam-websocket-reference)
+- [9 EduPredict academic risk integration](#9-edupredict-academic-risk-integration)
+- [10 LectureScribe and document question generation](#10-lecturescribe-and-document-question-generation)
+- [11 Visual study notes integration](#11-visual-study-notes-integration)
+- [12 Chatbot academic and document assistance](#12-chatbot-academic-and-document-assistance)
+- [13 Lecture Study local retrieval and practice](#13-lecture-study-local-retrieval-and-practice)
+- [14 Oral Exam adaptive voice practice and scoring](#14-oral-exam-adaptive-voice-practice-and-scoring)
+- [15 Security privacy and threat assessment](#15-security-privacy-and-threat-assessment)
+- [16 Frontend routing state and accessibility](#16-frontend-routing-state-and-accessibility)
+- [17 Deployment operations and recovery](#17-deployment-operations-and-recovery)
+- [18 Literature Review Related Work and Educational Impact](#18-literature-review-related-work-and-educational-impact)
+- [19 Research methodology evaluation and reproducibility](#19-research-methodology-evaluation-and-reproducibility)
+- [20 Developer onboarding and safe local setup](#20-developer-onboarding-and-safe-local-setup)
+- [21 Institutional student user guide](#21-institutional-student-user-guide)
+- [22 Independent learner guide](#22-independent-learner-guide)
+- [23 Administrator and advisor user guide](#23-administrator-and-advisor-user-guide)
+- [24 Arabic user guide](#24-arabic-user-guide)
+- [25 Testing strategy execution and known limitations](#25-testing-strategy-execution-and-known-limitations)
+- [26 Contribution documentation maintenance and release review](#26-contribution-documentation-maintenance-and-release-review)
+- [27 Runtime interaction sequences](#27-runtime-interaction-sequences)
+- [28 Complete schema dictionary](#28-complete-schema-dictionary)
+- [29 Complete migration inventory](#29-complete-migration-inventory)
+- [30 Complete HTTP endpoint inventory](#30-complete-http-endpoint-inventory)
+- [31 Configuration variable reference](#31-configuration-variable-reference)
+- [32 Complete test file inventory](#32-complete-test-file-inventory)
+- [33 Documentation discrepancies and evidence gaps](#33-documentation-discrepancies-and-evidence-gaps)
+- [34 Repository inventory and audit baseline](#34-repository-inventory-and-audit-baseline)
+- [35 Implementation traceability matrix](#35-implementation-traceability-matrix)
+- [36 Glossary and evidence terminology](#36-glossary-and-evidence-terminology)
 
 ## 1 Project overview and scope
 
@@ -86,13 +89,13 @@ The application is a learning aid. Risk outputs and generated assessments requir
 
 Students sign in with a student identifier and PIN or a linked Google identity. Their academic access derives from authenticated enrollment queries. Administrators have aggregate dashboard, clock, at-risk student and shared-knowledge management routes. An advisor value exists in app_users and can authenticate; dedicated advisor dashboards are not implemented in App.jsx, and admin endpoints reject advisors. Common authenticated tools may be usable by advisors subject to their individual ownership rules.
 
-There is no independent learner role in this baseline. The Google completion handler validates a student identifier, PIN, profile and available course, then creates students, enrollments and a linked Google identity transactionally. Describing this as an institution-free learner account would misstate the executable implementation. The migration allows app_users.role='student', while normal student identity resolution uses students; the database enum alone does not establish a second supported student onboarding path.
+Independent learners are application accounts with role learner and a learner_profiles row. Google completion creates this profile without a students row or enrollment. Learners sign in with Google only; password login, password creation and unlinking the only Google identity are rejected. Their owner key uses the application-account namespace. Institutional students remain in students with owned enrollments and student-only prediction access. Optional student-ID/PIN signup is a separate email-verified workflow.
 
 ### Scope exclusions and recommendations
 
-Model training for external EduPredict, university chatbot retrieval internals, transcription internals and independent quiz-provider internals are outside this checkout. Production infrastructure and records were not accessed. Payment systems, formal institutional identity verification, educational trials and independent learner access are not established here. A separate learner identity design and empirical educational evaluation are recommendations, not an approved roadmap.
+Model training for external EduPredict, university chatbot retrieval internals, transcription internals and independent quiz-provider internals are outside this checkout. Production infrastructure and records were not accessed. Payment systems, formal institutional identity verification, educational trials are not established here. Independent learner access is implemented; empirical educational evaluation and expanded advisor workflows remain recommendations, not an approved roadmap.
 
-Evidence: [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/App.jsx), [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/queries.js), [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js).
+Evidence: [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/App.jsx), [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/queries.js), [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js).
 
 ## 2 Requirements and use cases
 
@@ -101,7 +104,7 @@ All requirements below are reverse engineered acceptance statements from the imp
 | ID | Functional requirement | Access and acceptance boundary |
 | --- | --- | --- |
 | FR-001 | Authenticate existing accounts | Staff password or student PIN; inactive accounts rejected after credential verification |
-| FR-002 | Manage Google identity | Feature-gated start, callback, completion, link and unlink; provider subject identifies the account |
+| FR-002 | Manage Google identity | Feature-gated Google learner signup and existing-account linking; learners cannot unlink their sole identity |
 | FR-003 | Revoke sessions | Current, other owned session and all-device sign-out; no cross-owner revocation |
 | FR-004 | Show actual academic prediction | Student's owned enrollment; current-day cache or read-only upstream inference |
 | FR-005 | Evaluate hypothetical evidence | Save per-enrollment scenario; stale/invalid evidence rejected; never apply to academic records |
@@ -123,11 +126,18 @@ All requirements below are reverse engineered acceptance statements from the imp
 | NFR-006 | Require reviewed release provenance | Exact-SHA successful push CI and immutable image checks; policy installation remains operational evidence |
 | NFR-007 | Make documentation reproducible | Pinned baseline, generated inventories and reproducible export script |
 
+### Additional implemented requirements
+
+- FR-013 Public learner accounts must have no academic records or prediction privileges; per-learner and shared daily budgets apply to costly tools.
+- FR-014 Optional student-ID signup must verify email before consuming the profile/registration transaction.
+- FR-015 Visual study notes proxy owned provider requests, reader assets and PDF outputs on the application origin.
+- FR-016 Document questions accept difficulty and language preferences and expose a browser practice view when parsing succeeds.
+
 ### Use cases
 
 UC-01 Student sign-in: enter student identifier and PIN on /login. The server validates credentials, checks active status and creates a session. The workspace requests /auth/me before showing protected content. Invalid credentials return 401; database or account-service failure is a distinct unavailable state. A restored session must not be treated as signed out merely because its lookup timed out.
 
-UC-02 Google registration: registration must be enabled; the browser starts signup, completes Google's consent and returns through the callback. An unlinked identity becomes a pending signup. Completing the academic profile, enrollment and provider identity is atomic. This flow is enrollment-based; operators must assess institutional eligibility separately.
+UC-02 Google registration: enabled signup verifies Google identity, holds a pending profile and creates an application-account learner plus learner profile and identity in one transaction. It creates no academic enrollment. Existing linked students still sign in through their existing identity. Optional student registration separately proves email ownership with a six-digit code before creating a student/enrollment through a narrow database function.
 
 UC-03 What-if plan: a student selects an enrollment, inspects actual evidence, saves simulated changes and requests a hypothetical prediction. The service verifies ownership and evidence freshness, calls the external scenario endpoint and writes the result only if scenario revision and academic evidence remain current. The student can adopt a personal plan or delete the scenario. The retained /actual URL returns 403.
 
@@ -137,7 +147,7 @@ UC-05 Admin operation: inspect risk lists and current clocks; send an idempotenc
 
 UC-06 Oral Exam recovery: after start, connect with sessionId and optionally a browser connection capability plus a strictly newer attempt number. A new lease fences old writes. Reconnect continues the original deadline and stored progression; it does not restart ten minutes. End the exam before requesting report retry.
 
-Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js), [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js), [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js), [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js), [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js).
+Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js), [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js), [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js), [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js), [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js).
 
 ## 3 Architecture and technology
 
@@ -186,7 +196,7 @@ Provider latency dominates some interactions. Prediction and chat allow long wai
 
 Owner-scoped rows simplify isolation without per-user databases. Shared transcripts save repeated work, which makes entitlement checks essential. PostgreSQL lease tokens fence old oral and worker operations; they do not guarantee network availability. Read retries are explicitly separate from arbitrary write retries because a lost acknowledgement may follow a committed write.
 
-Evidence: [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js), [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/index.js), [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js), [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js), [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/lectureStudyWorker.js), [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py), [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/package.json), [S017](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/package.json), [S018](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/package.json).
+Evidence: [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js), [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/index.js), [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/index.js), [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js), [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/lectureStudyWorker.js), [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py), [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/package.json), [S017](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/package.json), [S018](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/package.json).
 
 ## 4 Architecture decisions reconstructed from code
 
@@ -216,7 +226,7 @@ Status: implemented. Browser capability attempts and rotating lease tokens preve
 
 Status: controller implemented; deployment installation is separate evidence. A polling controller requires successful push-event CI for the selected SHA, builds an immutable candidate, revalidates the ref and verifies health before accepting it. Database and storage compatibility require explicit adapters; image rollback alone is insufficient.
 
-Evidence: [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/session.js), [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js), [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureLibrary/index.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js), [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/guarded_release.py).
+Evidence: [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/session.js), [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js), [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureLibrary/index.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js), [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/guarded_release.py).
 
 ## 5 Data architecture ownership and lifecycle
 
@@ -238,6 +248,8 @@ Relationship figures show declared constraints in the fresh migration catalog. o
 
 | Data | Authority and isolation rule |
 | --- | --- |
+| learner_profiles | Main application-account profile; FK app_user_id; no academic enrollment |
+| email_verifications | Hashed browser-flow/code, counted attempts, verification/consumption and expiry |
 | students and enrollments | Main academic identity and enrollment; queries use authenticated student ID |
 | predictions | Actual enrollment/day result; current selection matches academic clock day |
 | edufusion_student_scenarios | Composite student/enrollment key, JSON revision and evidence snapshots |
@@ -252,13 +264,13 @@ Relationship figures show declared constraints in the fresh migration catalog. o
 
 The main query helper retries declared safe reads after recognized transient connection failures. It does not automatically replay writes. transaction checks out one pool client and wraps the callback with BEGIN, COMMIT or ROLLBACK. Migration runners sort complete filenames lexicographically, take a transaction advisory lock and record each filename in a migration ledger. Duplicate numeric prefixes 007 and 012 are intentional distinct filenames; never collapse them into one migration or assume missing 009/014 files are an error.
 
-Google completion inserts the student and enrollment, consumes pending OAuth state and links identity within the same transaction. Session creation follows that operation. Clock command keys prevent repeated changes. Scenario prediction uses before/after evidence checks and a conditional revision update to avoid attaching a delayed result to replaced evidence.
+Google completion creates a learner application account/profile, consumes pending OAuth state and links identity in one transaction. Email-verified student signup consumes its verification and links the email identity alongside new student/enrollment creation. Migrations 019 and 021 define narrow SECURITY DEFINER registration functions with a fixed search_path, no PUBLIC execute and conditional runtime execute grants; they do not grant arbitrary academic inserts or modify existing students. Session creation follows the relevant transaction. Clock command keys prevent repeated changes. Scenario prediction uses before/after evidence checks and a conditional revision update to avoid attaching a delayed result to replaced evidence.
 
 Worker claims use FOR UPDATE SKIP LOCKED and rotating leases. Completion is checked against the lease and active membership. An interrupted job can be reclaimed without trusting an old worker's later response. Oral session writes use a comparable token fence and persist assessment before recovering a malformed next-question proposal.
 
 ### Migration procedure and recovery boundary
 
-For an authorized disposable local database, use npm run migrate --prefix backend. For an authorized separate learning database use npm run migrate:learning --prefix backend. Review the filenames in the migration appendix before an existing-environment upgrade. The migration ledger is edufusion_schema_migrations for main and study_schema_migrations for learning. These runner-created tables are separate from the 34 tables created directly by SQL migration files.
+For an authorized disposable local database, use npm run migrate --prefix backend. For an authorized separate learning database use npm run migrate:learning --prefix backend. Review the filenames in the migration appendix before an existing-environment upgrade. The migration ledger is edufusion_schema_migrations for main and study_schema_migrations for learning. These runner-created tables are separate from the 36 tables created directly by SQL migration files.
 
 No live database or migration was used in this documentation task. The isolated replay constructs fresh catalogs without application records. Operational migrations require the existing protected backup, isolated restore and compatibility process in the staging runbook; do not use a documentation validation command as authorization to upgrade a host.
 
@@ -270,7 +282,7 @@ Lecture Study message reads select up to 500 messages from the last 90 days; wor
 
 Oral session deletion cascades to turns through a declared foreign key. Source text, transcripts, rubric evidence and evaluations are sensitive study data. Raw speech is forwarded through the voice transport; long-term audio recording is not established by the repository. Provider retention remains outside the local schema. Backups can retain removed data; a formal privacy retention schedule and verified erasure process are not evidenced.
 
-Evidence: [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/queries.js), [S022](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/appStore.js), [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/scenarios.js), [S024](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/clocks.js), [S025](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/store.js), [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrate.js), [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrateLearning.js), [S028](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/cleanupLearning.js).
+Evidence: [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/index.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/queries.js), [S022](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/appStore.js), [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/scenarios.js), [S024](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/clocks.js), [S025](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/store.js), [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/migrate.js), [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/migrateLearning.js), [S028](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/cleanupLearning.js).
 
 ## 6 HTTP API authentication and contracts
 
@@ -288,7 +300,9 @@ Browser sessions idle out after 12 hours; persistent sessions have seven-day sli
 | --- | --- | --- |
 | POST /auth/login | username, password, optional boolean remember | user object and cookie; no returned token |
 | POST /auth/google/start | intent login/signup/link, optional safe returnTo | URL to navigate; flow cookie |
-| POST /auth/google/complete-signup | Student registration profile and PIN, verified pending Google identity | 201 user; transaction creates student and enrollment |
+| POST /auth/google/complete-signup | display_name, education_level, optional age_band/gender; verified pending Google identity | 201 learner; no academic records |
+| POST /auth/signup/email and /auth/signup/verify | Email/lang, then six-digit code bound to signup cookie | Enabled PIN-signup verification flow |
+| POST /auth/register-student | Verified email flow plus validated academic profile and PIN | 201 student/enrollment through scoped registration function |
 | POST /auth/change-credential | new_secret, current_secret unless recent Google verification | Updates own PIN/password; revokes other sessions |
 | GET or POST /student/prediction | Optional code_module and code_presentation query | GET may use current-day cache; POST bypasses cache but upstream inference remains GET |
 | PUT /student/scenarios/{enrollment_id} | Scenario inputs/activity accepted by saveScenario validation | Saved isolated JSON and revision; no academic mutation |
@@ -312,11 +326,33 @@ Chatbot failures have string error, code and retryability metadata with a reques
 
 ### Idempotency and compatibility
 
-Clock commands, learning queue requests, quiz attempts and oral preparation have explicit request keys where implemented. Reuse the same key for a network retry of the same operation; do not use one key for different payloads. The student /prediction-data/{enrollment_id} PUT alias saves an isolated scenario. /scenarios/{enrollment_id}/actual is deliberately rejected. POST /auth/register-student is deliberately closed. These are API behavior, not absent implementations to silently omit.
+Clock commands, learning queue requests, quiz attempts and oral preparation have explicit request keys where implemented. Reuse the same key for a network retry of the same operation; do not use one key for different payloads. The student /prediction-data/{enrollment_id} PUT alias saves an isolated scenario. /scenarios/{enrollment_id}/actual is deliberately rejected. POST /auth/register-student is feature-gated and requires an unconsumed verified email flow; it is no longer a permanently closed compatibility route. These are API behavior, not absent implementations to silently omit.
 
-Evidence: [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js), [S029](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/middleware/csrf.js), [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/session.js), [S030](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/legacySession.js), [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js), [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js), [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js), [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js), [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js).
+Evidence: [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js), [S029](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/csrf.js), [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/session.js), [S030](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/legacySession.js), [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js), [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js), [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js), [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js), [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js).
 
-## 7 Oral Exam WebSocket reference
+## 7 Registration and learner access reference
+
+Public Google signup and institutional student-ID signup are separate feature-gated flows. Both are off unless enabled in configuration. Existing linked students can continue Google sign-in without becoming learners.
+
+### Public Google learner
+
+POST /auth/google/start records a login/signup/link intent, hashed flow state, nonce and PKCE verifier. Callback validates the one-use browser-bound flow and verified provider identity. An unlinked signup becomes pending; /auth/google/pending exposes verified name/email. POST complete-signup accepts display_name and education_level (school, secondary, university, postgraduate, self_learner), with optional age_band and gender. The transaction calls edufusion_register_learner, inserts a learner profile, consumes OAuth state and links Google. It creates no students/enrollments rows. A learner has a deliberately nonmatching password hash and cannot set a password or unlink its sole Google identity. Signup has short-window and daily per-network limits.
+
+### Email verified student signup
+
+When PIN_SIGNUP_ENABLED and mail delivery are available, POST /auth/signup/email accepts email and optional ar/en lang. A random six-digit code expires after ten minutes. A hashed browser flow and code digest are stored in email_verifications. Responses conceal whether an email identity already exists. Resend requires sixty seconds, alongside network/address rate limits. POST /auth/signup/verify atomically counts up to five guesses before comparing the code; verification opens a thirty-minute profile window. GET /auth/signup/pending exposes the verified email only for the current flow.
+
+POST /auth/register-student requires that unconsumed verified flow plus validated student identifier, name, PIN, course and academic profile. edufusion_register_student creates only a new student and first enrollment, while the caller transaction consumes verification and links the email identity. Conflicts do not overwrite existing accounts. The function fixes search_path and revokes PUBLIC execute, conditionally granting only the narrow capability to the runtime. Proof of mailbox ownership does not independently establish institutional eligibility.
+
+### Access and budgets
+
+Learners are application accounts with user: owner keys and no academic enrollment. Student/admin prediction routes and academic-assistant scope checks deny them academic records. The learner EduPredict page is informational. Common learning tools preserve ordinary owner checks. limits.js stores per-learner and shared daily limits in PostgreSQL: AI 40/2000, lectures 3/100, oral exams 3/100 and uploads 20/1000 by default. The corresponding environment options can override these values. A daily window is a rate-limiter window, not a promise of reset at local midnight. Students/staff skip learner-specific daily budgets while general burst checks still apply.
+
+Production email uses Nodemailer SMTP with file/URL access disabled. Development without SMTP can log codes; no actual email was sent during documentation validation.
+
+Evidence: [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js), [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js), [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/queries.js), [S035](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/mailer.js), [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js), [S037](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/019_student_registration.sql), [S038](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/020_email_verification.sql), [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/021_public_learners.sql).
+
+## 8 Oral Exam WebSocket reference
 
 ### Establishment and identity
 
@@ -353,9 +389,9 @@ Normal completion closes with 1000. Other server meanings include 4001 resumed c
 
 A five-second process sweep expires disconnected sessions and retries pending evaluations while enabled. Browser and server reconnect behavior must be evaluated together with proxy lifetime, mobile network changes and provider quotas. Stored sessions and old reports can be queried by HTTP after the transport ends.
 
-Evidence: [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js), [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/voice.js), [S035](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/store.js), [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/hooks/useOralExamVoice.js), [S037](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/oralExamResume.js).
+Evidence: [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js), [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/voice.js), [S041](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/store.js), [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/hooks/useOralExamVoice.js), [S043](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/oralExamResume.js).
 
-## 8 EduPredict academic risk integration
+## 9 EduPredict academic risk integration
 
 ### Purpose inputs and outputs
 
@@ -381,9 +417,9 @@ This repository owns identity selection, current cache lookup, scenario validati
 
 Regression tests exercise ownership, scenario isolation, stale evidence, conflict handling and read-only upstream behavior. They measure engineering contracts, not real-world predictive performance. Before institutional use, obtain a versioned model card, dataset authorization, subgroup error analysis, calibration results and an intervention policy. These are proposed validation requirements rather than completed project achievements.
 
-Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/queries.js), [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/scenarios.js), [S038](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/scenarioActual.js), [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js), [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/StudentPredictionPage.jsx).
+Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js), [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/queries.js), [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/scenarios.js), [S044](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/scenarioActual.js), [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js), [S046](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/StudentPredictionPage.jsx).
 
-## 9 LectureScribe and document question generation
+## 10 LectureScribe and document question generation
 
 ### LectureScribe purpose and pipeline
 
@@ -403,7 +439,7 @@ Risks include incorrect transcript words, speaker ambiguity, translated historic
 
 Document question generation accepts a nonempty PDF, DOCX, TXT or PPTX file, at most 4 MiB, through a multipart request. num_mcq, num_tf and num_essay are integers from zero to ten with a positive combined count. The gateway validates the container request and forwards it to the configured quiz service with server-side provider authentication. The request budget is 170 seconds.
 
-The gateway relays provider JSON. A fully versioned provider response schema and provider-side extraction/model internals are not established by this source. Document-based generation must not be described as local model training. Its visible UI supports selecting counts and reviewing generated results; output usability does not prove factual or pedagogical validity.
+The gateway validates optional difficulty easy/medium/hard and output language auto/ar/en, forwards them and adds a parsed quiz on a successful supported response. The practice UI scores objective items locally and displays essay model answers; unsupported text formatting falls back to the original question text. The gateway relays the remaining provider JSON. A fully versioned provider response schema and provider-side extraction/model internals are not established by this source. Document-based generation must not be described as local model training. Its visible UI supports selecting counts and reviewing generated results; output usability does not prove factual or pedagogical validity.
 
 ### Saved transcript tools are a distinct path
 
@@ -411,9 +447,23 @@ lectureTools/index.js provides grounded chat and practice questions over stored 
 
 Generated questions can contain wrong answers, weak distractors or unsupported premises. Counts, parsing and citation validation are functional checks, not human-reviewed academic quality. Source material must be treated as untrusted data. Provider-mocked tests and historical real-provider screenshots must be reported with their own dates and scope.
 
-Evidence: [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js), [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureLibrary/index.js), [S041](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/syncLectureJobs.js), [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js), [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureTools/index.js), [S043](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureLibrary.test.js), [S044](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureReliability.test.js), [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/Placeholders.jsx).
+Evidence: [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js), [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureLibrary/index.js), [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/syncLectureJobs.js), [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js), [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureTools/index.js), [S049](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureLibrary.test.js), [S050](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureReliability.test.js), [S051](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/Placeholders.jsx).
 
-## 10 Chatbot academic and document assistance
+## 11 Visual study notes integration
+
+Visual study notes are a separate LectureScribe-owned processing path exposed through /api/lecture-scribe/visual. The gateway authenticates the user, validates a single supported YouTube source and derives opaque provider identity headers server-side. A user can list, create, cancel or retry their own provider requests, open a completed lecture as a note job, and access the reader, note JSON, approved assets and PDFs.
+
+The upstream service owns note extraction, slide analysis, lettered annotations, takeaways, questions, assembly, storage and PDF rendering. Those algorithms and model identities are not implemented or inspected in this repository. The gateway relays their contracts rather than claiming its local Lecture Study engine generated the visual material.
+
+The reader HTML and allowlisted static files are served on the application origin under the visual prefix. The gateway rewrites approved frontend links and inserts the reader base metadata. File paths are allowlisted and reject traversal; job/request identifiers use fixed 32-character hexadecimal validation. The regex static route represents an allowlisted remainder path, not a general arbitrary-file proxy.
+
+Provider calls normally have a 30-second budget. Note JSON permits a 16 MiB response, approved assets up to 8 MiB and PDF downloads up to 48 MiB with a 170-second budget. A missing upstream health route reports the feature disabled; readiness also reports worker/PDF availability. Learner lecture/AI budgets apply to the relevant creation/retry/open actions.
+
+Visual explanations and slide interpretations can be wrong or incomplete. Provider worker availability, visual grounding accuracy, accessibility of the upstream reader and copyright/consent for supplied material require separate assessment. Offline route/component tests establish proxy and UI contracts, not OCR/vision quality or learning gain.
+
+[S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js), [S053](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/lectures/VisualNotesSection.jsx), [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureVisual.test.js).
+
+## 12 Chatbot academic and document assistance
 
 ### Routing and knowledge boundaries
 
@@ -439,9 +489,9 @@ The external university chatbot's current retrieval corpus, vector store content
 
 Tests cover canonical identity, document ownership, safe history scoping, unreachable dependencies, invalid responses, request deadlines and UI recovery. These do not measure academic answer correctness. Proposed evaluation should compare supported answers with source-grounded references, test refusal and cross-owner boundaries, and evaluate Arabic and English separately. Student records, uploaded documents and prompts may be sensitive; external retention and deletion evidence remains a deployment-specific gap.
 
-Evidence: [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js), [S046](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/academicAssistant/index.js), [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotIdentity.js), [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatScope.js), [S049](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotErrors.js), [S050](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotAuthDeadline.test.js), [S051](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotCanonicalRoutes.test.js), [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/hooks/useChatbotConnection.js).
+Evidence: [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js), [S055](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/academicAssistant/index.js), [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotIdentity.js), [S057](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatScope.js), [S058](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotErrors.js), [S059](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotAuthDeadline.test.js), [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotCanonicalRoutes.test.js), [S061](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/hooks/useChatbotConnection.js).
 
-## 11 Lecture Study local retrieval and practice
+## 13 Lecture Study local retrieval and practice
 
 ### Inputs and preparation
 
@@ -469,9 +519,9 @@ Jobs have lease tokens, automatic attempt limits and a separate retry budget. Da
 
 The Python tests inject generation/embedding behavior and exercise normalization, retrieval and validation without downloading models. Gateway tests cover queue behavior, ownership, attempts, usage and membership. Real Ollama performance, embedding download integrity in an installed environment, retrieval recall and educational correctness were not measured in this audit. Hardware sizing, current local model availability and provider costs remain unverified.
 
-Evidence: [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js), [S025](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/store.js), [S053](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/contracts.js), [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/lectureStudyWorker.js), [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py), [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/test_engine.py).
+Evidence: [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js), [S025](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/store.js), [S062](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/contracts.js), [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/lectureStudyWorker.js), [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py), [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/test_engine.py).
 
-## 12 Oral Exam adaptive voice practice and scoring
+## 14 Oral Exam adaptive voice practice and scoring
 
 ### Material and preparation
 
@@ -503,9 +553,9 @@ The realtime protocol has bounded frames, traffic, reconnect fencing and heartbe
 
 Tests cover material extraction, deterministic grading, grounding validation, conversation controls, leases, resume, model failures, quota handling and voice contracts with fakes. Historical browser/mobile reports provide dated observations only. No controlled human-grader agreement, speech recognition error study, accent fairness evaluation, construct validity or student learning gain result is established. Scores are practice feedback and should not be treated as validated academic marks.
 
-Evidence: [S055](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/material.js), [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/ingest/index.js), [S057](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/examiner.js), [S058](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/modelProvider.js), [S059](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/grounding.js), [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/grading.js), [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/voice.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js), [S061](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamGrading.test.js).
+Evidence: [S064](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/material.js), [S065](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/ingest/index.js), [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/examiner.js), [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js), [S068](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/grounding.js), [S069](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/grading.js), [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/voice.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js), [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamGrading.test.js).
 
-## 13 Security privacy and threat assessment
+## 15 Security privacy and threat assessment
 
 ### Trust boundaries and safeguards
 
@@ -546,6 +596,10 @@ ASVS 5.0 is used as a review reference by category; no requirement-level certifi
 | Release substitution | Source archive to deployed image | Exact-SHA CI, archive validation, immutable provenance, ref recheck | Compromised trusted repository/CI or host remains outside these controls |
 | Sensitive-data retention | Local persistence to providers/backups | Scope separation and deletion operations | Complete cross-provider retention and erasure policy not established |
 
+### Public account and email controls
+
+Learners use Google only and cannot acquire a password or unlink their sole identity. Per-owner and shared daily PostgreSQL budgets limit AI requests, lectures, oral exams and uploads; student/staff accounts skip these learner-specific daily limits. Student signup requires a browser-bound hashed six-digit code, ten-minute code expiry, five counted guesses and one-minute resend spacing. Email possession is not independent proof of institutional eligibility. Production mail uses configured SMTP; development without SMTP can print verification codes, so development logs are sensitive. The public Privacy Policy and Terms pages state project policy but do not establish audited compliance or provider retention behavior.
+
 ### Privacy and data protection
 
 The system handles student identifiers, names, credential hashes, academic behavior, risk results, questions, documents, transcript text and oral-answer transcripts. Keep such data out of public documentation, screenshots and diagnostic samples. This report contains no student records or environment secret values. Main and learning database backups, canonical chatbot storage and provider-side retention must be considered together.
@@ -556,9 +610,9 @@ A student can delete supported personal artifacts and revoke sessions. That does
 
 Confirm effective database privileges for the installed runtime; 017 grants only selected auth/credential rights when a named role exists and is not a universal least-privilege provisioning policy. Confirm same-origin TLS and forwarded Host behavior, canonical signing-key rotation, backup encryption/key custody, provider deletion guarantees and live websocket revocation expectations. These are documentation findings; no application security behavior was changed in this task.
 
-Evidence: [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/session.js), [S062](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/studentPin.js), [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/googleOAuth.js), [S029](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/middleware/csrf.js), [S064](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/middleware/limits.js), [S065](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/rateLimitStore.js), [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/providerAuth.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js), [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/migrations/017_auth_runtime_compatibility.sql).
+Evidence: [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/session.js), [S071](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/studentPin.js), [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/googleOAuth.js), [S029](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/csrf.js), [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js), [S073](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/rateLimitStore.js), [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/providerAuth.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js), [S075](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/017_auth_runtime_compatibility.sql).
 
-## 14 Frontend routing state and accessibility
+## 16 Frontend routing state and accessibility
 
 ### Application composition
 
@@ -572,7 +626,10 @@ The approved visual identity is the transparent image artwork in frontend/public
 | --- | --- |
 | / | Public landing page |
 | /login and /register | Public account entry; registration depends on Google feature settings |
-| /auth/google/complete | Pending Google academic-profile completion |
+| /auth/google/complete | Public learner profile completion after Google verification |
+| /register/student | Email-verified student academic-profile completion |
+| /privacy and /terms | Public bilingual legal information pages |
+| /dashboard/edupredict | Learner-only institutional information page; no prediction permission |
 | /dashboard | Authenticated workspace home |
 | /dashboard/chatbot | Authenticated university/academic/document assistant |
 | /dashboard/my-prediction | Student-only actual evidence and scenario workspace |
@@ -586,7 +643,7 @@ The approved visual identity is the transparent image artwork in frontend/public
 | /dashboard/oral-exam | Authenticated voice practice |
 | /dashboard/account | Authenticated sessions, credentials and linked identity |
 
-Unknown workspace paths return to /dashboard; other unknown paths return to the public home. Sidebar visibility is role-specific but does not replace backend guards. An advisor account does not gain admin routes because it is staff. A role string in a SQL check does not prove a complete role-specific product journey.
+Unknown workspace paths return to /dashboard; other unknown paths return to the public home. Sidebar visibility is role-specific but does not replace backend guards. LearnerHome provides a learner workspace and EduPredictInstitutions is informational; student prediction routes reject learners. New quiz components offer language/difficulty selection, structured practice and an original-text fallback. VisualNotesSection embeds the proxied upstream reader. An advisor account does not gain admin routes because it is staff. A role string in a SQL check does not prove a complete role-specific product journey.
 
 ### Authentication and state
 
@@ -602,9 +659,9 @@ English and Arabic dictionaries are implemented. LanguageProvider persists a lan
 
 CSS and component tests cover responsive layouts and selected motion/focus/loading states. Semantic controls, labels, focus behavior, keyboard navigation, reduced motion, contrast, screen-reader announcements and Arabic reading order need a complete manual accessibility review. Test names and responsive screenshots alone do not establish WCAG 2.2 compliance. Microphone permissions and audible output also need accessible fallback review in a working browser environment.
 
-Evidence: [S068](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/main.jsx), [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/App.jsx), [S069](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/context/AuthContext.jsx), [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/api.js), [S071](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/components/layout/Sidebar.jsx), [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/i18n/index.jsx), [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/hooks/useOralExamVoice.js), [S073](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/components/Brand.jsx).
+Evidence: [S076](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/main.jsx), [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/App.jsx), [S077](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/context/AuthContext.jsx), [S078](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/api.js), [S079](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/layout/Sidebar.jsx), [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/i18n/index.jsx), [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/hooks/useOralExamVoice.js), [S081](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/Brand.jsx).
 
-## 15 Deployment operations and recovery
+## 17 Deployment operations and recovery
 
 ### Environment model
 
@@ -633,6 +690,8 @@ The committed review policy is disabled and must not be represented as the insta
 5. Check /api/health for process liveness and /api/ready for main database/migration prerequisites. Check module status routes for feature readiness; Lecture Study worker heartbeat is separate from main readiness.
 6. Test account and owner flows in a disposable fixture environment. Do not use warm-up or health as evidence that a paid generation request succeeds.
 
+Student-ID signup additionally needs PIN_SIGNUP_ENABLED plus SMTP delivery, or the explicit development-only mail fallback. Review migrations 019–021 before enabling registration/learners. Visual-note provider state is separate from the ordinary transcript cache; its same-origin reader and PDF relay require upstream readiness. Public /privacy and /terms pages describe policy but are not compliance evidence.
+
 ### Monitoring and common failures
 
 | Symptom | Check and interpretation |
@@ -657,9 +716,9 @@ When a release fails, retain the prior immutable image, receipts and private con
 
 These instructions describe procedures for authorized operators. No deployment, live migration, backup, provider call or host inspection was performed by this documentation task.
 
-Evidence: [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/.github/workflows/ci.yml), [S075](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/Dockerfile), [S076](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/vite.config.js), [S077](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/README.md), [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/guarded_release.py), [S078](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/backend_migrations.py), [S079](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/BACKEND_STAGING_MIGRATIONS.md), [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md), [S081](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/backupLearning.js).
+Evidence: [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/.github/workflows/ci.yml), [S083](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/Dockerfile), [S084](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/vite.config.js), [S085](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/README.md), [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/guarded_release.py), [S086](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/backend_migrations.py), [S087](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/BACKEND_STAGING_MIGRATIONS.md), [S088](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md), [S089](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/backupLearning.js).
 
-## 16 Literature Review Related Work and Educational Impact
+## 18 Literature Review Related Work and Educational Impact
 
 ### Purpose and evidence boundaries
 
@@ -691,7 +750,7 @@ The linked updated KMi manuscript describes model development using 994 students
 
 **Published evidence.** Page and Gehlbach's 2017 article reports a 2016 randomized field trial of personalized admissions SMS, task-linked reminders, answers and staff escalation. Among 7,489 admitted students, assignment was stratified by prior commitment to GSU; the committed subgroup numbered 1,948. Its on-time GSU enrollment effect was +3.3 percentage points, with standard error 0.016 in Table 6. Relative to the subgroup control enrollment of 84.6%, this is approximately 21.4% lower non-enrollment, not a 21-point gain. Effects for uncommitted admits were essentially zero. The intervention combines outreach and support; it does not isolate a generic chat interface or establish later degree completion [L4]. [Original article](https://journals.sagepub.com/doi/full/10.1177/2332858417749220).
 
-**Comparison with EduFusion.** EduFusion offers reactive university/document questions and protected academic answers. The inspected code does not implement Pounce's admissions task records, personalized outbound SMS campaign or documented staff handoff workflow. Google signup is an account/enrollment operation, not an enrollment-support intervention of the studied kind. The closest contribution to evaluate is trustworthy, owner-scoped access to academic information; a future outreach study would first need an implemented delivery and escalation workflow. Claims about reducing university administration workload require timed staff measurements, not extrapolation from another chatbot.
+**Comparison with EduFusion.** EduFusion offers reactive university/document questions and protected academic answers. The inspected code does not implement Pounce's admissions task records, personalized outbound SMS campaign or documented staff handoff workflow. Google signup is public learner account creation, not an enrollment-support intervention of the studied kind. The closest contribution to evaluate is trustworthy, owner-scoped access to academic information; a future outreach study would first need an implemented delivery and escalation workflow. Claims about reducing university administration workload require timed staff measurements, not extrapolation from another chatbot.
 
 ### Case four AI assisted questions at the University of British Columbia
 
@@ -755,13 +814,13 @@ Retention and attainment need longer follow-up and an intervention design approp
 
 [L6] Ipeirotis, P., & Rizakos, K. (2026). Scalable and personalized oral assessments using voice AI. arXiv:2603.18221v3. Author manuscript associated with Communications of the ACM, [doi:10.1145/3831714](https://doi.org/10.1145/3831714). [Versioned source](https://arxiv.org/abs/2603.18221v3).
 
-Implementation comparison evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js), [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/scenarios.js), [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js), [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureLibrary/index.js), [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py), [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureTools/index.js), [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/grading.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js).
+Implementation comparison evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js), [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/scenarios.js), [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js), [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureLibrary/index.js), [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py), [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureTools/index.js), [S069](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/grading.js), [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js).
 
-## 17 Research methodology evaluation and reproducibility
+## 19 Research methodology evaluation and reproducibility
 
 ### Evidence method
 
-This document uses implementation inspection, configuration/migration analysis and offline regression execution. Current source has priority over historical descriptions. The baseline is d74dc9b81365adc4945161959b4f6cd13b6308ad, inspected on 29 October 2026. Static verification, offline execution, dated operational observations and external-service assumptions are labeled separately.
+This document uses implementation inspection, configuration/migration analysis and offline regression execution. Current source has priority over historical descriptions. The baseline is 14d0063ec6696f6f83d692abda06131ffc3abf28, refreshed from GitHub main and inspected on 29 October 2026. Static verification, offline execution, dated operational observations and external-service assumptions are labeled separately.
 
 No complete scientific protocol, dataset card, consent process, train/validation/test split, external model artifact, comparative benchmark or statistical educational outcome analysis is established by the inspected gateway repository. Academic demo columns do not prove that a specific research dataset was imported under an approved license. Historical operations reports are engineering acceptance evidence rather than controlled educational experiments.
 
@@ -770,10 +829,11 @@ No complete scientific protocol, dataset card, consent process, train/validation
 | Reported result | Evidence type and source | Permitted conclusion |
 | --- | --- | --- |
 | npm run check exited zero on 29 October 2026 | Current lint, backend regression, frontend test and build execution | The available local check suite passes at the inspected source baseline |
-| 222 frontend tests in 25 files passed | Current Vitest output | Tested simulated UI/service behavior passes; not a real browser/provider outcome |
+| 244 frontend tests in 28 files passed | Current Vitest output | Tested simulated UI/service behavior passes; not a real browser/provider outcome |
+| 387 backend tests passed | Current node:test output | Offline application and SQL/provider-fake contracts pass |
 | 15 Lecture Study Python tests passed | Current unittest output | Injected engine/retrieval/validation cases pass; no model download or real inference |
 | 57 controller Python tests ran with two skips | Current unittest output | 55 tests passed on Windows; Linux-only controls remain unexecuted here |
-| 18 main and four learning migrations replayed | Current isolated PGlite catalog extraction | Fresh migration SQL is executable in that engine; live schema/privileges differ by environment |
+| 21 main and four learning migrations replayed | Current isolated PGlite catalog extraction | Fresh migration SQL is executable in that engine; live schema/privileges differ by environment |
 | Historical quiz real-E2E report | docs/security/QUIZ_REAL_E2E_VERIFICATION.md | Dated provider/browser observation at its own baseline only |
 | Historical backend staging acceptance | docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md | Dated release/recovery acceptance; not current health or new acceptance |
 
@@ -797,9 +857,9 @@ Retain baseline commit, runtime versions, lockfiles, exact commands, sanitized r
 
 Documentation frameworks are used for organization and assessment rather than certification. Diataxis separates tutorials, how-to guidance, reference and explanation. arc42 informs architecture coverage; C4 informs context/container/component views. ASVS 5.0, WCAG 2.2, NIST AI RMF and model-card practice inform gaps and future evaluation.
 
-Evidence: [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js), [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/test_engine.py), [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/.github/workflows/ci.yml), [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/QUIZ_REAL_E2E_VERIFICATION.md), [S083](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md).
+Evidence: [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js), [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/test_engine.py), [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/.github/workflows/ci.yml), [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/QUIZ_REAL_E2E_VERIFICATION.md), [S091](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md).
 
-## 18 Developer onboarding and safe local setup
+## 20 Developer onboarding and safe local setup
 
 ### Prerequisites
 
@@ -829,17 +889,17 @@ Run npm run check for lint, backend tests, frontend tests and production build. 
 
 A missing migration can leave health green and ready red. A direct browser call to a different-site gateway can fail cookie authentication even when CORS appears permissive. Learning status requires its own connection and heartbeat. Optional tool-disabled responses do not mean the complete gateway is unavailable. Unavailable provider keys should produce a controlled module failure, not a reason to hardcode keys or weaken authentication.
 
-Evidence: [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/package.json), [S084](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/.env.example), [S085](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/seed.js), [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrate.js), [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrateLearning.js), [S076](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/vite.config.js), [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/index.js).
+Evidence: [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/package.json), [S092](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/.env.example), [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/seed.js), [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/migrate.js), [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/migrateLearning.js), [S084](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/vite.config.js), [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/index.js).
 
-## 19 Student and learner user guide
+## 21 Institutional student user guide
 
 ### Access prerequisites
 
-An institutional student needs an active existing student account and its PIN, or a Google identity previously linked to that account. Google signup appears only when enabled and creates a student/enrollment profile in this baseline. Independent learner registration without academic enrollment is not implemented at this commit. A visitor who only wants a learner account should ask the project owner about availability instead of using an unrelated student identifier.
+An institutional student needs an active student account and PIN, or an already linked Google identity. When PIN_SIGNUP_ENABLED and mail delivery are available, student-ID registration verifies an email and creates a student with an available course enrollment. Public Google signup creates an independent learner instead; see the separate learner guide.
 
 ### Sign in and account management
 
-Open /login on the EduFusion frontend, enter your student identifier and PIN and choose Remember me only on an appropriate device. If Google is already linked, choose Google sign-in. A Google account is not matched to an existing student by email alone. New Google registration, when offered, requires the academic profile and an available course. A declined, expired or unlinked Google flow returns a specific message; restart from the correct account page.
+Open /login on the EduFusion frontend, enter your student identifier and PIN and choose Remember me only on an appropriate device. If Google is already linked, choose Google sign-in. A Google account is not matched to an existing student by email alone. For optional student-ID registration, request a code, enter the six-digit email code within ten minutes, then complete the academic profile and PIN within the verified flow window. Requests for a new code must wait a minute; the flow permits at most five guesses. Public Google signup does not create a student enrollment. A declined, expired or unlinked Google flow returns a specific message; restart from the correct account page.
 
 In Account, inspect sessions, sign out another owned device, sign out everywhere or change your PIN. A current credential is normally required; a recent verified Google sign-in can satisfy the reset proof. New student PINs require at least six characters and at most 72 UTF-8 bytes. Keep the PIN private and sign out after use. Account disablement and network unavailability require different operator assistance.
 
@@ -853,7 +913,7 @@ Create a what-if scenario with activity/score/timing presets or supported custom
 
 For a lecture, submit one HTTPS YouTube video in LectureScribe, choose supported language/processing and wait for the job. Open the saved transcript; durable text can remain available when the provider is offline. Lecture-specific chat and quizzes depend on their enabled processing path. Lecture Study preparation can take longer and exposes a job stage; avoid creating repeated jobs to bypass a reported limit.
 
-For Question Generator, select a supported document within 4 MiB and at least one requested question, with at most ten per type. Review generated questions and answers against the source. For Chatbot, ask a focused question, select available document scope if applicable and inspect the answer's evidence. Do not submit another person's private records.
+For Question Generator, select a supported document within 4 MiB and at least one requested question, with at most ten per type. Choose easy, medium or hard difficulty and auto, Arabic or English output language. When the returned question text parses, answer MCQ/true-false items in place; objective scores are computed in the browser. Essay comparison uses the model answer and is not an automatically validated essay grade. The original text remains available when parsing fails. Review generated questions and answers against the source. For Chatbot, ask a focused question, select available document scope if applicable and inspect the answer's evidence. Do not submit another person's private records.
 
 For Oral Exam, select owned ready material, paste notes or extract supported document text, review that text, choose English/Arabic and start. Allow microphone permission on a secure supported browser. The timer continues during reconnect. Read the displayed question if speech playback fails. End the session and wait for feedback; report generation can be retried after the exam ends. A practice score is not an institutional mark.
 
@@ -861,9 +921,25 @@ For Oral Exam, select owned ready material, paste notes or extract supported doc
 
 Sign in again after an expired session. Retry an unavailable dependency when the interface offers it; changing accounts does not reset a shared provider quota. A 404 for a private resource can mean missing entitlement. Source text errors can propagate into generated questions and oral scoring. Contact an authorized administrator for enrollment/account issues; no support address or guaranteed response time is invented here.
 
-Evidence: [S086](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/Auth.jsx), [S087](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/AccountPage.jsx), [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/StudentPredictionPage.jsx), [S088](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/LectureScribePage.jsx), [S089](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/OralExamPage.jsx), [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js).
+Evidence: [S094](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/Auth.jsx), [S095](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/AccountPage.jsx), [S046](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/StudentPredictionPage.jsx), [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/LectureScribePage.jsx), [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/OralExamPage.jsx), [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js).
 
-## 20 Administrator and advisor user guide
+## 22 Independent learner guide
+
+Public learners use Google signup when enabled. Start from /register, select Google, complete consent and enter your display name and education level. Age band and gender are optional. This creates an application account and learner profile; it creates no student record, course enrollment, grades or academic prediction history.
+
+Sign in with the same Google identity. Learner accounts are Google-only: password login, credential creation and unlinking the sole Google identity are rejected. You can inspect/revoke sessions and sign out from Account. Existing institutional students should sign in to their existing account instead of creating a new learner and expecting its academic records to transfer.
+
+Use the available chatbot, lecture library, visual notes, question generator, Lecture Study and Oral Exam workflows. Each still checks your own content entitlement and feature readiness. Select quiz difficulty and output language, answer objective practice items and compare essay responses with the model answer. Generated answers require review against the original source.
+
+EduPredict in the learner navigation is an institutional information page. It does not authorize risk predictions or another student's academic data. The backend rejects learner access to student/admin academic routes. An optional course link in Lecture Study can only refer to an authenticated student's enrollment, not a learner-selected academic identifier.
+
+Costly tools apply both per-learner and shared daily budgets stored in PostgreSQL. Defaults are 40 AI requests, three lecture operations, three oral exams and 20 uploads per learner; shared defaults are 2000, 100, 100 and 1000 respectively. Environment configuration can change these values. A shared-capacity response can occur before you reach your personal allowance. Retry after the indicated window rather than switching accounts to bypass limits.
+
+For LectureScribe, submit one supported YouTube video and wait for preparation. Visual notes may show a separate request, reader and PDF depending on provider readiness. For Oral Exam, review the material, allow the microphone and remember that reconnect does not restart the ten-minute timer. These are practice tools, not certified academic grading or proof of educational improvement.
+
+[S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js), [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js), [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/App.jsx).
+
+## 23 Administrator and advisor user guide
 
 ### Administrator prerequisites and navigation
 
@@ -887,15 +963,19 @@ An advisor can authenticate because the database role value and application-acco
 
 To request additional advisor functions, record explicit access requirements, update both backend and frontend guards, add negative tests and revise the role matrix. This is future engineering guidance, not an authorization to change roles or permissions in the current documentation work.
 
-Evidence: [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/App.jsx), [S071](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/components/layout/Sidebar.jsx), [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js), [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js), [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js), [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js).
+Evidence: [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/App.jsx), [S079](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/layout/Sidebar.jsx), [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js), [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js), [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js), [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js).
 
-## 21 Arabic user guide
+## 24 Arabic user guide
 
 ### دليل الطالب
 
-يتطلب الدخول حساب طالب مفعّلًا ورقم الطالب ورمز PIN، أو حساب Google مرتبطًا مسبقًا. عند إتاحة التسجيل عبر Google، ينشئ هذا الإصدار ملف طالب وتسجيلًا في مقرر. لا يدعم هذا الإصدار حساب متعلّم مستقلًا دون تسجيل أكاديمي. لا تستخدم رقم طالب آخر لإنشاء حساب.
+يتطلب الدخول حساب طالب مفعّلًا ورقم الطالب ورمز PIN، أو حساب Google مرتبطًا مسبقًا. عند إتاحة التسجيل عبر Google، ينشئ هذا الإصدار حساب متعلّم مستقلًا دون سجل طالب أو تسجيل أكاديمي. يتطلب إنشاء حساب طالب، عند تفعيله، التحقق من البريد برمز من ستة أرقام ثم إكمال البيانات الأكاديمية. لا تستخدم رقم طالب آخر لإنشاء حساب.
 
 افتح صفحة تسجيل الدخول وأدخل بياناتك. استخدم خيار تذكّرني على جهاز مناسب فقط. إذا انتهت الجلسة، سجّل الدخول مجددًا. إذا ظهرت رسالة تعذّر الخدمة، أعد المحاولة عند توفرها؛ لا تعني الرسالة بالضرورة أن كلمة المرور خاطئة. من صفحة الحساب يمكنك مراجعة الجلسات وتسجيل الخروج من الأجهزة الأخرى وتغيير رمز PIN أو ربط Google وفق الخيارات المتاحة.
+
+### المتعلّم المستقل
+
+يسجل المتعلّم المستقل دخوله باستخدام Google فقط. يمكنه استخدام أدوات التعلم المتاحة ضمن حصصه اليومية وحصة عامة مشتركة. لا يملك صلاحية الاطلاع على سجلات الطلاب أو تنبؤاتهم؛ صفحة EduPredict التعريفية لا تمنحه هذه الصلاحيات. لا يمكنه تعيين كلمة مرور أو إزالة Google إذا كان وسيلته الوحيدة للدخول.
 
 ### التنبؤ والخطة الافتراضية
 
@@ -919,9 +999,9 @@ Evidence: [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b
 
 يستطيع المدير المصرّح له مراجعة الطلاب المعرّضين للخطر والساعات الأكاديمية والملفات المشتركة. عند تغيير الساعة، قد يُحفظ التغيير وتظهر رسالة تحذير بسبب تعذّر إعادة التنبؤ؛ لا تكرر تغيير اليوم لمجرد إعادة المحاولة. دور advisor موجود للدخول، لكن صفحات المدير ليست متاحة له ولا توجد في هذا الإصدار لوحة إرشاد مستقلة موثقة.
 
-Evidence: [S091](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/i18n/ar.js), [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/i18n/index.jsx), [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/App.jsx).
+Evidence: [S099](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/i18n/ar.js), [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/i18n/index.jsx), [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/App.jsx).
 
-## 22 Testing strategy execution and known limitations
+## 25 Testing strategy execution and known limitations
 
 ### Suite organization
 
@@ -936,16 +1016,16 @@ The Python learning suite injects model behavior to test retrieval, language han
 | Command | Result on 29 October 2026 | Scope |
 | --- | --- | --- |
 | npm run check | Passed, exit 0 | ESLint, backend regression/integration, frontend tests and production build |
-| Frontend stage of check | 25 files, 222 tests passed | jsdom/component/service tests |
+| Frontend stage of check | 28 files, 244 tests passed | jsdom/component/service tests |
 | Python unittest services/lecture-study | 15 tests passed | Injected engine tests |
 | Python unittest deploy/staging-cicd | 57 run, 55 passed, two skipped | Offline release tooling; Linux-only checks pending |
-| Isolated migration replay | 18 main and four learning files passed | Fresh PGlite catalogs, no external database |
+| Isolated migration replay | 21 main and four learning files passed | Fresh PGlite catalogs, no external database |
 
-The JavaScript check used existing installed dependencies in the primary checkout at the exact same baseline; documentation was authored in an isolated worktree. No tracked application file changed. The backend count is not restated because the combined captured output was truncated; its command passed as part of check. Mock failures printed by expected negative tests are not live provider incidents.
+The refreshed JavaScript check ran in the isolated documentation worktree after installing committed lockfiles. No tracked application file changed. The refreshed backend run captured 387 passing tests with zero failures. Mock failures printed by expected negative tests are not live provider incidents.
 
 ### Boundaries and remaining manual checks
 
-No new paid AI request, production query, staging deployment or real-browser authenticated user journey was run for this audit. Existing real-provider reports are dated historical evidence. Dependency audits are configured in CI but were not run locally in this documentation task. There is no new load/soak measurement, formal accessibility review or educational correctness study.
+No new paid AI request, production query, staging deployment or real-browser authenticated user journey was run for this audit. Existing real-provider reports are dated historical evidence. Production-only dependency audits passed for backend and frontend with zero findings. The installation audit reported six frontend development-tool findings (three moderate, three high), retained as an upstream tooling limitation. There is no new load/soak measurement, formal accessibility review or educational correctness study.
 
 Before a release, authorized testers should use sanitized fixtures to verify the same-origin cookie lifecycle, configured Google callback, cross-owner denial, current/stale scenario behavior, signed lecture callback, worker crash/reclaim, oral reconnect and deterministic report persistence. Real provider checks require explicit environment and spending authorization. Linux-only controller tests must pass on Linux before their platform-specific controls are accepted.
 
@@ -953,9 +1033,9 @@ Before a release, authorized testers should use sanitized fixtures to verify the
 
 The complete file inventory appears in the test appendix. Select tests from implementation behavior rather than file names alone. When an API or ownership boundary changes, add positive and negative contract cases, update the endpoint inventory and revise the evidence matrix. A successful render/build is not a replacement for auth and database integration checks.
 
-Evidence: [S017](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/package.json), [S018](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/package.json), [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/.github/workflows/ci.yml), [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js), [S092](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotReliability.test.js), [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/test_engine.py), [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_guarded_release.py).
+Evidence: [S017](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/package.json), [S018](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/package.json), [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/.github/workflows/ci.yml), [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js), [S100](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotReliability.test.js), [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/test_engine.py), [S101](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_guarded_release.py).
 
-## 23 Contribution documentation maintenance and release review
+## 26 Contribution documentation maintenance and release review
 
 ### Source model
 
@@ -998,17 +1078,17 @@ Use existing ESLint and test conventions when documenting code. This task adds n
 
 Use the bundled Python environment with python-docx and the supplied builder. On this Windows environment, Microsoft Word updates the table of contents and exports the complete DOCX to PDF; the canonical LibreOffice renderer was also checked for availability. Render final PDF pages with Poppler for visual review. Keep exact filenames in output/documentation and retain validation results separately. Tooling changes must remain isolated from runtime/deployment configuration.
 
-Evidence: [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/package.json), [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/.github/workflows/ci.yml), [S094](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/scripts/configure-branch-protection.ps1).
+Evidence: [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/package.json), [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/.github/workflows/ci.yml), [S102](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/scripts/configure-branch-protection.ps1).
 
-## 24 Runtime interaction sequences
+## 27 Runtime interaction sequences
 
 ### Google sign in and registration
 
-Linked identities sign in directly. Unlinked signup requires enabled registration and an academic enrollment profile; login does not match email to an existing account.
+Linked identities sign in directly. Unlinked Google signup requires enabled registration and creates an independent learner profile; login does not match email to an existing student. Student-ID signup separately verifies email.
 
 ![Google sign in and registration](../diagrams/seq-google.svg)
 
-Evidence: [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js).
+Evidence: [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js).
 
 ### Institutional student sign in
 
@@ -1016,7 +1096,7 @@ Invalid credentials return 401; unavailable account storage returns a separate s
 
 ![Institutional student sign in](../diagrams/seq-student-login.svg)
 
-Evidence: [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js).
+Evidence: [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js).
 
 ### Actual academic prediction
 
@@ -1024,7 +1104,7 @@ POST refresh bypasses the gateway cache while still selecting read-only upstream
 
 ![Actual academic prediction](../diagrams/seq-actual.svg)
 
-Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js).
+Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js).
 
 ### Hypothetical scenario evaluation
 
@@ -1032,7 +1112,7 @@ Stale or invalid evidence stops evaluation; no student path applies simulated va
 
 ![Hypothetical scenario evaluation](../diagrams/seq-scenario.svg)
 
-Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js).
+Evidence: [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js).
 
 ### Lecture transcription and persistence
 
@@ -1040,7 +1120,7 @@ The callback is asynchronous relative to submission; its acknowledgement waits f
 
 ![Lecture transcription and persistence](../diagrams/seq-transcript.svg)
 
-Evidence: [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js).
+Evidence: [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js).
 
 ### Lecture Study queue and retrieval
 
@@ -1048,7 +1128,7 @@ The Node worker talks JSONL to Python and the configured model. Main-domain enro
 
 ![Lecture Study queue and retrieval](../diagrams/seq-study.svg)
 
-Evidence: [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/lectureStudyWorker.js).
+Evidence: [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/lectureStudyWorker.js).
 
 ### Chatbot question routing
 
@@ -1056,7 +1136,7 @@ Canonical non-academic history stays with the external service. Academic/private
 
 ![Chatbot question routing](../diagrams/seq-chatbot.svg)
 
-Evidence: [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js).
+Evidence: [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js).
 
 ### Document question generation
 
@@ -1064,7 +1144,7 @@ Generation is synchronous under a 170-second gateway budget; provider extraction
 
 ![Document question generation](../diagrams/seq-quiz.svg)
 
-Evidence: [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js).
+Evidence: [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js).
 
 ### Oral preparation voice and evaluation
 
@@ -1072,7 +1152,7 @@ External speech/model calls do not own the gateway lease. The original deadline 
 
 ![Oral preparation voice and evaluation](../diagrams/seq-oral.svg)
 
-Evidence: [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js).
+Evidence: [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js).
 
 ### Guarded staging release
 
@@ -1080,11 +1160,11 @@ This diagram describes committed controller behavior. It does not establish that
 
 ![Guarded staging release](../diagrams/seq-release.svg)
 
-Evidence: [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/guarded_release.py).
+Evidence: [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/guarded_release.py).
 
-## 25 Complete schema dictionary
+## 28 Complete schema dictionary
 
-The following dictionary is generated from a fresh isolated replay of all baseline SQL files. It describes that catalog, not the complete imported live schema. Runner-owned migration ledgers are described in the lifecycle chapter. Main application-account references widened by migration 017 are BIGINT even though a fresh app_users.id is INTEGER.
+Generated from fresh isolated replay of all baseline SQL files. This is not the full imported live schema. NOT NULL appears as required in column tables.
 
 ### Main database
 
@@ -1099,7 +1179,7 @@ The following dictionary is generated from a fresh isolated replay of all baseli
 | last_tick_at | timestamp with time zone | nullable |
 | updated_at | timestamp with time zone | required; now() |
 
-Constraints (NOT NULL is represented as required in the column table):
+Constraints:
 
 - FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)
 - UNIQUE (course_presentation_id)
@@ -1119,7 +1199,7 @@ Constraints (NOT NULL is represented as required in the column table):
 Constraints:
 
 - PRIMARY KEY (id)
-- CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text])))
+- CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text, 'learner'::text])))
 - UNIQUE (username)
 
 #### assessments
@@ -1156,7 +1236,7 @@ Constraints:
 - FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE
 - CHECK (((student_id IS NULL) <> (app_user_id IS NULL)))
 - PRIMARY KEY (id)
-- CHECK ((provider = 'google'::text))
+- CHECK ((provider = ANY (ARRAY['google'::text, 'email'::text])))
 - UNIQUE (provider, provider_subject)
 - FOREIGN KEY (student_id) REFERENCES students(id_student) ON DELETE CASCADE
 
@@ -1465,6 +1545,28 @@ Constraints:
 - FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE
 - PRIMARY KEY (id_student, enrollment_id)
 
+#### email_verifications
+
+| Column | SQL type | Nullable and default |
+| --- | --- | --- |
+| id_hash | text | required |
+| email | text | required |
+| code_hash | text | required |
+| attempts | integer | required; 0 |
+| created_at | timestamp with time zone | required; now() |
+| expires_at | timestamp with time zone | required |
+| verified_at | timestamp with time zone | nullable |
+| consumed_at | timestamp with time zone | nullable |
+
+Constraints:
+
+- PRIMARY KEY (id_hash)
+
+Additional indexes:
+
+- CREATE INDEX email_verifications_email_idx ON public.email_verifications USING btree (email, created_at DESC)
+- CREATE INDEX email_verifications_expiry_idx ON public.email_verifications USING btree (expires_at)
+
 #### enrollments
 
 | Column | SQL type | Nullable and default |
@@ -1494,6 +1596,28 @@ Constraints:
 Additional indexes:
 
 - CREATE INDEX edufusion_enrollments_student_idx ON public.enrollments USING btree (id_student)
+
+#### learner_profiles
+
+| Column | SQL type | Nullable and default |
+| --- | --- | --- |
+| app_user_id | bigint | required |
+| display_name | text | required |
+| email | text | required |
+| education_level | text | required |
+| age_band | text | nullable |
+| gender | text | nullable |
+| created_at | timestamp with time zone | required; now() |
+
+Constraints:
+
+- CHECK ((age_band = ANY (ARRAY['under_18'::text, '18_24'::text, '25_34'::text, '35_44'::text, '45_plus'::text])))
+- FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE
+- CHECK (((length(btrim(display_name)) >= 1) AND (length(btrim(display_name)) <= 200)))
+- CHECK ((education_level = ANY (ARRAY['school'::text, 'secondary'::text, 'university'::text, 'postgraduate'::text, 'self_learner'::text])))
+- CHECK (((length(email) >= 3) AND (length(email) <= 254)))
+- CHECK ((gender = ANY (ARRAY['male'::text, 'female'::text])))
+- PRIMARY KEY (app_user_id)
 
 #### oauth_flows
 
@@ -1815,11 +1939,11 @@ Constraints:
 
 - PRIMARY KEY (id)
 
-## 26 Complete migration inventory
+## 29 Complete migration inventory
 
-Migration filenames are the execution identity. Ordering is lexicographic in each independent runner, inside a transaction advisory lock. SQL files do not replace an imported external academic schema.
+Execution sorts complete filenames in each domain. Registration functions are fixed SECURITY DEFINER capabilities; review migrations 019 and 021 and the ownership chapter for their privilege boundaries.
 
-| Domain | Ordered migration file | Introduced or changed tables |
+| Domain | Ordered migration file | Introduced or changed tables and functions |
 | --- | --- | --- |
 | main | 001_core.sql | app_users, students, course_presentations, academic_clocks, enrollments, vle_sites, student_vle_events, assessments, student_assessments, predictions |
 | main | 002_gateway_state.sql | students, edufusion_chat_history, edufusion_lecture_jobs, edufusion_student_scenarios |
@@ -1839,366 +1963,415 @@ Migration filenames are the execution identity. Ordering is lexicographic in eac
 | main | 016_auth_identities.sql | auth_identities, oauth_flows |
 | main | 017_auth_runtime_compatibility.sql | auth_sessions, auth_identities, oauth_flows |
 | main | 018_legacy_session_exchange.sql | auth_legacy_cutover, auth_legacy_exchanges |
+| main | 019_student_registration.sql | public.edufusion_register_student |
+| main | 020_email_verification.sql | email_verifications, auth_identities |
+| main | 021_public_learners.sql | app_users, learner_profiles, public.edufusion_register_learner |
 | learning | 001_lecture_study.sql | study_lectures, study_members, study_chunks, study_jobs, study_messages, study_quizzes, study_attempts, study_workers |
 | learning | 002_retry_budget.sql | study_jobs |
 | learning | 003_usage_ledger.sql | study_usage |
 | learning | 004_member_removal.sql | study_members |
 
-The runners also create edufusion_schema_migrations and study_schema_migrations respectively. Both ledgers use name as primary key and an applied_at timestamp. Duplicate numeric prefixes remain separate entries.
+Runners also create the main/learning schema migration ledgers. No live migration was run.
 
-Evidence: [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrate.js), [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrateLearning.js).
+## 30 Complete HTTP endpoint inventory
 
-## 27 Complete HTTP endpoint inventory
-
-This inventory includes 104 HTTP operations discovered from current router registrations and four explicitly expanded dynamic chatbot methods. Authentication labels state the route minimum; feature gates and ownership still apply. An admin viewing owned lecture content is an explicit exception to normal owner access. Provider signature refers to the timestamp/job/status authenticated completion callback.
+121 HTTP operation patterns. Includes dynamically expanded visual actions/PDF paths and one constrained regex static-asset family; the latter is represented as /front/:file and may match an allowlisted nested path. Feature gates and owner checks apply after the route access minimum.
 
 ### admin routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/admin/clock | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 45 |
-| POST /api/admin/clock/reset | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 65 |
-| POST /api/admin/clock/reset-all | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 63 |
-| POST /api/admin/clock/tick | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 64 |
-| POST /api/admin/clock/tick-all | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 62 |
-| GET /api/admin/predictions/risk-counts | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 30 |
-| POST /api/admin/predictions/run-demo | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 33 |
-| GET /api/admin/students/:id_student/prediction | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 36 |
-| GET /api/admin/students/at-risk | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) line 21 |
+| GET /api/admin/clock | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 45 |
+| POST /api/admin/clock/reset | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 65 |
+| POST /api/admin/clock/reset-all | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 63 |
+| POST /api/admin/clock/tick | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 64 |
+| POST /api/admin/clock/tick-all | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 62 |
+| GET /api/admin/predictions/risk-counts | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 30 |
+| POST /api/admin/predictions/run-demo | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 33 |
+| GET /api/admin/students/:id_student/prediction | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 36 |
+| GET /api/admin/students/at-risk | admin | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) line 21 |
 
 ### auth routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| POST /api/auth/change-credential | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 242 |
-| GET /api/auth/google/callback | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) line 122 |
-| POST /api/auth/google/complete-signup | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) line 215 |
-| DELETE /api/auth/google/link | authenticated | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) line 265 |
-| GET /api/auth/google/pending | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) line 204 |
-| POST /api/auth/google/start | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) line 82 |
-| POST /api/auth/legacy-session | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 126 |
-| POST /api/auth/login | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 83 |
-| POST /api/auth/logout | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 184 |
-| POST /api/auth/logout-all | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 195 |
-| GET /api/auth/me | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 166 |
-| GET /api/auth/providers | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 145 |
-| POST /api/auth/register-student | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 159 |
-| GET /api/auth/registration-courses | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 150 |
-| GET /api/auth/sessions | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 206 |
-| DELETE /api/auth/sessions/:id | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) line 216 |
+| POST /api/auth/change-credential | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 253 |
+| GET /api/auth/google/callback | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) line 129 |
+| POST /api/auth/google/complete-signup | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) line 222 |
+| DELETE /api/auth/google/link | authenticated | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) line 262 |
+| GET /api/auth/google/pending | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) line 211 |
+| POST /api/auth/google/start | public | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) line 89 |
+| POST /api/auth/legacy-session | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 131 |
+| POST /api/auth/login | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 85 |
+| POST /api/auth/logout | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 195 |
+| POST /api/auth/logout-all | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 206 |
+| GET /api/auth/me | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 177 |
+| GET /api/auth/providers | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 157 |
+| POST /api/auth/register-student | public | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js) line 175 |
+| GET /api/auth/registration-courses | public | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 162 |
+| GET /api/auth/sessions | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 217 |
+| DELETE /api/auth/sessions/:id | authenticated | [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) line 227 |
+| POST /api/auth/signup/email | public | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js) line 86 |
+| GET /api/auth/signup/pending | public | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js) line 163 |
+| POST /api/auth/signup/verify | public | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js) line 119 |
 
 ### chatbot routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| POST /api/chatbot/chat | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 64 |
-| GET /api/chatbot/documents | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 198 |
-| POST /api/chatbot/documents | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 243 |
-| DELETE /api/chatbot/documents/:id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 252 |
-| GET /api/chatbot/documents/:id/content | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 208 |
-| POST /api/chatbot/documents/from-lecture/:jobId | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 257 |
-| GET /api/chatbot/health | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 135 |
-| DELETE /api/chatbot/history/:session_id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 180 |
-| GET /api/chatbot/history/:session_id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 158 |
-| GET /api/chatbot/shared/documents | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 212 |
-| POST /api/chatbot/shared/documents | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 223 |
-| DELETE /api/chatbot/shared/documents/:id | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 235 |
-| GET /api/chatbot/shared/documents/:id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 215 |
-| PATCH /api/chatbot/shared/documents/:id | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 235 |
-| PUT /api/chatbot/shared/documents/:id | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 223 |
-| GET /api/chatbot/shared/documents/:id/content | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) line 219 |
+| POST /api/chatbot/chat | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 65 |
+| GET /api/chatbot/documents | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 199 |
+| POST /api/chatbot/documents | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 244 |
+| DELETE /api/chatbot/documents/:id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 253 |
+| GET /api/chatbot/documents/:id/content | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 209 |
+| POST /api/chatbot/documents/from-lecture/:jobId | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 258 |
+| GET /api/chatbot/health | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 136 |
+| DELETE /api/chatbot/history/:session_id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 181 |
+| GET /api/chatbot/history/:session_id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 159 |
+| GET /api/chatbot/shared/documents | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 213 |
+| POST /api/chatbot/shared/documents | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 224 |
+| DELETE /api/chatbot/shared/documents/:id | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 236 |
+| GET /api/chatbot/shared/documents/:id | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 216 |
+| PATCH /api/chatbot/shared/documents/:id | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 236 |
+| PUT /api/chatbot/shared/documents/:id | admin | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 224 |
+| GET /api/chatbot/shared/documents/:id/content | authenticated | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) line 220 |
 
 ### dashboard routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/dashboard/course-stats | admin | [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js) line 68 |
-| GET /api/dashboard/predictions/recent | admin | [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js) line 41 |
-| GET /api/dashboard/risk-distribution | admin | [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js) line 55 |
-| GET /api/dashboard/stats | admin | [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js) line 14 |
-| GET /api/dashboard/student-summary | student | [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js) line 27 |
+| GET /api/dashboard/course-stats | admin | [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js) line 68 |
+| GET /api/dashboard/predictions/recent | admin | [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js) line 41 |
+| GET /api/dashboard/risk-distribution | admin | [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js) line 55 |
+| GET /api/dashboard/stats | admin | [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js) line 14 |
+| GET /api/dashboard/student-summary | student | [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js) line 27 |
 
 ### health routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/health | public | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) line 28 |
+| GET /api/health | public | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) line 30 |
 
 ### lecture-scribe routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/lecture-scribe/admin/saves | admin | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 162 |
-| POST /api/lecture-scribe/callback | provider signature | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 39 |
-| GET /api/lecture-scribe/health | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 57 |
-| GET /api/lecture-scribe/jobs | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 147 |
-| POST /api/lecture-scribe/jobs | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 93 |
-| GET /api/lecture-scribe/jobs/:jobId | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 186 |
-| DELETE /api/lecture-scribe/jobs/:jobId/chat | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 244 |
-| GET /api/lecture-scribe/jobs/:jobId/chat | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 227 |
-| POST /api/lecture-scribe/jobs/:jobId/chat | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 231 |
-| GET /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 248 |
-| POST /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 252 |
-| GET /api/lecture-scribe/jobs/:jobId/transcript | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 202 |
-| GET /api/lecture-scribe/tools/status | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) line 61 |
+| GET /api/lecture-scribe/admin/saves | admin | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 163 |
+| POST /api/lecture-scribe/callback | provider signature | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 40 |
+| GET /api/lecture-scribe/health | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 58 |
+| GET /api/lecture-scribe/jobs | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 148 |
+| POST /api/lecture-scribe/jobs | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 94 |
+| GET /api/lecture-scribe/jobs/:jobId | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 187 |
+| DELETE /api/lecture-scribe/jobs/:jobId/chat | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 245 |
+| GET /api/lecture-scribe/jobs/:jobId/chat | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 228 |
+| POST /api/lecture-scribe/jobs/:jobId/chat | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 232 |
+| GET /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 249 |
+| POST /api/lecture-scribe/jobs/:jobId/quizzes | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 253 |
+| GET /api/lecture-scribe/jobs/:jobId/transcript | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 203 |
+| GET /api/lecture-scribe/tools/status | authenticated | [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) line 62 |
+
+### visual-study-notes routes
+
+| Method and path | Access | Source |
+| --- | --- | --- |
+| GET /api/lecture-scribe/visual/front/:file | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 135 |
+| POST /api/lecture-scribe/visual/open | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 109 |
+| GET /api/lecture-scribe/visual/reader | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 121 |
+| GET /api/lecture-scribe/visual/requests | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 85 |
+| POST /api/lecture-scribe/visual/requests | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 90 |
+| POST /api/lecture-scribe/visual/requests/:rid/cancel | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 99 |
+| POST /api/lecture-scribe/visual/requests/:rid/retry | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 99 |
+| GET /api/lecture-scribe/visual/status | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 74 |
+| GET /api/lecture-scribe/visual/visual-notes/health | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 145 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 150 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/assets/:name | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 165 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/export.pdf | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 173 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 157 |
+| GET /api/lecture-scribe/visual/visual-notes/jobs/:job/notes.pdf | authenticated | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) line 173 |
 
 ### lecture-study routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/lecture-study/admin/lectures | admin | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 57 |
-| GET /api/lecture-study/admin/lectures/:id | admin | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 61 |
-| POST /api/lecture-study/import | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 70 |
-| GET /api/lecture-study/jobs/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 143 |
-| POST /api/lecture-study/jobs/:id/retry | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 144 |
-| GET /api/lecture-study/lectures | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 53 |
-| POST /api/lecture-study/lectures | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 64 |
-| DELETE /api/lecture-study/lectures/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 118 |
-| GET /api/lecture-study/lectures/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 116 |
-| GET /api/lecture-study/lectures/:id/attempts | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 142 |
-| DELETE /api/lecture-study/lectures/:id/messages | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 128 |
-| GET /api/lecture-study/lectures/:id/messages | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 121 |
-| POST /api/lecture-study/lectures/:id/messages | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 122 |
-| GET /api/lecture-study/lectures/:id/quizzes | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 132 |
-| POST /api/lecture-study/lectures/:id/quizzes | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 133 |
-| GET /api/lecture-study/lectures/:id/recommendations | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 145 |
-| GET /api/lecture-study/lectures/:id/transcript | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 117 |
-| GET /api/lecture-study/quizzes/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 137 |
-| POST /api/lecture-study/quizzes/:id/attempts | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 138 |
-| GET /api/lecture-study/status | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) line 45 |
+| GET /api/lecture-study/admin/lectures | admin | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 58 |
+| GET /api/lecture-study/admin/lectures/:id | admin | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 62 |
+| POST /api/lecture-study/import | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 71 |
+| GET /api/lecture-study/jobs/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 144 |
+| POST /api/lecture-study/jobs/:id/retry | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 145 |
+| GET /api/lecture-study/lectures | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 54 |
+| POST /api/lecture-study/lectures | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 65 |
+| DELETE /api/lecture-study/lectures/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 119 |
+| GET /api/lecture-study/lectures/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 117 |
+| GET /api/lecture-study/lectures/:id/attempts | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 143 |
+| DELETE /api/lecture-study/lectures/:id/messages | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 129 |
+| GET /api/lecture-study/lectures/:id/messages | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 122 |
+| POST /api/lecture-study/lectures/:id/messages | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 123 |
+| GET /api/lecture-study/lectures/:id/quizzes | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 133 |
+| POST /api/lecture-study/lectures/:id/quizzes | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 134 |
+| GET /api/lecture-study/lectures/:id/recommendations | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 146 |
+| GET /api/lecture-study/lectures/:id/transcript | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 118 |
+| GET /api/lecture-study/quizzes/:id | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 138 |
+| POST /api/lecture-study/quizzes/:id/attempts | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 139 |
+| GET /api/lecture-study/status | authenticated | [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) line 46 |
 
 ### oral-exam routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/oral-exam/materials | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 24 |
-| POST /api/oral-exam/materials/extract | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 39 |
-| GET /api/oral-exam/sessions | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 52 |
-| POST /api/oral-exam/sessions | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 53 |
-| DELETE /api/oral-exam/sessions/:id | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 66 |
-| GET /api/oral-exam/sessions/:id | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 62 |
-| POST /api/oral-exam/sessions/:id/end | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 77 |
-| POST /api/oral-exam/sessions/:id/evaluation | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 88 |
-| POST /api/oral-exam/sessions/:id/start | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 70 |
-| GET /api/oral-exam/status | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) line 22 |
+| GET /api/oral-exam/materials | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 25 |
+| POST /api/oral-exam/materials/extract | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 40 |
+| GET /api/oral-exam/sessions | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 53 |
+| POST /api/oral-exam/sessions | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 54 |
+| DELETE /api/oral-exam/sessions/:id | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 67 |
+| GET /api/oral-exam/sessions/:id | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 63 |
+| POST /api/oral-exam/sessions/:id/end | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 78 |
+| POST /api/oral-exam/sessions/:id/evaluation | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 89 |
+| POST /api/oral-exam/sessions/:id/start | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 71 |
+| GET /api/oral-exam/status | authenticated | [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) line 23 |
 
 ### question-generator routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| POST /api/question-generator/generate | authenticated | [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js) line 27 |
-| GET /api/question-generator/health | authenticated | [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js) line 12 |
+| POST /api/question-generator/generate | authenticated | [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js) line 43 |
+| GET /api/question-generator/health | authenticated | [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js) line 14 |
 
 ### ready routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/ready | public | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) line 29 |
+| GET /api/ready | public | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) line 31 |
 
 ### services routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/services/warm-up | authenticated | [S095](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/services.js) line 34 |
+| GET /api/services/warm-up | authenticated | [S103](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/services.js) line 34 |
 
 ### student routes
 
 | Method and path | Access | Source |
 | --- | --- | --- |
-| GET /api/student/prediction | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 174 |
-| POST /api/student/prediction | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 176 |
-| GET /api/student/prediction-data | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 28 |
-| PUT /api/student/prediction-data/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 51 |
-| DELETE /api/student/scenarios/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 61 |
-| GET /api/student/scenarios/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 52 |
-| PUT /api/student/scenarios/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 49 |
-| POST /api/student/scenarios/:enrollment_id/actual | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 85 |
-| PATCH /api/student/scenarios/:enrollment_id/plan | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 71 |
-| GET /api/student/scenarios/:enrollment_id/prediction | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) line 89 |
+| GET /api/student/prediction | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 174 |
+| POST /api/student/prediction | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 176 |
+| GET /api/student/prediction-data | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 28 |
+| PUT /api/student/prediction-data/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 51 |
+| DELETE /api/student/scenarios/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 61 |
+| GET /api/student/scenarios/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 52 |
+| PUT /api/student/scenarios/:enrollment_id | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 49 |
+| POST /api/student/scenarios/:enrollment_id/actual | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 85 |
+| PATCH /api/student/scenarios/:enrollment_id/plan | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 71 |
+| GET /api/student/scenarios/:enrollment_id/prediction | student | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) line 89 |
 
-The main API chapter explains payloads, failure variants and compatibility routes. Source line references identify registration; whole-router middleware and downstream validators must also be followed. OpenAPI responses intentionally leave external branch-dependent JSON unconstrained where a full stable DTO is not established.
+## 31 Configuration variable reference
 
-## 28 Configuration variable reference
-
-Values are intentionally omitted. This reference lists literal environment names consumed by source, with separate notes for computed provider fields and build variables. Not every optional feature is needed to start the core application. Provider URL defaults in code are historical fallback configuration rather than proof of active hosting.
-
-| Variable | Purpose and requirement | Sensitivity | Source |
-| --- | --- | --- | --- |
-| ADMIN_API_KEY | Admin EduPredict batch credential | private | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) |
-| CHATBOT_API_URL | Optional module endpoint override | configuration | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| CHATBOT_HEALTH_URL | Component-specific option; required status and default are defined in referenced source | configuration | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| CHATBOT_IDENTITY_MODE | Component-specific option; required status and default are defined in referenced source | configuration | [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotIdentity.js) |
-| CHATBOT_JWT_AUDIENCE | Component-specific option; required status and default are defined in referenced source | configuration | [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotIdentity.js) |
-| CHATBOT_JWT_ISSUER | Component-specific option; required status and default are defined in referenced source | configuration | [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotIdentity.js) |
-| CHATBOT_SIGNING_KEY_FILE | Canonical identity signing key file path | private | [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureTools/index.js) |
-| DATABASE_URL | Main PostgreSQL connection; required for gateway startup | private | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| DB_LOG_QUERIES | Component-specific option; required status and default are defined in referenced source | configuration | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js) |
-| DB_QUERY_RETRIES | Component-specific option; required status and default are defined in referenced source | configuration | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js) |
-| DB_SSL | TLS enablement; false only where intentionally configured | configuration | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js) |
-| DB_SSL_CA | Private database CA trust | private | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js) |
-| DEMO_ADMIN_PASSWORD | Component-specific option; required status and default are defined in referenced source | private | [S085](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/seed.js) |
-| EDUPREDICT_API_URL | Optional module endpoint override | configuration | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| EDUPREDICT_HEALTH_URL | Component-specific option; required status and default are defined in referenced source | configuration | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| ELEVENLABS_API_KEY | Component-specific option; required status and default are defined in referenced source | private | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/voice.js) |
-| ELEVENLABS_AR_VOICE_ID | Required voice identity when Oral Exam is enabled | configuration | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/voice.js) |
-| ELEVENLABS_EN_VOICE_ID | Required voice identity when Oral Exam is enabled | configuration | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/voice.js) |
-| FRONTEND_URL | Canonical frontend origin | configuration | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| GROQ_API_KEY | Optional Groq model credential | private | [S046](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/academicAssistant/index.js) |
-| JWT_SECRET | Component-specific option; required status and default are defined in referenced source | private | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| KEEP_ALIVE_TIMEOUT_MS | Component-specific option; required status and default are defined in referenced source | configuration | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| LEARNING_BACKUP_KEY | Component-specific option; required status and default are defined in referenced source | private | [S081](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/backupLearning.js) |
-| LEARNING_DATABASE_URL | Separate optional learning PostgreSQL connection | private | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js) |
-| LEARNING_DB_SSL | Component-specific option; required status and default are defined in referenced source | configuration | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js) |
-| LEARNING_DB_SSL_CA | Component-specific option; required status and default are defined in referenced source | private | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js) |
-| LECTURESCRIBE_API_URL | Optional module endpoint override | configuration | [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/lectureScribe.js) |
-| LECTURESCRIBE_HEALTH_URL | Component-specific option; required status and default are defined in referenced source | configuration | [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) |
-| LECTURE_STUDY_EMBEDDINGS | Enable normalized multilingual E5 embeddings | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py) |
-| LECTURE_STUDY_ENABLED | Optional queued learning feature | configuration | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js) |
-| LECTURE_STUDY_GPU_LAYERS | Optional learning worker or resource policy; inspect referenced default | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py) |
-| LECTURE_STUDY_MAX_DB_MB | Optional learning worker or resource policy; inspect referenced default | configuration | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js) |
-| LECTURE_STUDY_MODEL | Ollama model identifier | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py) |
-| LECTURE_STUDY_OLLAMA_URL | Local generation endpoint | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py) |
-| LECTURE_STUDY_PYTHON | Worker Python executable | configuration | [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/lectureStudyWorker.js) |
-| LECTURE_SYNC_BUDGET_MS | Component-specific option; required status and default are defined in referenced source | configuration | [S041](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/syncLectureJobs.js) |
-| NODE_ENV | Runtime security and development behavior | configuration | [S085](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/seed.js) |
-| ORAL_EXAM_CORE_CONCEPTS | Optional oral runtime/model policy; inspect referenced default | configuration | [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/grading.js) |
-| ORAL_EXAM_DIAGNOSTICS | Optional oral runtime/model policy; inspect referenced default | configuration | [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js) |
-| ORAL_EXAM_ENABLED | Oral practice feature gate | configuration | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| ORAL_EXAM_FIXTURE_LEGACY_CLAIM | Optional oral runtime/model policy; inspect referenced default | configuration | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| ORAL_EXAM_FIXTURE_PORT | Optional oral runtime/model policy; inspect referenced default | configuration | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| ORAL_EXAM_FIXTURE_REPORTS | Optional oral runtime/model policy; inspect referenced default | configuration | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| ORAL_EXAM_FIXTURE_SLOW_ANSWERS | Optional oral runtime/model policy; inspect referenced default | configuration | [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) |
-| ORAL_EXAM_PREPARE_FIRST | Optional oral runtime/model policy; inspect referenced default | configuration | [S099](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/opening.js) |
-| PORT | Gateway listen port | configuration | [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/index.js) |
-| QUESTION_GENERATOR_API_URL | Optional module endpoint override | configuration | [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureTools/index.js) |
-| QUESTION_GENERATOR_SERVICE_KEY | Component-specific option; required status and default are defined in referenced source | private | [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureTools/index.js) |
-| RENDER | Component-specific option; required status and default are defined in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) |
-| RENDER_GIT_COMMIT | Component-specific option; required status and default are defined in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) |
-| TRUST_PROXY | Explicit proxy hop count from 0 to 3 | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) |
-| VERCEL | Component-specific option; required status and default are defined in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) |
-| VERCEL_GIT_COMMIT_SHA | Component-specific option; required status and default are defined in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) |
-
-Additional computed provider configuration names are defined by providerAuth and chatbotIdentity, including service keys and identity issuer/audience/signing fields. VITE_API_URL is a frontend build-time variable and normally remains /api; VITE_API_DIAGNOSTICS and VITE_ORAL_EXAM_DIAGNOSTICS control opt-in browser diagnostics. Inspect backend/.env.example and the referenced provider factories when enabling a module. A literal-name inventory alone is not proof that every runtime option was enumerated.
-
-Evidence: [S084](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/.env.example), [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/providerAuth.js), [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotIdentity.js), [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/api.js).
-### Computed provider and build configuration
+Variable names only; no private values are included. Required status is conditional on the enabled module. The following combines literal env/process.env reads, Python env names and explicit computed provider/budget fields. Build-time VITE options are distinct from server configuration.
 
 | Variable | Purpose and conditional requirement | Sensitivity | Source |
 | --- | --- | --- | --- |
-| EDUPREDICT_SERVICE_KEY | Required by EduPredict provider calls; at least 32 characters | private | [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/providerAuth.js) |
-| CHATBOT_SERVICE_KEY | Required by legacy authenticated chatbot provider calls; at least 32 characters | private | [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/providerAuth.js) |
-| ORAL_EXAM_API_BASE_URL | Optional validated model transport base; defaults to OpenRouter | configuration | [S058](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/modelProvider.js) |
-| ORAL_EXAM_MODEL | Optional configured oral model identifier | configuration | [S058](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/modelProvider.js) |
-| VITE_API_URL | Build-time browser base; normally /api for cookie sessions | configuration | [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/api.js) |
-| VITE_API_DIAGNOSTICS | Optional browser API diagnostics | configuration | [S100](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/apiDiagnostics.js) |
-| VITE_ORAL_EXAM_DIAGNOSTICS | Optional browser oral diagnostics | configuration | [S101](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/oralExamDiagnostics.js) |
+| ADMIN_API_KEY | Admin EduPredict batch credential | private | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) |
+| APP_ORIGIN | Public same-origin application callback origin | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| CHATBOT_API_URL | Optional endpoint override; defaults in referenced component | configuration | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| CHATBOT_HEALTH_URL | Component-specific option; review required status and default in referenced source | configuration | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| CHATBOT_IDENTITY_MODE | Component-specific option; review required status and default in referenced source | configuration | [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotIdentity.js) |
+| CHATBOT_JWT_AUDIENCE | Component-specific option; review required status and default in referenced source | configuration | [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotIdentity.js) |
+| CHATBOT_JWT_ISSUER | Component-specific option; review required status and default in referenced source | configuration | [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotIdentity.js) |
+| CHATBOT_SERVICE_KEY | Required secret for relevant provider; at least 32 characters | private | [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/providerAuth.js) |
+| CHATBOT_SIGNING_KEY_FILE | Canonical identity signing key file path | private | [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureTools/index.js) |
+| DATABASE_URL | Main PostgreSQL connection; required for gateway startup | private | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| DB_LOG_QUERIES | Component-specific option; review required status and default in referenced source | configuration | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/index.js) |
+| DB_QUERY_RETRIES | Component-specific option; review required status and default in referenced source | configuration | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/index.js) |
+| DB_SSL | TLS enablement; false only where intentionally configured | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| DB_SSL_CA | Private database CA trust | private | [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/index.js) |
+| DEMO_ADMIN_PASSWORD | Component-specific option; review required status and default in referenced source | private | [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/seed.js) |
+| EDUPREDICT_API_URL | Optional endpoint override; defaults in referenced component | configuration | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| EDUPREDICT_HEALTH_URL | Component-specific option; review required status and default in referenced source | configuration | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| EDUPREDICT_SERVICE_KEY | Required secret for relevant provider; at least 32 characters | private | [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/providerAuth.js) |
+| ELEVENLABS_API_KEY | Component-specific option; review required status and default in referenced source | private | [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/voice.js) |
+| ELEVENLABS_AR_VOICE_ID | Component-specific option; review required status and default in referenced source | configuration | [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/voice.js) |
+| ELEVENLABS_EN_VOICE_ID | Component-specific option; review required status and default in referenced source | configuration | [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/voice.js) |
+| FRONTEND_URL | Canonical frontend origin | configuration | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| FRONTEND_URLS | Additional exact trusted origins | configuration | [S107](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/corsOrigins.js) |
+| GOOGLE_ALLOWED_DOMAINS | Optional Google identity policy; paired client ID/secret required when enabled | configuration | [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/googleOAuth.js) |
+| GOOGLE_CLIENT_ID | Google OAuth client identity | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| GOOGLE_CLIENT_SECRET | Google OAuth client credential | private | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| GOOGLE_SIGNUP_ENABLED | Optional public Google learner signup gate | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| GROQ_API_KEY | Optional Groq model credential | private | [S055](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/academicAssistant/index.js) |
+| JWT_SECRET | Legacy-session cutover verification only; no current bearer API authentication | private | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| KEEP_ALIVE_TIMEOUT_MS | Component-specific option; review required status and default in referenced source | configuration | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| LEARNERS_DAILY_AI_REQUESTS | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNERS_DAILY_LECTURES | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNERS_DAILY_ORAL_EXAMS | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNERS_DAILY_UPLOADS | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNER_DAILY_AI_REQUESTS | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNER_DAILY_LECTURES | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNER_DAILY_ORAL_EXAMS | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNER_DAILY_UPLOADS | Optional daily public learner limit; defaults and per-account/shared scope in limits.js | configuration | [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) |
+| LEARNING_BACKUP_KEY | Component-specific option; review required status and default in referenced source | private | [S089](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/backupLearning.js) |
+| LEARNING_DATABASE_URL | Separate optional learning PostgreSQL connection | private | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js) |
+| LEARNING_DB_SSL | Component-specific option; review required status and default in referenced source | configuration | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js) |
+| LEARNING_DB_SSL_CA | Component-specific option; review required status and default in referenced source | private | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js) |
+| LECTURESCRIBE_API_URL | Optional endpoint override; defaults in referenced component | configuration | [S108](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/lectureScribe.js) |
+| LECTURESCRIBE_CALLBACK_URL | Component-specific option; review required status and default in referenced source | configuration | [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureLibrary/index.js) |
+| LECTURESCRIBE_GATEWAY_KEY | Provider/callback gateway credential | private | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| LECTURESCRIBE_HEALTH_URL | Component-specific option; review required status and default in referenced source | configuration | [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) |
+| LECTURE_STUDY_EMBEDDINGS | Enable normalized multilingual E5 embeddings | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py) |
+| LECTURE_STUDY_ENABLED | Optional queued learning feature | configuration | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js) |
+| LECTURE_STUDY_GPU_LAYERS | Component-specific option; review required status and default in referenced source | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py) |
+| LECTURE_STUDY_MAX_DB_MB | Component-specific option; review required status and default in referenced source | configuration | [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js) |
+| LECTURE_STUDY_MODEL | Ollama model identifier | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py) |
+| LECTURE_STUDY_OLLAMA_URL | Local generation endpoint | configuration | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py) |
+| LECTURE_STUDY_PYTHON | Worker Python executable | configuration | [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/lectureStudyWorker.js) |
+| LECTURE_SYNC_BUDGET_MS | Component-specific option; review required status and default in referenced source | configuration | [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/syncLectureJobs.js) |
+| MAIL_FROM | Sender address; required with SMTP_HOST | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| NODE_ENV | Runtime security and development behavior | configuration | [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/seed.js) |
+| ORAL_EXAM_API_BASE_URL | Optional validated oral model endpoint | configuration | [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js) |
+| ORAL_EXAM_API_KEY | Oral language provider credential | private | [S109](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/config.js) |
+| ORAL_EXAM_APP_TITLE | Component-specific option; review required status and default in referenced source | configuration | [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js) |
+| ORAL_EXAM_APP_URL | Component-specific option; review required status and default in referenced source | configuration | [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js) |
+| ORAL_EXAM_CORE_CONCEPTS | Component-specific option; review required status and default in referenced source | configuration | [S069](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/grading.js) |
+| ORAL_EXAM_DIAGNOSTICS | Component-specific option; review required status and default in referenced source | configuration | [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js) |
+| ORAL_EXAM_ENABLED | Oral practice feature gate | configuration | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| ORAL_EXAM_FIXTURE_LEGACY_CLAIM | Component-specific option; review required status and default in referenced source | configuration | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| ORAL_EXAM_FIXTURE_PORT | Component-specific option; review required status and default in referenced source | configuration | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| ORAL_EXAM_FIXTURE_REPORTS | Component-specific option; review required status and default in referenced source | configuration | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| ORAL_EXAM_FIXTURE_SLOW_ANSWERS | Component-specific option; review required status and default in referenced source | configuration | [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) |
+| ORAL_EXAM_MODEL | Optional oral model identifier | configuration | [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js) |
+| ORAL_EXAM_PREPARE_FIRST | Component-specific option; review required status and default in referenced source | configuration | [S110](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/opening.js) |
+| ORAL_EXAM_PROVIDER_SORT | Component-specific option; review required status and default in referenced source | configuration | [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js) |
+| PIN_SIGNUP_ENABLED | Optional student-ID signup gate; requires available mail delivery | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| PORT | Gateway listen port | configuration | [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/index.js) |
+| PREDICTION_SEED_TIMEOUT_MS | Component-specific option; review required status and default in referenced source | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| QUESTION_GENERATOR_API_URL | Optional endpoint override; defaults in referenced component | configuration | [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureTools/index.js) |
+| QUESTION_GENERATOR_SERVICE_KEY | Required secret for relevant provider; at least 32 characters | private | [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/providerAuth.js) |
+| RENDER | Component-specific option; review required status and default in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) |
+| RENDER_GIT_COMMIT | Component-specific option; review required status and default in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) |
+| SESSION_COOKIE_SECURE | Secure cookie selection; must not disable in production | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| SMTP_HOST | SMTP server; required with MAIL_FROM for production mail | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| SMTP_PASS | Private SMTP credential | private | [S035](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/mailer.js) |
+| SMTP_PORT | SMTP port, default 587 | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| SMTP_SECURE | SMTP TLS transport mode, explicit true/false | configuration | [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) |
+| SMTP_USER | Optional SMTP authentication user | configuration | [S035](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/mailer.js) |
+| TRUST_PROXY | Explicit proxy hop count from 0 to 3 | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) |
+| VERCEL | Component-specific option; review required status and default in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) |
+| VERCEL_GIT_COMMIT_SHA | Component-specific option; review required status and default in referenced source | configuration | [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) |
+| VITE_API_DIAGNOSTICS | Component-specific option; review required status and default in referenced source | configuration | [S111](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/apiDiagnostics.js) |
+| VITE_API_URL | Frontend build-time base, normally /api | configuration | [S078](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/api.js) |
+| VITE_LECTURE_TOOLS_API_URL | Optional endpoint override; defaults in referenced component | configuration | [S112](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/lectureTools.js) |
+| VITE_ORAL_EXAM_API_URL | Optional endpoint override; defaults in referenced component | configuration | [S112](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/lectureTools.js) |
+| VITE_ORAL_EXAM_DIAGNOSTICS | Component-specific option; review required status and default in referenced source | configuration | [S113](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/oralExamDiagnostics.js) |
+| VITE_SERVICE_WARMUP_ENABLED | Component-specific option; review required status and default in referenced source | configuration | [S114](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/warmup.js) |
 
-## 29 Complete test file inventory
+## 32 Complete test file inventory
 
-This appendix lists source test files at the baseline. Helper modules and setup files are supporting code, not additional passing tests. Counts of test files do not measure behavioral coverage.
+Current baseline test files. Helpers are not counted as additional tests; mock coverage does not establish real-provider correctness.
 
-- [S102](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/academicAssistant.test.js) backend/test/academicAssistant.test.js
-- [S103](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/authMigration.test.js) backend/test/authMigration.test.js
-- [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatScope.test.js) backend/test/chatScope.test.js
-- [S050](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotAuthDeadline.test.js) backend/test/chatbotAuthDeadline.test.js
-- [S051](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotCanonicalRoutes.test.js) backend/test/chatbotCanonicalRoutes.test.js
-- [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotIdentity.test.js) backend/test/chatbotIdentity.test.js
-- [S092](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotReliability.test.js) backend/test/chatbotReliability.test.js
-- [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotRoute.test.js) backend/test/chatbotRoute.test.js
-- [S107](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/config.test.js) backend/test/config.test.js
-- [S108](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/cors.test.js) backend/test/cors.test.js
-- [S109](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/dbConnection.test.js) backend/test/dbConnection.test.js
-- [S110](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/googleAuth.test.js) backend/test/googleAuth.test.js
-- [S043](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureLibrary.test.js) backend/test/lectureLibrary.test.js
-- [S044](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureReliability.test.js) backend/test/lectureReliability.test.js
-- [S111](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureStudy.test.js) backend/test/lectureStudy.test.js
-- [S112](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureTools.test.js) backend/test/lectureTools.test.js
-- [S113](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExam.test.js) backend/test/oralExam.test.js
-- [S114](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamConversation.test.js) backend/test/oralExamConversation.test.js
-- [S115](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamDiagnostics.test.js) backend/test/oralExamDiagnostics.test.js
-- [S061](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamGrading.test.js) backend/test/oralExamGrading.test.js
-- [S116](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamGrounding.test.js) backend/test/oralExamGrounding.test.js
-- [S117](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamInitialRecovery.test.js) backend/test/oralExamInitialRecovery.test.js
-- [S118](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamLegacy.test.js) backend/test/oralExamLegacy.test.js
-- [S119](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamLifecycle.test.js) backend/test/oralExamLifecycle.test.js
-- [S120](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamMaterial.test.js) backend/test/oralExamMaterial.test.js
-- [S121](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamModel.test.js) backend/test/oralExamModel.test.js
-- [S122](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamQuota.test.js) backend/test/oralExamQuota.test.js
-- [S123](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamVoice.test.js) backend/test/oralExamVoice.test.js
-- [S124](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralVoice.test.js) backend/test/oralVoice.test.js
-- [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js) backend/test/platform.test.js
-- [S125](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/protectedAuthMigration.test.js) backend/test/protectedAuthMigration.test.js
-- [S126](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/providerAuth.test.js) backend/test/providerAuth.test.js
-- [S127](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/quizText.test.js) backend/test/quizText.test.js
-- [S128](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/upstream.test.js) backend/test/upstream.test.js
-- [S129](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_backend_migrations.py) deploy/staging-cicd/test_backend_migrations.py
-- [S130](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_backup_shared_storage.py) deploy/staging-cicd/test_backup_shared_storage.py
-- [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_guarded_release.py) deploy/staging-cicd/test_guarded_release.py
-- [S131](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_lecture_snapshot.py) deploy/staging-cicd/test_lecture_snapshot.py
-- [S132](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_pin_bindings.py) deploy/staging-cicd/test_pin_bindings.py
-- [S133](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/AdminWorkspace.test.jsx) frontend/src/test/AdminWorkspace.test.jsx
-- [S134](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/AuthFlow.test.jsx) frontend/src/test/AuthFlow.test.jsx
-- [S135](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/BrandedLoader.test.jsx) frontend/src/test/BrandedLoader.test.jsx
-- [S136](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/ChatbotWorkspace.test.jsx) frontend/src/test/ChatbotWorkspace.test.jsx
-- [S137](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/DashboardHome.test.jsx) frontend/src/test/DashboardHome.test.jsx
-- [S138](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/Landing.test.jsx) frontend/src/test/Landing.test.jsx
-- [S139](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/LectureScribePage.test.jsx) frontend/src/test/LectureScribePage.test.jsx
-- [S140](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/LectureStudy.test.jsx) frontend/src/test/LectureStudy.test.jsx
-- [S141](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/LectureTools.test.jsx) frontend/src/test/LectureTools.test.jsx
-- [S142](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExam.test.jsx) frontend/src/test/OralExam.test.jsx
-- [S143](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamLectureHandoff.test.jsx) frontend/src/test/OralExamLectureHandoff.test.jsx
-- [S144](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamReport.test.jsx) frontend/src/test/OralExamReport.test.jsx
-- [S145](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamUpload.test.jsx) frontend/src/test/OralExamUpload.test.jsx
-- [S146](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamVoice.test.jsx) frontend/src/test/OralExamVoice.test.jsx
-- [S147](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/ProtectedRoute.test.jsx) frontend/src/test/ProtectedRoute.test.jsx
-- [S148](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/QuestionGenerator.test.jsx) frontend/src/test/QuestionGenerator.test.jsx
-- [S149](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/Refinement.test.jsx) frontend/src/test/Refinement.test.jsx
-- [S150](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/SharedKnowledge.test.jsx) frontend/src/test/SharedKnowledge.test.jsx
-- [S151](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/StudentPredictionPage.test.jsx) frontend/src/test/StudentPredictionPage.test.jsx
-- [S152](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/UxWalkthrough.test.jsx) frontend/src/test/UxWalkthrough.test.jsx
-- [S153](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/api.test.js) frontend/src/test/api.test.js
-- [S154](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/apiDiagnostics.test.js) frontend/src/test/apiDiagnostics.test.js
-- [S155](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/chatbotGateway.test.js) frontend/src/test/chatbotGateway.test.js
-- [S156](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/scenario.test.js) frontend/src/test/scenario.test.js
-- [S157](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/warmup.test.jsx) frontend/src/test/warmup.test.jsx
-- [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/test_engine.py) services/lecture-study/test_engine.py
+- [S115](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/academicAssistant.test.js) backend/test/academicAssistant.test.js
+- [S116](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/authMigration.test.js) backend/test/authMigration.test.js
+- [S117](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatScope.test.js) backend/test/chatScope.test.js
+- [S059](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotAuthDeadline.test.js) backend/test/chatbotAuthDeadline.test.js
+- [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotCanonicalRoutes.test.js) backend/test/chatbotCanonicalRoutes.test.js
+- [S118](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotIdentity.test.js) backend/test/chatbotIdentity.test.js
+- [S100](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotReliability.test.js) backend/test/chatbotReliability.test.js
+- [S119](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotRoute.test.js) backend/test/chatbotRoute.test.js
+- [S120](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/config.test.js) backend/test/config.test.js
+- [S121](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/cors.test.js) backend/test/cors.test.js
+- [S122](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/dbConnection.test.js) backend/test/dbConnection.test.js
+- [S123](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/googleAuth.test.js) backend/test/googleAuth.test.js
+- [S124](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/googleRegistrationPrivileges.test.js) backend/test/googleRegistrationPrivileges.test.js
+- [S049](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureLibrary.test.js) backend/test/lectureLibrary.test.js
+- [S050](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureReliability.test.js) backend/test/lectureReliability.test.js
+- [S125](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureStudy.test.js) backend/test/lectureStudy.test.js
+- [S126](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureTools.test.js) backend/test/lectureTools.test.js
+- [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureVisual.test.js) backend/test/lectureVisual.test.js
+- [S127](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExam.test.js) backend/test/oralExam.test.js
+- [S128](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamConversation.test.js) backend/test/oralExamConversation.test.js
+- [S129](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamDiagnostics.test.js) backend/test/oralExamDiagnostics.test.js
+- [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamGrading.test.js) backend/test/oralExamGrading.test.js
+- [S130](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamGrounding.test.js) backend/test/oralExamGrounding.test.js
+- [S131](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamInitialRecovery.test.js) backend/test/oralExamInitialRecovery.test.js
+- [S132](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamLegacy.test.js) backend/test/oralExamLegacy.test.js
+- [S133](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamLifecycle.test.js) backend/test/oralExamLifecycle.test.js
+- [S134](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamMaterial.test.js) backend/test/oralExamMaterial.test.js
+- [S135](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamModel.test.js) backend/test/oralExamModel.test.js
+- [S136](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamQuota.test.js) backend/test/oralExamQuota.test.js
+- [S137](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamVoice.test.js) backend/test/oralExamVoice.test.js
+- [S138](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralVoice.test.js) backend/test/oralVoice.test.js
+- [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js) backend/test/platform.test.js
+- [S139](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/protectedAuthMigration.test.js) backend/test/protectedAuthMigration.test.js
+- [S140](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/providerAuth.test.js) backend/test/providerAuth.test.js
+- [S141](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/publicLearner.test.js) backend/test/publicLearner.test.js
+- [S142](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/quizText.test.js) backend/test/quizText.test.js
+- [S143](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/upstream.test.js) backend/test/upstream.test.js
+- [S144](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_backend_migrations.py) deploy/staging-cicd/test_backend_migrations.py
+- [S145](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_backup_shared_storage.py) deploy/staging-cicd/test_backup_shared_storage.py
+- [S101](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_guarded_release.py) deploy/staging-cicd/test_guarded_release.py
+- [S146](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_lecture_snapshot.py) deploy/staging-cicd/test_lecture_snapshot.py
+- [S147](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_pin_bindings.py) deploy/staging-cicd/test_pin_bindings.py
+- [S148](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/AdminWorkspace.test.jsx) frontend/src/test/AdminWorkspace.test.jsx
+- [S149](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/AuthFlow.test.jsx) frontend/src/test/AuthFlow.test.jsx
+- [S150](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/BrandedLoader.test.jsx) frontend/src/test/BrandedLoader.test.jsx
+- [S151](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/ChatbotWorkspace.test.jsx) frontend/src/test/ChatbotWorkspace.test.jsx
+- [S152](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/DashboardHome.test.jsx) frontend/src/test/DashboardHome.test.jsx
+- [S153](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/Landing.test.jsx) frontend/src/test/Landing.test.jsx
+- [S154](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LectureScribePage.test.jsx) frontend/src/test/LectureScribePage.test.jsx
+- [S155](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LectureStudy.test.jsx) frontend/src/test/LectureStudy.test.jsx
+- [S156](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LectureTools.test.jsx) frontend/src/test/LectureTools.test.jsx
+- [S157](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LegalPage.test.jsx) frontend/src/test/LegalPage.test.jsx
+- [S158](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExam.test.jsx) frontend/src/test/OralExam.test.jsx
+- [S159](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamLectureHandoff.test.jsx) frontend/src/test/OralExamLectureHandoff.test.jsx
+- [S160](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamReport.test.jsx) frontend/src/test/OralExamReport.test.jsx
+- [S161](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamUpload.test.jsx) frontend/src/test/OralExamUpload.test.jsx
+- [S162](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamVoice.test.jsx) frontend/src/test/OralExamVoice.test.jsx
+- [S163](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/ProtectedRoute.test.jsx) frontend/src/test/ProtectedRoute.test.jsx
+- [S164](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/PublicLearner.test.jsx) frontend/src/test/PublicLearner.test.jsx
+- [S165](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/QuestionGenerator.test.jsx) frontend/src/test/QuestionGenerator.test.jsx
+- [S166](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/Refinement.test.jsx) frontend/src/test/Refinement.test.jsx
+- [S167](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/SharedKnowledge.test.jsx) frontend/src/test/SharedKnowledge.test.jsx
+- [S168](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/StudentPredictionPage.test.jsx) frontend/src/test/StudentPredictionPage.test.jsx
+- [S169](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/UxWalkthrough.test.jsx) frontend/src/test/UxWalkthrough.test.jsx
+- [S170](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/VisualNotesSection.test.jsx) frontend/src/test/VisualNotesSection.test.jsx
+- [S171](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/api.test.js) frontend/src/test/api.test.js
+- [S172](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/apiDiagnostics.test.js) frontend/src/test/apiDiagnostics.test.js
+- [S173](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/chatbotGateway.test.js) frontend/src/test/chatbotGateway.test.js
+- [S174](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/scenario.test.js) frontend/src/test/scenario.test.js
+- [S175](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/warmup.test.jsx) frontend/src/test/warmup.test.jsx
+- [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/test_engine.py) services/lecture-study/test_engine.py
 
-Test organization and current execution results are described in the testing chapter.
-
-## 30 Documentation discrepancies and evidence gaps
+## 33 Documentation discrepancies and evidence gaps
 
 | Conflict or ambiguity | Current evidence | Correction and resolution |
 | --- | --- | --- |
 | Root opening says PostgreSQL/JWT while development instructions mention sessions | auth.js, session.js and cookie middleware | Root opening corrected; legacy exchange and server-to-server identity JWT separated from browser auth |
 | Root says all training/retrieval/transcription/generation live outside the repository | engine.py, oral examiner/grounding/grading and lectureTools | Explain local orchestration/retrieval and external model ownership separately |
-| Prompt/context expects independent learner registration | authGoogle completion calls registerStudentWithEnrollment; student role returned | No learner role at this commit; guide states enrollment-based signup; future learner design remains proposed |
+| Earlier local checkout created students through Google | Current authGoogle calls registerLearner after migration 021 | Updated to learner-only public Google signup; institutional student registration uses separate email verification |
 | Advisor role suggests administrative dashboards | App.jsx and admin/dashboard requireRole admin | Advisor can authenticate but has no dedicated dashboard route; admin operations remain denied |
 | Oral documentation/history contains token-era transport assumptions | realtime.js resolves httpOnly session cookie from upgrade | Current WebSocket uses cookie and hello; query/bearer token not current contract |
 | Scenario application table implies a supported student apply action | POST scenarios actual returns 403 | Retain historical table; document fail-closed current route and isolated hypothetical state |
 | README points to frontend/nginx.conf on a different branch | File absent from this baseline; Vite proxy exists | Same-origin proxy remains requirement; no claim of a complete proxy asset in this branch |
 | Render/Vercel descriptions versus guarded Dokploy staging assets | Vercel export, Render defaults/workflows and guarded release source all coexist | Separate compatibility configuration, dated acceptance and live state; current host topology unverified |
 | Shared academic and learning database descriptions are conflated | Separate database.js and learning migrations | Document two persistence domains; enrollment reference in learning is logical, not a cross-database FK |
-| Old test/pass counts read as current | New check and Python execution captured separately | Preserve historical reports; current record uses only this run's results |
+| Old test/pass counts read as current | Checks rerun on refreshed main baseline | Initial 14d0063 results retained only as earlier observations; final results tied to current source |
 | Chatbot health may be described as AI verification | Canonical health returns real_ai_verified=false | Readiness is nonmutating dependency status, not a paid answer or correctness test |
 | Instant session revocation could be inferred for open oral sockets | Default socket resolver returns user but no expiry and heartbeat checks lease | HTTP requests revalidate identity; continuous open-socket revocation is not established |
 | Formal predictive/generative effectiveness is implied by an AI feature | No model/dataset/study metrics inspected here | No fabricated accuracy, learning gain or formal scientific claim; proposed protocol separated |
 
 These corrections describe the inspected commit. Dated reviews remain intact. Live configuration, external provider internals, model versions, dataset provenance, privacy retention, current backup recoverability, production readiness and formal accessibility remain not verified from available evidence.
 
-## 31 Repository inventory and audit baseline
+## 34 Repository inventory and audit baseline
 
-Repository: GraduationGroup101/EduFusion-AI. Origin is the matching GitHub HTTPS repository. Default branch and inspected branch are main. Baseline is d74dc9b81365adc4945161959b4f6cd13b6308ad. Documentation branch: docs/edufusion-comprehensive-documentation. Prepared 29 October 2026.
+Repository: GraduationGroup101/EduFusion-AI. Origin is the matching GitHub HTTPS repository. Default branch and inspected branch are main. Baseline is 14d0063ec6696f6f83d692abda06131ffc3abf28. Documentation branch: docs/edufusion-comprehensive-documentation. Prepared 29 October 2026.
 
-The primary checkout had untracked .playwright-cli, .playwright-mcp and output directories; these were preserved. Documentation uses a separate managed worktree at the same commit. No repository or parent AGENTS.md instructions were found in the inspected paths.
+The primary checkout had untracked .playwright-cli, .playwright-mcp and output directories; these were preserved. Documentation uses a separate managed worktree at the same commit. The initial local checkout was behind GitHub main; the audit was refreshed after fetching current main, and incoming implementation changes were merged unchanged. No repository or parent AGENTS.md instructions were found in the inspected paths.
 
 | Directory | Responsibility and evidence |
 | --- | --- |
-| backend/src/routes | Eleven route modules plus Google subrouter; 104 HTTP method/path registrations including health/ready |
+| backend/src/routes | 13 route files including nested signup, Google and visual-note routers; 121 HTTP method/path registrations including health/ready |
 | backend/src/db | Main pool, academic queries, scenarios, clocks, durable app state and cache |
 | backend/src/oralExam | Local ingestion, examiner, grounding, grading, persistence, voice integration and WebSocket |
 | backend/src/lectureStudy | Separate pool, ownership, queue, contracts and validation |
 | backend/scripts | Main/learning migration, seed, cleanup, backups, worker and live verification utilities |
-| backend/migrations | 18 SQL files creating 25 fresh SQL-owned tables |
+| backend/migrations | 21 SQL files creating 27 fresh SQL-owned tables |
 | backend/learning-migrations | Four SQL files creating nine learning tables |
 | frontend/src | React routes, contexts, hooks, service adapters, pages, reusable UI and Arabic/English dictionaries |
 | frontend/public/brand | Approved transparent logo crops used in cover |
@@ -2209,65 +2382,67 @@ The primary checkout had untracked .playwright-cli, .playwright-mcp and output d
 
 ### Existing technical documentation
 
-- [S158](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/CHATBOT_STAGING_ACTIVATION.md) docs/CHATBOT_STAGING_ACTIVATION.md
-- [S159](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/api-contracts.md) docs/api-contracts.md
-- [S160](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/lecture-study-integration.md) docs/lecture-study-integration.md
-- [S083](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md) docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md
-- [S079](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/BACKEND_STAGING_MIGRATIONS.md) docs/operations/BACKEND_STAGING_MIGRATIONS.md
-- [S161](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md) docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md
-- [S162](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md
-- [S163](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md
-- [S164](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/SHARED_KNOWLEDGE_GUIDE.md) docs/operations/SHARED_KNOWLEDGE_GUIDE.md
-- [S165](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/oral-exam.md) docs/oral-exam.md
-- [S166](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/admin-workspace-2026-09-27.md) docs/reviews/admin-workspace-2026-09-27.md
-- [S167](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/brand-spotlight-2026-09-27.md) docs/reviews/brand-spotlight-2026-09-27.md
-- [S168](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/branded-loading-2026-09-30.md) docs/reviews/branded-loading-2026-09-30.md
-- [S169](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/edupredict-whatif-2026-09-30.md) docs/reviews/edupredict-whatif-2026-09-30.md
-- [S170](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/final-ui-quality-2026-09-27.md) docs/reviews/final-ui-quality-2026-09-27.md
-- [S171](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/landing-motion-brief.md) docs/reviews/landing-motion-brief.md
-- [S172](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/lecture-study-validation-2026-09-26.md) docs/reviews/lecture-study-validation-2026-09-26.md
-- [S173](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-2026-09-28.md) docs/reviews/oral-exam-2026-09-28.md
-- [S174](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-conversation-2026-09-30.md) docs/reviews/oral-exam-conversation-2026-09-30.md
-- [S175](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-evaluation-2026-10-01.md) docs/reviews/oral-exam-evaluation-2026-10-01.md
-- [S176](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-reliability-2026-09-30.md) docs/reviews/oral-exam-reliability-2026-09-30.md
-- [S177](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/production-incidents-2026-09-30.md) docs/reviews/production-incidents-2026-09-30.md
-- [S178](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/repository-review-2026-09-26.md) docs/reviews/repository-review-2026-09-26.md
-- [S179](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/runtime-cors-2026-09-27.md) docs/reviews/runtime-cors-2026-09-27.md
-- [S180](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/student-login-2026-09-27.md) docs/reviews/student-login-2026-09-27.md
-- [S181](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/ui-refinement-2026-09-27.md) docs/reviews/ui-refinement-2026-09-27.md
-- [S182](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/viewport-motion-2026-09-27.md) docs/reviews/viewport-motion-2026-09-27.md
-- [S183](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/AUTH_SESSIONS_AND_GOOGLE.md) docs/security/AUTH_SESSIONS_AND_GOOGLE.md
-- [S184](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_1_BASELINE.md) docs/security/PHASE_0_1_BASELINE.md
-- [S185](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md) docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md
-- [S186](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md) docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md
-- [S187](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md) docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md
-- [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md) docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md
-- [S188](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/POSTGRESQL_TARGET_DECISION.md) docs/security/POSTGRESQL_TARGET_DECISION.md
-- [S189](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/QUIZ_INDEPENDENT_PROVIDER.md) docs/security/QUIZ_INDEPENDENT_PROVIDER.md
-- [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/QUIZ_REAL_E2E_VERIFICATION.md) docs/security/QUIZ_REAL_E2E_VERIFICATION.md
+- [S176](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/CHATBOT_STAGING_ACTIVATION.md) docs/CHATBOT_STAGING_ACTIVATION.md
+- [S177](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/api-contracts.md) docs/api-contracts.md
+- [S178](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/lecture-study-integration.md) docs/lecture-study-integration.md
+- [S091](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md) docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md
+- [S087](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/BACKEND_STAGING_MIGRATIONS.md) docs/operations/BACKEND_STAGING_MIGRATIONS.md
+- [S179](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md) docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md
+- [S180](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md
+- [S181](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md
+- [S182](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/SHARED_KNOWLEDGE_GUIDE.md) docs/operations/SHARED_KNOWLEDGE_GUIDE.md
+- [S183](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/oral-exam.md) docs/oral-exam.md
+- [S184](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/admin-workspace-2026-09-27.md) docs/reviews/admin-workspace-2026-09-27.md
+- [S185](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/brand-spotlight-2026-09-27.md) docs/reviews/brand-spotlight-2026-09-27.md
+- [S186](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/branded-loading-2026-09-30.md) docs/reviews/branded-loading-2026-09-30.md
+- [S187](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/edupredict-whatif-2026-09-30.md) docs/reviews/edupredict-whatif-2026-09-30.md
+- [S188](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/final-ui-quality-2026-09-27.md) docs/reviews/final-ui-quality-2026-09-27.md
+- [S189](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/landing-motion-brief.md) docs/reviews/landing-motion-brief.md
+- [S190](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/lecture-study-validation-2026-09-26.md) docs/reviews/lecture-study-validation-2026-09-26.md
+- [S191](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-2026-09-28.md) docs/reviews/oral-exam-2026-09-28.md
+- [S192](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-conversation-2026-09-30.md) docs/reviews/oral-exam-conversation-2026-09-30.md
+- [S193](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-evaluation-2026-10-01.md) docs/reviews/oral-exam-evaluation-2026-10-01.md
+- [S194](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-reliability-2026-09-30.md) docs/reviews/oral-exam-reliability-2026-09-30.md
+- [S195](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/production-incidents-2026-09-30.md) docs/reviews/production-incidents-2026-09-30.md
+- [S196](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/repository-review-2026-09-26.md) docs/reviews/repository-review-2026-09-26.md
+- [S197](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/runtime-cors-2026-09-27.md) docs/reviews/runtime-cors-2026-09-27.md
+- [S198](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/student-login-2026-09-27.md) docs/reviews/student-login-2026-09-27.md
+- [S199](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/ui-refinement-2026-09-27.md) docs/reviews/ui-refinement-2026-09-27.md
+- [S200](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/viewport-motion-2026-09-27.md) docs/reviews/viewport-motion-2026-09-27.md
+- [S201](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/AUTH_SESSIONS_AND_GOOGLE.md) docs/security/AUTH_SESSIONS_AND_GOOGLE.md
+- [S202](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_1_BASELINE.md) docs/security/PHASE_0_1_BASELINE.md
+- [S203](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md) docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md
+- [S204](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md) docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md
+- [S205](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md) docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md
+- [S088](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md) docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md
+- [S206](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/POSTGRESQL_TARGET_DECISION.md) docs/security/POSTGRESQL_TARGET_DECISION.md
+- [S207](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/QUIZ_INDEPENDENT_PROVIDER.md) docs/security/QUIZ_INDEPENDENT_PROVIDER.md
+- [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/QUIZ_REAL_E2E_VERIFICATION.md) docs/security/QUIZ_REAL_E2E_VERIFICATION.md
 
 Existing reports were treated as dated evidence. Specific corrections and unresolved runtime questions are listed in the discrepancy chapter.
 
-## 32 Implementation traceability matrix
+## 35 Implementation traceability matrix
 
 Coverage is tied to code and validation scope, not to the number of files produced. The route and schema appendices give measured source inventories. No full behavioral or line-coverage percentage is claimed.
 
 | Feature | Implementation | Test evidence | Documentation | Verification and gap |
 | --- | --- | --- | --- | --- |
-| Accounts and Google | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) | [S110](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/googleAuth.test.js) | [docs/api/overview.md](../../docs/api/overview.md) | Source and offline checks; live provider or environment unverified |
-| Academic prediction and scenarios | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) | [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js) | [docs/ai/edupredict.md](../../docs/ai/edupredict.md) | Source and offline checks; live provider or environment unverified |
-| Chatbot and documents | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) | [S051](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotCanonicalRoutes.test.js) | [docs/ai/chatbot.md](../../docs/ai/chatbot.md) | Source and offline checks; live provider or environment unverified |
-| Lecture library | [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureLibrary/index.js) | [S043](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureLibrary.test.js) | [docs/ai/lecturescribe-and-question-generator.md](../../docs/ai/lecturescribe-and-question-generator.md) | Source and offline checks; live provider or environment unverified |
-| Question generation | [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js) | [S126](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/providerAuth.test.js) | [docs/ai/lecturescribe-and-question-generator.md](../../docs/ai/lecturescribe-and-question-generator.md) | Source and offline checks; live provider or environment unverified |
-| Lecture Study | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py) | [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/test_engine.py) | [docs/ai/lecture-study.md](../../docs/ai/lecture-study.md) | Source and offline checks; live provider or environment unverified |
-| Oral Exam | [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js) | [S119](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamLifecycle.test.js) | [docs/ai/oral-exam.md](../../docs/ai/oral-exam.md) | Source and offline checks; live provider or environment unverified |
-| Admin and clock | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) | [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js) | [docs/guides/administrator-and-advisor-guide.md](../../docs/guides/administrator-and-advisor-guide.md) | Source and offline checks; live provider or environment unverified |
-| Frontend and Arabic | [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/i18n/index.jsx) | [S134](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/AuthFlow.test.jsx) | [docs/frontend/architecture.md](../../docs/frontend/architecture.md) | Source and offline checks; live provider or environment unverified |
-| Guarded deployment | [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/guarded_release.py) | [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_guarded_release.py) | [docs/operations/deployment-and-runbooks.md](../../docs/operations/deployment-and-runbooks.md) | Source and offline checks; live provider or environment unverified |
+| Public learner and email signup | [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js), [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) | [S141](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/publicLearner.test.js), [S124](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/googleRegistrationPrivileges.test.js) | [registration reference](../../docs/api/registration-and-learner-access.md) | Source and offline suite; no live mail/OAuth request |
+| Visual study notes | [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) | [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureVisual.test.js) | [visual integration](../../docs/ai/visual-study-notes.md) | Provider internals unverified |
+| Accounts and Google | [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) | [S123](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/googleAuth.test.js) | [docs/api/overview.md](../../docs/api/overview.md) | Source and offline checks; live provider or environment unverified |
+| Academic prediction and scenarios | [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) | [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js) | [docs/ai/edupredict.md](../../docs/ai/edupredict.md) | Source and offline checks; live provider or environment unverified |
+| Chatbot and documents | [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) | [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotCanonicalRoutes.test.js) | [docs/ai/chatbot.md](../../docs/ai/chatbot.md) | Source and offline checks; live provider or environment unverified |
+| Lecture library | [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureLibrary/index.js) | [S049](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureLibrary.test.js) | [docs/ai/lecturescribe-and-question-generator.md](../../docs/ai/lecturescribe-and-question-generator.md) | Source and offline checks; live provider or environment unverified |
+| Question generation | [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js) | [S140](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/providerAuth.test.js) | [docs/ai/lecturescribe-and-question-generator.md](../../docs/ai/lecturescribe-and-question-generator.md) | Source and offline checks; live provider or environment unverified |
+| Lecture Study | [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py) | [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/test_engine.py) | [docs/ai/lecture-study.md](../../docs/ai/lecture-study.md) | Source and offline checks; live provider or environment unverified |
+| Oral Exam | [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js) | [S133](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamLifecycle.test.js) | [docs/ai/oral-exam.md](../../docs/ai/oral-exam.md) | Source and offline checks; live provider or environment unverified |
+| Admin and clock | [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) | [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js) | [docs/guides/administrator-and-advisor-guide.md](../../docs/guides/administrator-and-advisor-guide.md) | Source and offline checks; live provider or environment unverified |
+| Frontend and Arabic | [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/i18n/index.jsx) | [S149](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/AuthFlow.test.jsx) | [docs/frontend/architecture.md](../../docs/frontend/architecture.md) | Source and offline checks; live provider or environment unverified |
+| Guarded deployment | [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/guarded_release.py) | [S101](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_guarded_release.py) | [docs/operations/deployment-and-runbooks.md](../../docs/operations/deployment-and-runbooks.md) | Source and offline checks; live provider or environment unverified |
 
-The 104 HTTP operation inventory is checked against registration, and every table/constraint/index produced by 22 isolated migrations appears in the schema appendix. This does not establish live-catalog equivalence. Research provenance and external model correctness remain gaps even where contract tests pass.
+The 121 HTTP operation inventory is checked against registration, and every table/constraint/index produced by 25 isolated migrations appears in the schema appendix. This does not establish live-catalog equivalence. Research provenance and external model correctness remain gaps even where contract tests pass.
 
-## 33 Glossary and evidence terminology
+## 36 Glossary and evidence terminology
 
 | Term | Meaning in this documentation |
 | --- | --- |
@@ -2293,7 +2468,7 @@ The 104 HTTP operation inventory is checked against registration, and every tabl
 
 The inspected implementation provides coherent educational workflows with explicit account, academic, content and worker boundaries. Current offline checks establish tested engineering behavior within their stated scope. The document and its appendices expose the implementation rather than promising unverified production or educational outcomes.
 
-Outstanding evidence includes external model/dataset provenance, predictive calibration and fairness, generative answer quality, human-grader agreement, live provider availability, effective host/database configuration, full backup recoverability, provider retention, formal accessibility and a project-approved independent learner design. Recommendations are proposed engineering/evaluation work and do not constitute an approved roadmap.
+Outstanding evidence includes external model/dataset provenance, predictive calibration and fairness, generative answer quality, human-grader agreement, live provider availability, effective host/database configuration, full backup recoverability, provider retention, formal accessibility and validated learner quota/access behavior in the installed environment. Recommendations are proposed engineering/evaluation work and do not constitute an approved roadmap.
 
 The assembled Markdown is the authoritative complete export source. Chapters and source inventories are version controlled. Binary exports and rendering intermediates are local deliverables excluded from the documentation commit.
 
@@ -2312,192 +2487,210 @@ Primary methodology references were consulted on 29 October 2026. They guide org
 
 ### Pinned implementation evidence
 
-- [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/App.jsx) frontend/src/App.jsx
-- [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js) backend/src/routes/authGoogle.js
-- [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/queries.js) backend/src/db/queries.js
-- [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js) backend/src/routes/admin.js
-- [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js) backend/src/routes/student.js
-- [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js) backend/src/routes/auth.js
-- [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js) backend/src/routes/lectureScribe.js
-- [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js) backend/src/routes/oralExam.js
-- [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/realtime.js) backend/src/oralExam/realtime.js
-- [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js) backend/src/app.js
-- [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/index.js) backend/src/index.js
-- [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/index.js) backend/src/db/index.js
-- [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/database.js) backend/src/lectureStudy/database.js
-- [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/lectureStudyWorker.js) backend/scripts/lectureStudyWorker.js
-- [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/engine.py) services/lecture-study/engine.py
-- [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/package.json) package.json
-- [S017](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/package.json) backend/package.json
-- [S018](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/package.json) frontend/package.json
-- [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/session.js) backend/src/lib/session.js
-- [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureLibrary/index.js) backend/src/lectureLibrary/index.js
-- [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/guarded_release.py) deploy/staging-cicd/guarded_release.py
-- [S022](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/appStore.js) backend/src/db/appStore.js
-- [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/scenarios.js) backend/src/db/scenarios.js
-- [S024](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/clocks.js) backend/src/db/clocks.js
-- [S025](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/store.js) backend/src/lectureStudy/store.js
-- [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrate.js) backend/scripts/migrate.js
-- [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/migrateLearning.js) backend/scripts/migrateLearning.js
-- [S028](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/cleanupLearning.js) backend/scripts/cleanupLearning.js
-- [S029](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/middleware/csrf.js) backend/src/middleware/csrf.js
-- [S030](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/legacySession.js) backend/src/lib/legacySession.js
-- [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js) backend/src/routes/questionGenerator.js
-- [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js) backend/src/routes/chatbot.js
-- [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js) backend/src/routes/lectureStudy.js
-- [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/voice.js) backend/src/oralExam/voice.js
-- [S035](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/store.js) backend/src/oralExam/store.js
-- [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/hooks/useOralExamVoice.js) frontend/src/hooks/useOralExamVoice.js
-- [S037](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/oralExamResume.js) frontend/src/services/oralExamResume.js
-- [S038](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/db/scenarioActual.js) backend/src/db/scenarioActual.js
-- [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/platform.test.js) backend/test/platform.test.js
-- [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/StudentPredictionPage.jsx) frontend/src/pages/StudentPredictionPage.jsx
-- [S041](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/syncLectureJobs.js) backend/scripts/syncLectureJobs.js
-- [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureTools/index.js) backend/src/lectureTools/index.js
-- [S043](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureLibrary.test.js) backend/test/lectureLibrary.test.js
-- [S044](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureReliability.test.js) backend/test/lectureReliability.test.js
-- [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/Placeholders.jsx) frontend/src/pages/Placeholders.jsx
-- [S046](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/academicAssistant/index.js) backend/src/academicAssistant/index.js
-- [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotIdentity.js) backend/src/lib/chatbotIdentity.js
-- [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatScope.js) backend/src/lib/chatScope.js
-- [S049](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/chatbotErrors.js) backend/src/lib/chatbotErrors.js
-- [S050](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotAuthDeadline.test.js) backend/test/chatbotAuthDeadline.test.js
-- [S051](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotCanonicalRoutes.test.js) backend/test/chatbotCanonicalRoutes.test.js
-- [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/hooks/useChatbotConnection.js) frontend/src/hooks/useChatbotConnection.js
-- [S053](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lectureStudy/contracts.js) backend/src/lectureStudy/contracts.js
-- [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/services/lecture-study/test_engine.py) services/lecture-study/test_engine.py
-- [S055](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/material.js) backend/src/oralExam/material.js
-- [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/ingest/index.js) backend/src/oralExam/ingest/index.js
-- [S057](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/examiner.js) backend/src/oralExam/examiner.js
-- [S058](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/modelProvider.js) backend/src/oralExam/modelProvider.js
-- [S059](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/grounding.js) backend/src/oralExam/grounding.js
-- [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/grading.js) backend/src/oralExam/grading.js
-- [S061](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamGrading.test.js) backend/test/oralExamGrading.test.js
-- [S062](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/studentPin.js) backend/src/lib/studentPin.js
-- [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/googleOAuth.js) backend/src/lib/googleOAuth.js
-- [S064](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/middleware/limits.js) backend/src/middleware/limits.js
-- [S065](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/rateLimitStore.js) backend/src/lib/rateLimitStore.js
-- [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/providerAuth.js) backend/src/lib/providerAuth.js
-- [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/migrations/017_auth_runtime_compatibility.sql) backend/migrations/017_auth_runtime_compatibility.sql
-- [S068](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/main.jsx) frontend/src/main.jsx
-- [S069](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/context/AuthContext.jsx) frontend/src/context/AuthContext.jsx
-- [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/api.js) frontend/src/services/api.js
-- [S071](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/components/layout/Sidebar.jsx) frontend/src/components/layout/Sidebar.jsx
-- [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/i18n/index.jsx) frontend/src/i18n/index.jsx
-- [S073](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/components/Brand.jsx) frontend/src/components/Brand.jsx
-- [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/.github/workflows/ci.yml) .github/workflows/ci.yml
-- [S075](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/Dockerfile) backend/Dockerfile
-- [S076](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/vite.config.js) frontend/vite.config.js
-- [S077](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/README.md) deploy/staging-cicd/README.md
-- [S078](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/backend_migrations.py) deploy/staging-cicd/backend_migrations.py
-- [S079](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/BACKEND_STAGING_MIGRATIONS.md) docs/operations/BACKEND_STAGING_MIGRATIONS.md
-- [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md) docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md
-- [S081](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/backupLearning.js) backend/scripts/backupLearning.js
-- [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/QUIZ_REAL_E2E_VERIFICATION.md) docs/security/QUIZ_REAL_E2E_VERIFICATION.md
-- [S083](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md) docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md
-- [S084](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/.env.example) backend/.env.example
-- [S085](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/seed.js) backend/scripts/seed.js
-- [S086](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/Auth.jsx) frontend/src/pages/Auth.jsx
-- [S087](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/AccountPage.jsx) frontend/src/pages/AccountPage.jsx
-- [S088](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/LectureScribePage.jsx) frontend/src/pages/LectureScribePage.jsx
-- [S089](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/pages/OralExamPage.jsx) frontend/src/pages/OralExamPage.jsx
-- [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js) backend/src/routes/dashboard.js
-- [S091](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/i18n/ar.js) frontend/src/i18n/ar.js
-- [S092](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotReliability.test.js) backend/test/chatbotReliability.test.js
-- [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_guarded_release.py) deploy/staging-cicd/test_guarded_release.py
-- [S094](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/scripts/configure-branch-protection.ps1) scripts/configure-branch-protection.ps1
-- [S095](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/services.js) backend/src/routes/services.js
-- [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/renderKeepAlive.js) backend/scripts/renderKeepAlive.js
-- [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/scripts/verifyOralExam.js) backend/scripts/verifyOralExam.js
-- [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/lib/lectureScribe.js) backend/src/lib/lectureScribe.js
-- [S099](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/oralExam/opening.js) backend/src/oralExam/opening.js
-- [S100](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/apiDiagnostics.js) frontend/src/services/apiDiagnostics.js
-- [S101](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/services/oralExamDiagnostics.js) frontend/src/services/oralExamDiagnostics.js
-- [S102](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/academicAssistant.test.js) backend/test/academicAssistant.test.js
-- [S103](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/authMigration.test.js) backend/test/authMigration.test.js
-- [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatScope.test.js) backend/test/chatScope.test.js
-- [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotIdentity.test.js) backend/test/chatbotIdentity.test.js
-- [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/chatbotRoute.test.js) backend/test/chatbotRoute.test.js
-- [S107](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/config.test.js) backend/test/config.test.js
-- [S108](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/cors.test.js) backend/test/cors.test.js
-- [S109](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/dbConnection.test.js) backend/test/dbConnection.test.js
-- [S110](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/googleAuth.test.js) backend/test/googleAuth.test.js
-- [S111](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureStudy.test.js) backend/test/lectureStudy.test.js
-- [S112](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/lectureTools.test.js) backend/test/lectureTools.test.js
-- [S113](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExam.test.js) backend/test/oralExam.test.js
-- [S114](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamConversation.test.js) backend/test/oralExamConversation.test.js
-- [S115](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamDiagnostics.test.js) backend/test/oralExamDiagnostics.test.js
-- [S116](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamGrounding.test.js) backend/test/oralExamGrounding.test.js
-- [S117](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamInitialRecovery.test.js) backend/test/oralExamInitialRecovery.test.js
-- [S118](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamLegacy.test.js) backend/test/oralExamLegacy.test.js
-- [S119](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamLifecycle.test.js) backend/test/oralExamLifecycle.test.js
-- [S120](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamMaterial.test.js) backend/test/oralExamMaterial.test.js
-- [S121](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamModel.test.js) backend/test/oralExamModel.test.js
-- [S122](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamQuota.test.js) backend/test/oralExamQuota.test.js
-- [S123](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralExamVoice.test.js) backend/test/oralExamVoice.test.js
-- [S124](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/oralVoice.test.js) backend/test/oralVoice.test.js
-- [S125](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/protectedAuthMigration.test.js) backend/test/protectedAuthMigration.test.js
-- [S126](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/providerAuth.test.js) backend/test/providerAuth.test.js
-- [S127](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/quizText.test.js) backend/test/quizText.test.js
-- [S128](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/test/upstream.test.js) backend/test/upstream.test.js
-- [S129](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_backend_migrations.py) deploy/staging-cicd/test_backend_migrations.py
-- [S130](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_backup_shared_storage.py) deploy/staging-cicd/test_backup_shared_storage.py
-- [S131](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_lecture_snapshot.py) deploy/staging-cicd/test_lecture_snapshot.py
-- [S132](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/deploy/staging-cicd/test_pin_bindings.py) deploy/staging-cicd/test_pin_bindings.py
-- [S133](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/AdminWorkspace.test.jsx) frontend/src/test/AdminWorkspace.test.jsx
-- [S134](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/AuthFlow.test.jsx) frontend/src/test/AuthFlow.test.jsx
-- [S135](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/BrandedLoader.test.jsx) frontend/src/test/BrandedLoader.test.jsx
-- [S136](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/ChatbotWorkspace.test.jsx) frontend/src/test/ChatbotWorkspace.test.jsx
-- [S137](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/DashboardHome.test.jsx) frontend/src/test/DashboardHome.test.jsx
-- [S138](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/Landing.test.jsx) frontend/src/test/Landing.test.jsx
-- [S139](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/LectureScribePage.test.jsx) frontend/src/test/LectureScribePage.test.jsx
-- [S140](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/LectureStudy.test.jsx) frontend/src/test/LectureStudy.test.jsx
-- [S141](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/LectureTools.test.jsx) frontend/src/test/LectureTools.test.jsx
-- [S142](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExam.test.jsx) frontend/src/test/OralExam.test.jsx
-- [S143](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamLectureHandoff.test.jsx) frontend/src/test/OralExamLectureHandoff.test.jsx
-- [S144](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamReport.test.jsx) frontend/src/test/OralExamReport.test.jsx
-- [S145](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamUpload.test.jsx) frontend/src/test/OralExamUpload.test.jsx
-- [S146](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/OralExamVoice.test.jsx) frontend/src/test/OralExamVoice.test.jsx
-- [S147](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/ProtectedRoute.test.jsx) frontend/src/test/ProtectedRoute.test.jsx
-- [S148](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/QuestionGenerator.test.jsx) frontend/src/test/QuestionGenerator.test.jsx
-- [S149](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/Refinement.test.jsx) frontend/src/test/Refinement.test.jsx
-- [S150](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/SharedKnowledge.test.jsx) frontend/src/test/SharedKnowledge.test.jsx
-- [S151](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/StudentPredictionPage.test.jsx) frontend/src/test/StudentPredictionPage.test.jsx
-- [S152](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/UxWalkthrough.test.jsx) frontend/src/test/UxWalkthrough.test.jsx
-- [S153](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/api.test.js) frontend/src/test/api.test.js
-- [S154](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/apiDiagnostics.test.js) frontend/src/test/apiDiagnostics.test.js
-- [S155](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/chatbotGateway.test.js) frontend/src/test/chatbotGateway.test.js
-- [S156](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/scenario.test.js) frontend/src/test/scenario.test.js
-- [S157](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/frontend/src/test/warmup.test.jsx) frontend/src/test/warmup.test.jsx
-- [S158](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/CHATBOT_STAGING_ACTIVATION.md) docs/CHATBOT_STAGING_ACTIVATION.md
-- [S159](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/api-contracts.md) docs/api-contracts.md
-- [S160](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/lecture-study-integration.md) docs/lecture-study-integration.md
-- [S161](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md) docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md
-- [S162](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md
-- [S163](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md
-- [S164](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/operations/SHARED_KNOWLEDGE_GUIDE.md) docs/operations/SHARED_KNOWLEDGE_GUIDE.md
-- [S165](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/oral-exam.md) docs/oral-exam.md
-- [S166](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/admin-workspace-2026-09-27.md) docs/reviews/admin-workspace-2026-09-27.md
-- [S167](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/brand-spotlight-2026-09-27.md) docs/reviews/brand-spotlight-2026-09-27.md
-- [S168](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/branded-loading-2026-09-30.md) docs/reviews/branded-loading-2026-09-30.md
-- [S169](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/edupredict-whatif-2026-09-30.md) docs/reviews/edupredict-whatif-2026-09-30.md
-- [S170](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/final-ui-quality-2026-09-27.md) docs/reviews/final-ui-quality-2026-09-27.md
-- [S171](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/landing-motion-brief.md) docs/reviews/landing-motion-brief.md
-- [S172](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/lecture-study-validation-2026-09-26.md) docs/reviews/lecture-study-validation-2026-09-26.md
-- [S173](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-2026-09-28.md) docs/reviews/oral-exam-2026-09-28.md
-- [S174](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-conversation-2026-09-30.md) docs/reviews/oral-exam-conversation-2026-09-30.md
-- [S175](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-evaluation-2026-10-01.md) docs/reviews/oral-exam-evaluation-2026-10-01.md
-- [S176](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/oral-exam-reliability-2026-09-30.md) docs/reviews/oral-exam-reliability-2026-09-30.md
-- [S177](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/production-incidents-2026-09-30.md) docs/reviews/production-incidents-2026-09-30.md
-- [S178](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/repository-review-2026-09-26.md) docs/reviews/repository-review-2026-09-26.md
-- [S179](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/runtime-cors-2026-09-27.md) docs/reviews/runtime-cors-2026-09-27.md
-- [S180](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/student-login-2026-09-27.md) docs/reviews/student-login-2026-09-27.md
-- [S181](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/ui-refinement-2026-09-27.md) docs/reviews/ui-refinement-2026-09-27.md
-- [S182](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/reviews/viewport-motion-2026-09-27.md) docs/reviews/viewport-motion-2026-09-27.md
-- [S183](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/AUTH_SESSIONS_AND_GOOGLE.md) docs/security/AUTH_SESSIONS_AND_GOOGLE.md
-- [S184](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_1_BASELINE.md) docs/security/PHASE_0_1_BASELINE.md
-- [S185](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md) docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md
-- [S186](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md) docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md
-- [S187](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md) docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md
-- [S188](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/POSTGRESQL_TARGET_DECISION.md) docs/security/POSTGRESQL_TARGET_DECISION.md
-- [S189](https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/docs/security/QUIZ_INDEPENDENT_PROVIDER.md) docs/security/QUIZ_INDEPENDENT_PROVIDER.md
+- [S001](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/App.jsx) frontend/src/App.jsx
+- [S002](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authGoogle.js) backend/src/routes/authGoogle.js
+- [S003](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/queries.js) backend/src/db/queries.js
+- [S004](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/admin.js) backend/src/routes/admin.js
+- [S005](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/student.js) backend/src/routes/student.js
+- [S006](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/auth.js) backend/src/routes/auth.js
+- [S007](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureScribe.js) backend/src/routes/lectureScribe.js
+- [S008](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/oralExam.js) backend/src/routes/oralExam.js
+- [S009](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/realtime.js) backend/src/oralExam/realtime.js
+- [S010](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/app.js) backend/src/app.js
+- [S011](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/index.js) backend/src/index.js
+- [S012](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/index.js) backend/src/db/index.js
+- [S013](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/database.js) backend/src/lectureStudy/database.js
+- [S014](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/lectureStudyWorker.js) backend/scripts/lectureStudyWorker.js
+- [S015](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/engine.py) services/lecture-study/engine.py
+- [S016](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/package.json) package.json
+- [S017](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/package.json) backend/package.json
+- [S018](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/package.json) frontend/package.json
+- [S019](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/session.js) backend/src/lib/session.js
+- [S020](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureLibrary/index.js) backend/src/lectureLibrary/index.js
+- [S021](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/guarded_release.py) deploy/staging-cicd/guarded_release.py
+- [S022](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/appStore.js) backend/src/db/appStore.js
+- [S023](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/scenarios.js) backend/src/db/scenarios.js
+- [S024](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/clocks.js) backend/src/db/clocks.js
+- [S025](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/store.js) backend/src/lectureStudy/store.js
+- [S026](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/migrate.js) backend/scripts/migrate.js
+- [S027](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/migrateLearning.js) backend/scripts/migrateLearning.js
+- [S028](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/cleanupLearning.js) backend/scripts/cleanupLearning.js
+- [S029](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/csrf.js) backend/src/middleware/csrf.js
+- [S030](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/legacySession.js) backend/src/lib/legacySession.js
+- [S031](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/questionGenerator.js) backend/src/routes/questionGenerator.js
+- [S032](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/chatbot.js) backend/src/routes/chatbot.js
+- [S033](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureStudy.js) backend/src/routes/lectureStudy.js
+- [S034](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/authSignup.js) backend/src/routes/authSignup.js
+- [S035](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/mailer.js) backend/src/lib/mailer.js
+- [S036](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/middleware/limits.js) backend/src/middleware/limits.js
+- [S037](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/019_student_registration.sql) backend/migrations/019_student_registration.sql
+- [S038](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/020_email_verification.sql) backend/migrations/020_email_verification.sql
+- [S039](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/021_public_learners.sql) backend/migrations/021_public_learners.sql
+- [S040](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/voice.js) backend/src/oralExam/voice.js
+- [S041](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/store.js) backend/src/oralExam/store.js
+- [S042](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/hooks/useOralExamVoice.js) frontend/src/hooks/useOralExamVoice.js
+- [S043](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/oralExamResume.js) frontend/src/services/oralExamResume.js
+- [S044](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/db/scenarioActual.js) backend/src/db/scenarioActual.js
+- [S045](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/platform.test.js) backend/test/platform.test.js
+- [S046](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/StudentPredictionPage.jsx) frontend/src/pages/StudentPredictionPage.jsx
+- [S047](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/syncLectureJobs.js) backend/scripts/syncLectureJobs.js
+- [S048](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureTools/index.js) backend/src/lectureTools/index.js
+- [S049](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureLibrary.test.js) backend/test/lectureLibrary.test.js
+- [S050](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureReliability.test.js) backend/test/lectureReliability.test.js
+- [S051](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/Placeholders.jsx) frontend/src/pages/Placeholders.jsx
+- [S052](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/lectureVisual.js) backend/src/routes/lectureVisual.js
+- [S053](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/lectures/VisualNotesSection.jsx) frontend/src/components/lectures/VisualNotesSection.jsx
+- [S054](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureVisual.test.js) backend/test/lectureVisual.test.js
+- [S055](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/academicAssistant/index.js) backend/src/academicAssistant/index.js
+- [S056](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotIdentity.js) backend/src/lib/chatbotIdentity.js
+- [S057](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatScope.js) backend/src/lib/chatScope.js
+- [S058](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/chatbotErrors.js) backend/src/lib/chatbotErrors.js
+- [S059](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotAuthDeadline.test.js) backend/test/chatbotAuthDeadline.test.js
+- [S060](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotCanonicalRoutes.test.js) backend/test/chatbotCanonicalRoutes.test.js
+- [S061](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/hooks/useChatbotConnection.js) frontend/src/hooks/useChatbotConnection.js
+- [S062](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lectureStudy/contracts.js) backend/src/lectureStudy/contracts.js
+- [S063](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/services/lecture-study/test_engine.py) services/lecture-study/test_engine.py
+- [S064](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/material.js) backend/src/oralExam/material.js
+- [S065](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/ingest/index.js) backend/src/oralExam/ingest/index.js
+- [S066](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/examiner.js) backend/src/oralExam/examiner.js
+- [S067](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/modelProvider.js) backend/src/oralExam/modelProvider.js
+- [S068](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/grounding.js) backend/src/oralExam/grounding.js
+- [S069](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/grading.js) backend/src/oralExam/grading.js
+- [S070](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamGrading.test.js) backend/test/oralExamGrading.test.js
+- [S071](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/studentPin.js) backend/src/lib/studentPin.js
+- [S072](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/googleOAuth.js) backend/src/lib/googleOAuth.js
+- [S073](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/rateLimitStore.js) backend/src/lib/rateLimitStore.js
+- [S074](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/providerAuth.js) backend/src/lib/providerAuth.js
+- [S075](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/migrations/017_auth_runtime_compatibility.sql) backend/migrations/017_auth_runtime_compatibility.sql
+- [S076](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/main.jsx) frontend/src/main.jsx
+- [S077](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/context/AuthContext.jsx) frontend/src/context/AuthContext.jsx
+- [S078](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/api.js) frontend/src/services/api.js
+- [S079](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/layout/Sidebar.jsx) frontend/src/components/layout/Sidebar.jsx
+- [S080](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/i18n/index.jsx) frontend/src/i18n/index.jsx
+- [S081](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/components/Brand.jsx) frontend/src/components/Brand.jsx
+- [S082](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/.github/workflows/ci.yml) .github/workflows/ci.yml
+- [S083](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/Dockerfile) backend/Dockerfile
+- [S084](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/vite.config.js) frontend/vite.config.js
+- [S085](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/README.md) deploy/staging-cicd/README.md
+- [S086](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/backend_migrations.py) deploy/staging-cicd/backend_migrations.py
+- [S087](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/BACKEND_STAGING_MIGRATIONS.md) docs/operations/BACKEND_STAGING_MIGRATIONS.md
+- [S088](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md) docs/security/POSTGRESQL_18_BACKUP_RESTORE_RUNBOOK.md
+- [S089](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/backupLearning.js) backend/scripts/backupLearning.js
+- [S090](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/QUIZ_REAL_E2E_VERIFICATION.md) docs/security/QUIZ_REAL_E2E_VERIFICATION.md
+- [S091](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md) docs/operations/BACKEND_STAGING_ACCEPTANCE_2026-10-25.md
+- [S092](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/.env.example) backend/.env.example
+- [S093](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/seed.js) backend/scripts/seed.js
+- [S094](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/Auth.jsx) frontend/src/pages/Auth.jsx
+- [S095](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/AccountPage.jsx) frontend/src/pages/AccountPage.jsx
+- [S096](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/LectureScribePage.jsx) frontend/src/pages/LectureScribePage.jsx
+- [S097](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/pages/OralExamPage.jsx) frontend/src/pages/OralExamPage.jsx
+- [S098](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/dashboard.js) backend/src/routes/dashboard.js
+- [S099](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/i18n/ar.js) frontend/src/i18n/ar.js
+- [S100](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotReliability.test.js) backend/test/chatbotReliability.test.js
+- [S101](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_guarded_release.py) deploy/staging-cicd/test_guarded_release.py
+- [S102](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/scripts/configure-branch-protection.ps1) scripts/configure-branch-protection.ps1
+- [S103](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/routes/services.js) backend/src/routes/services.js
+- [S104](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/config.js) backend/src/config.js
+- [S105](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/renderKeepAlive.js) backend/scripts/renderKeepAlive.js
+- [S106](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/scripts/verifyOralExam.js) backend/scripts/verifyOralExam.js
+- [S107](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/corsOrigins.js) backend/src/lib/corsOrigins.js
+- [S108](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/lib/lectureScribe.js) backend/src/lib/lectureScribe.js
+- [S109](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/config.js) backend/src/oralExam/config.js
+- [S110](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/src/oralExam/opening.js) backend/src/oralExam/opening.js
+- [S111](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/apiDiagnostics.js) frontend/src/services/apiDiagnostics.js
+- [S112](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/lectureTools.js) frontend/src/services/lectureTools.js
+- [S113](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/oralExamDiagnostics.js) frontend/src/services/oralExamDiagnostics.js
+- [S114](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/services/warmup.js) frontend/src/services/warmup.js
+- [S115](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/academicAssistant.test.js) backend/test/academicAssistant.test.js
+- [S116](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/authMigration.test.js) backend/test/authMigration.test.js
+- [S117](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatScope.test.js) backend/test/chatScope.test.js
+- [S118](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotIdentity.test.js) backend/test/chatbotIdentity.test.js
+- [S119](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/chatbotRoute.test.js) backend/test/chatbotRoute.test.js
+- [S120](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/config.test.js) backend/test/config.test.js
+- [S121](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/cors.test.js) backend/test/cors.test.js
+- [S122](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/dbConnection.test.js) backend/test/dbConnection.test.js
+- [S123](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/googleAuth.test.js) backend/test/googleAuth.test.js
+- [S124](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/googleRegistrationPrivileges.test.js) backend/test/googleRegistrationPrivileges.test.js
+- [S125](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureStudy.test.js) backend/test/lectureStudy.test.js
+- [S126](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/lectureTools.test.js) backend/test/lectureTools.test.js
+- [S127](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExam.test.js) backend/test/oralExam.test.js
+- [S128](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamConversation.test.js) backend/test/oralExamConversation.test.js
+- [S129](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamDiagnostics.test.js) backend/test/oralExamDiagnostics.test.js
+- [S130](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamGrounding.test.js) backend/test/oralExamGrounding.test.js
+- [S131](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamInitialRecovery.test.js) backend/test/oralExamInitialRecovery.test.js
+- [S132](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamLegacy.test.js) backend/test/oralExamLegacy.test.js
+- [S133](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamLifecycle.test.js) backend/test/oralExamLifecycle.test.js
+- [S134](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamMaterial.test.js) backend/test/oralExamMaterial.test.js
+- [S135](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamModel.test.js) backend/test/oralExamModel.test.js
+- [S136](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamQuota.test.js) backend/test/oralExamQuota.test.js
+- [S137](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralExamVoice.test.js) backend/test/oralExamVoice.test.js
+- [S138](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/oralVoice.test.js) backend/test/oralVoice.test.js
+- [S139](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/protectedAuthMigration.test.js) backend/test/protectedAuthMigration.test.js
+- [S140](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/providerAuth.test.js) backend/test/providerAuth.test.js
+- [S141](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/publicLearner.test.js) backend/test/publicLearner.test.js
+- [S142](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/quizText.test.js) backend/test/quizText.test.js
+- [S143](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/backend/test/upstream.test.js) backend/test/upstream.test.js
+- [S144](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_backend_migrations.py) deploy/staging-cicd/test_backend_migrations.py
+- [S145](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_backup_shared_storage.py) deploy/staging-cicd/test_backup_shared_storage.py
+- [S146](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_lecture_snapshot.py) deploy/staging-cicd/test_lecture_snapshot.py
+- [S147](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/deploy/staging-cicd/test_pin_bindings.py) deploy/staging-cicd/test_pin_bindings.py
+- [S148](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/AdminWorkspace.test.jsx) frontend/src/test/AdminWorkspace.test.jsx
+- [S149](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/AuthFlow.test.jsx) frontend/src/test/AuthFlow.test.jsx
+- [S150](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/BrandedLoader.test.jsx) frontend/src/test/BrandedLoader.test.jsx
+- [S151](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/ChatbotWorkspace.test.jsx) frontend/src/test/ChatbotWorkspace.test.jsx
+- [S152](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/DashboardHome.test.jsx) frontend/src/test/DashboardHome.test.jsx
+- [S153](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/Landing.test.jsx) frontend/src/test/Landing.test.jsx
+- [S154](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LectureScribePage.test.jsx) frontend/src/test/LectureScribePage.test.jsx
+- [S155](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LectureStudy.test.jsx) frontend/src/test/LectureStudy.test.jsx
+- [S156](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LectureTools.test.jsx) frontend/src/test/LectureTools.test.jsx
+- [S157](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/LegalPage.test.jsx) frontend/src/test/LegalPage.test.jsx
+- [S158](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExam.test.jsx) frontend/src/test/OralExam.test.jsx
+- [S159](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamLectureHandoff.test.jsx) frontend/src/test/OralExamLectureHandoff.test.jsx
+- [S160](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamReport.test.jsx) frontend/src/test/OralExamReport.test.jsx
+- [S161](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamUpload.test.jsx) frontend/src/test/OralExamUpload.test.jsx
+- [S162](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/OralExamVoice.test.jsx) frontend/src/test/OralExamVoice.test.jsx
+- [S163](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/ProtectedRoute.test.jsx) frontend/src/test/ProtectedRoute.test.jsx
+- [S164](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/PublicLearner.test.jsx) frontend/src/test/PublicLearner.test.jsx
+- [S165](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/QuestionGenerator.test.jsx) frontend/src/test/QuestionGenerator.test.jsx
+- [S166](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/Refinement.test.jsx) frontend/src/test/Refinement.test.jsx
+- [S167](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/SharedKnowledge.test.jsx) frontend/src/test/SharedKnowledge.test.jsx
+- [S168](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/StudentPredictionPage.test.jsx) frontend/src/test/StudentPredictionPage.test.jsx
+- [S169](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/UxWalkthrough.test.jsx) frontend/src/test/UxWalkthrough.test.jsx
+- [S170](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/VisualNotesSection.test.jsx) frontend/src/test/VisualNotesSection.test.jsx
+- [S171](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/api.test.js) frontend/src/test/api.test.js
+- [S172](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/apiDiagnostics.test.js) frontend/src/test/apiDiagnostics.test.js
+- [S173](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/chatbotGateway.test.js) frontend/src/test/chatbotGateway.test.js
+- [S174](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/scenario.test.js) frontend/src/test/scenario.test.js
+- [S175](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/frontend/src/test/warmup.test.jsx) frontend/src/test/warmup.test.jsx
+- [S176](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/CHATBOT_STAGING_ACTIVATION.md) docs/CHATBOT_STAGING_ACTIVATION.md
+- [S177](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/api-contracts.md) docs/api-contracts.md
+- [S178](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/lecture-study-integration.md) docs/lecture-study-integration.md
+- [S179](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md) docs/operations/CHATBOT_KNOWLEDGE_STORAGE.md
+- [S180](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md
+- [S181](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md) docs/operations/CHATBOT_RELIABILITY_REMEDIATION_2026-10-26.md
+- [S182](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/operations/SHARED_KNOWLEDGE_GUIDE.md) docs/operations/SHARED_KNOWLEDGE_GUIDE.md
+- [S183](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/oral-exam.md) docs/oral-exam.md
+- [S184](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/admin-workspace-2026-09-27.md) docs/reviews/admin-workspace-2026-09-27.md
+- [S185](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/brand-spotlight-2026-09-27.md) docs/reviews/brand-spotlight-2026-09-27.md
+- [S186](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/branded-loading-2026-09-30.md) docs/reviews/branded-loading-2026-09-30.md
+- [S187](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/edupredict-whatif-2026-09-30.md) docs/reviews/edupredict-whatif-2026-09-30.md
+- [S188](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/final-ui-quality-2026-09-27.md) docs/reviews/final-ui-quality-2026-09-27.md
+- [S189](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/landing-motion-brief.md) docs/reviews/landing-motion-brief.md
+- [S190](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/lecture-study-validation-2026-09-26.md) docs/reviews/lecture-study-validation-2026-09-26.md
+- [S191](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-2026-09-28.md) docs/reviews/oral-exam-2026-09-28.md
+- [S192](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-conversation-2026-09-30.md) docs/reviews/oral-exam-conversation-2026-09-30.md
+- [S193](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-evaluation-2026-10-01.md) docs/reviews/oral-exam-evaluation-2026-10-01.md
+- [S194](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/oral-exam-reliability-2026-09-30.md) docs/reviews/oral-exam-reliability-2026-09-30.md
+- [S195](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/production-incidents-2026-09-30.md) docs/reviews/production-incidents-2026-09-30.md
+- [S196](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/repository-review-2026-09-26.md) docs/reviews/repository-review-2026-09-26.md
+- [S197](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/runtime-cors-2026-09-27.md) docs/reviews/runtime-cors-2026-09-27.md
+- [S198](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/student-login-2026-09-27.md) docs/reviews/student-login-2026-09-27.md
+- [S199](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/ui-refinement-2026-09-27.md) docs/reviews/ui-refinement-2026-09-27.md
+- [S200](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/reviews/viewport-motion-2026-09-27.md) docs/reviews/viewport-motion-2026-09-27.md
+- [S201](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/AUTH_SESSIONS_AND_GOOGLE.md) docs/security/AUTH_SESSIONS_AND_GOOGLE.md
+- [S202](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_1_BASELINE.md) docs/security/PHASE_0_1_BASELINE.md
+- [S203](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md) docs/security/PHASE_0_1_IMPLEMENTATION_REPORT.md
+- [S204](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md) docs/security/PHASE_0_OPERATIONAL_GATES_REPORT.md
+- [S205](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md) docs/security/PHASE_0_REPOSITORY_GATES_FOLLOWUP.md
+- [S206](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/POSTGRESQL_TARGET_DECISION.md) docs/security/POSTGRESQL_TARGET_DECISION.md
+- [S207](https://github.com/GraduationGroup101/EduFusion-AI/blob/14d0063ec6696f6f83d692abda06131ffc3abf28/docs/security/QUIZ_INDEPENDENT_PROVIDER.md) docs/security/QUIZ_INDEPENDENT_PROVIDER.md
