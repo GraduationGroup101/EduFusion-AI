@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
-
-const TYPE_LABELS = { mcq: 'Multiple choice', tf: 'True / False', essay: 'Essay' };
+import { useT } from '../../i18n';
 
 // Answer the generated questions in place. Multiple choice and true/false are
 // scored in the browser; essays are compared with the model answer.
 export default function PracticeQuiz({ questions }) {
+  const t = useT();
   const [answers, setAnswers] = useState({});
   const [checked, setChecked] = useState(false);
   const objective = questions.filter((item) => item.type !== 'essay');
@@ -21,8 +21,8 @@ export default function PracticeQuiz({ questions }) {
         const correct = checked && item.type !== 'essay' ? chosen === item.answer_index : null;
         return (
           <fieldset key={item.id} className="rounded-xl border border-border bg-white p-4">
-            <legend className="sr-only">{`Question ${index + 1}`}</legend>
-            <p className="text-xs font-mono uppercase text-light-accent/45">{TYPE_LABELS[item.type]}</p>
+            <legend className="sr-only">{t('quiz.practice.question', { n: index + 1 })}</legend>
+            <p className="text-xs font-mono uppercase text-light-accent/45">{t(`quiz.type.${item.type}`)}</p>
             <p dir="auto" className="mt-1 font-semibold text-light-accent whitespace-pre-wrap">{index + 1}. {item.prompt}</p>
             {item.type !== 'essay' && (
               <div className="mt-3 space-y-2">
@@ -36,7 +36,7 @@ export default function PracticeQuiz({ questions }) {
                       className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors ${isAnswer ? 'border-green-600 bg-green-50' : isWrongPick ? 'border-red-500 bg-red-50' : 'border-border hover:border-accent/45'} ${checked ? '' : 'cursor-pointer'}`}
                     >
                       <input type="radio" name={item.id} disabled={checked} checked={chosen === position} onChange={() => answer(item.id, position)} className="accent-secondary" />
-                      <span className="flex-1">{choice}</span>
+                      <span className="flex-1">{item.type === 'tf' ? t(`quiz.practice.${choice.toLowerCase()}`) : choice}</span>
                     </label>
                   );
                 })}
@@ -44,7 +44,7 @@ export default function PracticeQuiz({ questions }) {
             )}
             {item.type === 'essay' && (
               <textarea
-                aria-label={`Answer to question ${index + 1}`}
+                aria-label={t('quiz.practice.answerLabel', { n: index + 1 })}
                 dir="auto"
                 maxLength={4000}
                 rows={4}
@@ -59,7 +59,7 @@ export default function PracticeQuiz({ questions }) {
                 <p className="flex items-center gap-2 font-semibold text-light-accent">
                   {correct === true && <CheckCircle2 className="w-4 h-4 text-green-700" />}
                   {correct === false && <XCircle className="w-4 h-4 text-red-600" />}
-                  {correct === null ? 'Model answer' : correct ? 'Correct' : 'Review this answer'}
+                  {t(correct === null ? 'quiz.practice.model' : correct ? 'quiz.practice.correct' : 'quiz.practice.review')}
                 </p>
                 {item.type === 'essay' && <p className="mt-1 whitespace-pre-wrap text-light-accent/80">{item.answer}</p>}
               </div>
@@ -69,18 +69,18 @@ export default function PracticeQuiz({ questions }) {
       })}
       {!checked && (
         <button type="submit" disabled={unanswered} className="h-11 w-full rounded-xl bg-secondary text-white text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed">
-          Check answers
+          {t('quiz.practice.check')}
         </button>
       )}
       {checked && (
         <div role="status" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl bg-green-50 p-4 text-sm text-light-accent">
           <span>
-            {objective.length > 0 && <strong>{`Score: ${score}/${objective.length}. `}</strong>}
-            {questions.length > objective.length && 'Compare your essays with the model answers.'}
+            {objective.length > 0 && <strong>{t('quiz.practice.score', { score, total: objective.length })} </strong>}
+            {questions.length > objective.length && t('quiz.practice.essays')}
           </span>
           <button type="button" onClick={retry} className="h-9 rounded-lg border border-border bg-white px-3 font-medium flex items-center justify-center gap-2">
             <RotateCcw className="w-4 h-4" />
-            Try again
+            {t('quiz.practice.retry')}
           </button>
         </div>
       )}

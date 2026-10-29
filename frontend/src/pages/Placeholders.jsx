@@ -19,6 +19,7 @@ import EmptyState from '../components/ui/EmptyState';
 import StatusBadge from '../components/ui/StatusBadge';
 import MarkdownText from '../components/ui/MarkdownText';
 import PracticeQuiz from '../components/quiz/PracticeQuiz';
+import { useLanguage, useT } from '../i18n';
 
 export function AIToolPage() {
   const [studentId, setStudentId] = useState('');
@@ -137,6 +138,7 @@ export function AIToolPage() {
 }
 
 const QuestionCountControl = ({ label, value, onChange }) => {
+  const t = useT();
   const updateValue = (nextValue) => {
     const parsed = Number(nextValue);
     onChange(Number.isFinite(parsed) ? Math.max(0, Math.min(10, Math.trunc(parsed))) : 0);
@@ -151,12 +153,12 @@ const QuestionCountControl = ({ label, value, onChange }) => {
             type="button"
             onClick={() => updateValue(value - 1)}
             className="w-8 h-8 rounded-lg border border-border bg-white text-light-accent/70 hover:text-light-accent hover:border-accent/50 transition-colors flex items-center justify-center"
-            aria-label={`Decrease ${label}`}
+            aria-label={t('quiz.count.decrease', { label })}
           >
             <Minus className="w-4 h-4" />
           </button>
           <input
-            aria-label={`${label} questions`}
+            aria-label={t('quiz.count.questions', { label })}
             type="number"
             min="0"
             max="10"
@@ -168,7 +170,7 @@ const QuestionCountControl = ({ label, value, onChange }) => {
             type="button"
             onClick={() => updateValue(value + 1)}
             className="w-8 h-8 rounded-lg border border-border bg-white text-light-accent/70 hover:text-light-accent hover:border-accent/50 transition-colors flex items-center justify-center"
-            aria-label={`Increase ${label}`}
+            aria-label={t('quiz.count.increase', { label })}
           >
             <Plus className="w-4 h-4" />
           </button>
@@ -178,19 +180,16 @@ const QuestionCountControl = ({ label, value, onChange }) => {
   );
 };
 
-const DIFFICULTY_LEVELS = [
-  { value: 'easy', label: 'Easy', hint: 'Recall key facts and definitions.' },
-  { value: 'medium', label: 'Medium', hint: 'Explain and apply the main ideas.' },
-  { value: 'hard', label: 'Hard', hint: 'Analyze, compare and solve multi-step problems.' },
-];
+const DIFFICULTY_LEVELS = ['easy', 'medium', 'hard'];
 
 const DifficultyControl = ({ value, onChange }) => {
+  const t = useT();
   const level = DIFFICULTY_LEVELS[value];
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <label htmlFor="quiz-difficulty" className="text-sm font-medium text-light-accent">Difficulty</label>
-        <span className="text-sm font-semibold text-secondary">{level.label}</span>
+        <label htmlFor="quiz-difficulty" className="text-sm font-medium text-light-accent">{t('quiz.difficulty')}</label>
+        <span className="text-sm font-semibold text-secondary">{t(`quiz.difficulty.${level}`)}</span>
       </div>
       <input
         id="quiz-difficulty"
@@ -199,51 +198,52 @@ const DifficultyControl = ({ value, onChange }) => {
         max={DIFFICULTY_LEVELS.length - 1}
         step="1"
         value={value}
-        aria-valuetext={level.label}
+        aria-valuetext={t(`quiz.difficulty.${level}`)}
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-full accent-secondary cursor-pointer"
       />
       <div className="flex justify-between text-xs text-light-accent/55" aria-hidden="true">
-        {DIFFICULTY_LEVELS.map((item) => <span key={item.value}>{item.label}</span>)}
+        {DIFFICULTY_LEVELS.map((item) => <span key={item}>{t(`quiz.difficulty.${item}`)}</span>)}
       </div>
-      <p className="text-xs text-light-accent/55">{level.hint}</p>
+      <p className="text-xs text-light-accent/55">{t(`quiz.difficulty.${level}.hint`)}</p>
     </div>
   );
 };
 
-const QUESTION_LANGUAGES = [
-  { value: 'auto', label: 'Same as file' },
-  { value: 'ar', label: 'Arabic' },
-  { value: 'en', label: 'English' },
-];
+const QUESTION_LANGUAGES = ['auto', 'ar', 'en'];
 
-const LanguageControl = ({ value, onChange }) => (
+const LanguageControl = ({ value, onChange }) => {
+  const t = useT();
+  return (
   <fieldset className="space-y-2">
-    <legend className="text-sm font-medium text-light-accent">Question language</legend>
+    <legend className="text-sm font-medium text-light-accent">{t('quiz.language')}</legend>
     <div className="grid grid-cols-3 gap-2">
       {QUESTION_LANGUAGES.map((item) => (
         <label
-          key={item.value}
-          className={`h-9 rounded-lg border text-sm font-medium flex items-center justify-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-secondary/40 ${value === item.value ? 'border-secondary bg-secondary/10 text-secondary' : 'border-border bg-white text-light-accent/70 hover:border-accent/45'}`}
+          key={item}
+          className={`h-9 rounded-lg border text-sm font-medium flex items-center justify-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-secondary/40 ${value === item ? 'border-secondary bg-secondary/10 text-secondary' : 'border-border bg-white text-light-accent/70 hover:border-accent/45'}`}
         >
           <input
             type="radio"
             name="quiz-language"
-            value={item.value}
-            checked={value === item.value}
-            onChange={() => onChange(item.value)}
+            value={item}
+            checked={value === item}
+            onChange={() => onChange(item)}
             className="sr-only"
           />
-          {item.label}
+          {t(`quiz.language.${item}`)}
         </label>
       ))}
     </div>
   </fieldset>
-);
+  );
+};
 
 const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 export function QuestionGeneratorPage() {
+  const t = useT();
+  const { dir, lang } = useLanguage();
   const fileInputRef = useRef(null);
   const resultsRef = useRef(null);
   const [serviceStatus, setServiceStatus] = useState('checking');
@@ -286,7 +286,7 @@ export function QuestionGeneratorPage() {
       setFile(null);
       setResult(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
-      toast.error(!selectedFile.size ? 'Choose a nonempty document' : selectedFile.size > 4 * 1024 * 1024 ? 'Choose a file up to 4 MB' : 'Choose a PDF, DOCX, TXT or PPTX document');
+      toast.error(t(!selectedFile.size ? 'quiz.error.empty' : selectedFile.size > 4 * 1024 * 1024 ? 'quiz.error.size' : 'quiz.error.type'));
       return;
     }
     setFile(selectedFile);
@@ -302,12 +302,12 @@ export function QuestionGeneratorPage() {
     e.preventDefault();
 
     if (!file) {
-      toast.error('Choose a file first');
+      toast.error(t('quiz.error.noFile'));
       return;
     }
 
     if (totalQuestions <= 0) {
-      toast.error('Choose at least one question');
+      toast.error(t('quiz.hint.noQuestions'));
       return;
     }
 
@@ -320,13 +320,13 @@ export function QuestionGeneratorPage() {
         num_mcq: numMcq,
         num_tf: numTf,
         num_essay: numEssay,
-        difficulty: DIFFICULTY_LEVELS[difficulty].value,
+        difficulty: DIFFICULTY_LEVELS[difficulty],
         language,
       });
 
       setResult(data);
       setShowText(false);
-      toast.success(data.message || 'Questions generated');
+      toast.success(t('quiz.generated'));
       // The questions render below the form: bring them into view.
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
@@ -334,7 +334,7 @@ export function QuestionGeneratorPage() {
       const validationMessage = Array.isArray(detail)
         ? detail.map((item) => item.msg).join(', ')
         : detail;
-      toast.error(validationMessage || err.response?.data?.error || 'Failed to generate questions');
+      toast.error(validationMessage || err.response?.data?.error || t('quiz.error.generic'));
     } finally {
       setLoading(false);
     }
@@ -354,15 +354,15 @@ export function QuestionGeneratorPage() {
   const copyQuestions = async () => {
     if (!questionsText) return;
     await navigator.clipboard.writeText(questionsText);
-    toast.success('Copied');
+    toast.success(t('quiz.copied'));
   };
 
   return (
-    <div className="question-generator-page p-6 space-y-6">
-      <PageHeader title="Quiz Generator" icon={FileQuestion} tone="cream" description="Turn your course material into purposeful practice.">
-        <div role="status"><StatusBadge status={serviceStatus}>{serviceStatus === 'checking' ? 'Checking quiz service' : serviceStatus === 'online' ? 'Service online' : 'Service unavailable'}</StatusBadge></div>
+    <div dir={dir} lang={lang} className="question-generator-page p-6 space-y-6">
+      <PageHeader title={t('quiz.title')} icon={FileQuestion} tone="cream" description={t('quiz.description')}>
+        <div role="status"><StatusBadge status={serviceStatus}>{t(`quiz.status.${serviceStatus}`)}</StatusBadge></div>
       </PageHeader>
-      {serviceStatus === 'offline' && <p className="text-sm text-muted">The quiz service is unavailable. You can prepare your file and question counts, then try generating again.</p>}
+      {serviceStatus === 'offline' && <p className="text-sm text-muted">{t('quiz.offline')}</p>}
 
       <form onSubmit={handleGenerate} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-5 glow-border space-y-5">
@@ -387,27 +387,27 @@ export function QuestionGeneratorPage() {
             </div>
             <div>
               <p className="text-base font-semibold text-light-accent break-all">
-                {file ? file.name : 'Upload course file'}
+                {file ? file.name : t('quiz.upload')}
               </p>
               <p className="text-xs text-light-accent/45 mt-1">
-                {file ? fileSize(file.size) : 'PDF, DOCX, PPTX, or TXT · Up to 4 MB'}
+                {file ? fileSize(file.size) : t('quiz.upload.hint')}
               </p>
             </div>
           </button>
 
           <div className="question-counts">
-            <QuestionCountControl label="Multiple Choice" value={numMcq} onChange={setNumMcq} />
-            <QuestionCountControl label="True / False" value={numTf} onChange={setNumTf} />
-            <QuestionCountControl label="Essay" value={numEssay} onChange={setNumEssay} />
+            <QuestionCountControl label={t('quiz.type.mcq')} value={numMcq} onChange={setNumMcq} />
+            <QuestionCountControl label={t('quiz.type.tf')} value={numTf} onChange={setNumTf} />
+            <QuestionCountControl label={t('quiz.type.essay')} value={numEssay} onChange={setNumEssay} />
           </div>
-          <p className="text-xs text-light-accent/55">Up to 10 questions per type.</p>
+          <p className="text-xs text-light-accent/55">{t('quiz.count.limit')}</p>
           <DifficultyControl value={difficulty} onChange={setDifficulty} />
           <LanguageControl value={language} onChange={setLanguage} />
 
           {!loading && (!file || totalQuestions <= 0) && (
-            <p className="text-xs text-light-accent/55">{!file ? 'Upload a course file to start.' : 'Choose at least one question.'}</p>
+            <p className="text-xs text-light-accent/55">{t(!file ? 'quiz.hint.noFile' : 'quiz.hint.noQuestions')}</p>
           )}
-          {loading && <p role="status" className="text-xs text-light-accent/55">Reading your file and writing questions — this can take up to three minutes for longer files.</p>}
+          {loading && <p role="status" className="text-xs text-light-accent/55">{t('quiz.loading')}</p>}
           <div className="flex flex-col sm:flex-row gap-3">
             <button
               type="submit"
@@ -415,7 +415,7 @@ export function QuestionGeneratorPage() {
               className="generate-button h-11 flex-1 rounded-xl bg-secondary text-white text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileQuestion className="w-4 h-4" />}
-              {loading ? 'Generating...' : `Generate ${totalQuestions} Questions`}
+              {loading ? t('quiz.generating') : t('quiz.generate', { count: totalQuestions })}
             </button>
             <button
               type="button"
@@ -423,25 +423,25 @@ export function QuestionGeneratorPage() {
               className="h-11 rounded-xl border border-border bg-white px-4 text-sm font-medium text-light-accent/70 hover:text-light-accent hover:border-accent/45 transition-colors flex items-center justify-center gap-2"
             >
               <RotateCcw className="w-4 h-4" />
-              Reset
+              {t('quiz.reset')}
             </button>
           </div>
         </motion.div>
 
         <motion.aside initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-5 glow-border h-fit space-y-4">
           <div>
-            <p className="text-xs font-mono uppercase text-light-accent/45">Request</p>
+            <p className="text-xs font-mono uppercase text-light-accent/45">{t('quiz.summary.request')}</p>
             <p className="text-3xl font-display font-bold text-light-accent mt-1">{totalQuestions}</p>
           </div>
           <div className="space-y-2 text-sm text-light-accent/70">
-            <div className="flex justify-between"><span>MCQ</span><span className="font-semibold text-light-accent">{numMcq}</span></div>
-            <div className="flex justify-between"><span>True / False</span><span className="font-semibold text-light-accent">{numTf}</span></div>
-            <div className="flex justify-between"><span>Essay</span><span className="font-semibold text-light-accent">{numEssay}</span></div>
-            <div className="flex justify-between"><span>Difficulty</span><span className="font-semibold text-light-accent">{DIFFICULTY_LEVELS[difficulty].label}</span></div>
+            <div className="flex justify-between"><span>{t('quiz.summary.mcq')}</span><span className="font-semibold text-light-accent">{numMcq}</span></div>
+            <div className="flex justify-between"><span>{t('quiz.type.tf')}</span><span className="font-semibold text-light-accent">{numTf}</span></div>
+            <div className="flex justify-between"><span>{t('quiz.type.essay')}</span><span className="font-semibold text-light-accent">{numEssay}</span></div>
+            <div className="flex justify-between"><span>{t('quiz.difficulty')}</span><span className="font-semibold text-light-accent">{t(`quiz.difficulty.${DIFFICULTY_LEVELS[difficulty]}`)}</span></div>
           </div>
           {result?.filename && (
             <div className="rounded-xl border border-border bg-white px-4 py-3">
-              <p className="text-xs font-mono uppercase text-light-accent/40">Generated From</p>
+              <p className="text-xs font-mono uppercase text-light-accent/40">{t('quiz.summary.from')}</p>
               <p className="text-sm text-light-accent truncate mt-1">{result.filename}</p>
             </div>
           )}
@@ -452,8 +452,8 @@ export function QuestionGeneratorPage() {
         <motion.section ref={resultsRef} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-5 glow-border scroll-mt-4">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div>
-              <h2 className="font-display text-lg font-semibold text-light-accent">Generated Questions</h2>
-              <p className="text-xs text-light-accent/45 mt-1">{result?.message || 'Ready'}</p>
+              <h2 className="font-display text-lg font-semibold text-light-accent">{t('quiz.results.title')}</h2>
+              <p className="text-xs text-light-accent/45 mt-1">{t('quiz.results.ready')}</p>
             </div>
             <div className="flex items-center gap-2">
               {practice && (
@@ -462,14 +462,14 @@ export function QuestionGeneratorPage() {
                   onClick={() => setShowText((current) => !current)}
                   className="h-10 rounded-xl border border-border bg-white px-3 text-sm font-medium text-light-accent/70 hover:text-light-accent hover:border-accent/45 transition-colors"
                 >
-                  {showText ? 'Practice view' : 'Text view'}
+                  {t(showText ? 'quiz.view.practice' : 'quiz.view.text')}
                 </button>
               )}
               <button
                 type="button"
                 onClick={copyQuestions}
                 className="w-10 h-10 rounded-xl border border-border bg-white text-light-accent/65 hover:text-light-accent hover:border-accent/45 transition-colors flex items-center justify-center"
-                aria-label="Copy questions"
+                aria-label={t('quiz.copy')}
               >
                 <Copy className="w-4 h-4" />
               </button>
