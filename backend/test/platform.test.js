@@ -457,6 +457,7 @@ test('question upload validates multipart size, file types and counts before gen
   assert.equal(response.status,400);assert.equal(providerCalls.length,0);
   response=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
   assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('num_mcq'),'1');
+  assert.equal(providerCalls.at(-1).options.body.has('difficulty'),false);
   providerCalls=[];
   for(const [name,count] of [['notes.doc','1'],['notes.ppt','1'],['notes.txt','11'],['notes.txt','50'],['notes.txt','-1'],['notes.txt','1.5']]) {
     const rejected=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:name}).field('num_mcq',count).field('num_tf','0').field('num_essay','0');
@@ -467,6 +468,18 @@ test('question upload validates multipart size, file types and counts before gen
     assert.equal(boundary.status,status);
   }
 
+});
+test('question upload forwards only a known difficulty level',async()=>{
+  // A separate account keeps these requests out of the student's burst budget.
+  const auth=await adminToken();providerCalls=[];
+  const upload=(level)=>request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0').field('difficulty',level);
+  const response=await upload('hard');
+  assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('difficulty'),'hard');
+  providerCalls=[];
+  for(const level of ['extreme','HARD','']) {
+    const rejected=await upload(level);
+    assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
+  }
 });
 
 const protectedSnapshot = async () => {

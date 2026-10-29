@@ -19,7 +19,22 @@ it('bounds each count to ten whole questions and submits the displayed counts',a
   const file=new File(['course facts'],'lecture.txt');
   fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[file]}});
   fireEvent.click(screen.getByRole('button',{name:'Generate 12 Questions'}));
-  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:10,num_tf:2,num_essay:0}));
+  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:10,num_tf:2,num_essay:0,difficulty:'medium'}));
+});
+it('submits the difficulty chosen on the slider and resets it to medium',async()=>{
+  quiz.generate.mockResolvedValue({data:{success:true,questions:'Q1: Test',filename:'lecture.txt'}});
+  const {container}=render(<QuestionGeneratorPage/>);
+  const slider=screen.getByRole('slider',{name:'Difficulty'});
+  expect(slider).toHaveAttribute('aria-valuetext','Medium');
+  fireEvent.change(slider,{target:{value:'2'}});
+  expect(slider).toHaveAttribute('aria-valuetext','Hard');
+  expect(screen.getByText('Analyze, compare and solve multi-step problems.')).toBeInTheDocument();
+  const file=new File(['course facts'],'lecture.txt');
+  fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[file]}});
+  fireEvent.click(screen.getByRole('button',{name:'Generate 13 Questions'}));
+  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:5,num_tf:5,num_essay:3,difficulty:'hard'}));
+  fireEvent.click(screen.getByRole('button',{name:'Reset'}));
+  expect(slider).toHaveAttribute('aria-valuetext','Medium');
 });
 it.each(['legacy.doc','legacy.ppt','empty.txt','oversized.txt'])('clears a previous lecture when selecting invalid %s',async(name)=>{
   const {container}=render(<QuestionGeneratorPage/>);
