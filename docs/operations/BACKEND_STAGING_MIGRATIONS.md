@@ -37,7 +37,9 @@ session exchange with the original expiry and a fixed cutover. Existing
 accounts, password/PIN hashes, roles, sessions and academic relationships are
 compared before/after migration. Auth sessions, OAuth and shared rate-limit
 storage get the operations used by the application; academic source records
-remain protected. Google sign-up remains disabled.
+remain protected. Google sign-up is enabled only by separately approved
+configuration. See the [restricted registration diagnosis](GOOGLE_SIGNUP_DIAGNOSIS_2026-10-28.md)
+for migration 019, its execute-only capability and the coordinated approval gate.
 
 ## Verified backup and recovery contract
 

@@ -175,7 +175,7 @@ function Sessions() {
   );
 }
 
-function GoogleLink({ linked, onChange }) {
+function GoogleLink({ linked, onChange, required }) {
   const t = useT();
   const unlink = async () => {
     try {
@@ -191,7 +191,9 @@ function GoogleLink({ linked, onChange }) {
         {linked ? t('account.google.linked', { email: linked.email || 'Google' }) : t('account.google.notLinked')}
       </p>
       <div className="mt-4 max-w-xs">
-        {linked
+        {linked && required
+          ? <p className="text-xs text-light-accent/55">{t('account.google.only')}</p>
+          : linked
           ? <button type="button" onClick={unlink} className="button-outline">{t('account.google.unlink')}</button>
           : <GoogleButton intent="link" label={t('account.google.link')} />}
       </div>
@@ -227,6 +229,7 @@ export default function AccountPage() {
   }, [searchParams, setSearchParams, t]);
 
   const google = me?.linked_providers?.find((provider) => provider.provider === 'google');
+  const learner = user?.role === 'learner';
 
   return (
     <div dir={dir} lang={lang} className="space-y-6">
@@ -236,12 +239,13 @@ export default function AccountPage() {
 
       <section className="glass rounded-2xl p-5">
         <p className="text-xs font-semibold uppercase tracking-wider text-light-accent/50">{t('account.profile')}</p>
-        <p className="mt-1 text-lg font-semibold text-light-accent">{user?.student_name || user?.username}</p>
-        <p className="text-sm text-light-accent/60" dir="ltr">{t(`account.role.${user?.role}`)} · {user?.username}</p>
+        <p className="mt-1 text-lg font-semibold text-light-accent">{user?.student_name || user?.display_name || user?.username}</p>
+        <p className="text-sm text-light-accent/60">{t(`account.role.${user?.role}`)} · <span dir="ltr">{learner ? google?.email : user?.username}</span></p>
       </section>
 
-      <CredentialForm student={user?.role === 'student'} recentGoogle={Boolean(me?.session?.recently_verified)} />
-      {providers.google && <GoogleLink linked={google} onChange={loadMe} />}
+      {/* A learner signs in with Google only: no password to set, nothing to unlink. */}
+      {!learner && <CredentialForm student={user?.role === 'student'} recentGoogle={Boolean(me?.session?.recently_verified)} />}
+      {providers.google && <GoogleLink linked={google} onChange={loadMe} required={learner} />}
       <Sessions />
     </div>
   );

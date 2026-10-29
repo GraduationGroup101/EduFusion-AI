@@ -9,7 +9,7 @@ stub('../src/middleware/auth', { authenticate(req,res,next) {
   if (!req.headers['x-test-user']) return res.sendStatus(401);
   req.user = { id: Number(req.headers['x-test-user']), is_active: true, role: req.headers['x-test-user'] === '1' ? 'admin' : 'student' }; next();
 }, requireRole: roles => (req,res,next) => roles.includes(req.user.role) ? next() : res.sendStatus(403) });
-stub('../src/middleware/limits', { aiLimiter: (req,res,next) => next() });
+stub('../src/middleware/limits', { aiLimiter: (req,res,next) => next(), learnerBudget: () => (req,res,next) => next() });
 stub('../src/academicAssistant', { respond: async () => null });
 stub('../src/db/appStore', {
   getHistory: async () => [], appendExchange: async () => { throw Error('General history must remain scoped'); }, deleteHistory: async () => {},

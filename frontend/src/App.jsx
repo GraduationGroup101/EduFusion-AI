@@ -15,6 +15,9 @@ const LectureScribePage = lazy(() => import('./pages/LectureScribePage'));
 const OralExamPage = lazy(() => import('./pages/OralExamPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const GoogleComplete = lazy(() => import('./pages/GoogleComplete'));
+const LearnerSignup = lazy(() => import('./pages/LearnerSignup'));
+const EduPredictInstitutions = lazy(() => import('./pages/EduPredictInstitutions'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 const namedPage = (loader, name) => lazy(() => loader().then((module) => ({ default: module[name] })));
 const AcademicClockPage = namedPage(() => import('./pages/AdminPages'), 'AcademicClockPage');
 const AtRiskStudentsPage = namedPage(() => import('./pages/AdminPages'), 'AtRiskStudentsPage');
@@ -43,7 +46,10 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
-          <Route path="/auth/google/complete" element={<GoogleComplete />} />
+          <Route path="/auth/google/complete" element={<LearnerSignup />} />
+          <Route path="/register/student" element={<GoogleComplete />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="/terms" element={<LegalPage kind="terms" />} />
 
           {/* Protected */}
           <Route path="/dashboard" element={
@@ -54,6 +60,8 @@ export default function App() {
             <Route index element={<DashboardHome />} />
             <Route path="chatbot" element={<ChatbotPage />} />
             <Route path="my-prediction" element={<ProtectedRoute allowedRoles={['student']}><StudentPredictionPage /></ProtectedRoute>} />
+            {/* Public learners see what EduPredict offers institutions; the API refuses them predictions. */}
+            <Route path="edupredict" element={<ProtectedRoute allowedRoles={['learner']}><EduPredictInstitutions /></ProtectedRoute>} />
             <Route path="admin/at-risk" element={adminPage(<AtRiskStudentsPage />)} />
             <Route path="admin/clock" element={adminPage(<AcademicClockPage />)} />
             <Route path="admin/chatbot-files" element={adminPage(<ChatbotFilesPage />)} />

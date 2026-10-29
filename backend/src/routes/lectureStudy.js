@@ -1,6 +1,7 @@
 const express = require('express');
 const { authenticate,requireRole } = require('../middleware/auth');
-const { aiLimiter } = require('../middleware/limits');
+const { aiLimiter, learnerBudget } = require('../middleware/limits');
+const lectureBudget = learnerBudget('lecture');
 const { text, integer, object } = require('../lib/validation');
 const { readQuery } = require('../db');
 const { getCurrentStudentPrediction } = require('../db/queries');
@@ -61,13 +62,13 @@ router.get('/admin/lectures',requireRole(['admin']),wrap(async(req,res)=>{
 router.get('/admin/lectures/:id',requireRole(['admin']),wrap(async(req,res)=>{
   res.json({lecture:(await withMembers([await store.getLectureContent(validate.id(req.params.id))]))[0]});
 }));
-router.post('/lectures',aiLimiter,wrap(async (req,res) => {
+router.post('/lectures',aiLimiter,lectureBudget,wrap(async (req,res) => {
   const source = validate.source(req.body);
   await enrollment(req.user,source.enrollment_id);
   const result = await store.createLecture(req.user,source,validate.requestKey(req));
   res.status(result.lecture.status === 'ready' ? 200 : 202).json({...result,job:jobView(result.job)});
 }));
-router.post('/import',aiLimiter,wrap(async (req,res) => {
+router.post('/import',aiLimiter,lectureBudget,wrap(async (req,res) => {
   object(req.body);
   const jobId = text(req.body.job_id,'Job ID',{max:200});
   const key = validate.requestKey(req);
@@ -141,7 +142,7 @@ router.post('/quizzes/:id/attempts',wrap(async (req,res) => {
 }));
 router.get('/lectures/:id/attempts',wrap(async (req,res) => res.json({attempts:await store.attempts(req.user,validate.id(req.params.id))})));
 router.get('/jobs/:id',wrap(async (req,res) => res.json({job:jobView(await store.getJob(req.user,validate.id(req.params.id)))})));
-router.post('/jobs/:id/retry',aiLimiter,wrap(async (req,res) => res.status(202).json({job:await store.retry(req.user,validate.id(req.params.id))})));
+router.post('/jobs/:id/retry',aiLimiter,lectureBudget,wrap(async (req,res) => res.status(202).json({job:await store.retry(req.user,validate.id(req.params.id))})));
 router.get('/lectures/:id/recommendations',wrap(async (req,res) => {
   const lecture = await store.getLecture(req.user,validate.id(req.params.id));
   const attempts = await store.attempts(req.user,lecture.id);

@@ -73,7 +73,9 @@ const publicUser = (user) => (user.role === 'student'
     student_name: user.student_name,
     role: 'student',
   }
-  : { id: user.id, username: user.username, role: user.role });
+  : user.role === 'learner'
+    ? { id: user.id, username: user.username, display_name: user.display_name, role: 'learner' }
+    : { id: user.id, username: user.username, role: user.role });
 
 const invalidCredentials = (res) => res.status(401).json({ error: 'Invalid credentials', code: 'invalid_credentials' });
 const accountDisabled = (res) => res.status(403).json({ error: 'This account is disabled', code: 'account_disabled' });
@@ -97,7 +99,10 @@ router.post('/login', loginLimiter, accountLoginLimiter, async (req, res) => {
       // The password is checked before the account status, so whether an
       // account exists or is disabled is only revealed to its owner.
       stage = 'application_password_verification';
-      if (await compareHash(password, String(staff.password_hash ?? ''))) account = staff;
+      // Public learners sign in with Google only; their stored hash matches
+      // nothing, and they are refused here regardless.
+      if (staff.role === 'learner') await rejectAfterHashDelay(password);
+      else if (await compareHash(password, String(staff.password_hash ?? ''))) account = staff;
     } else {
       const studentId = parseStudentId(username);
       stage = 'student_account_lookup';
@@ -140,15 +145,22 @@ router.post('/legacy-session', loginLimiter, async (req, res) => {
   }
 });
 
-// Public password/PIN registration stays closed: new students can only sign up
-// with a verified Google identity, and only when GOOGLE_SIGNUP_ENABLED=true.
+// Anyone can create a public learner account with a verified Google identity
+// (GOOGLE_SIGNUP_ENABLED=true). Students can sign up separately with a student
+// ID, a PIN and an emailed verification code (PIN_SIGNUP_ENABLED=true, SMTP
+// configured); only that path creates a student and needs the course list.
+// Both are off by default.
+const signupRoutes = require('./authSignup');
+const { pinSignupEnabled } = signupRoutes;
+const signupOpen = () => pinSignupEnabled();
+
 router.get('/providers', (_req, res) => {
   const google = googleConfig();
-  res.json({ google: google.enabled, google_signup: google.signupEnabled });
+  res.json({ google: google.enabled, google_signup: google.signupEnabled, pin_signup: pinSignupEnabled() });
 });
 
 router.get('/registration-courses', async (_req, res) => {
-  if (!googleConfig().signupEnabled) return res.json({ courses: [], registration_enabled: false });
+  if (!signupOpen()) return res.json({ courses: [], registration_enabled: false });
   try {
     res.json({ courses: await listRegisterableCoursePresentations(), registration_enabled: true });
   } catch (err) {
@@ -156,10 +168,9 @@ router.get('/registration-courses', async (_req, res) => {
     res.status(503).json({ error: 'Failed to load registration courses', code: 'unavailable' });
   }
 });
-router.post('/register-student', (_req,res) => res.status(403).json({
-  error:'Public student registration is unavailable. Use your existing account or contact your institution.',
-  code:'registration_closed',
-}));
+// Email-verified student-ID sign-up: /signup/email, /signup/verify,
+// /signup/pending and /register-student.
+router.use(signupRoutes);
 
 router.use('/google', require('./authGoogle'));
 
@@ -242,6 +253,10 @@ const newSecret = (value, { name, min }) => {
 router.post('/change-credential', authenticate, credentialLimiter, async (req, res) => {
   let stage = 'validate_credential_change';
   try {
+    // A learner has no password to change: Google is their only sign-in.
+    if (req.user.role === 'learner') {
+      return res.status(403).json({ error: 'This account signs in with Google only', code: 'google_only_account' });
+    }
     const student = req.user.role === 'student';
     const next = newSecret(req.body?.new_secret, student ? { name: 'PIN', min: 6 } : { name: 'Password', min: 12 });
     const current = typeof req.body?.current_secret === 'string' ? req.body.current_secret : '';

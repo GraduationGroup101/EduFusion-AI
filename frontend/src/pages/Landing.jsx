@@ -146,7 +146,7 @@ export default function Landing() {
   const cta = isAuthenticated ? "/dashboard" : "/register";
   const toolLink = (route) =>
     isAuthenticated
-      ? `/dashboard/${route === "my-prediction" && user?.role !== "student" ? "ai-tool" : route}`
+      ? `/dashboard/${route === "my-prediction" && user?.role !== "student" ? (user?.role === "learner" ? "edupredict" : "ai-tool") : route}`
       : "/login";
   return (
     <div className="landing-page" ref={rootRef}>
@@ -450,6 +450,10 @@ export default function Landing() {
           <Brand />
         </Link>
         <p>All Your Learning, In One Place.</p>
+        <nav aria-label="Legal" className="flex gap-4 text-sm">
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+        </nav>
         <a href="#main">Back to top ↑</a>
       </footer>
     </div>

@@ -79,6 +79,10 @@ export const authService = {
   registrationCourses: () => api.get('/auth/registration-courses'),
   providers: () => api.get('/auth/providers', { skipAuthRedirect: true, timeout: 15000 }),
   googlePending: () => api.get('/auth/google/pending', { skipAuthRedirect: true }),
+  sendSignupCode: (email, lang) => api.post('/auth/signup/email', { email, lang }, { skipAuthRedirect: true }),
+  verifySignupCode: (code) => api.post('/auth/signup/verify', { code }, { skipAuthRedirect: true }),
+  signupPending: () => api.get('/auth/signup/pending', { skipAuthRedirect: true }),
+  registerStudent: (profile) => api.post('/auth/register-student', profile, { skipAuthRedirect: true }),
   completeGoogleSignup: (profile) => api.post('/auth/google/complete-signup', profile, { skipAuthRedirect: true }),
   unlinkGoogle: () => api.delete('/auth/google/link'),
 };
@@ -122,14 +126,29 @@ export const chatbotService = {
 
 export const questionGeneratorService = {
   health: () => api.get('/question-generator/health', { timeout: 65000 }),
-  generate: ({ file, num_mcq, num_tf, num_essay }) => {
+  generate: ({ file, num_mcq, num_tf, num_essay, difficulty, language }) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('num_mcq', String(num_mcq));
     formData.append('num_tf', String(num_tf));
     formData.append('num_essay', String(num_essay));
+    if (difficulty) formData.append('difficulty', difficulty);
+    if (language && language !== 'auto') formData.append('language', language);
     return api.post('/question-generator/generate', formData, { timeout: 180000 });
   },
+};
+
+// Visual study notes (LectureScribe): the slides the lecturer explained on, his explanation written out, and a PDF.
+export const lectureVisualService = {
+  status: (options = {}) => api.get('/lecture-scribe/visual/status', { timeout: 20000, ...options }),
+  list: (options = {}) => api.get('/lecture-scribe/visual/requests', options),
+  create: ({ youtube_url, language = 'auto' }) => api.post('/lecture-scribe/visual/requests', { youtube_url, language }),
+  cancel: (id) => api.post(`/lecture-scribe/visual/requests/${encodeURIComponent(id)}/cancel`),
+  retry: (id) => api.post(`/lecture-scribe/visual/requests/${encodeURIComponent(id)}/retry`),
+  open: (videoId) => api.post('/lecture-scribe/visual/open', { video_id: videoId }),
+  job: (jobId, options = {}) => api.get(`/lecture-scribe/visual/visual-notes/jobs/${encodeURIComponent(jobId)}`, options),
+  // The reader runs on this origin (the session cookie signs its requests), in its own tab.
+  readerUrl: (jobId) => `${api.defaults.baseURL}/lecture-scribe/visual/reader?job=${encodeURIComponent(jobId)}&embed=1`,
 };
 
 export const lectureScribeService = {

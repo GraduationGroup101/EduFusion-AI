@@ -8,10 +8,10 @@ All protected endpoints require the httpOnly session cookie (`__Host-ef_session`
 - `GET /api/auth/me` → `{user, session:{id, auth_method, persistent, recently_verified}, linked_providers:[{provider, email, created_at, last_login_at}]}`.
 - `POST /api/auth/logout` ends the current session; `POST /api/auth/logout-all` ends every session of the account. `GET /api/auth/sessions` lists active sessions (`current` marks this one); `DELETE /api/auth/sessions/:id` ends one of the caller's own sessions (`404` otherwise).
 - `POST /api/auth/change-credential` `{current_secret, new_secret}`: a student PIN needs 6+ characters, a staff password 12+, both at most 72 bytes. The current secret is not needed within 10 minutes of a Google sign-in (`recently_verified`), which is how a forgotten PIN is reset. Every other session is signed out. `401 invalid_current_credential`.
-- `GET /api/auth/providers` → `{google, google_signup}`.
+- `GET /api/auth/providers` → `{google, google_signup, pin_signup}`.
 - `POST /api/auth/google/start` `{intent:'login'|'signup'|'link', returnTo?}` (needs `X-Requested-With`; `link` needs a session) → `{url}` and an httpOnly flow cookie. The browser then navigates to `url` (Authorization Code with PKCE S256, `state` and `nonce`).
 - `GET /api/auth/google/callback` (Google's redirect) consumes the flow once and redirects: a linked account gets a session and goes to `returnTo` or `/dashboard`; `link` goes to `/dashboard/account?linked=google`; a new student with sign-up enabled goes to `/auth/google/complete`. Failures redirect to `/login`, `/register` or `/dashboard/account` with `?google_error=` one of `google_not_linked`, `google_already_linked`, `signup_disabled`, `domain_not_allowed`, `email_unverified`, `flow_expired`, `account_disabled`, `google_unavailable`. Identities are matched only by Google's `sub`, never by email.
-- `GET /api/auth/google/pending` → `{email, name}` for an unfinished Google sign-up. `POST /api/auth/google/complete-signup` takes the student registration profile (the email comes from Google) and returns `201 {user}` with a session; `409 student_exists`, `409 google_already_linked`, `410 flow_expired`. `POST /api/auth/register-student` stays `403 registration_closed`.
+- `GET /api/auth/google/pending` → `{email, name}` for an unfinished Google sign-up. `POST /api/auth/google/complete-signup` takes the student registration profile (the email comes from Google) and returns `201 {user}` with a session; `409 student_exists`, `409 google_already_linked`, `410 flow_expired`. `POST /api/auth/register-student` returns `403 registration_closed` unless `PIN_SIGNUP_ENABLED=true`; then it takes the same profile (with an optional `email`), needs `X-Requested-With`, and returns `201 {user}` with a session (`409 student_exists`, `400 invalid_request`).
 - `DELETE /api/auth/google/link` unlinks Google from the signed-in account.
 
 ## Prediction and scenarios
@@ -88,8 +88,11 @@ Grounded chat and practice questions over a saved transcript. Available on any b
 
 ## Question generation
 
-- `POST /api/question-generator/generate`: multipart `file`, `num_mcq`, `num_tf`, `num_essay`. Each count is 0–50, at least one must be positive.
-- Accepted file extensions: PDF, DOC/DOCX, TXT, PPT/PPTX. The entire multipart body is limited to 4 MiB, including requests without Content-Length. The provider remains responsible for validating/parsing actual file contents.
+- `POST /api/question-generator/generate`: multipart `file`, `num_mcq`, `num_tf`, `num_essay`, optional `difficulty` and `language`. Each count is 0–10, at least one must be positive.
+- `difficulty` is `easy`, `medium` or `hard` and is forwarded unchanged; when omitted, nothing is forwarded and the provider keeps its default level. Providers without difficulty support ignore the field.
+- A successful response keeps the provider's `{success, questions, filename, message}` and adds `quiz`: `{questions}` in the lecture-quiz shape (`type`, `prompt`, `choices`, `answer_index`, `answer`), parsed from `questions` with the same parser as lecture quizzes. It is `null` when the text does not match the documented layout or requested counts; the page then shows the text.
+- `language` is `auto`, `ar` or `en` and is forwarded unchanged; the browser omits it for `auto` (the file's own language).
+- Accepted file extensions: PDF, DOCX, TXT, PPTX. The entire multipart body is limited to 4 MiB, including requests without Content-Length. The provider remains responsible for validating/parsing actual file contents.
 - Gateway request budget: 170 seconds; browser: 180 seconds. Provider responses are bounded to 10 MiB. Hosting must support this duration; use a job API if it cannot.
 
 ## Academic clocks

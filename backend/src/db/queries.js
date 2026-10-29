@@ -1,6 +1,6 @@
 const { query, readQuery, transaction } = require('./index');
 const { hashPin } = require('../lib/studentPin');
-const { badRequest, integer, registration } = require('../lib/validation');
+const { badRequest, integer, learnerProfile, registration } = require('../lib/validation');
 
 const findUserByUsername = async (username) => {
   const result = await readQuery('SELECT id, username, password_hash, role, is_active FROM app_users WHERE username = $1',
@@ -56,23 +56,21 @@ const registerStudentWithEnrollment = async (values, { afterInsert } = {}) => {
         [coursePresentationId]
       );
       if (!course.rows[0]) throw badRequest('Selected course is not available for registration');
-      await client.query(
-        'INSERT INTO students (id_student, student_name, email, pin_hash, pin_format) VALUES ($1, $2, $3, $4, $5)',
-        [idStudent, values.student_name, values.email || null, pinHash, pinFormat]
+      // The restricted runtime may execute this fixed new-account operation,
+      // but still cannot insert arbitrary academic rows or use their sequences.
+      const created = await client.query(
+        `SELECT * FROM public.edufusion_register_student(
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+        [idStudent, coursePresentationId, values.student_name, values.email || null, pinHash, pinFormat,
+          values.gender, values.region, values.highest_education, values.imd_band, values.age_band,
+          values.num_of_prev_attempts, values.studied_credits, values.disability, values.date_registration]
       );
-      const enrollment = await client.query(
-        `INSERT INTO enrollments (id_student, course_presentation_id, gender, region, highest_education,
-          imd_band, age_band, num_of_prev_attempts, studied_credits, disability, final_result, date_registration, date_unregistration)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'Registered',$11,NULL) RETURNING id AS enrollment_id`,
-        [idStudent, coursePresentationId, values.gender, values.region, values.highest_education, values.imd_band,
-         values.age_band, values.num_of_prev_attempts, values.studied_credits, values.disability, values.date_registration]
-      );
-      const registered = { id_student: idStudent, enrollment_id: enrollment.rows[0].enrollment_id,
-        code_module: course.rows[0].code_module, code_presentation: course.rows[0].code_presentation };
+      const registered = created.rows[0];
       if (afterInsert) await afterInsert(client, registered);
       return registered;
     });
   } catch (error) {
+    if (error.code === '22023') throw badRequest('Registration details or selected course are invalid');
     if (error.code === '23505' && error.constraint !== 'auth_identities_provider_provider_subject_key') {
       throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409, code: 'student_exists' });
     }
@@ -80,8 +78,29 @@ const registerStudentWithEnrollment = async (values, { afterInsert } = {}) => {
   }
 };
 
+// Creates a public learner (an application account, never a student) with
+// `afterInsert(client, learnerId)` in the same transaction, like registration.
+const registerLearner = async (values, email, { afterInsert } = {}) => {
+  values = learnerProfile(values);
+  try {
+    return await transaction(async (client) => {
+      const created = await client.query('SELECT public.edufusion_register_learner($1, $2, $3, $4, $5) AS id',
+        [values.display_name, email, values.education_level, values.age_band, values.gender]);
+      const learnerId = created.rows[0].id;
+      if (afterInsert) await afterInsert(client, learnerId);
+      return learnerId;
+    });
+  } catch (error) {
+    if (error.code === '22023') throw badRequest('Profile details are invalid');
+    throw error;
+  }
+};
+
 const getUserById = async (id) => {
-  const result = await readQuery('SELECT id, username, role, is_active, created_at FROM app_users WHERE id = $1',
+  const result = await readQuery(
+    `SELECT u.id, u.username, u.role, u.is_active, u.created_at, lp.display_name
+       FROM app_users u LEFT JOIN learner_profiles lp ON lp.app_user_id = u.id
+      WHERE u.id = $1`,
     [id]
   );
   return result.rows[0] || null;
@@ -116,7 +135,10 @@ const updateStudentPin = async (idStudent, pin) => {
 };
 
 const updateUserPassword = async (id, password) => {
-  await query('UPDATE app_users SET password_hash = $1 WHERE id = $2', [await hashPin(password), id]);
+  // Learners sign in with Google only and can never be given a password.
+  const result = await query("UPDATE app_users SET password_hash = $1 WHERE id = $2 AND role <> 'learner'",
+    [await hashPin(password), id]);
+  if (!result.rowCount) throw Object.assign(new Error('Password cannot be set for this account'), { statusCode: 403 });
 };
 
 const getDashboardStats = async () => {
@@ -573,6 +595,7 @@ module.exports = {
   findStudentById,
   listRegisterableCoursePresentations,
   registerStudentWithEnrollment,
+  registerLearner,
   getUserById,
   getStudentUserById,
   findUserCredentialsById,

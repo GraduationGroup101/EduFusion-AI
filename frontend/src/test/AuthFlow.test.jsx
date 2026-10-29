@@ -7,6 +7,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { LanguageProvider } from '../i18n';
 import Auth from '../pages/Auth';
 import GoogleComplete from '../pages/GoogleComplete';
+import LearnerSignup from '../pages/LearnerSignup';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 
 let respond;
@@ -77,11 +78,15 @@ it('signs in once with "remember me" and returns to the page that needed a sessi
   expect(sessionStorage.getItem('edufusion:returnTo')).toBeNull();
 });
 
-it('explains a disabled account and an unreachable server in the form', async () => {
+it('explains disabled accounts, service outages and unreachable servers in the form', async () => {
   let mode = 'disabled';
   respond = (config) => {
     if (config.url === '/auth/me') return { status: 401 };
-    if (config.url === '/auth/login') return mode === 'disabled' ? { status: 403, data: { code: 'account_disabled' } } : { network: true };
+    if (config.url === '/auth/login') {
+      if (mode === 'disabled') return { status: 403, data: { code: 'account_disabled' } };
+      if (mode === 'unavailable') return { status: 503, data: { code: 'unavailable' } };
+      return { network: true };
+    }
     return {};
   };
   page('/login', <Auth mode="login" />);
@@ -89,6 +94,10 @@ it('explains a disabled account and an unreachable server in the form', async ()
   fireEvent.change(screen.getByLabelText('PIN or password'), { target: { value: 'pin-1234' } });
   fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: 'Sign in' }));
   expect((await screen.findByRole('alert')).textContent).toMatch(/disabled/);
+  mode = 'unavailable';
+  fireEvent.change(screen.getByLabelText('PIN or password'), { target: { value: 'pin-1234' } });
+  fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: 'Sign in' }));
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/account service is temporarily unavailable/));
   mode = 'offline';
   fireEvent.change(screen.getByLabelText('PIN or password'), { target: { value: 'pin-1234' } });
   fireEvent.click(within(document.querySelector('form')).getByRole('button', { name: 'Sign in' }));
@@ -139,31 +148,54 @@ it('starts Google sign-in through the API, then navigates to Google', async () =
   }
 });
 
-it('completes a Google sign-up in two validated steps', async () => {
+it('completes a Google sign-up as a public learner with only a name and education level', async () => {
   respond = (config) => {
     if (config.url === '/auth/me') return { status: 401 };
-    if (config.url === '/auth/google/pending') return { email: 'new@example.edu', name: 'New Student' };
-    if (config.url === '/auth/registration-courses') return { courses: [{ id: 1, code_module: 'DEMO', code_presentation: '2026J', current_day: 60 }] };
-    if (config.url === '/auth/google/complete-signup') return { user: { id: 502, id_student: 502, role: 'student', username: '502' } };
+    if (config.url === '/auth/google/pending') return { email: 'new@example.edu', name: 'New Learner' };
+    if (config.url === '/auth/google/complete-signup') return { user: { id: 9, role: 'learner', username: 'learner-9', display_name: 'New Learner' } };
     return {};
   };
-  page('/auth/google/complete', <GoogleComplete />);
+  page('/auth/google/complete', <LearnerSignup />);
   expect(await screen.findByText(/new@example.edu/)).toBeInTheDocument();
-  expect(screen.getByLabelText('Full name')).toHaveValue('New Student');
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(screen.getByLabelText('Student ID')).toHaveFocus();
-  fireEvent.change(screen.getByLabelText('Student ID'), { target: { value: '502' } });
-  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: 'pin-123456' } });
-  fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: 'pin-999999' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(screen.getByText('The two entries do not match.')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: 'pin-123456' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+  expect(screen.getByLabelText('Full name')).toHaveValue('New Learner');
+  expect(screen.queryByLabelText('Student ID')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('PIN')).not.toBeInTheDocument();
+  expect(calls.some((config) => config.url === '/auth/registration-courses')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Start learning' }));
+  expect(screen.getByLabelText('Education level')).toHaveFocus();
+  expect(calls.some((config) => config.url === '/auth/google/complete-signup')).toBe(false);
+  fireEvent.change(screen.getByLabelText('Education level'), { target: { value: 'university' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Start learning' }));
   expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
   const body = JSON.parse(calls.find((config) => config.url === '/auth/google/complete-signup').data);
-  expect(body).toMatchObject({ id_student: 502, course_presentation_id: 1, pin: 'pin-123456', student_name: 'New Student', studied_credits: 60 });
-  expect(body).not.toHaveProperty('pin_confirm');
+  expect(body).toEqual({ display_name: 'New Learner', education_level: 'university', age_band: null, gender: null });
+});
+
+it.each([
+  [{ status: 503, data: { code: 'unavailable' } }, /account service is temporarily unavailable/],
+  [{ network: true }, /could not reach EduFusion/],
+])('distinguishes Google signup service errors from transport failures and preserves a retry (%j)', async (failure, message) => {
+  let available = false;
+  respond = (config) => {
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/google/pending') return { email: 'new@example.edu', name: 'New Learner' };
+    if (config.url === '/auth/google/complete-signup') return available
+      ? { user: { id: 9, role: 'learner', username: 'learner-9', display_name: 'New Learner' } } : failure;
+    return {};
+  };
+  page('/auth/google/complete', <LearnerSignup />);
+  await screen.findByText(/new@example.edu/);
+  fireEvent.change(screen.getByLabelText('Education level'), { target: { value: 'secondary' } });
+  fireEvent.change(screen.getByLabelText(/^Age/), { target: { value: '18_24' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Start learning' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(message);
+  available = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Start learning' }));
+  expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
+  const attempts = calls.filter((config) => config.url === '/auth/google/complete-signup');
+  expect(attempts).toHaveLength(2);
+  expect(JSON.parse(attempts[1].data)).toEqual(JSON.parse(attempts[0].data));
+  expect(JSON.parse(attempts[0].data)).toMatchObject({ education_level: 'secondary', age_band: '18_24' });
 });
 
 it('offers a retry instead of a sign-in form when the session cannot be checked', async () => {
@@ -246,4 +278,58 @@ it('coalesces Strict Mode session restoration so a one-time exchange is not repl
   render(<StrictMode><AuthProvider><MemoryRouter><ProtectedRoute><p>Restored once</p></ProtectedRoute></MemoryRouter></AuthProvider></StrictMode>);
   expect(await screen.findByText('Restored once')).toBeInTheDocument();
   expect(calls.filter((config) => config.url === '/auth/legacy-session')).toHaveLength(1);
+});
+
+it('creates a student-ID account only after the emailed code is confirmed', async () => {
+  respond = (config) => {
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/signup/pending') return { status: 404, data: { code: 'email_unverified' } };
+    if (config.url === '/auth/signup/email') return { sent: true, email: 'pin@example.edu', resend_after_s: 60 };
+    if (config.url === '/auth/signup/verify') {
+      return JSON.parse(config.data).code === '123456'
+        ? { verified: true, email: 'pin@example.edu' }
+        : { status: 400, data: { code: 'wrong_code', attempts_left: 4 } };
+    }
+    if (config.url === '/auth/registration-courses') return { courses: [{ id: 1, code_module: 'DEMO', code_presentation: '2026J', current_day: 60 }] };
+    if (config.url === '/auth/register-student') return { user: { id: 530, id_student: 530, role: 'student', username: '530' } };
+    return {};
+  };
+  page('/register/student', <GoogleComplete />);
+  expect(await screen.findByRole('heading', { name: 'Verify your email' })).toBeInTheDocument();
+  expect(screen.queryByLabelText('Student ID')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'not-an-email' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+  expect(screen.getByRole('alert').textContent).toMatch(/valid email/);
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'pin@example.edu' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+  expect(await screen.findByText(/We sent a 6-digit code to pin@example.edu/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Resend in \d+s/ })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '000000' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect((await screen.findByRole('alert')).textContent).toMatch(/4 attempts left/);
+  fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect(await screen.findByText(/Email verified: pin@example.edu/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'PIN Student' } });
+  fireEvent.change(screen.getByLabelText('Student ID'), { target: { value: '530' } });
+  fireEvent.change(screen.getByLabelText('PIN'), { target: { value: 'pin-530530' } });
+  fireEvent.change(screen.getByLabelText('Confirm PIN'), { target: { value: 'pin-530530' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+  expect(await screen.findByText('Dashboard home')).toBeInTheDocument();
+  const body = JSON.parse(calls.find((config) => config.url === '/auth/register-student').data);
+  expect(body).toMatchObject({ id_student: 530, pin: 'pin-530530', student_name: 'PIN Student' });
+  expect(body).not.toHaveProperty('email');
+  expect(body).not.toHaveProperty('pin_confirm');
+});
+
+it('offers the student-ID sign-up on the register tab only when enabled', async () => {
+  respond = (config) => {
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/auth/providers') return { google: false, google_signup: false, pin_signup: true };
+    return {};
+  };
+  page('/register', <Auth mode="register" />);
+  expect(await screen.findByRole('link', { name: 'Create an account with your student ID' })).toHaveAttribute('href', '/register/student');
+  expect(screen.queryByRole('button', { name: 'Sign up with Google' })).toBeNull();
 });

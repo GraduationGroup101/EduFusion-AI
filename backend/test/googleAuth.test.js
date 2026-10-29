@@ -14,6 +14,7 @@ const { migrate } = require('../scripts/migrate');
 const { seed } = require('../scripts/seed');
 const { registerStudentWithEnrollment } = require('../src/db/queries');
 const { setGoogleClientFactory } = require('../src/lib/googleOAuth');
+const { setMailSender } = require('../src/lib/mailer');
 const app = require('../src/app');
 
 let database;
@@ -87,6 +88,7 @@ before(async () => {
 
 beforeEach(() => {
   delete process.env.GOOGLE_SIGNUP_ENABLED;
+  delete process.env.PIN_SIGNUP_ENABLED;
   delete process.env.GOOGLE_ALLOWED_DOMAINS;
   googleDown = false;
 });
@@ -99,7 +101,7 @@ after(async () => {
 });
 
 test('providers report Google and the authorization URL uses PKCE, state and nonce', async () => {
-  assert.deepEqual((await request(app).get('/api/auth/providers')).body, { google: true, google_signup: false });
+  assert.deepEqual((await request(app).get('/api/auth/providers')).body, { google: true, google_signup: false, pin_signup: false });
   const flow = await start('login');
   assert.equal(flow.url.origin + flow.url.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
   assert.equal(flow.url.searchParams.get('redirect_uri'), 'http://localhost:3000/api/auth/google/callback');
@@ -191,35 +193,115 @@ test('a disabled account cannot sign in with Google; unlinking stops Google sign
   assert.equal((await callback(await start('login'))).headers.location, '/login?google_error=google_not_linked');
 });
 
-test('a new student signs up with Google and completes the academic profile once', async () => {
+test('a new Google account becomes a public learner who signs in with Google only', async () => {
   assert.equal((await callback(await start('login'), { sub: 'new-sub' })).headers.location, '/login?google_error=google_not_linked');
   process.env.GOOGLE_SIGNUP_ENABLED = 'true';
-  assert.equal((await request(app).get('/api/auth/registration-courses')).body.registration_enabled, true);
+  // Only student-ID sign-up needs the academic course list.
+  assert.equal((await request(app).get('/api/auth/registration-courses')).body.registration_enabled, false);
+  const students = (await database.query('SELECT count(*)::int AS n FROM students')).rows[0].n;
   const flow = await start('signup');
-  const response = await callback(flow, { sub: 'new-sub', email: 'new@example.edu', name: 'New Student' });
+  const response = await callback(flow, { sub: 'new-sub', email: 'new@example.edu', name: 'New Learner' });
   assert.equal(response.headers.location, '/auth/google/complete');
   assert.equal(sessionCookie(response), '');
 
   const browser = flow.flowCookie;
-  assert.deepEqual((await request(app).get('/api/auth/google/pending').set('Cookie', browser)).body, { email: 'new@example.edu', name: 'New Student' });
+  assert.deepEqual((await request(app).get('/api/auth/google/pending').set('Cookie', browser)).body, { email: 'new@example.edu', name: 'New Learner' });
   const complete = (body) => request(app).post('/api/auth/google/complete-signup').set(as(browser)).send(body);
-  assert.equal((await request(app).post('/api/auth/google/complete-signup').set('Cookie', browser).send(profile(502))).status, 403);
-  assert.equal((await complete({ ...profile(502), pin: '123' })).status, 400);
-  assert.equal((await complete(profile(501))).body.code, 'student_exists');
-  const created = await complete(profile(502));
+  const learner = { display_name: 'New Learner', education_level: 'secondary', age_band: 'under_18' };
+  assert.equal((await request(app).post('/api/auth/google/complete-signup').set('Cookie', browser).send(learner)).status, 403);
+  assert.equal((await complete({ ...learner, education_level: undefined })).status, 400);
+  const created = await complete(learner);
   assert.equal(created.status, 201);
-  assert.equal(created.body.user.id_student, 502);
+  assert.equal(created.body.user.role, 'learner');
+  assert.equal((await database.query('SELECT count(*)::int AS n FROM students')).rows[0].n, students);
   const session = sessionCookie(created);
-  assert.equal((await request(app).get('/api/auth/me').set(as(session))).body.session.auth_method, 'google');
-  assert.equal((await database.query('SELECT email FROM students WHERE id_student=502')).rows[0].email, 'new@example.edu');
-  assert.equal((await complete(profile(503))).status, 410);
+  const me = (await request(app).get('/api/auth/me').set(as(session))).body;
+  assert.equal(me.session.auth_method, 'google');
+  assert.deepEqual(me.user, { id: created.body.user.id, username: created.body.user.username, display_name: 'New Learner', role: 'learner' });
+  assert.deepEqual(me.linked_providers.map((provider) => provider.provider), ['google']);
+  assert.equal((await complete(learner)).status, 410);
+
+  // No password sign-in, no password, and Google cannot be unlinked.
+  for (const password of ['!', 'any-password-123']) {
+    const attempt = await request(app).post('/api/auth/login').send({ username: created.body.user.username, password });
+    assert.equal(attempt.status, 401);
+  }
+  const change = await request(app).post('/api/auth/change-credential').set(as(session)).send({ new_secret: 'a-new-password-123' });
+  assert.equal(change.status, 403); assert.equal(change.body.code, 'google_only_account');
+  assert.equal((await database.query('SELECT password_hash FROM app_users WHERE id=$1', [created.body.user.id])).rows[0].password_hash, '!');
+  const unlink = await request(app).delete('/api/auth/google/link').set(as(session));
+  assert.equal(unlink.status, 403); assert.equal(unlink.body.code, 'google_only_account');
 
   const again = await callback(await start('signup'), { sub: 'new-sub', email: 'new@example.edu' });
   assert.equal(again.headers.location, '/dashboard');
-  assert.equal((await request(app).post('/api/auth/login').send({ username: '502', password: 'google-pin-123' })).status, 200);
+  assert.equal((await request(app).get('/api/auth/me').set(as(sessionCookie(again)))).body.user.role, 'learner');
 });
 
 test('password registration stays closed even when Google sign-up is enabled', async () => {
   process.env.GOOGLE_SIGNUP_ENABLED = 'true';
   assert.equal((await request(app).post('/api/auth/register-student').send(profile(510))).status, 403);
+});
+
+test('student-ID sign-up needs an emailed code, verifies it once and links the email to one account', async () => {
+  const outbox = [];
+  setMailSender(async (message) => { outbox.push(message); });
+  const code = () => outbox.at(-1).subject.match(/\d{6}/)?.[0];
+  const ajax = { 'X-Requested-With': 'test' };
+  const flowCookie = (response) => (response.headers['set-cookie'] || []).map((value) => value.split(';')[0]).find((value) => value.startsWith('ef_signup=')) || '';
+  try {
+    assert.equal((await request(app).post('/api/auth/signup/email').set(ajax).send({ email: 'pin@example.edu' })).body.code, 'registration_closed');
+    process.env.PIN_SIGNUP_ENABLED = 'true';
+    assert.equal((await request(app).get('/api/auth/providers')).body.pin_signup, true);
+    assert.equal((await request(app).post('/api/auth/signup/email').send({ email: 'pin@example.edu' })).body.code, 'csrf_rejected');
+    assert.equal((await request(app).post('/api/auth/signup/email').set(ajax).send({ email: 'not-an-email' })).body.code, 'invalid_email');
+
+    // Without a verified email, the account cannot be created at all.
+    assert.equal((await request(app).post('/api/auth/register-student').set(ajax).send(profile(520))).body.code, 'email_unverified');
+
+    const sent = await request(app).post('/api/auth/signup/email').set(ajax).send({ email: ' PIN@Example.edu ', lang: 'ar' });
+    assert.equal(sent.status, 200);
+    assert.equal(sent.body.email, 'pin@example.edu');
+    assert.equal(outbox.length, 1);
+    assert.equal(outbox[0].to, 'pin@example.edu');
+    assert.match(outbox[0].subject, /^\d{6} رمز التحقق/);
+    const browser = flowCookie(sent);
+    const stored = (await database.query("SELECT code_hash FROM email_verifications WHERE email='pin@example.edu'")).rows[0];
+    assert.doesNotMatch(stored.code_hash, new RegExp(code()));
+    assert.equal((await request(app).post('/api/auth/signup/email').set(ajax).send({ email: 'pin@example.edu' })).body.code, 'resend_too_soon');
+
+    const verify = (value) => request(app).post('/api/auth/signup/verify').set({ ...ajax, Cookie: browser }).send({ code: value });
+    const wrong = await verify(code() === '000000' ? '111111' : '000000');
+    assert.equal(wrong.body.code, 'wrong_code');
+    assert.equal(wrong.body.attempts_left, 4);
+    assert.deepEqual((await verify(code())).body, { verified: true, email: 'pin@example.edu' });
+    assert.equal((await verify(code())).body.code, 'code_expired');
+    assert.deepEqual((await request(app).get('/api/auth/signup/pending').set('Cookie', browser)).body, { email: 'pin@example.edu' });
+
+    const register = (body) => request(app).post('/api/auth/register-student').set({ ...ajax, Cookie: browser }).send(body);
+    assert.equal((await register({ ...profile(520), pin: '123' })).status, 400);
+    const created = await register({ ...profile(520), email: 'someone-else@example.edu' });
+    assert.equal(created.status, 201);
+    assert.equal(created.body.user.id_student, 520);
+    const session = sessionCookie(created);
+    assert.equal((await request(app).get('/api/auth/me').set(as(session))).body.linked_providers[0].email, 'pin@example.edu');
+    assert.equal((await database.query('SELECT email FROM students WHERE id_student=520')).rows[0].email, 'pin@example.edu');
+    assert.equal((await register(profile(521))).body.code, 'email_unverified');
+    assert.equal((await request(app).post('/api/auth/login').send({ username: '520', password: 'google-pin-123' })).status, 200);
+
+    // A registered address gets a notice, never a code, and the answer looks the same.
+    await database.query("UPDATE email_verifications SET created_at = NOW() - INTERVAL '2 minutes'");
+    const again = await request(app).post('/api/auth/signup/email').set(ajax).send({ email: 'pin@example.edu' });
+    assert.equal(again.status, 200);
+    assert.doesNotMatch(outbox.at(-1).subject, /\d{6}/);
+    assert.match(outbox.at(-1).text, /already belongs to an account/);
+
+    // Five wrong guesses end the code.
+    const fresh = await request(app).post('/api/auth/signup/email').set(ajax).send({ email: 'guess@example.edu' });
+    const guess = (value) => request(app).post('/api/auth/signup/verify').set({ ...ajax, Cookie: flowCookie(fresh) }).send({ code: value });
+    const right = code();
+    for (let i = 0; i < 5; i += 1) await guess(right === '999999' ? '888888' : '999999');
+    assert.equal((await guess(right)).body.code, 'code_expired');
+  } finally {
+    setMailSender(null);
+  }
 });
