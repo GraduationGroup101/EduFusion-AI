@@ -5,6 +5,7 @@ const { integer, badRequest } = require('../lib/validation');
 const { readMultipart } = require('../lib/multipart');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const {providerHeaders}=require('../lib/providerAuth');
+const { parseQuizText } = require('../lectureTools/quizText');
 const router = express.Router();
 const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://edufusion-quiz-generator.onrender.com').replace(/\/+$/,'');
 const MAX_UPLOAD_BYTES=4*1024*1024;
@@ -32,11 +33,20 @@ const readForm=async(req)=>{
   }
   return result;
 };
+// Structured questions for the interactive view. The text stays the source of
+// truth: when it does not match the documented format, the page shows it as text.
+const practiceQuiz=(text,body)=>{
+  const wanted={mcq:Number(body.get('num_mcq')),tf:Number(body.get('num_tf')),essay:Number(body.get('num_essay'))};
+  try { return {questions:parseQuizText(text,wanted)}; }
+  catch { return null; }
+};
 router.post('/generate',aiLimiter,learnerBudget('upload'),async(req,res)=>{
   try {
     const body=await readForm(req);
     const response=await requestUpstream(req,`${BASE}/generate`,{method:'POST',body,headers:providerHeaders('quiz',req.user)},{timeoutMs:170000});
-    res.status(upstreamStatus(response.status)).json(await readJson(response));
+    const data=await readJson(response);
+    if(response.ok && data?.success===true) data.quiz=practiceQuiz(data.questions,body);
+    res.status(upstreamStatus(response.status)).json(data);
   } catch(error) { sendError(res,error,error.statusCode===413?'Upload exceeds 4 MB':'Question generation is temporarily unavailable'); }
 });
 module.exports=router;

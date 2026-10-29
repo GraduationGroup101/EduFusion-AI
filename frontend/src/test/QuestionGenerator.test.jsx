@@ -48,6 +48,35 @@ it('submits the chosen question language and resets it to the file language',asy
   fireEvent.click(screen.getByRole('button',{name:'Reset'}));
   expect(screen.getByRole('radio',{name:'Same as file'})).toBeChecked();
 });
+it('lets students answer a structured quiz, scores it and keeps the text view',async()=>{
+  quiz.generate.mockResolvedValue({data:{success:true,filename:'lecture.txt',questions:'[ Multiple Choice Questions ]\n\nQ1: Plants make?',quiz:{questions:[
+    {id:'q001',type:'mcq',prompt:'Plants make?',choices:['Sugar','Salt','Iron','Sand'],answer_index:0,answer:'',explanation:''},
+    {id:'q002',type:'tf',prompt:'Light is energy.',choices:['True','False'],answer_index:0,answer:'',explanation:''},
+    {id:'q003',type:'essay',prompt:'Explain photosynthesis.',choices:[],answer_index:null,answer:'Light becomes chemical energy.',explanation:''},
+  ]}}});
+  const {container}=render(<QuestionGeneratorPage/>);
+  fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[new File(['facts'],'lecture.txt')]}});
+  fireEvent.click(screen.getByRole('button',{name:'Generate 13 Questions'}));
+  const check=await screen.findByRole('button',{name:'Check answers'});
+  expect(check).toBeDisabled();
+  fireEvent.click(screen.getByRole('radio',{name:'Salt'}));
+  fireEvent.click(screen.getByRole('radio',{name:'True'}));
+  fireEvent.change(screen.getByLabelText('Answer to question 3'),{target:{value:'Plants use light.'}});
+  fireEvent.click(check);
+  expect(screen.getByText('Score: 1/2.')).toBeInTheDocument();
+  expect(screen.getByText('Light becomes chemical energy.')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Text view'}));
+  expect(screen.queryByRole('button',{name:'Try again'})).not.toBeInTheDocument();
+  expect(screen.getByText(/Q1: Plants make\?/)).toBeInTheDocument();
+});
+it('falls back to the text when the response has no structured quiz',async()=>{
+  quiz.generate.mockResolvedValue({data:{success:true,filename:'lecture.txt',questions:'Q1: Free-form question',quiz:null}});
+  const {container}=render(<QuestionGeneratorPage/>);
+  fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[new File(['facts'],'lecture.txt')]}});
+  fireEvent.click(screen.getByRole('button',{name:'Generate 13 Questions'}));
+  expect(await screen.findByText(/Q1: Free-form question/)).toBeInTheDocument();
+  expect(screen.queryByRole('button',{name:'Text view'})).not.toBeInTheDocument();
+});
 it.each(['legacy.doc','legacy.ppt','empty.txt','oversized.txt'])('clears a previous lecture when selecting invalid %s',async(name)=>{
   const {container}=render(<QuestionGeneratorPage/>);
   const input=container.querySelector('input[type=file]');

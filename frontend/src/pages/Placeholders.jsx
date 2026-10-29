@@ -18,6 +18,7 @@ import PageHeader from '../components/ui/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
 import StatusBadge from '../components/ui/StatusBadge';
 import MarkdownText from '../components/ui/MarkdownText';
+import PracticeQuiz from '../components/quiz/PracticeQuiz';
 
 export function AIToolPage() {
   const [studentId, setStudentId] = useState('');
@@ -254,9 +255,11 @@ export function QuestionGeneratorPage() {
   const [language, setLanguage] = useState('auto');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
+  const [showText, setShowText] = useState(false);
 
   const totalQuestions = useMemo(() => numMcq + numTf + numEssay, [numMcq, numTf, numEssay]);
   const questionsText = result?.questions || '';
+  const practice = result?.quiz?.questions?.length ? result.quiz.questions : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -322,6 +325,7 @@ export function QuestionGeneratorPage() {
       });
 
       setResult(data);
+      setShowText(false);
       toast.success(data.message || 'Questions generated');
       // The questions render below the form: bring them into view.
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -451,16 +455,29 @@ export function QuestionGeneratorPage() {
               <h2 className="font-display text-lg font-semibold text-light-accent">Generated Questions</h2>
               <p className="text-xs text-light-accent/45 mt-1">{result?.message || 'Ready'}</p>
             </div>
-            <button
-              type="button"
-              onClick={copyQuestions}
-              className="w-10 h-10 rounded-xl border border-border bg-white text-light-accent/65 hover:text-light-accent hover:border-accent/45 transition-colors flex items-center justify-center"
-              aria-label="Copy questions"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-2">
+              {practice && (
+                <button
+                  type="button"
+                  onClick={() => setShowText((current) => !current)}
+                  className="h-10 rounded-xl border border-border bg-white px-3 text-sm font-medium text-light-accent/70 hover:text-light-accent hover:border-accent/45 transition-colors"
+                >
+                  {showText ? 'Practice view' : 'Text view'}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={copyQuestions}
+                className="w-10 h-10 rounded-xl border border-border bg-white text-light-accent/65 hover:text-light-accent hover:border-accent/45 transition-colors flex items-center justify-center"
+                aria-label="Copy questions"
+              >
+                <Copy className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-          <MarkdownText text={questionsText} className="max-h-[620px] overflow-auto rounded-xl border border-border bg-white p-4 md:p-6 text-sm leading-7 text-light-accent" />
+          {practice && !showText
+            ? <PracticeQuiz questions={practice} />
+            : <MarkdownText text={questionsText} className="max-h-[620px] overflow-auto rounded-xl border border-border bg-white p-4 md:p-6 text-sm leading-7 text-light-accent" />}
         </motion.section>
       )}
     </div>

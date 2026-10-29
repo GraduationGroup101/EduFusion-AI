@@ -69,6 +69,8 @@ before(async () => {
         explanation: [], recommended_action: 'No action needed', model_confidence: { day_of_course: 60 },
         data_completeness: { completeness_pct: 50 } }));
     }
+    if(String(url).endsWith('/generate') && providerMode.startsWith('quiz-')) return new Response(JSON.stringify({success:true,filename:'notes.txt',
+      questions:providerMode==='quiz-text'?'\n\n[ Multiple Choice Questions ]\n\nQ1: What do plants make from light?\nA) Sugar\nB) Salt\nC) Iron\nD) Sand\nAnswer: A':'Q1 without the documented layout'}));
     if(providerMode==='fail') return new Response(JSON.stringify({error:'provider failed'}),{status:503});
     if(providerMode==='unauthorized') return new Response('{}',{status:401});
     if(String(url).endsWith('/jobs') && options.method==='POST') return new Response(JSON.stringify({job_id:'owned-job',status:'queued'}),{status:202});
@@ -486,6 +488,22 @@ test('question upload forwards only known difficulty and language options',async
     const rejected=await upload(fields);
     assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
   }
+});
+test('question generation adds a practice quiz only when the text matches the documented layout',async()=>{
+  const auth=await adminToken();
+  const upload=()=>request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
+  try {
+    providerMode='quiz-text';
+    let response=await upload();
+    assert.equal(response.status,200);
+    assert.match(response.body.questions,/Q1: What do plants make/);
+    assert.deepEqual(response.body.quiz.questions.map(({type,prompt,choices,answer_index})=>({type,prompt,choices,answer_index})),
+      [{type:'mcq',prompt:'What do plants make from light?',choices:['Sugar','Salt','Iron','Sand'],answer_index:0}]);
+    providerMode='quiz-malformed';
+    response=await upload();
+    assert.equal(response.status,200);assert.equal(response.body.quiz,null);
+    assert.equal(response.body.questions,'Q1 without the documented layout');
+  } finally { providerMode='ok'; }
 });
 
 const protectedSnapshot = async () => {
