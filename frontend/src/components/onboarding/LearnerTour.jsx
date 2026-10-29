@@ -144,7 +144,8 @@ function TourStep({ index, onIndex, onClose }) {
     return () => {
       root?.removeAttribute('inert');
       const previous = returnFocus.current;
-      const target = visible(previous) ? previous : find('menu') || document.getElementById('workspace-content');
+      const target = previous && previous !== document.body && visible(previous)
+        ? previous : find('menu') || document.getElementById('workspace-content');
       target?.focus?.();
     };
   }, []);

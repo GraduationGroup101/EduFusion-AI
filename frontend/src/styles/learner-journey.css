@@ -53,8 +53,8 @@
   padding: 24px var(--page-gutter); display: flex; flex-direction: column; gap: 20px;
 }
 .chat-messages > * { width: 100%; max-width: 920px; margin-inline: auto; }
-/* Beats the older `.chat-workspace > div:nth-child(2) { min-height: 0 }`. */
-.chat-workspace > .chat-messages { min-height: 140px; }
+/* Outranks the older `.chat-workspace > div:nth-child(2) { min-height: 0 }` (0,2,1). */
+.workspace-content .chat-workspace > .chat-messages { min-height: 140px; }
 .chat-composer {
   position: relative; flex-shrink: 0; padding: 10px var(--page-gutter) max(14px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border); background: #fffdf9;

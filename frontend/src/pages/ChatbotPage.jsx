@@ -237,7 +237,7 @@ function ChatbotWorkspace({ identity, learner = false }) {
               onClick={() => setSelected(ids => ids.filter(id => id !== doc.id))}><X size={13} aria-hidden="true" /></button></li>)}
         </ul>}
         {mode === 'documents' && !selectedDocuments.length && !panelOpen && <span className="chat-scope">Searching your whole library</span>}
-        {uploading && <span role="status" className="chat-scope">Processing document…</span>}
+        {uploading && !panelOpen && <span role="status" className="chat-scope">Processing document…</span>}
       </div>
       <div className="chat-input-row">
         <textarea aria-label="Your question" dir="auto" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={2000} rows={1}
