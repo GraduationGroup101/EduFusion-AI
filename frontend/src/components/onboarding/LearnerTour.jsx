@@ -111,13 +111,15 @@ function TourStep({ index, onIndex, onClose }) {
     }
     const rect = element.getBoundingClientRect();
     const spot = { top: rect.top - PAD, left: rect.left - PAD, width: rect.width + 2 * PAD, height: rect.height + 2 * PAD };
-    const clampTop = (value) => Math.min(Math.max(EDGE, value), height - box.height - EDGE);
+    const clampTop = (value) => Math.max(EDGE, Math.min(value, height - box.height - EDGE));
     const clampLeft = (value) => Math.min(Math.max(EDGE, value), width - box.width - EDGE);
     let position;
     if (spot.left + spot.width + GAP + box.width <= width - EDGE) position = { top: clampTop(spot.top), left: spot.left + spot.width + GAP };
     else if (spot.left - GAP - box.width >= EDGE) position = { top: clampTop(spot.top), left: spot.left - GAP - box.width };
     else if (spot.top + spot.height + GAP + box.height <= height - EDGE) position = { top: spot.top + spot.height + GAP, left: clampLeft(spot.left) };
-    else position = { top: Math.max(EDGE, spot.top - GAP - box.height), left: clampLeft(spot.left) };
+    else if (spot.top - GAP - box.height >= EDGE) position = { top: spot.top - GAP - box.height, left: clampLeft(spot.left) };
+    // No side has room (a very short screen): use the larger gap and stay on screen.
+    else position = { top: clampTop(height - spot.top - spot.height >= spot.top ? spot.top + spot.height + GAP : spot.top - GAP - box.height), left: clampLeft(spot.left) };
     setLayout({ spot, position, viaMenu });
   }, [step]);
 
