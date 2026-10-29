@@ -19,7 +19,7 @@ it('bounds each count to ten whole questions and submits the displayed counts',a
   const file=new File(['course facts'],'lecture.txt');
   fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[file]}});
   fireEvent.click(screen.getByRole('button',{name:'Generate 12 Questions'}));
-  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:10,num_tf:2,num_essay:0,difficulty:'medium'}));
+  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:10,num_tf:2,num_essay:0,difficulty:'medium',language:'auto'}));
 });
 it('submits the difficulty chosen on the slider and resets it to medium',async()=>{
   quiz.generate.mockResolvedValue({data:{success:true,questions:'Q1: Test',filename:'lecture.txt'}});
@@ -32,9 +32,21 @@ it('submits the difficulty chosen on the slider and resets it to medium',async()
   const file=new File(['course facts'],'lecture.txt');
   fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[file]}});
   fireEvent.click(screen.getByRole('button',{name:'Generate 13 Questions'}));
-  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:5,num_tf:5,num_essay:3,difficulty:'hard'}));
+  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith({file,num_mcq:5,num_tf:5,num_essay:3,difficulty:'hard',language:'auto'}));
   fireEvent.click(screen.getByRole('button',{name:'Reset'}));
   expect(slider).toHaveAttribute('aria-valuetext','Medium');
+});
+it('submits the chosen question language and resets it to the file language',async()=>{
+  quiz.generate.mockResolvedValue({data:{success:true,questions:'Q1: Test',filename:'lecture.txt'}});
+  const {container}=render(<QuestionGeneratorPage/>);
+  expect(screen.getByRole('radio',{name:'Same as file'})).toBeChecked();
+  fireEvent.click(screen.getByRole('radio',{name:'Arabic'}));
+  const file=new File(['course facts'],'lecture.txt');
+  fireEvent.change(container.querySelector('input[type=file]'),{target:{files:[file]}});
+  fireEvent.click(screen.getByRole('button',{name:'Generate 13 Questions'}));
+  await waitFor(()=>expect(quiz.generate).toHaveBeenCalledWith(expect.objectContaining({language:'ar'})));
+  fireEvent.click(screen.getByRole('button',{name:'Reset'}));
+  expect(screen.getByRole('radio',{name:'Same as file'})).toBeChecked();
 });
 it.each(['legacy.doc','legacy.ppt','empty.txt','oversized.txt'])('clears a previous lecture when selecting invalid %s',async(name)=>{
   const {container}=render(<QuestionGeneratorPage/>);

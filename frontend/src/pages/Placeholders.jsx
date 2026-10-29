@@ -210,6 +210,36 @@ const DifficultyControl = ({ value, onChange }) => {
   );
 };
 
+const QUESTION_LANGUAGES = [
+  { value: 'auto', label: 'Same as file' },
+  { value: 'ar', label: 'Arabic' },
+  { value: 'en', label: 'English' },
+];
+
+const LanguageControl = ({ value, onChange }) => (
+  <fieldset className="space-y-2">
+    <legend className="text-sm font-medium text-light-accent">Question language</legend>
+    <div className="grid grid-cols-3 gap-2">
+      {QUESTION_LANGUAGES.map((item) => (
+        <label
+          key={item.value}
+          className={`h-9 rounded-lg border text-sm font-medium flex items-center justify-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-secondary/40 ${value === item.value ? 'border-secondary bg-secondary/10 text-secondary' : 'border-border bg-white text-light-accent/70 hover:border-accent/45'}`}
+        >
+          <input
+            type="radio"
+            name="quiz-language"
+            value={item.value}
+            checked={value === item.value}
+            onChange={() => onChange(item.value)}
+            className="sr-only"
+          />
+          {item.label}
+        </label>
+      ))}
+    </div>
+  </fieldset>
+);
+
 const fileSize = (bytes) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`);
 
 export function QuestionGeneratorPage() {
@@ -221,6 +251,7 @@ export function QuestionGeneratorPage() {
   const [numTf, setNumTf] = useState(5);
   const [numEssay, setNumEssay] = useState(3);
   const [difficulty, setDifficulty] = useState(1);
+  const [language, setLanguage] = useState('auto');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -287,6 +318,7 @@ export function QuestionGeneratorPage() {
         num_tf: numTf,
         num_essay: numEssay,
         difficulty: DIFFICULTY_LEVELS[difficulty].value,
+        language,
       });
 
       setResult(data);
@@ -310,6 +342,7 @@ export function QuestionGeneratorPage() {
     setNumTf(5);
     setNumEssay(3);
     setDifficulty(1);
+    setLanguage('auto');
     setResult(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -365,6 +398,7 @@ export function QuestionGeneratorPage() {
           </div>
           <p className="text-xs text-light-accent/55">Up to 10 questions per type.</p>
           <DifficultyControl value={difficulty} onChange={setDifficulty} />
+          <LanguageControl value={language} onChange={setLanguage} />
 
           {!loading && (!file || totalQuestions <= 0) && (
             <p className="text-xs text-light-accent/55">{!file ? 'Upload a course file to start.' : 'Choose at least one question.'}</p>

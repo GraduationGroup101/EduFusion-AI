@@ -469,15 +469,21 @@ test('question upload validates multipart size, file types and counts before gen
   }
 
 });
-test('question upload forwards only a known difficulty level',async()=>{
+test('question upload forwards only known difficulty and language options',async()=>{
   // A separate account keeps these requests out of the student's burst budget.
   const auth=await adminToken();providerCalls=[];
-  const upload=(level)=>request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0').field('difficulty',level);
-  const response=await upload('hard');
-  assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('difficulty'),'hard');
+  const upload=(fields)=>{
+    let call=request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
+    for(const [key,value] of Object.entries(fields)) call=call.field(key,value);
+    return call;
+  };
+  const response=await upload({difficulty:'hard',language:'ar'});
+  assert.equal(response.status,200);
+  assert.equal(providerCalls.at(-1).options.body.get('difficulty'),'hard');
+  assert.equal(providerCalls.at(-1).options.body.get('language'),'ar');
   providerCalls=[];
-  for(const level of ['extreme','HARD','']) {
-    const rejected=await upload(level);
+  for(const fields of [{difficulty:'extreme'},{difficulty:'HARD'},{difficulty:''},{language:'fr'},{language:'AR'}]) {
+    const rejected=await upload(fields);
     assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
   }
 });
