@@ -124,7 +124,8 @@ it('keeps document controls in a compact panel and selected documents as removab
   await chat();
   expect(screen.queryByLabelText('Upload document')).toBeNull();
   const panel = await openDocuments();
-  expect(panel).toHaveFocus();
+  // Choosing the mode leaves focus on the mode select.
+  expect(panel).not.toHaveFocus();
   fireEvent.click(within(panel).getByLabelText('Synthetic lesson'));
   fireEvent.click(within(panel).getByLabelText('درس الاشتقاق'));
   const toggle = screen.getByRole('button', { name: /Documents/ });
@@ -171,7 +172,8 @@ it('closes the panel on an outside click and when switching back to general tuto
   fireEvent.mouseDown(screen.getByLabelText('Your question'));
   expect(screen.queryByRole('dialog', { name: 'Your documents' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: /Documents/ }));
-  expect(await screen.findByRole('dialog', { name: 'Your documents' })).toBeInTheDocument();
+  // Opening from the button moves focus into the panel.
+  expect(await screen.findByRole('dialog', { name: 'Your documents' })).toHaveFocus();
   fireEvent.change(screen.getByLabelText('Conversation mode'), { target: { value: 'general' } });
   expect(screen.queryByRole('dialog', { name: 'Your documents' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Documents/ })).toBeNull();
@@ -316,4 +318,37 @@ it('still closes the tour with Escape after focus left the card', async () => {
   document.body.focus();
   fireEvent.keyDown(document.body, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+it('spotlights each laid-out target while the page behind the tour is inert', async () => {
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.appendChild(root);
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function box() {
+    return this.dataset?.tour || this.classList?.contains('tour-card')
+      ? { x: 20, y: 120, top: 120, left: 20, right: 240, bottom: 162, width: 220, height: 42 }
+      : { x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  });
+  try {
+    render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <Routes><Route path="/dashboard" element={<DashboardLayout />}><Route index element={<LearnerHome />} /></Route></Routes>
+        </MemoryRouter>
+      </LanguageProvider>,
+      { container: root },
+    );
+    const dialog = await tourDialog();
+    expect(root).toHaveAttribute('inert');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Next' }));
+    await screen.findByRole('heading', { name: 'Start with a lecture' });
+    await waitFor(() => expect(document.querySelector('.tour-spotlight')).not.toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(document.querySelector('.tour-spotlight')).not.toBeNull());
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(root).not.toHaveAttribute('inert');
+  } finally {
+    rect.mockRestore();
+    root.remove();
+  }
 });

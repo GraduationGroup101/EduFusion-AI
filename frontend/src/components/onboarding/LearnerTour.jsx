@@ -26,10 +26,11 @@ const saveState = (userId, outcome) => {
   try { localStorage.setItem(tourKey(userId), JSON.stringify({ outcome, at: new Date().toISOString() })); } catch { /* The tour may show again. */ }
 };
 
-// Visible means laid out, not hidden, not inert, and on screen (a closed
-// mobile drawer is inert and off-canvas, so its links do not count).
+// Visible means laid out, not hidden, on screen and not in an inert region
+// other than #root, which the tour itself makes inert (a closed mobile drawer
+// is inert and off-canvas, so its links do not count).
 const visible = (element) => {
-  if (!element || element.closest('[inert]')) return false;
+  if (!element || element.closest('[inert]:not(#root)')) return false;
   const rect = element.getBoundingClientRect();
   if (rect.width < 1 || rect.height < 1 || rect.right <= 0 || rect.left >= window.innerWidth) return false;
   return getComputedStyle(element).visibility !== 'hidden';
@@ -143,7 +144,8 @@ function TourStep({ index, onIndex, onClose }) {
     return () => {
       root?.removeAttribute('inert');
       const previous = returnFocus.current;
-      if (previous?.isConnected) previous.focus?.();
+      const target = visible(previous) ? previous : find('menu') || document.getElementById('workspace-content');
+      target?.focus?.();
     };
   }, []);
   useEffect(() => { heading.current?.focus(); }, [index]);

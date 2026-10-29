@@ -49,11 +49,12 @@
 .chat-header h1 { font-size: 20px !important; letter-spacing: -.4px; }
 .chat-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px var(--page-gutter); font-size: 14px; border-bottom: 1px solid var(--border); background: var(--warning-soft); flex-shrink: 0; }
 .chat-messages {
-  /* Never squeezed to nothing on short screens; the page scrolls instead. */
-  flex: 1 1 auto; min-height: 140px; overflow-y: auto; overscroll-behavior: contain;
+  flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain;
   padding: 24px var(--page-gutter); display: flex; flex-direction: column; gap: 20px;
 }
 .chat-messages > * { width: 100%; max-width: 920px; margin-inline: auto; }
+/* Beats the older `.chat-workspace > div:nth-child(2) { min-height: 0 }`. */
+.chat-workspace > .chat-messages { min-height: 140px; }
 .chat-composer {
   position: relative; flex-shrink: 0; padding: 10px var(--page-gutter) max(14px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border); background: #fffdf9;

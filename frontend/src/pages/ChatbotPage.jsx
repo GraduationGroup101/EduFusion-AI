@@ -55,6 +55,9 @@ function ChatbotWorkspace({ identity, learner = false }) {
   const [sharedDocuments, setSharedDocuments] = useState([]);
   const [selected, setSelected] = useState([]);
   const [panelOpen, setPanelOpen] = useState(false);
+  // Focus moves into the panel only when it was opened from its button.
+  const [panelFocus, setPanelFocus] = useState(false);
+  const [lectureId, setLectureId] = useState('');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -171,6 +174,7 @@ function ChatbotWorkspace({ identity, learner = false }) {
   const changeMode = value => {
     setMode(value);
     // Choosing "My documents" opens the library so documents can be picked at once.
+    setPanelFocus(false);
     setPanelOpen(value === 'documents');
   };
   const closePanel = useCallback(({ restoreFocus = true } = {}) => {
@@ -213,7 +217,8 @@ function ChatbotWorkspace({ identity, learner = false }) {
       {loading && <p role="status">The assistant is preparing your answer…</p>}
     </div>
     <form onSubmit={sendMessage} className="chat-composer">
-      {panelOpen && mode === 'documents' && <DocumentPanel documents={documents} selected={selected} setSelected={setSelected}
+      {panelOpen && mode === 'documents' && <DocumentPanel documents={documents} selected={selected} setSelected={setSelected} focusOnOpen={panelFocus}
+        lectureId={lectureId} setLectureId={setLectureId}
         disabled={loading || uploading} uploading={uploading} onClose={closePanel} toggleRef={panelButtonRef}
         onUpload={file => documentOperation(() => chatbotService.upload(file))}
         onDelete={doc => documentOperation(() => chatbotService.deleteDocument(doc.id))}
@@ -223,7 +228,7 @@ function ChatbotWorkspace({ identity, learner = false }) {
           <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
         </select>
         {mode === 'documents' && <button type="button" ref={panelButtonRef} className={`chat-tool ${panelOpen ? 'is-open' : ''}`}
-          aria-expanded={panelOpen} aria-controls="chat-documents" onClick={() => setPanelOpen(open => !open)}>
+          aria-expanded={panelOpen} aria-controls="chat-documents" onClick={() => { setPanelFocus(true); setPanelOpen(open => !open); }}>
           <Paperclip size={16} aria-hidden="true" />Documents{selected.length > 0 && <span className="chat-count">{selected.length}</span>}
         </button>}
         {mode === 'documents' && selectedDocuments.length > 0 && <ul className="chat-chips" aria-label="Selected documents">
@@ -250,11 +255,10 @@ const LEARNER_PROMPTS = ['Explain Newton’s second law.', 'Summarise how photos
 
 // The personal document library, opened from the composer. It floats above the
 // composer so choosing documents never pushes the conversation out of view.
-function DocumentPanel({ documents, selected, setSelected, disabled, uploading, onClose, toggleRef, onUpload, onDelete, onImport }) {
+function DocumentPanel({ documents, selected, setSelected, focusOnOpen, lectureId, setLectureId, disabled, uploading, onClose, toggleRef, onUpload, onDelete, onImport }) {
   const panel = useRef(null);
-  const [lectureId, setLectureId] = useState('');
   const [room, setRoom] = useState(null);
-  useEffect(() => { panel.current?.focus(); }, []);
+  useEffect(() => { if (focusOnOpen) panel.current?.focus(); }, [focusOnOpen]);
   useLayoutEffect(() => {
     const fit = () => {
       const composer = panel.current?.parentElement?.getBoundingClientRect();
@@ -263,7 +267,9 @@ function DocumentPanel({ documents, selected, setSelected, disabled, uploading, 
     };
     fit();
     window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    if (panel.current?.parentElement) observer?.observe(panel.current.parentElement);
+    return () => { window.removeEventListener('resize', fit); observer?.disconnect(); };
   }, []);
   useEffect(() => {
     const outside = event => {
