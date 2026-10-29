@@ -1,0 +1,17 @@
+flowchart TB
+  students["students"]
+  users["app_users"]
+  sess["auth_sessions"]
+  ident["auth_identities"]
+  oauth["oauth_flows"]
+  oral["oral_exam_sessions"]
+  turns["oral_exam_turns"]
+  sess -->|"FK student_id"| students
+  sess -->|"FK app_user_id"| users
+  ident -->|"FK student_id"| students
+  ident -->|"FK app_user_id"| users
+  oauth -->|"FK actor_student"| students
+  oauth -->|"FK actor_app_user"| users
+  oral -->|"FK id_student"| students
+  oral -->|"FK user_id"| users
+  turns -->|"FK session cascade"| oral

@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Google
+  participant P3 as Main DB
+  P0->>P1: POST start with signup or login
+  P1->>P3: Store hashed flow state PKCE nonce
+  P1->>P0: Set flow cookie and return URL
+  P0->>P2: Consent and authorization
+  P2->>P1: Callback code and state
+  P1->>P2: Exchange code and verify identity
+  P1->>P3: Find linked subject or pending profile
+  P1->>P0: Session or complete profile redirect
+  P0->>P1: Complete signup when enabled
+  P1->>P3: Atomic student enrollment and link
+  P1->>P0: Cookie and student profile

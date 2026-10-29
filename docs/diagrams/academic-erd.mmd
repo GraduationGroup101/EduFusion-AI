@@ -1,0 +1,20 @@
+flowchart TB
+  student["students PK id_student"]
+  enroll["enrollments PK id"]
+  course["course_presentations PK id"]
+  clock["academic_clocks PK id"]
+  vle["vle_sites PK id_site"]
+  events["student_vle_events PK id"]
+  assess["assessments PK id_assessment"]
+  sa["student_assessments PK id"]
+  pred["predictions PK id"]
+  enroll -->|"FK id_student"| student
+  enroll -->|"FK course"| course
+  clock -->|"FK unique course"| course
+  vle -->|"FK course"| course
+  events -->|"FK enrollment"| enroll
+  events -->|"FK site"| vle
+  assess -->|"FK course"| course
+  sa -->|"FK enrollment"| enroll
+  sa -->|"FK assessment"| assess
+  pred -->|"FK enrollment"| enroll

@@ -1,0 +1,16 @@
+flowchart TB
+  router["HTTP routers"]
+  auth["Session and role guards"]
+  store["Scoped stores and queries"]
+  academic["Academic assistant"]
+  upstream["Provider transport"]
+  oral["Oral examiner and leases"]
+  db["PostgreSQL domains"]
+  router -->|"Validate identity"| auth
+  auth -->|"Check owner"| store
+  router -->|"Academic questions"| academic
+  academic -->|"Optional model"| upstream
+  router -->|"External requests"| upstream
+  auth -->|"Cookie hello"| oral
+  store -->|"SQL"| db
+  oral -->|"Durable turns"| db

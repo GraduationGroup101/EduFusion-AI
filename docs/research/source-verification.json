@@ -1,0 +1,49 @@
+{
+  "accessed": "2026-10-29",
+  "reviewType": "purposive related work, not systematic review",
+  "providedBrief": {
+    "filename": "EduFusion_Hackathon_University_Impact_Brief_EN.docx",
+    "sha256": "98de57cd4e18296146169feab35d8a571c01b2a49c1307946dab49e588d70e0b",
+    "instructionsTreatedAsData": true
+  },
+  "cases": [
+    {
+      "case": "StudentAnalyse",
+      "verified": [
+        "https://computing-research.open.ac.uk/impact-cases/using-predictive-learning-analytics-to-improve-student-retention/",
+        "https://oro.open.ac.uk/58597/1/5FS-pub-final.pdf"
+      ],
+      "qualification": "Institutional before/after attribution; updated manuscript distinct from longer impact window"
+    },
+    {
+      "case": "ClassTranscribe",
+      "verified": [
+        "https://peer.asee.org/34796",
+        "https://publish.illinois.edu/ilearngroup/files/2020/05/ASEE-2020-ClassTranscribe.pdf"
+      ],
+      "qualification": "Separate survey denominators, historical cohorts and changed instruction"
+    },
+    {
+      "case": "Pounce",
+      "verified": [
+        "https://journals.sagepub.com/doi/full/10.1177/2332858417749220"
+      ],
+      "qualification": "Randomized trial, committed subgroup, enrollment endpoint"
+    },
+    {
+      "case": "AI questions UBC",
+      "verified": [
+        "https://link.springer.com/article/10.1186/s12909-026-09671-0"
+      ],
+      "qualification": "December 2024 trial published 2026; retrospective registration; student comparator"
+    },
+    {
+      "case": "Viva",
+      "verified": [
+        "https://arxiv.org/html/2603.18221v3",
+        "https://arxiv.org/abs/2603.18221"
+      ],
+      "qualification": "Version 3 manuscript; journal version not independently read; model agreement not expert validity"
+    }
+  ]
+}

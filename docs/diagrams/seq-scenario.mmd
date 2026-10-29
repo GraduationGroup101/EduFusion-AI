@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Main DB
+  participant P3 as EduPredict
+  P0->>P1: Save scenario for enrollment
+  P1->>P2: Validate ownership and save revision
+  P0->>P1: Request hypothetical evaluation
+  P1->>P2: Check status and evidence hash
+  P1->>P3: POST isolated scenario inference
+  P3->>P1: Hypothetical prediction
+  P1->>P2: Recheck evidence and conditional revision
+  P1->>P0: Hypothetical result or 409

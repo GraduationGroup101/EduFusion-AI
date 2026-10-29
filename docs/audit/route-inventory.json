@@ -1,0 +1,730 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/admin/clock",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 45
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/clock/reset",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 65
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/clock/reset-all",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 63
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/clock/tick",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 64
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/clock/tick-all",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 62
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/predictions/risk-counts",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 30
+  },
+  {
+    "method": "POST",
+    "path": "/api/admin/predictions/run-demo",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 33
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/students/:id_student/prediction",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 36
+  },
+  {
+    "method": "GET",
+    "path": "/api/admin/students/at-risk",
+    "role": "admin",
+    "source": "backend/src/routes/admin.js",
+    "line": 21
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/change-credential",
+    "role": "authenticated",
+    "source": "backend/src/routes/auth.js",
+    "line": 242
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/google/callback",
+    "role": "public",
+    "source": "backend/src/routes/authGoogle.js",
+    "line": 122
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/google/complete-signup",
+    "role": "public",
+    "source": "backend/src/routes/authGoogle.js",
+    "line": 215
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/auth/google/link",
+    "role": "authenticated",
+    "source": "backend/src/routes/authGoogle.js",
+    "line": 265
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/google/pending",
+    "role": "public",
+    "source": "backend/src/routes/authGoogle.js",
+    "line": 204
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/google/start",
+    "role": "public",
+    "source": "backend/src/routes/authGoogle.js",
+    "line": 82
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/legacy-session",
+    "role": "public",
+    "source": "backend/src/routes/auth.js",
+    "line": 126
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "role": "public",
+    "source": "backend/src/routes/auth.js",
+    "line": 83
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "role": "authenticated",
+    "source": "backend/src/routes/auth.js",
+    "line": 184
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/logout-all",
+    "role": "authenticated",
+    "source": "backend/src/routes/auth.js",
+    "line": 195
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/me",
+    "role": "authenticated",
+    "source": "backend/src/routes/auth.js",
+    "line": 166
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/providers",
+    "role": "public",
+    "source": "backend/src/routes/auth.js",
+    "line": 145
+  },
+  {
+    "method": "POST",
+    "path": "/api/auth/register-student",
+    "role": "public",
+    "source": "backend/src/routes/auth.js",
+    "line": 159
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/registration-courses",
+    "role": "public",
+    "source": "backend/src/routes/auth.js",
+    "line": 150
+  },
+  {
+    "method": "GET",
+    "path": "/api/auth/sessions",
+    "role": "authenticated",
+    "source": "backend/src/routes/auth.js",
+    "line": 206
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/auth/sessions/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/auth.js",
+    "line": 216
+  },
+  {
+    "method": "POST",
+    "path": "/api/chatbot/chat",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 64
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/documents",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 198
+  },
+  {
+    "method": "POST",
+    "path": "/api/chatbot/documents",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 243
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/chatbot/documents/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 252
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/documents/:id/content",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 208
+  },
+  {
+    "method": "POST",
+    "path": "/api/chatbot/documents/from-lecture/:jobId",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 257
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/health",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 135
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/chatbot/history/:session_id",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 180
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/history/:session_id",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 158
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/shared/documents",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 212
+  },
+  {
+    "method": "POST",
+    "path": "/api/chatbot/shared/documents",
+    "role": "admin",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 223
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/chatbot/shared/documents/:id",
+    "role": "admin",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 235
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/shared/documents/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 215
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/chatbot/shared/documents/:id",
+    "role": "admin",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 235
+  },
+  {
+    "method": "PUT",
+    "path": "/api/chatbot/shared/documents/:id",
+    "role": "admin",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 223
+  },
+  {
+    "method": "GET",
+    "path": "/api/chatbot/shared/documents/:id/content",
+    "role": "authenticated",
+    "source": "backend/src/routes/chatbot.js",
+    "line": 219
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/course-stats",
+    "role": "admin",
+    "source": "backend/src/routes/dashboard.js",
+    "line": 68
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/predictions/recent",
+    "role": "admin",
+    "source": "backend/src/routes/dashboard.js",
+    "line": 41
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/risk-distribution",
+    "role": "admin",
+    "source": "backend/src/routes/dashboard.js",
+    "line": 55
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/stats",
+    "role": "admin",
+    "source": "backend/src/routes/dashboard.js",
+    "line": 14
+  },
+  {
+    "method": "GET",
+    "path": "/api/dashboard/student-summary",
+    "role": "student",
+    "source": "backend/src/routes/dashboard.js",
+    "line": 27
+  },
+  {
+    "method": "GET",
+    "path": "/api/health",
+    "role": "public",
+    "source": "backend/src/app.js",
+    "line": 28
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/admin/saves",
+    "role": "admin",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 162
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/callback",
+    "role": "provider signature",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 39
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/health",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 57
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/jobs",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 147
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/jobs",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 93
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/jobs/:jobId",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 186
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lecture-scribe/jobs/:jobId/chat",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 244
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/jobs/:jobId/chat",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 227
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/jobs/:jobId/chat",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 231
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/jobs/:jobId/quizzes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 248
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-scribe/jobs/:jobId/quizzes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 252
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/jobs/:jobId/transcript",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 202
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-scribe/tools/status",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureScribe.js",
+    "line": 61
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/admin/lectures",
+    "role": "admin",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 57
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/admin/lectures/:id",
+    "role": "admin",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 61
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/import",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 70
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/jobs/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 143
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/jobs/:id/retry",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 144
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 53
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/lectures",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 64
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lecture-study/lectures/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 118
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 116
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/attempts",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 142
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/lecture-study/lectures/:id/messages",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 128
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/messages",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 121
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/lectures/:id/messages",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 122
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/quizzes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 132
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/lectures/:id/quizzes",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 133
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/recommendations",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 145
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/lectures/:id/transcript",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 117
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/quizzes/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 137
+  },
+  {
+    "method": "POST",
+    "path": "/api/lecture-study/quizzes/:id/attempts",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 138
+  },
+  {
+    "method": "GET",
+    "path": "/api/lecture-study/status",
+    "role": "authenticated",
+    "source": "backend/src/routes/lectureStudy.js",
+    "line": 45
+  },
+  {
+    "method": "GET",
+    "path": "/api/oral-exam/materials",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 24
+  },
+  {
+    "method": "POST",
+    "path": "/api/oral-exam/materials/extract",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 39
+  },
+  {
+    "method": "GET",
+    "path": "/api/oral-exam/sessions",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 52
+  },
+  {
+    "method": "POST",
+    "path": "/api/oral-exam/sessions",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 53
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/oral-exam/sessions/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 66
+  },
+  {
+    "method": "GET",
+    "path": "/api/oral-exam/sessions/:id",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 62
+  },
+  {
+    "method": "POST",
+    "path": "/api/oral-exam/sessions/:id/end",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 77
+  },
+  {
+    "method": "POST",
+    "path": "/api/oral-exam/sessions/:id/evaluation",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 88
+  },
+  {
+    "method": "POST",
+    "path": "/api/oral-exam/sessions/:id/start",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 70
+  },
+  {
+    "method": "GET",
+    "path": "/api/oral-exam/status",
+    "role": "authenticated",
+    "source": "backend/src/routes/oralExam.js",
+    "line": 22
+  },
+  {
+    "method": "POST",
+    "path": "/api/question-generator/generate",
+    "role": "authenticated",
+    "source": "backend/src/routes/questionGenerator.js",
+    "line": 27
+  },
+  {
+    "method": "GET",
+    "path": "/api/question-generator/health",
+    "role": "authenticated",
+    "source": "backend/src/routes/questionGenerator.js",
+    "line": 12
+  },
+  {
+    "method": "GET",
+    "path": "/api/ready",
+    "role": "public",
+    "source": "backend/src/app.js",
+    "line": 29
+  },
+  {
+    "method": "GET",
+    "path": "/api/services/warm-up",
+    "role": "authenticated",
+    "source": "backend/src/routes/services.js",
+    "line": 34
+  },
+  {
+    "method": "GET",
+    "path": "/api/student/prediction",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 174
+  },
+  {
+    "method": "POST",
+    "path": "/api/student/prediction",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 176
+  },
+  {
+    "method": "GET",
+    "path": "/api/student/prediction-data",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 28
+  },
+  {
+    "method": "PUT",
+    "path": "/api/student/prediction-data/:enrollment_id",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 51
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/student/scenarios/:enrollment_id",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 61
+  },
+  {
+    "method": "GET",
+    "path": "/api/student/scenarios/:enrollment_id",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 52
+  },
+  {
+    "method": "PUT",
+    "path": "/api/student/scenarios/:enrollment_id",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 49
+  },
+  {
+    "method": "POST",
+    "path": "/api/student/scenarios/:enrollment_id/actual",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 85
+  },
+  {
+    "method": "PATCH",
+    "path": "/api/student/scenarios/:enrollment_id/plan",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 71
+  },
+  {
+    "method": "GET",
+    "path": "/api/student/scenarios/:enrollment_id/prediction",
+    "role": "student",
+    "source": "backend/src/routes/student.js",
+    "line": 89
+  }
+]

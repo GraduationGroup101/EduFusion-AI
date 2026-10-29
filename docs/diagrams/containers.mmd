@@ -1,0 +1,16 @@
+flowchart TB
+  web["React browser"]
+  gateway["Express gateway"]
+  providers["External AI services"]
+  main["Main PostgreSQL"]
+  learn["Learning PostgreSQL"]
+  worker["Node lecture worker"]
+  python["Python study engine"]
+  model["Ollama and E5 encoder"]
+  web -->|"Same origin API"| gateway
+  gateway -->|"HTTPS"| providers
+  gateway -->|"SQL"| main
+  gateway -->|"SQL separate pool"| learn
+  worker -->|"Lease queue"| learn
+  worker -->|"JSONL stdio"| python
+  python -->|"Local model calls"| model

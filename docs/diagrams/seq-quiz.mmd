@@ -1,0 +1,9 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Quiz provider
+  P0->>P1: Multipart document and counts
+  P1->>P1: Authenticate bound file and validate counts
+  P1->>P2: POST generate with service key
+  P2->>P1: External generated JSON
+  P1->>P0: Mapped provider status and JSON

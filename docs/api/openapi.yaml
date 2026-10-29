@@ -1,0 +1,4610 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "EduFusion AI Gateway API",
+    "version": "1.0",
+    "description": "Baseline d74dc9b81365adc4945161959b4f6cd13b6308ad, 2026-10-29. All 104 HTTP registrations. Cookie sessions apply to protected browser routes. Provider responses without an established stable full schema are intentionally unconstrained. Oral Exam WebSocket is documented separately. This is not a production server inventory."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "secureSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-ef_session"
+      },
+      "developmentSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ef_session"
+      },
+      "lectureTimestamp": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-LectureScribe-Timestamp"
+      },
+      "lectureSignature": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-LectureScribe-Signature"
+      }
+    },
+    "schemas": {
+      "Login": {
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 100000
+          },
+          "remember": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Chat": {
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "session_id": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "lecture: prefix reserved"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "general",
+              "documents"
+            ]
+          },
+          "document_ids": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "LectureJob": {
+        "type": "object",
+        "required": [
+          "youtube_url"
+        ],
+        "properties": {
+          "youtube_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Single HTTPS YouTube video from supported host"
+          },
+          "clean": {
+            "type": "boolean",
+            "default": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "ar",
+              "en"
+            ],
+            "default": "auto"
+          }
+        }
+      },
+      "OralCreate": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "default": "en"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "lecture"
+                  },
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "transcript"
+                  },
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "title",
+                  "text"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "text"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 100,
+                    "maxLength": 90000
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/admin/clock": {
+      "get": {
+        "operationId": "get__api_admin_clock",
+        "summary": "GET /api/admin/clock",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L45. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 45,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/admin/clock/reset": {
+      "post": {
+        "operationId": "post__api_admin_clock_reset",
+        "summary": "POST /api/admin/clock/reset",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L65. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 65,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/admin/clock/reset-all": {
+      "post": {
+        "operationId": "post__api_admin_clock_reset_all",
+        "summary": "POST /api/admin/clock/reset-all",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L63. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 63,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/admin/clock/tick": {
+      "post": {
+        "operationId": "post__api_admin_clock_tick",
+        "summary": "POST /api/admin/clock/tick",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L64. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 64,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/admin/clock/tick-all": {
+      "post": {
+        "operationId": "post__api_admin_clock_tick_all",
+        "summary": "POST /api/admin/clock/tick-all",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L62. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 62,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/admin/predictions/risk-counts": {
+      "get": {
+        "operationId": "get__api_admin_predictions_risk_counts",
+        "summary": "GET /api/admin/predictions/risk-counts",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L30. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 30,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/admin/predictions/run-demo": {
+      "post": {
+        "operationId": "post__api_admin_predictions_run_demo",
+        "summary": "POST /api/admin/predictions/run-demo",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L33. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 33,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/admin/students/{id_student}/prediction": {
+      "get": {
+        "operationId": "get__api_admin_students_id_student_prediction",
+        "summary": "GET /api/admin/students/:id_student/prediction",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L36. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 36,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id_student",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/students/at-risk": {
+      "get": {
+        "operationId": "get__api_admin_students_at_risk",
+        "summary": "GET /api/admin/students/at-risk",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/admin.js#L21. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "admin"
+        ],
+        "x-source": "backend/src/routes/admin.js",
+        "x-source-line": 21,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/change-credential": {
+      "post": {
+        "operationId": "post__api_auth_change_credential",
+        "summary": "POST /api/auth/change-credential",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L242. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 242,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/auth/google/callback": {
+      "get": {
+        "operationId": "get__api_auth_google_callback",
+        "summary": "GET /api/auth/google/callback",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L122. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/authGoogle.js",
+        "x-source-line": 122,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "303": {
+            "description": "Same-application redirect after completed, pending or rejected flow"
+          },
+          "default": {
+            "description": "Provider unavailable or invalid flow"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/google/complete-signup": {
+      "post": {
+        "operationId": "post__api_auth_google_complete_signup",
+        "summary": "POST /api/auth/google/complete-signup",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L215. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/authGoogle.js",
+        "x-source-line": 215,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/google/link": {
+      "delete": {
+        "operationId": "delete__api_auth_google_link",
+        "summary": "DELETE /api/auth/google/link",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L265. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/authGoogle.js",
+        "x-source-line": 265,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/auth/google/pending": {
+      "get": {
+        "operationId": "get__api_auth_google_pending",
+        "summary": "GET /api/auth/google/pending",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L204. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/authGoogle.js",
+        "x-source-line": 204,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/google/start": {
+      "post": {
+        "operationId": "post__api_auth_google_start",
+        "summary": "POST /api/auth/google/start",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/authGoogle.js#L82. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/authGoogle.js",
+        "x-source-line": 82,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/legacy-session": {
+      "post": {
+        "operationId": "post__api_auth_legacy_session",
+        "summary": "POST /api/auth/legacy-session",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L126. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 126,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "post__api_auth_login",
+        "summary": "POST /api/auth/login",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L83. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 83,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "post__api_auth_logout",
+        "summary": "POST /api/auth/logout",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L184. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 184,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/auth/logout-all": {
+      "post": {
+        "operationId": "post__api_auth_logout_all",
+        "summary": "POST /api/auth/logout-all",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L195. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 195,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "get__api_auth_me",
+        "summary": "GET /api/auth/me",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L166. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 166,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/providers": {
+      "get": {
+        "operationId": "get__api_auth_providers",
+        "summary": "GET /api/auth/providers",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L145. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 145,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/register-student": {
+      "post": {
+        "operationId": "post__api_auth_register_student",
+        "summary": "POST /api/auth/register-student",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L159. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 159,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "403": {
+            "description": "Compatibility route deliberately rejects this operation"
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/registration-courses": {
+      "get": {
+        "operationId": "get__api_auth_registration_courses",
+        "summary": "GET /api/auth/registration-courses",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L150. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 150,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/sessions": {
+      "get": {
+        "operationId": "get__api_auth_sessions",
+        "summary": "GET /api/auth/sessions",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L206. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 206,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/auth/sessions/{id}": {
+      "delete": {
+        "operationId": "delete__api_auth_sessions_id",
+        "summary": "DELETE /api/auth/sessions/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/auth.js#L216. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "auth"
+        ],
+        "x-source": "backend/src/routes/auth.js",
+        "x-source-line": 216,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/chatbot/chat": {
+      "post": {
+        "operationId": "post__api_chatbot_chat",
+        "summary": "POST /api/chatbot/chat",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L64. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 64,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Chat"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chatbot/documents": {
+      "get": {
+        "operationId": "get__api_chatbot_documents",
+        "summary": "GET /api/chatbot/documents",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L198. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 198,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "operationId": "post__api_chatbot_documents",
+        "summary": "POST /api/chatbot/documents",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L243. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 243,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/chatbot/documents/{id}": {
+      "delete": {
+        "operationId": "delete__api_chatbot_documents_id",
+        "summary": "DELETE /api/chatbot/documents/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L252. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 252,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/chatbot/documents/{id}/content": {
+      "get": {
+        "operationId": "get__api_chatbot_documents_id_content",
+        "summary": "GET /api/chatbot/documents/:id/content",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L208. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 208,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Original file attachment",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/chatbot/documents/from-lecture/{jobId}": {
+      "post": {
+        "operationId": "post__api_chatbot_documents_from_lecture_jobId",
+        "summary": "POST /api/chatbot/documents/from-lecture/:jobId",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L257. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 257,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/chatbot/health": {
+      "get": {
+        "operationId": "get__api_chatbot_health",
+        "summary": "GET /api/chatbot/health",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L135. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 135,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/chatbot/history/{session_id}": {
+      "delete": {
+        "operationId": "delete__api_chatbot_history_session_id",
+        "summary": "DELETE /api/chatbot/history/:session_id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L180. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 180,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_chatbot_history_session_id",
+        "summary": "GET /api/chatbot/history/:session_id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L158. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 158,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/chatbot/shared/documents": {
+      "get": {
+        "operationId": "get__api_chatbot_shared_documents",
+        "summary": "GET /api/chatbot/shared/documents",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L212. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 212,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "operationId": "post__api_chatbot_shared_documents",
+        "summary": "POST /api/chatbot/shared/documents",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L223. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 223,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/chatbot/shared/documents/{id}": {
+      "delete": {
+        "operationId": "delete__api_chatbot_shared_documents_id",
+        "summary": "DELETE /api/chatbot/shared/documents/:id",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L235. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 235,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_chatbot_shared_documents_id",
+        "summary": "GET /api/chatbot/shared/documents/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L215. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 215,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patch__api_chatbot_shared_documents_id",
+        "summary": "PATCH /api/chatbot/shared/documents/:id",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L235. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 235,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "put": {
+        "operationId": "put__api_chatbot_shared_documents_id",
+        "summary": "PUT /api/chatbot/shared/documents/:id",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L223. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 223,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/chatbot/shared/documents/{id}/content": {
+      "get": {
+        "operationId": "get__api_chatbot_shared_documents_id_content",
+        "summary": "GET /api/chatbot/shared/documents/:id/content",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/chatbot.js#L219. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "chatbot"
+        ],
+        "x-source": "backend/src/routes/chatbot.js",
+        "x-source-line": 219,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Original file attachment",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/dashboard/course-stats": {
+      "get": {
+        "operationId": "get__api_dashboard_course_stats",
+        "summary": "GET /api/dashboard/course-stats",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L68. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "dashboard"
+        ],
+        "x-source": "backend/src/routes/dashboard.js",
+        "x-source-line": 68,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/dashboard/predictions/recent": {
+      "get": {
+        "operationId": "get__api_dashboard_predictions_recent",
+        "summary": "GET /api/dashboard/predictions/recent",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L41. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "dashboard"
+        ],
+        "x-source": "backend/src/routes/dashboard.js",
+        "x-source-line": 41,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/dashboard/risk-distribution": {
+      "get": {
+        "operationId": "get__api_dashboard_risk_distribution",
+        "summary": "GET /api/dashboard/risk-distribution",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L55. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "dashboard"
+        ],
+        "x-source": "backend/src/routes/dashboard.js",
+        "x-source-line": 55,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/dashboard/stats": {
+      "get": {
+        "operationId": "get__api_dashboard_stats",
+        "summary": "GET /api/dashboard/stats",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L14. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "dashboard"
+        ],
+        "x-source": "backend/src/routes/dashboard.js",
+        "x-source-line": 14,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/dashboard/student-summary": {
+      "get": {
+        "operationId": "get__api_dashboard_student_summary",
+        "summary": "GET /api/dashboard/student-summary",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/dashboard.js#L27. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "dashboard"
+        ],
+        "x-source": "backend/src/routes/dashboard.js",
+        "x-source-line": 27,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "get__api_health",
+        "summary": "GET /api/health",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js#L28. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "health"
+        ],
+        "x-source": "backend/src/app.js",
+        "x-source-line": 28,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/lecture-scribe/admin/saves": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_admin_saves",
+        "summary": "GET /api/lecture-scribe/admin/saves",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L162. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 162,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/lecture-scribe/callback": {
+      "post": {
+        "operationId": "post__api_lecture_scribe_callback",
+        "summary": "POST /api/lecture-scribe/callback",
+        "description": "Access: provider signature. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L39. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 39,
+        "x-access": "provider signature",
+        "security": [
+          {
+            "lectureTimestamp": [],
+            "lectureSignature": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/lecture-scribe/health": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_health",
+        "summary": "GET /api/lecture-scribe/health",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L57. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 57,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/lecture-scribe/jobs": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_jobs",
+        "summary": "GET /api/lecture-scribe/jobs",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L147. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 147,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "operationId": "post__api_lecture_scribe_jobs",
+        "summary": "POST /api/lecture-scribe/jobs",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L93. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 93,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LectureJob"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/lecture-scribe/jobs/{jobId}": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_jobs_jobId",
+        "summary": "GET /api/lecture-scribe/jobs/:jobId",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L186. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 186,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/jobs/{jobId}/chat": {
+      "delete": {
+        "operationId": "delete__api_lecture_scribe_jobs_jobId_chat",
+        "summary": "DELETE /api/lecture-scribe/jobs/:jobId/chat",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L244. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 244,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_lecture_scribe_jobs_jobId_chat",
+        "summary": "GET /api/lecture-scribe/jobs/:jobId/chat",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L227. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 227,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post__api_lecture_scribe_jobs_jobId_chat",
+        "summary": "POST /api/lecture-scribe/jobs/:jobId/chat",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L231. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 231,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/jobs/{jobId}/quizzes": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_jobs_jobId_quizzes",
+        "summary": "GET /api/lecture-scribe/jobs/:jobId/quizzes",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L248. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 248,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post__api_lecture_scribe_jobs_jobId_quizzes",
+        "summary": "POST /api/lecture-scribe/jobs/:jobId/quizzes",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L252. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 252,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/jobs/{jobId}/transcript": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_jobs_jobId_transcript",
+        "summary": "GET /api/lecture-scribe/jobs/:jobId/transcript",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L202. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 202,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "UTF-8 transcript text",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-scribe/tools/status": {
+      "get": {
+        "operationId": "get__api_lecture_scribe_tools_status",
+        "summary": "GET /api/lecture-scribe/tools/status",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureScribe.js#L61. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-scribe"
+        ],
+        "x-source": "backend/src/routes/lectureScribe.js",
+        "x-source-line": 61,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/lecture-study/admin/lectures": {
+      "get": {
+        "operationId": "get__api_lecture_study_admin_lectures",
+        "summary": "GET /api/lecture-study/admin/lectures",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L57. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 57,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/lecture-study/admin/lectures/{id}": {
+      "get": {
+        "operationId": "get__api_lecture_study_admin_lectures_id",
+        "summary": "GET /api/lecture-study/admin/lectures/:id",
+        "description": "Access: admin. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L61. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 61,
+        "x-access": "admin",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/import": {
+      "post": {
+        "operationId": "post__api_lecture_study_import",
+        "summary": "POST /api/lecture-study/import",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L70. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 70,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/jobs/{id}": {
+      "get": {
+        "operationId": "get__api_lecture_study_jobs_id",
+        "summary": "GET /api/lecture-study/jobs/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L143. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 143,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/jobs/{id}/retry": {
+      "post": {
+        "operationId": "post__api_lecture_study_jobs_id_retry",
+        "summary": "POST /api/lecture-study/jobs/:id/retry",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L144. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 144,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures": {
+      "get": {
+        "operationId": "get__api_lecture_study_lectures",
+        "summary": "GET /api/lecture-study/lectures",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L53. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 53,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "operationId": "post__api_lecture_study_lectures",
+        "summary": "POST /api/lecture-study/lectures",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L64. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 64,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures/{id}": {
+      "delete": {
+        "operationId": "delete__api_lecture_study_lectures_id",
+        "summary": "DELETE /api/lecture-study/lectures/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L118. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 118,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_lecture_study_lectures_id",
+        "summary": "GET /api/lecture-study/lectures/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L116. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 116,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures/{id}/attempts": {
+      "get": {
+        "operationId": "get__api_lecture_study_lectures_id_attempts",
+        "summary": "GET /api/lecture-study/lectures/:id/attempts",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L142. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 142,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures/{id}/messages": {
+      "delete": {
+        "operationId": "delete__api_lecture_study_lectures_id_messages",
+        "summary": "DELETE /api/lecture-study/lectures/:id/messages",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L128. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 128,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_lecture_study_lectures_id_messages",
+        "summary": "GET /api/lecture-study/lectures/:id/messages",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L121. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 121,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post__api_lecture_study_lectures_id_messages",
+        "summary": "POST /api/lecture-study/lectures/:id/messages",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L122. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 122,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures/{id}/quizzes": {
+      "get": {
+        "operationId": "get__api_lecture_study_lectures_id_quizzes",
+        "summary": "GET /api/lecture-study/lectures/:id/quizzes",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L132. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 132,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "post__api_lecture_study_lectures_id_quizzes",
+        "summary": "POST /api/lecture-study/lectures/:id/quizzes",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L133. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 133,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures/{id}/recommendations": {
+      "get": {
+        "operationId": "get__api_lecture_study_lectures_id_recommendations",
+        "summary": "GET /api/lecture-study/lectures/:id/recommendations",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L145. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 145,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/lectures/{id}/transcript": {
+      "get": {
+        "operationId": "get__api_lecture_study_lectures_id_transcript",
+        "summary": "GET /api/lecture-study/lectures/:id/transcript",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L117. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 117,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/quizzes/{id}": {
+      "get": {
+        "operationId": "get__api_lecture_study_quizzes_id",
+        "summary": "GET /api/lecture-study/quizzes/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L137. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 137,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/quizzes/{id}/attempts": {
+      "post": {
+        "operationId": "post__api_lecture_study_quizzes_id_attempts",
+        "summary": "POST /api/lecture-study/quizzes/:id/attempts",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L138. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 138,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/lecture-study/status": {
+      "get": {
+        "operationId": "get__api_lecture_study_status",
+        "summary": "GET /api/lecture-study/status",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/lectureStudy.js#L45. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "lecture-study"
+        ],
+        "x-source": "backend/src/routes/lectureStudy.js",
+        "x-source-line": 45,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/oral-exam/materials": {
+      "get": {
+        "operationId": "get__api_oral_exam_materials",
+        "summary": "GET /api/oral-exam/materials",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L24. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 24,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/oral-exam/materials/extract": {
+      "post": {
+        "operationId": "post__api_oral_exam_materials_extract",
+        "summary": "POST /api/oral-exam/materials/extract",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L39. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 39,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/oral-exam/sessions": {
+      "get": {
+        "operationId": "get__api_oral_exam_sessions",
+        "summary": "GET /api/oral-exam/sessions",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L52. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 52,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "operationId": "post__api_oral_exam_sessions",
+        "summary": "POST /api/oral-exam/sessions",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L53. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 53,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OralCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/oral-exam/sessions/{id}": {
+      "delete": {
+        "operationId": "delete__api_oral_exam_sessions_id",
+        "summary": "DELETE /api/oral-exam/sessions/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L66. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 66,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted owned session"
+          },
+          "default": {
+            "description": "Authentication ownership or dependency failure"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_oral_exam_sessions_id",
+        "summary": "GET /api/oral-exam/sessions/:id",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L62. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 62,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/oral-exam/sessions/{id}/end": {
+      "post": {
+        "operationId": "post__api_oral_exam_sessions_id_end",
+        "summary": "POST /api/oral-exam/sessions/:id/end",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L77. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 77,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/oral-exam/sessions/{id}/evaluation": {
+      "post": {
+        "operationId": "post__api_oral_exam_sessions_id_evaluation",
+        "summary": "POST /api/oral-exam/sessions/:id/evaluation",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L88. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 88,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/oral-exam/sessions/{id}/start": {
+      "post": {
+        "operationId": "post__api_oral_exam_sessions_id_start",
+        "summary": "POST /api/oral-exam/sessions/:id/start",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L70. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 70,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/oral-exam/status": {
+      "get": {
+        "operationId": "get__api_oral_exam_status",
+        "summary": "GET /api/oral-exam/status",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/oralExam.js#L22. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "oral-exam"
+        ],
+        "x-source": "backend/src/routes/oralExam.js",
+        "x-source-line": 22,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/question-generator/generate": {
+      "post": {
+        "operationId": "post__api_question_generator_generate",
+        "summary": "POST /api/question-generator/generate",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js#L27. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "question-generator"
+        ],
+        "x-source": "backend/src/routes/questionGenerator.js",
+        "x-source-line": 27,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file",
+                  "num_mcq",
+                  "num_tf",
+                  "num_essay"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Nonempty PDF DOCX TXT PPTX, at most 4 MiB"
+                  },
+                  "num_mcq": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "num_tf": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "num_essay": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10
+                  }
+                },
+                "description": "At least one requested question overall."
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/question-generator/health": {
+      "get": {
+        "operationId": "get__api_question_generator_health",
+        "summary": "GET /api/question-generator/health",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/questionGenerator.js#L12. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "question-generator"
+        ],
+        "x-source": "backend/src/routes/questionGenerator.js",
+        "x-source-line": 12,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "operationId": "get__api_ready",
+        "summary": "GET /api/ready",
+        "description": "Access: public. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/app.js#L29. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "ready"
+        ],
+        "x-source": "backend/src/app.js",
+        "x-source-line": 29,
+        "x-access": "public",
+        "security": [],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/services/warm-up": {
+      "get": {
+        "operationId": "get__api_services_warm_up",
+        "summary": "GET /api/services/warm-up",
+        "description": "Access: authenticated. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/services.js#L34. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "services"
+        ],
+        "x-source": "backend/src/routes/services.js",
+        "x-source-line": 34,
+        "x-access": "authenticated",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/student/prediction": {
+      "get": {
+        "operationId": "get__api_student_prediction",
+        "summary": "GET /api/student/prediction",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L174. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 174,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      },
+      "post": {
+        "operationId": "post__api_student_prediction",
+        "summary": "POST /api/student/prediction",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L176. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 176,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/student/prediction-data": {
+      "get": {
+        "operationId": "get__api_student_prediction_data",
+        "summary": "GET /api/student/prediction-data",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L28. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 28,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": []
+      }
+    },
+    "/api/student/prediction-data/{enrollment_id}": {
+      "put": {
+        "operationId": "put__api_student_prediction_data_enrollment_id",
+        "summary": "PUT /api/student/prediction-data/:enrollment_id",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L51. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 51,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/student/scenarios/{enrollment_id}": {
+      "delete": {
+        "operationId": "delete__api_student_scenarios_enrollment_id",
+        "summary": "DELETE /api/student/scenarios/:enrollment_id",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L61. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 61,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      },
+      "get": {
+        "operationId": "get__api_student_scenarios_enrollment_id",
+        "summary": "GET /api/student/scenarios/:enrollment_id",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L52. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 52,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "put__api_student_scenarios_enrollment_id",
+        "summary": "PUT /api/student/scenarios/:enrollment_id",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L49. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 49,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/student/scenarios/{enrollment_id}/actual": {
+      "post": {
+        "operationId": "post__api_student_scenarios_enrollment_id_actual",
+        "summary": "POST /api/student/scenarios/:enrollment_id/actual",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L85. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 85,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Compatibility route deliberately rejects this operation"
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/student/scenarios/{enrollment_id}/plan": {
+      "patch": {
+        "operationId": "patch__api_student_scenarios_enrollment_id_plan",
+        "summary": "PATCH /api/student/scenarios/:enrollment_id/plan",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L71. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 71,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Requested-With",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Custom header for cookie-authenticated writes, conventionally XMLHttpRequest."
+          }
+        ]
+      }
+    },
+    "/api/student/scenarios/{enrollment_id}/prediction": {
+      "get": {
+        "operationId": "get__api_student_scenarios_enrollment_id_prediction",
+        "summary": "GET /api/student/scenarios/:enrollment_id/prediction",
+        "description": "Access: student. Registration: https://github.com/GraduationGroup101/EduFusion-AI/blob/d74dc9b81365adc4945161959b4f6cd13b6308ad/backend/src/routes/student.js#L89. Follow whole-router middleware and referenced validators for branch-specific payload and status rules.",
+        "tags": [
+          "student"
+        ],
+        "x-source": "backend/src/routes/student.js",
+        "x-source-line": 89,
+        "x-access": "student",
+        "security": [
+          {
+            "secureSession": []
+          },
+          {
+            "developmentSession": []
+          }
+        ],
+        "responses": {
+          "2XX": {
+            "description": "Successful branch-specific response. See implementation and endpoint reference; unconstrained JSON is intentional.",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "default": {
+            "description": "Branch-specific validation, identity, state or dependency error. See error-handling reference."
+          }
+        },
+        "parameters": [
+          {
+            "name": "enrollment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
