@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Bot, Send, Trash2, User, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Bot, Paperclip, Send, Trash2, Upload, User, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { chatbotService } from '../services/api';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -43,10 +43,10 @@ export default function ChatbotPage() {
   const user = useAuth()?.user;
   const identity = user?.id_student != null ? `student:${user.id_student}` : `user:${user?.id ?? 'signed-out'}`;
   // A new account gets an entirely new component, including in-flight state.
-  return <ChatbotWorkspace key={identity} identity={identity} />;
+  return <ChatbotWorkspace key={identity} identity={identity} learner={user?.role === 'learner'} />;
 }
 
-function ChatbotWorkspace({ identity }) {
+function ChatbotWorkspace({ identity, learner = false }) {
   const [sessionId] = useState(() => sessionFor(identity));
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -54,7 +54,7 @@ function ChatbotWorkspace({ identity }) {
   const [documents, setDocuments] = useState([]);
   const [sharedDocuments, setSharedDocuments] = useState([]);
   const [selected, setSelected] = useState([]);
-  const [lectureId, setLectureId] = useState('');
+  const [panelOpen, setPanelOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -65,6 +65,7 @@ function ChatbotWorkspace({ identity }) {
   const sending = useRef(null);
   const inputRef = useRef(null);
   const messagesRef = useRef(null);
+  const panelButtonRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -83,6 +84,13 @@ function ChatbotWorkspace({ identity }) {
   }, []);
 
   useEffect(() => { messagesRef.current?.scrollTo?.({ top: messagesRef.current.scrollHeight }); }, [messages]);
+  // The composer grows with the question, up to a few lines, then scrolls.
+  useEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = 'auto';
+    box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
+  }, [input]);
 
   async function submitTurn(turn) {
     if (busy.current || historyLoading || uploading) return;
@@ -158,50 +166,39 @@ function ChatbotWorkspace({ identity }) {
     finally { busy.current = false; setUploading(false); }
   }
 
-  return <div className="chat-workspace flex flex-col h-full">
-    <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-border/50">
-      <div className="flex items-center gap-3"><Bot className="text-secondary" /><div>
+  const selectedDocuments = selected.map(id => documents.find(doc => doc.id === id)).filter(Boolean);
+  const prompts = learner ? LEARNER_PROMPTS : STUDENT_PROMPTS;
+  const changeMode = value => {
+    setMode(value);
+    // Choosing "My documents" opens the library so documents can be picked at once.
+    setPanelOpen(value === 'documents');
+  };
+  const closePanel = useCallback(({ restoreFocus = true } = {}) => {
+    setPanelOpen(false);
+    if (restoreFocus) panelButtonRef.current?.focus();
+  }, []);
+
+  return <div className="chat-workspace">
+    <header className="chat-header">
+      <div className="flex min-w-0 items-center gap-3"><Bot className="shrink-0 text-secondary" aria-hidden="true" /><div className="min-w-0">
         <h1 className="font-display font-semibold text-light-accent">Academic Chatbot</h1>
         <p className="text-xs text-accent/60">Learn in Arabic or English</p>
       </div></div>
       <div className="flex items-center gap-3"><StatusBadge status={serviceStatus}>{{ checking: 'Checking service', online: 'Online', offline: 'Offline', restricted: 'Access unavailable' }[serviceStatus]}</StatusBadge>
-        <button onClick={clearChat} disabled={loading || uploading || historyLoading} className="flex items-center gap-1 text-sm"><Trash2 size={16} />Clear</button>
+        <button type="button" onClick={clearChat} disabled={loading || uploading || historyLoading} className="chat-tool"><Trash2 size={16} aria-hidden="true" />Clear</button>
       </div>
-    </div>
-    {serviceStatus === 'offline' && <div role="status" className="px-6 py-3 border-b border-border/50 text-sm flex flex-wrap gap-3 items-center">
+    </header>
+    {serviceStatus === 'offline' && <div role="status" className="chat-notice">
       <p>The connection is unavailable. Your questions stay here.</p>
       <button type="button" className="underline" onClick={connection.check}>Check connection</button>
     </div>}
-    <div className="px-6 py-3 border-b border-border/50 space-y-3 text-sm">
-      <label>Conversation mode <select aria-label="Conversation mode" disabled={loading || uploading} value={mode} onChange={e => setMode(e.target.value)} className="bg-surface border border-border rounded p-2 ml-2">
-        <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
-      </select></label>
-      {mode === 'documents' && <div className="space-y-2">
-        <label className="block">Add a personal document (text PDF, TXT, MD, JSON; up to 2 MB)
-          <input aria-label="Upload document" type="file" accept=".pdf,.txt,.md,.json" disabled={loading || uploading} className="block mt-1 max-w-full" onChange={e => {
-            const file = e.target.files?.[0]; e.target.value = '';
-            if (!file) return;
-            if (file.size > 2 * 1024 * 1024) return toast.error('Maximum file size is 2 MB');
-            documentOperation(() => chatbotService.upload(file));
-          }} />
-        </label>
-        <p>Select up to 20 documents, or leave all unchecked to search your library.</p>
-        <div className="max-h-32 overflow-y-auto">{documents.map(doc => <div key={doc.id} className="flex justify-between gap-2">
-          <label dir="auto"><input type="checkbox" disabled={loading || uploading || (!selected.includes(doc.id) && selected.length >= 20)} checked={selected.includes(doc.id)} onChange={e => setSelected(ids => e.target.checked ? [...ids, doc.id] : ids.filter(id => id !== doc.id))} /> {doc.title}</label>
-          <button aria-label={`Delete ${doc.title}`} disabled={loading || uploading} onClick={() => documentOperation(() => chatbotService.deleteDocument(doc.id))}><Trash2 size={16} /></button>
-        </div>)}</div>
-        <div className="flex flex-wrap gap-2"><input aria-label="Saved lecture job ID" value={lectureId} onChange={e => setLectureId(e.target.value)} placeholder="Saved lecture job ID" className="bg-surface border border-border rounded p-2" />
-          <button disabled={loading || uploading || !lectureId.trim()} onClick={() => documentOperation(() => chatbotService.importLecture(lectureId.trim()))}>Import my saved transcript</button>
-        </div>
-        {uploading && <p role="status">Processing document…</p>}
-      </div>}
-    </div>
-    <div ref={messagesRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-5" aria-live="polite">
+    <div ref={messagesRef} className="chat-messages" aria-live="polite">
       {historyLoading && <p role="status">Loading your conversation…</p>}
       {!historyLoading && messages.length === 0 && <div className="chat-empty text-center">
         <BrandMark className="w-16 h-16 mx-auto mb-4" /><h2 className="font-display text-xl">What would you like to know?</h2>
-        <p className="text-sm mt-2">Ask an educational question, use your documents, or check your own academic progress.</p>
-        <div className="prompt-grid">{['Am I at risk in any of my courses?', 'Explain Newton’s second law.', 'اشرح لي مفهوم الاشتقاق'].map(prompt => <button key={prompt} onClick={() => { setInput(prompt); inputRef.current?.focus(); }}>{prompt}</button>)}</div>
+        <p className="text-sm mt-2">{learner ? 'Ask an educational question, or attach your notes and saved lectures to ask about them.'
+          : 'Ask an educational question, use your documents, or check your own academic progress.'}</p>
+        <div className="prompt-grid">{prompts.map(prompt => <button type="button" key={prompt} dir="auto" onClick={() => { setInput(prompt); inputRef.current?.focus(); }}>{prompt}</button>)}</div>
       </div>}
       {messages.map(message => <div key={message.id} className={`flex gap-3 ${message.role === 'user' ? 'flex-row-reverse' : ''}`}>
         {message.role === 'user' ? <User className="shrink-0" /> : <Bot className="shrink-0 text-secondary" />}
@@ -215,9 +212,101 @@ function ChatbotWorkspace({ identity }) {
       </div>)}
       {loading && <p role="status">The assistant is preparing your answer…</p>}
     </div>
-    <form onSubmit={sendMessage} className="px-6 py-4 border-t border-border/50 flex gap-3">
-      <textarea aria-label="Your question" dir="auto" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={2000} rows={2} placeholder="Type your question..." className="flex-1 min-w-0 bg-surface border border-border rounded-xl p-3" onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sendMessage(); } }} />
-      <button aria-label="Send question" type="submit" disabled={!input.trim() || loading || uploading || historyLoading} className="rounded-xl px-3 bg-secondary text-white disabled:opacity-40"><Send size={20} /></button>
+    <form onSubmit={sendMessage} className="chat-composer">
+      {panelOpen && mode === 'documents' && <DocumentPanel documents={documents} selected={selected} setSelected={setSelected}
+        disabled={loading || uploading} uploading={uploading} onClose={closePanel} toggleRef={panelButtonRef}
+        onUpload={file => documentOperation(() => chatbotService.upload(file))}
+        onDelete={doc => documentOperation(() => chatbotService.deleteDocument(doc.id))}
+        onImport={id => documentOperation(() => chatbotService.importLecture(id))} />}
+      <div className="chat-toolbar">
+        <select aria-label="Conversation mode" disabled={loading || uploading} value={mode} onChange={e => changeMode(e.target.value)} className="chat-mode">
+          <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
+        </select>
+        {mode === 'documents' && <button type="button" ref={panelButtonRef} className={`chat-tool ${panelOpen ? 'is-open' : ''}`}
+          aria-expanded={panelOpen} aria-controls="chat-documents" onClick={() => setPanelOpen(open => !open)}>
+          <Paperclip size={16} aria-hidden="true" />Documents{selected.length > 0 && <span className="chat-count">{selected.length}</span>}
+        </button>}
+        {mode === 'documents' && selectedDocuments.length > 0 && <ul className="chat-chips" aria-label="Selected documents">
+          {selectedDocuments.map(doc => <li key={doc.id} className="chat-chip"><span dir="auto" className="truncate">{doc.title}</span>
+            <button type="button" aria-label={`Remove ${doc.title}`} disabled={loading || uploading}
+              onClick={() => setSelected(ids => ids.filter(id => id !== doc.id))}><X size={13} aria-hidden="true" /></button></li>)}
+        </ul>}
+        {mode === 'documents' && !selectedDocuments.length && !panelOpen && <span className="chat-scope">Searching your whole library</span>}
+        {uploading && <span role="status" className="chat-scope">Processing document…</span>}
+      </div>
+      <div className="chat-input-row">
+        <textarea aria-label="Your question" dir="auto" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={2000} rows={1}
+          placeholder="Type your question..." className="chat-input"
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sendMessage(); } }} />
+        <button aria-label="Send question" type="submit" disabled={!input.trim() || loading || uploading || historyLoading} className="chat-send"><Send size={19} aria-hidden="true" /></button>
+      </div>
     </form>
+  </div>;
+}
+
+const STUDENT_PROMPTS = ['Am I at risk in any of my courses?', 'Explain Newton’s second law.', 'اشرح لي مفهوم الاشتقاق'];
+// Public learners have no academic record, so their suggestions stay on learning.
+const LEARNER_PROMPTS = ['Explain Newton’s second law.', 'Summarise how photosynthesis works.', 'اشرح لي مفهوم الاشتقاق'];
+
+// The personal document library, opened from the composer. It floats above the
+// composer so choosing documents never pushes the conversation out of view.
+function DocumentPanel({ documents, selected, setSelected, disabled, uploading, onClose, toggleRef, onUpload, onDelete, onImport }) {
+  const panel = useRef(null);
+  const [lectureId, setLectureId] = useState('');
+  const [room, setRoom] = useState(null);
+  useEffect(() => { panel.current?.focus(); }, []);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const composer = panel.current?.parentElement?.getBoundingClientRect();
+      const scroller = panel.current?.closest('#workspace-content')?.getBoundingClientRect();
+      if (composer) setRoom(Math.max(160, Math.floor(composer.top - (scroller?.top ?? 0) - 12)));
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+  useEffect(() => {
+    const outside = event => {
+      if (panel.current?.contains(event.target) || toggleRef.current?.contains(event.target) || event.target.closest?.('.chat-toolbar')) return;
+      onClose({ restoreFocus: false });
+    };
+    document.addEventListener('mousedown', outside);
+    return () => document.removeEventListener('mousedown', outside);
+  }, [onClose, toggleRef]);
+  return <div id="chat-documents" ref={panel} role="dialog" aria-label="Your documents" tabIndex={-1} className="chat-panel" style={room ? { maxHeight: `min(${room}px, 460px)` } : undefined}
+    onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }}>
+    <div className="chat-panel-head">
+      <div><p className="font-semibold text-light-accent">Your documents</p>
+        <p className="text-xs text-light-accent/60">Select up to 20, or leave all unselected to search your whole library.</p></div>
+      <button type="button" className="icon-button" aria-label="Close documents" onClick={() => onClose()}><X size={17} aria-hidden="true" /></button>
+    </div>
+    <ul className="chat-panel-list">
+      {!documents.length && <li className="text-sm text-light-accent/60">No documents yet. Upload a text PDF, TXT, MD or JSON file.</li>}
+      {documents.map(doc => <li key={doc.id} className="chat-doc">
+        <label dir="auto"><input type="checkbox" disabled={disabled || (!selected.includes(doc.id) && selected.length >= 20)} checked={selected.includes(doc.id)}
+          onChange={e => setSelected(ids => e.target.checked ? [...ids, doc.id] : ids.filter(id => id !== doc.id))} /> {doc.title}</label>
+        <button type="button" className="icon-button" aria-label={`Delete ${doc.title}`} disabled={disabled} onClick={() => onDelete(doc)}><Trash2 size={15} aria-hidden="true" /></button>
+      </li>)}
+    </ul>
+    <div className="chat-panel-foot">
+      <label className={`chat-upload ${disabled ? 'is-disabled' : ''}`}><Upload size={16} aria-hidden="true" />Upload a document
+        <input aria-label="Upload document" type="file" accept=".pdf,.txt,.md,.json" disabled={disabled} className="sr-only" onChange={e => {
+          const file = e.target.files?.[0]; e.target.value = '';
+          if (!file) return;
+          if (file.size > 2 * 1024 * 1024) return toast.error('Maximum file size is 2 MB');
+          onUpload(file);
+        }} />
+      </label>
+      <span className="text-xs text-light-accent/55">Text PDF, TXT, MD or JSON, up to 2 MB.</span>
+      <details className="chat-import">
+        <summary>Import a saved lecture transcript</summary>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input aria-label="Saved lecture job ID" value={lectureId} onChange={e => setLectureId(e.target.value)} placeholder="Saved lecture job ID" className="chat-field"
+            onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (!disabled && lectureId.trim()) onImport(lectureId.trim()); }} />
+          <button type="button" className="chat-tool" disabled={disabled || !lectureId.trim()} onClick={() => onImport(lectureId.trim())}>Import my saved transcript</button>
+        </div>
+      </details>
+      {uploading && <p role="status" className="text-xs">Processing document…</p>}
+    </div>
   </div>;
 }

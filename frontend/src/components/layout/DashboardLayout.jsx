@@ -6,6 +6,7 @@ import Brand from "../Brand";
 import BrandedLoader from "../ui/BrandedLoader";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { useAuth } from "../../context/AuthContext";
+import { LearnerTourProvider } from "../onboarding/LearnerTour";
 
 const titles = {
   "/dashboard": "Overview",
@@ -28,6 +29,8 @@ export default function DashboardLayout() {
   const { user } = useAuth();
   const title = titles[pathname.replace(/\/+$/, "")] || "Overview";
   return (
+    // The tour exists only for public learners; other roles never mount it.
+    <LearnerTourProvider enabled={user?.role === "learner"} user={user}>
     <div className="workspace-shell flex h-dvh bg-primary">
       <a href="#workspace-content" className="skip-link">
         Skip to content
@@ -56,6 +59,7 @@ export default function DashboardLayout() {
             aria-label="Open navigation"
             aria-expanded={mobileNavOpen}
             aria-controls="workspace-navigation"
+            data-tour="menu"
           >
             <Menu size={21} />
           </button>
@@ -93,5 +97,6 @@ export default function DashboardLayout() {
         </main>
       </div>
     </div>
+    </LearnerTourProvider>
   );
 }
