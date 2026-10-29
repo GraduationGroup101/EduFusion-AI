@@ -69,6 +69,8 @@ before(async () => {
         explanation: [], recommended_action: 'No action needed', model_confidence: { day_of_course: 60 },
         data_completeness: { completeness_pct: 50 } }));
     }
+    if(String(url).endsWith('/generate') && providerMode.startsWith('quiz-')) return new Response(JSON.stringify({success:true,filename:'notes.txt',
+      questions:providerMode==='quiz-text'?'\n\n[ Multiple Choice Questions ]\n\nQ1: What do plants make from light?\nA) Sugar\nB) Salt\nC) Iron\nD) Sand\nAnswer: A':'Q1 without the documented layout'}));
     if(providerMode==='fail') return new Response(JSON.stringify({error:'provider failed'}),{status:503});
     if(providerMode==='unauthorized') return new Response('{}',{status:401});
     if(String(url).endsWith('/jobs') && options.method==='POST') return new Response(JSON.stringify({job_id:'owned-job',status:'queued'}),{status:202});
@@ -457,6 +459,7 @@ test('question upload validates multipart size, file types and counts before gen
   assert.equal(response.status,400);assert.equal(providerCalls.length,0);
   response=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
   assert.equal(response.status,200);assert.equal(providerCalls.at(-1).options.body.get('num_mcq'),'1');
+  assert.equal(providerCalls.at(-1).options.body.has('difficulty'),false);
   providerCalls=[];
   for(const [name,count] of [['notes.doc','1'],['notes.ppt','1'],['notes.txt','11'],['notes.txt','50'],['notes.txt','-1'],['notes.txt','1.5']]) {
     const rejected=await request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:name}).field('num_mcq',count).field('num_tf','0').field('num_essay','0');
@@ -467,6 +470,40 @@ test('question upload validates multipart size, file types and counts before gen
     assert.equal(boundary.status,status);
   }
 
+});
+test('question upload forwards only known difficulty and language options',async()=>{
+  // A separate account keeps these requests out of the student's burst budget.
+  const auth=await adminToken();providerCalls=[];
+  const upload=(fields)=>{
+    let call=request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
+    for(const [key,value] of Object.entries(fields)) call=call.field(key,value);
+    return call;
+  };
+  const response=await upload({difficulty:'hard',language:'ar'});
+  assert.equal(response.status,200);
+  assert.equal(providerCalls.at(-1).options.body.get('difficulty'),'hard');
+  assert.equal(providerCalls.at(-1).options.body.get('language'),'ar');
+  providerCalls=[];
+  for(const fields of [{difficulty:'extreme'},{difficulty:'HARD'},{difficulty:''},{language:'fr'},{language:'AR'}]) {
+    const rejected=await upload(fields);
+    assert.equal(rejected.status,400);assert.equal(providerCalls.length,0);
+  }
+});
+test('question generation adds a practice quiz only when the text matches the documented layout',async()=>{
+  const auth=await adminToken();
+  const upload=()=>request(server).post('/api/question-generator/generate').set(auth).attach('file',Buffer.from('notes'),{filename:'notes.txt'}).field('num_mcq','1').field('num_tf','0').field('num_essay','0');
+  try {
+    providerMode='quiz-text';
+    let response=await upload();
+    assert.equal(response.status,200);
+    assert.match(response.body.questions,/Q1: What do plants make/);
+    assert.deepEqual(response.body.quiz.questions.map(({type,prompt,choices,answer_index})=>({type,prompt,choices,answer_index})),
+      [{type:'mcq',prompt:'What do plants make from light?',choices:['Sugar','Salt','Iron','Sand'],answer_index:0}]);
+    providerMode='quiz-malformed';
+    response=await upload();
+    assert.equal(response.status,200);assert.equal(response.body.quiz,null);
+    assert.equal(response.body.questions,'Q1 without the documented layout');
+  } finally { providerMode='ok'; }
 });
 
 const protectedSnapshot = async () => {
