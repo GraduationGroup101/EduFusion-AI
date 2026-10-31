@@ -251,15 +251,30 @@ def validate_registry(root, ops, *, require_idle):
         ops.fail("lecture_snapshot_cache_invalid")
 
 
-def file_inventory(source, ops, deadline):
+def reject_entry(ops, diagnostic, *, phase, relative_path, entry_type):
+    # Paths stay in root-private evidence, never in journal/error strings.
+    if diagnostic is not None:
+        ops.private_json(diagnostic, {"phase": phase, "relative_path": relative_path,
+                                    "entry_type": entry_type}, exclusive=True)
+    ops.fail("lecture_snapshot_links_or_special_files_denied")
+
+
+def file_inventory(source, ops, deadline, diagnostic=None):
     total, count = 0, 0
     for path in source.rglob("*"):
         if time.monotonic() > deadline:
             ops.fail("lecture_snapshot_time_limit")
-        mode = path.lstat().st_mode
-        if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
-            ops.fail("lecture_snapshot_links_or_special_files_denied")
-        total += path.lstat().st_size if stat.S_ISREG(mode) else 0
+        info = path.lstat()
+        mode = info.st_mode
+        kind = ("symlink" if stat.S_ISLNK(mode) else "fifo" if stat.S_ISFIFO(mode)
+                else "socket" if stat.S_ISSOCK(mode) else "block_device" if stat.S_ISBLK(mode)
+                else "character_device" if stat.S_ISCHR(mode) else "special")
+        if stat.S_ISREG(mode) and info.st_nlink > 1:
+            kind = "hardlink"
+        if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)) or kind == "hardlink":
+            reject_entry(ops, diagnostic, phase="source_inventory",
+                         relative_path=str(path.relative_to(source)), entry_type=kind)
+        total += info.st_size if stat.S_ISREG(mode) else 0
         count += 1
         if count > MAX_FILES or total > MAX_BYTES:
             ops.fail("lecture_snapshot_size_limit")
@@ -281,7 +296,8 @@ def take_snapshot(source, destination, metadata, ops, *, require_idle):
     destination.mkdir(mode=0o700)
     end = time.monotonic() + SNAPSHOT_SECONDS
     validate_registry(source, ops, require_idle=require_idle)
-    size = file_inventory(source, ops, end)
+    diagnostic = destination / "rejection.json"
+    size = file_inventory(source, ops, end, diagnostic)
     if shutil.disk_usage(destination).free < size * 4 + 256 * 1024 ** 2:
         ops.fail("lecture_snapshot_insufficient_space")
     archive = destination / "state.tar"
@@ -289,7 +305,10 @@ def take_snapshot(source, destination, metadata, ops, *, require_idle):
         if time.monotonic() > end:
             ops.fail("lecture_snapshot_time_limit")
         if not (member.isfile() or member.isdir()):
-            ops.fail("lecture_snapshot_links_or_special_files_denied")
+            kind = ("symlink" if member.issym() else "hardlink" if member.islnk()
+                    else "fifo" if member.isfifo() else "device" if member.isdev() else "special")
+            reject_entry(ops, diagnostic, phase="archive_creation",
+                         relative_path=member.name, entry_type=kind)
         member.uname = member.gname = ""
         return member
     class BoundedReader:

@@ -280,6 +280,53 @@ class LectureSnapshotTests(unittest.TestCase):
                 with self.assertRaises(release.ReleaseDenied):lecture.validate_registry(root,release,require_idle=True)
                 self.assertEqual(path.read_text(),data)
 
+    def test_rejected_source_types_record_private_path_and_fail_closed(self):
+        for kind, mode, links in [("symlink", stat.S_IFLNK, 1), ("fifo", stat.S_IFIFO, 1),
+                                  ("socket", stat.S_IFSOCK, 1), ("hardlink", stat.S_IFREG, 2)]:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); source = root / "live"; source.mkdir()
+                entry = source / "private-entry"; entry.write_bytes(b"preserve me")
+                evidence = root / "rejection.json"
+                original = Path.lstat
+                def fake(path, *args, **kwargs):
+                    if path == entry:
+                        return Mock(st_mode=mode, st_nlink=links, st_size=11)
+                    return original(path, *args, **kwargs)
+                with patch.object(Path, "lstat", fake):
+                    with self.assertRaisesRegex(release.ReleaseDenied, "^lecture_snapshot_links_or_special_files_denied$"):
+                        lecture.file_inventory(source, release, float("inf"), evidence)
+                self.assertEqual(json.loads(evidence.read_text()),
+                                 {"phase": "source_inventory", "relative_path": "private-entry", "entry_type": kind})
+                self.assertEqual(entry.read_bytes(), b"preserve me")
+                if os.name == "posix": self.assertEqual(evidence.stat().st_mode & 0o777, 0o600)
+
+    def test_archive_rejection_records_creation_phase(self):
+        import tarfile
+        for kind, code in [("symlink", tarfile.SYMTYPE), ("hardlink", tarfile.LNKTYPE),
+                           ("fifo", tarfile.FIFOTYPE)]:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory); source = root / "live"; source.mkdir()
+                member = tarfile.TarInfo("private-entry"); member.type = code
+                with patch.object(lecture, "validate_registry"), patch.object(tarfile.TarFile, "gettarinfo", return_value=member):
+                    with self.assertRaisesRegex(release.ReleaseDenied, "^lecture_snapshot_links_or_special_files_denied$"):
+                        lecture.take_snapshot(source, root / "backup", {}, release, require_idle=True)
+                evidence = json.loads((root / "backup" / "rejection.json").read_text())
+                self.assertEqual(evidence, {"phase": "archive_creation", "relative_path": "private-entry", "entry_type": kind})
+                self.assertFalse((root / "backup" / "manifest.json").exists())
+
+    def test_snapshot_guard_failure_preserves_reason_and_rolls_back(self):
+        docker = FakeDocker()
+        with tempfile.TemporaryDirectory() as directory:
+            error, receipts, source, _, mocks = self.execute(
+                docker, directory, snapshot_error=release.ReleaseDenied("lecture_snapshot_links_or_special_files_denied"))
+            self.assertEqual(str(error), "candidate_failed_rollback_verified")
+            self.assertEqual(docker.current["Spec"], service()["Spec"])
+            self.assertFalse((source / lecture.MARKER).exists())
+            failure = json.loads((receipts / "failure.json").read_text())
+            self.assertEqual(failure["failure_reason"], "lecture_snapshot_links_or_special_files_denied")
+            self.assertFalse(failure["live_data_restored"])
+            mocks[6].assert_not_called()
+
     def test_complete_snapshot_round_trip_preserves_bytes_and_private_manifest(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);live=root/'live';live.mkdir()

@@ -1,0 +1,15 @@
+{
+  "status": "proposal_requires_operator_approval",
+  "service": "edufusion-staginglecture-o3not2",
+  "environment": {
+    "YTDLP_MAX_DURATION_SECONDS": "7200",
+    "JOB_RATE_GLOBAL": "60",
+    "JOB_RATE_PER_USER": "6",
+    "JOB_MAX_ACTIVE": "3"
+  },
+  "preserve": {
+    "YTDLP_MAX_DOWNLOAD_BYTES": "209715200"
+  },
+  "failed_commit": "014488c4bfaa150e69e9663e2447096715665342",
+  "failed_release": "f74d14fa7af349708942411161213639"
+}

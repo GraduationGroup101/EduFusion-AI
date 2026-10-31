@@ -1,0 +1,18 @@
+{
+  "installed_artifacts": {
+    "/usr/local/lib/edufusion-staging-cicd/guarded_release.py": "20d7b874e1753e0466b662a2ed8530b3884ad53f763cdeb27f140d64363b858b",
+    "/usr/local/lib/edufusion-staging-cicd/lecture_snapshot.py": "fa474330d98c3a44bfaa686d39d25580a20a73b37eb143817cedc37efee55387",
+    "/usr/local/lib/edufusion-staging-cicd/dokploy_pin.py": "8214b58534e1e179da13b98f4b17dbe6f618dd9863ff4f79bb07441d1811c29f",
+    "/usr/local/lib/edufusion-staging-cicd/public_smoke.py": "eb07060b60528c5efbfc650459e9da18ec123dcde1ecaacb340377713103c2b1",
+    "/usr/local/lib/edufusion-staging-cicd/github_app_token.py": "364a1d15831a784bf31ae6fc7f1add2225628727066ad410000bab085e1abb28",
+    "/var/lib/edufusion-staging-cicd/attempts/lecture/014488c4bfaa150e69e9663e2447096715665342/attempt.json": "6cbd07e8179cafeda517161e40d83351a3d941c0b41e1bc1e7502bf6ddc4bea6",
+    "/var/lib/edufusion-staging-cicd/attempts/lecture/014488c4bfaa150e69e9663e2447096715665342/failure.json": "2d9df519995f9ae5d882cfea84e16f0971ec8ca91d00ca8aa0d21d5b537c1e70",
+    "/var/lib/edufusion-staging-cicd/attempts/lecture/014488c4bfaa150e69e9663e2447096715665342/previous-service.json": "7c7dab417d46e33824fb0f15a7d2c2ca47c388688122be0779024f85641c43cc",
+    "/var/lib/edufusion-staging-cicd/attempts/lecture/014488c4bfaa150e69e9663e2447096715665342/maintenance.json": "2fdbc35c834b3bf18f54664e8f66721267b6f27b6ab2ace5101197cb8769ec87",
+    "/var/lib/edufusion-staging-cicd/lecture-accepted.json": "0bc0329d9f2dfcca7467a94f2fa7dd8dff153c368c0cba2d3a8ce7a839299d84"
+  },
+  "accepted_commit": "00deb343cf442079b64b0e5b0f24898813e26d2a",
+  "accepted_image": "sha256:050c722e8743b3c632239c9b84e7c3100885f2e07b80c5cd597da69e1550c700",
+  "observed_main": "014488c4bfaa150e69e9663e2447096715665342",
+  "previous_snapshot_sha256": "74e83b2c6330e8fa86af30f0302388d2c8fa1ebefb21c69e19e691e96dd27dd3"
+}
