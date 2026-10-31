@@ -86,8 +86,8 @@ def other_containers(docker):
     return result
 
 
-def inventory(source):
-    life.file_inventory(source, c, time.monotonic() + 30)
+def inventory(source, diagnostic=None):
+    life.file_inventory(source, c, time.monotonic() + 30, diagnostic)
     return {str(p.relative_to(source)): {"sha256": filehash(p), "mode": stat.S_IMODE(p.stat().st_mode),
                                        "uid": p.stat().st_uid, "gid": p.stat().st_gid}
             for p in source.rglob("*") if p.is_file() and p.name != life.MARKER}
@@ -147,7 +147,7 @@ class Context:
         check(other_containers(self.docker) == self.plan["other_containers"], "other_container_changed")
 
     def data_inventory(self, source):
-        return inventory(source)
+        return inventory(source, self.root / "source-rejection.json")
 
     def verify_runtime(self, runtime, candidate):
         probe = feature_probe(runtime)
@@ -220,7 +220,7 @@ def prepare(root, policy, docker):
             "original_spec_sha256": digest(original), "candidate_spec_sha256": digest(candidate),
             "baseline_file_sha256": filehash(BASELINE), "backup": str(backup),
             "other_services": other_services(docker), "other_containers": other_containers(docker),
-            "protected_files": protected_files(), "data_inventory": inventory(source),
+            "protected_files": protected_files(), "data_inventory": inventory(source, root / "preflight-rejection.json"),
             "operator_files": {name: filehash(root / name) for name in ("lecture_limits_engine.py", "lecture_limits_operator.py", "lecture_limits_artifacts.json")},
             "expected_volume": life.VOLUME, "runtime_limits": FLAGS,
             "observed_main": "014488c4bfaa150e69e9663e2447096715665342",

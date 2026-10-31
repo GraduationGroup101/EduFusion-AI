@@ -38,6 +38,8 @@ def owns(spec, original, candidate, life):
 def execute(docker, policy, baseline, original, candidate, receipt_dir, context, *, ops, life):
     if candidate != candidate_spec(original):
         ops.fail("unreviewed_configuration_delta")
+    if not policy.get("enabled") or not policy.get("legacy_connections_safe"):
+        ops.fail("lecture_policy_gate_closed")
     if not life.policy_supported(policy):
         ops.fail("lecture_snapshot_lifecycle_unavailable")
     service = docker.service(SERVICE)

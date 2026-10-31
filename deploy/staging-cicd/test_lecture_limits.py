@@ -138,7 +138,7 @@ class ConfigurationRolloutTests(unittest.TestCase):
             restore_baseline=restore, current_baseline=lambda: state["baseline"])
         error = receipt = None
         try:
-            receipt = engine.execute(docker, {"pin_writer": ["pin", "lecture"]}, baseline,
+            receipt = engine.execute(docker, {"enabled": True, "legacy_connections_safe": True, "pin_writer": ["pin", "lecture"]}, baseline,
                 original, candidate, receipts, context, ops=ops, life=life)
         except BaseException as exc:
             error = exc
@@ -165,6 +165,12 @@ class ConfigurationRolloutTests(unittest.TestCase):
         with self.assertRaisesRegex(Denied, "unreviewed_configuration_delta"):
             engine.execute(docker, {}, {}, original, candidate, None, None, ops=ops, life=None)
         self.assertEqual(docker.updates, [])
+
+    def test_closed_policy_gate_is_denied_before_service_access(self):
+        for policy in ({}, {"enabled": True}, {"legacy_connections_safe": True}):
+            with self.subTest(policy=policy), self.assertRaisesRegex(Denied, "lecture_policy_gate_closed"):
+                engine.execute(None, policy, {}, original_spec(), engine.candidate_spec(original_spec()),
+                               None, None, ops=types.SimpleNamespace(fail=fail), life=None)
 
     def test_duplicate_environment_key_is_rejected(self):
         original = original_spec()
