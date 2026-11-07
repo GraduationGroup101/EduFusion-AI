@@ -5,6 +5,7 @@ const { randomUUID } = require('node:crypto');
 const http = require('node:http');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
+const path = require('node:path');
 const request = require('supertest');
 const db = require('../src/db');
 const learning = require('../src/lectureStudy/database');
@@ -99,7 +100,7 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
       await t.test('disabled worker exits without connecting, and reconciliation/shutdown never executes inference', async () => {
         const childEnv = { ...process.env, PRIVATE_BETA_STUDY_ENABLED: 'false', PRIVATE_BETA_ENABLED: 'false',
           DATABASE_URL: 'postgresql://synthetic@127.0.0.1:9/not_a_database', LEARNING_DATABASE_URL: 'postgresql://synthetic@127.0.0.1:9/not_learning' };
-        await promisify(execFile)(process.execPath, ['backend/scripts/betaStudyWorker.js', '--once'], { env: childEnv, timeout: 15000, windowsHide: true });
+        await promisify(execFile)(process.execPath, [path.resolve(__dirname, '../scripts/betaStudyWorker.js'), '--once'], { env: childEnv, timeout: 15000, windowsHide: true });
         const owner = await fixture(); await importSource(owner); const before = inferences;
         await worker.cycle(null);
         await worker.cycle(processor, () => false);
