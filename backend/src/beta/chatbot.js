@@ -18,15 +18,15 @@ const turnHash = turn => hash([turn.question, turn.answer, turn.sources, turn.mo
 
 // The service's safe_history checks transitive source lineage. Checking only
 // the response's immediate source IDs would miss revoked conversational context.
-async function authorizeReceipt(req, receipt) {
+async function authorizeReceipt(req, receipt, reader=identity.request) {
   const context = receipt.context;
   const probe = detached(req);
   if (context.kind === 'chat') {
-    const data = await identity.request(probe, '/api/conversations/' + context.conversation);
+    const data = await reader(probe, '/api/conversations/' + context.conversation);
     if (!Array.isArray(data?.turns) || !data.turns.some(turn =>
       turnHash(turn) === context.turn)) throw failure('source_changed');
   } else if (context.kind === 'document') {
-    const data = await identity.request(probe, '/api/documents/' + context.document);
+    const data = await reader(probe, '/api/documents/' + context.document);
     if (data?.id !== context.document) throw failure('source_changed');
   } else if (context.kind !== 'no_source') throw failure('source_changed');
 }
@@ -160,6 +160,7 @@ async function ingest(req, filename, bytes) {
 }
 
 module.exports = { chat, ingest, readResult, send, features,
+  authorizeRecovery:(req,receipt)=>authorizeReceipt(req,receipt,identity.readExisting),
   sendError: (req, res, error) => {
     if (res.destroyed || res.headersSent) return;
     if (error.code?.startsWith('beta_')) return generator.sendError(res, error);

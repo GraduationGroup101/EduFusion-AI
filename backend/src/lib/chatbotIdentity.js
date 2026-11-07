@@ -94,4 +94,13 @@ async function request(req, path, options = {}, shared = false) {
   }
 }
 const sharedRequest = (req, path, options) => request(req, path, options, true);
-module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready };
+async function readExisting(req,path){
+  // Operator recovery must not provision an empty workspace. Only these owned
+  // archive GETs are allowed; ordinary request/provisioning behavior is intact.
+  if(!/^\/api\/(conversations|documents)\/[A-Za-z0-9_-]{1,200}$/.test(path))throw failure('invalid_request');
+  const config=configured();
+  const response=await contact(req,config.base+path,{method:'GET',redirect:'error',
+    headers:{Authorization:`Bearer ${sign(req.user,false,config)}`}},60000,2*1024*1024);
+  return readJson(response).catch(()=>{throw failure('provider_invalid_response');});
+}
+module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready,readExisting };

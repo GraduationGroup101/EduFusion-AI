@@ -1,7 +1,7 @@
 require('./helpers/serviceKeys');
 const assert=require('node:assert/strict');
 const {test,after}=require('node:test');
-const {randomUUID,generateKeyPairSync,sign}=require('node:crypto');
+const {randomUUID,generateKeyPairSync,sign,createHash}=require('node:crypto');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
@@ -126,6 +126,14 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
         assert.equal((await apply(id,plan,key)).status,200);
         assert.equal((await call(admin,'post','/cases/'+id+'/apply',{plan_id:plan,confirm:'RESOLVE '+id,reason:'Different operator request'},key)).status,409);
       });
+      await t.test('a duplicate paused before plan validation recovers its concurrently committed command',async()=>{
+        const owner=await fixture('document_generation','reserved'),id=await opened(owner),plan=await planFor(id,'release_no_work'),key=randomUUID(),query=remote.query;
+        let entered,release,paused=false;const reached=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});
+        remote.query=async(kind,sql,params)=>{if(!paused&&kind==='primary'&&sql.includes('beta_operator_read')&&params?.[1]==='case'){paused=true;entered();await gate;}return query(kind,sql,params);};
+        try{const waiting=apply(id,plan,key).then(r=>r);await reached;const winner=await apply(id,plan,key);release();
+          assert.equal(winner.status,200,JSON.stringify(winner.body));assert.equal((await waiting).status,200);assert.equal((await balance(owner)).reserved_units,0);
+        }finally{release();remote.query=query;}
+      });
       await t.test('a signature cannot manufacture a post-dispatch no-work guarantee',async()=>{
         const owner=await fixture(),id=await opened(owner),plan=await planFor(id,'release_no_work');
         const response=await apply(id,plan);assert.equal(response.status,409,JSON.stringify(response.body));assert.equal(response.body.code,'beta_operator_no_work_unproven');
@@ -247,6 +255,39 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
         global.fetch=async()=>Response.json({protocol:1,operation_id:randomUUID(),feature:'visual_source',video_id:'abcdefghijk',duration_seconds:600,status:'done',job:{id:'a'.repeat(32),video_id:'abcdefghijk'}});
         try{const probe=await call(admin,'post','/cases/'+id+'/probe',{reason});assert.equal(probe.body.classification,'inconsistent');assert.equal((await balance(owner)).reserved_units,1);}
         finally{global.fetch=fetch;}
+        const saved=await fixture('visual_source');
+        await ledger.transition({participantId:saved.participantId,operationId:saved.operation.id,action:'commit',receipt:{status:200,body:{id:saved.operation.id.replaceAll('-',''),status:'done'}}});
+        const cid=await opened(saved);let available=false;
+        global.fetch=async(_url,options)=>{assert.ok(!options.method||options.method==='GET');return Response.json({protocol:1,operation_id:saved.operation.id,feature:'visual_source',video_id:'abcdefghijk',duration_seconds:600,status:'done',
+          job:{id:saved.operation.id.replaceAll('-',''),video_id:'abcdefghijk',status:available?'completed':'failed'}});};
+        try{
+          assert.equal((await call(admin,'post','/cases/'+cid+'/probe',{reason})).body.classification,'unavailable');
+          available=true;const probe=await call(admin,'post','/cases/'+cid+'/probe',{reason});assert.equal(probe.body.classification,'recoverable');
+          const plan=await planFor(cid,'recover',probe.body);assert.equal((await apply(cid,plan)).status,200);assert.equal((await balance(saved)).committed_units,1);
+        }finally{global.fetch=fetch;}
+      });
+      await t.test('Chatbot archive verification uses canonical GETs without provisioning or paid routes',async()=>{
+        const owner=await fixture('general_message'),identity=require('../src/lib/chatbotIdentity');
+        const turn={question:'What selects paths?',answer:'Routers select paths.',sources:[],mode:'general',created_at:new Date().toISOString()};
+        const turnHash=createHash('sha256').update(JSON.stringify([turn.question,turn.answer,turn.sources,turn.mode,turn.created_at])).digest('hex');
+        await ledger.transition({participantId:owner.participantId,operationId:owner.operation.id,action:'commit',receipt:{status:200,body:{answer:turn.answer},context:{kind:'chat',conversation:'synthetic-conversation',turn:turnHash}}});
+        const id=await opened(owner),rsa=generateKeyPairSync('rsa',{modulusLength:2048}),keyFile=path.join(dir,'synthetic-chatbot.pem');
+        fs.writeFileSync(keyFile,rsa.privateKey.export({type:'pkcs8',format:'pem'}));
+        const names=['CHATBOT_IDENTITY_MODE','CHATBOT_API_URL','CHATBOT_SIGNING_KEY_FILE','CHATBOT_JWT_ISSUER','CHATBOT_JWT_AUDIENCE'];
+        const previous=Object.fromEntries(names.map(name=>[name,process.env[name]])),fetch=global.fetch;let reads=0;
+        Object.assign(process.env,{CHATBOT_IDENTITY_MODE:'rs256',CHATBOT_API_URL:'https://chatbot.synthetic.test',CHATBOT_SIGNING_KEY_FILE:keyFile,
+          CHATBOT_JWT_ISSUER:'https://edufusion.synthetic.test',CHATBOT_JWT_AUDIENCE:'operator-read-fixture'});
+        global.fetch=async(url,options)=>{assert.equal(options.method,'GET');assert.equal(new URL(url).pathname,'/api/conversations/synthetic-conversation');
+          const token=require('jsonwebtoken').verify(options.headers.Authorization.slice(7),rsa.publicKey,{algorithms:['RS256'],issuer:process.env.CHATBOT_JWT_ISSUER,audience:process.env.CHATBOT_JWT_AUDIENCE});
+          assert.equal(token.sub,identity.claims(owner.user).sub);assert.equal(token.purpose,undefined);reads++;return Response.json({turns:[turn]});};
+        try{
+          delete process.env.PRIVATE_BETA_OPERATOR_PROVIDER_LOOKUP_ENABLED;
+          assert.equal((await call(admin,'post','/cases/'+id+'/probe',{reason})).body.classification,'unsupported');assert.equal(reads,0);enable();
+          const probe=await call(admin,'post','/cases/'+id+'/probe',{reason});assert.equal(probe.body.classification,'recoverable',JSON.stringify(probe.body));
+          const plan=await planFor(id,'recover',probe.body);assert.equal((await apply(id,plan)).status,200);assert.equal(reads,2);
+          await assert.rejects(identity.readExisting({user:owner.user},'/api/chat/gateway'),{code:'invalid_request'});
+          assert.equal((await balance(owner)).committed_units,1);
+        }finally{global.fetch=fetch;for(const name of names){if(previous[name]===undefined)delete process.env[name];else process.env[name]=previous[name];}fs.unlinkSync(keyFile);}
       });
       await t.test('separate Study publication recovery uses a retained fence and durable acknowledgement outbox',async()=>{
         const owner=await fixture('lecture_source');

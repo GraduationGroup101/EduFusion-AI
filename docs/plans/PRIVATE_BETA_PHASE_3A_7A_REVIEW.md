@@ -27,8 +27,8 @@ earlier provider PRs #65/#66 remain separate rollout dependencies.
 | Family | Unresolved/partial state | Provable recovery and limits |
 | --- | --- | --- |
 | Question Generator | Primary reserved/dispatched/reconciling; missing committed receipt; paid-invalid response | Existing primary receipts replay. There is no verified remote UUID/result lookup. A similar question, document hash or HTTP failure cannot recover or refund a dispatched call. |
-| General/Document Chat; ingestion/import | Same ledger states; missing safe history/document; indexing/publication loss | Existing receipts use current canonical safe-history/document authorization. No remote operation-UUID journal; absent/deleted history and vector existence are insufficient. Unsupported pending results stay held. |
-| LectureScribe | Primary pending versus provider queued/processing/failed/done; missing transcript files/cache | Authenticated owned GET lookup binds operation, feature, video, duration and canonical job. Both transcripts and native source/receipt settle atomically; different existing transcript content fails closed. No second source or paid retry. |
+| General/Document Chat; ingestion/import | Same ledger states; missing safe history/document; indexing/publication loss | Existing receipts use canonical GET-only safe-history/document authorization without workspace provisioning. No remote operation-UUID journal; absent/deleted history and vector existence are insufficient. Unsupported pending results stay held. |
+| LectureScribe | Primary pending versus provider queued/processing/failed/done; missing transcript files/cache | Owned GET binds operation, feature, video, duration and canonical job. Pending operations can settle both transcripts/native source/receipt atomically; different existing content fails closed. Already committed archives must still pass native ownership/material checks; missing/revoked native archives are not recreated. No second source or paid retry. |
 | Visual Notes | Same provider journal; saved result but lost/unfinished reader | Owned GET binds stable operation/reader IDs and duration. Existing publication recovery only; failed/processing/missing output is not no-work evidence. Previously saved readers retain existing access rules. |
 | Lecture chat/quiz | Missing receipt/history/quiz; clear/delete or source revocation | Committed receipts recheck canonical source and native history/quiz. Atomic native publication means an ambiguous uncommitted provider result has no separate result journal. No fabricated history or new quiz generation. |
 | Lecture Study | Queued/running/uncertain preparation or message/quiz; staged learning publication; primary settled but secondary acknowledgement missing | Exact manifest, participant, source, token, payload, visibility epoch and result digest are checked. A retained secondary fence blocks late producers. Primary settlement/audit creates a durable learning acknowledgement outbox. Acknowledgement is repeatable without inference. Restore disagreement stays quarantined. |
@@ -114,6 +114,9 @@ producer shutdown and restore continuity require operational rehearsal. Missing
 or contradictory evidence must never be replaced by checking a box or signing an
 unsupported no-work claim. Post-dispatch refund support remains unavailable until
 an independently reviewed provider journal/fencing contract can prove it.
+Restoring missing material for an already committed source/history needs a
+separately reviewed ownership-preserving recovery contract; this workflow never
+recreates a deleted ownership link or silently resurrects cleared history.
 
 ### Signing registry
 
@@ -251,6 +254,7 @@ acceptance. Neither 7B nor 7C has begun. Stop for review.
 - `backend/src/beta/studyLearning.js`
 - `backend/src/beta/studyWorker.js`
 - `backend/src/beta/video.js`
+- `backend/src/lib/chatbotIdentity.js`
 - `backend/src/routes/beta.js`
 - `backend/src/routes/betaOperator.js`
 - `backend/src/routes/betaOral.js`

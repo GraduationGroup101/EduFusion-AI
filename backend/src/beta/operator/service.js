@@ -28,8 +28,10 @@ async function command(token,key,body,build){
   writes();evidence.uuid.parse(key);
   const clientHash=fingerprint(body),cached=(await read(token,'command',key)).value;
   if(cached){if(cached.client_request_hash!==clientHash)fail('beta_operator_idempotency_conflict');return cached.response;}
-  const input={...await build(),client_request_hash:clientHash};
-  try{return (await database.query('primary','SELECT beta_operator_command($1,$2,$3::jsonb) AS data',[token,key,JSON.stringify(input)])).rows[0].data;}
+  try{
+    const input={...await build(),client_request_hash:clientHash};
+    return (await database.query('primary','SELECT beta_operator_command($1,$2,$3::jsonb) AS data',[token,key,JSON.stringify(input)])).rows[0].data;
+  }
   catch(error){
     // A commit reply can disappear after an atomic ledger/audit update. Resolve
     // only this authenticated command's immutable response; never repeat work.

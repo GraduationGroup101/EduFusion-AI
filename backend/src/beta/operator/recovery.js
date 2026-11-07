@@ -5,7 +5,17 @@ const {policy}=require('../policy');
 const remote=require('./database');
 const {fail}=remote;
 const retained=()=>({mode:'retained'});
-const reqFor=data=>({user:{id:data.participant.app_user_id,role:'learner'},betaParticipant:data.participant});
+async function verifiedVideo(req,op){
+  let value;try{value=await video.lookup(req,op);}catch{fail('beta_operator_lookup_unavailable');}
+  if(value.protocol!==1||value.operation_id!==op.id||value.feature!==op.feature||value.video_id!==op.video_id
+    ||!Number.isFinite(value.duration_seconds)||value.duration_seconds<=0||value.duration_seconds>policy[op.feature].maxSeconds)fail('beta_operator_provider_binding');
+  return value;
+}
+async function reqFor(data){
+  const user=(await db.readQuery('SELECT id,role,is_active FROM app_users WHERE id=$1',[data.participant.app_user_id])).rows[0];
+  if(!user)fail('beta_operator_ownership_conflict');
+  return {user,betaParticipant:data.participant};
+}
 async function learning(work){
   await remote.learningAuthority();
   const result=await remote.query('learning','SELECT beta_operator_study_read($1) AS data',[work.id]);
@@ -15,7 +25,7 @@ async function learning(work){
   return value;
 }
 async function studyContext(data){
-  const work=data.work,req=reqFor(data),study=require('../study');
+  const work=data.work,req=await reqFor(data),study=require('../study');
   const {binding,source}=await study.binding(req,work.binding_id,null,true);
   const lecture=study.sourceContext(binding,source);
   const expected=require('../studyLearning').manifest(work,binding,lecture,req.user);
@@ -40,7 +50,7 @@ async function fenceStudy(detail){
   await remote.query('learning','SELECT beta_operator_study_fence($1,$2,$3)',[data.work.id,detail.case.id,hash]);
 }
 async function candidate(detail){
-  const data=detail.snapshot.data,req=reqFor(data),op=data.operation;
+  const data=detail.snapshot.data,req=await reqFor(data),op=data.operation;
   if(data.work){
     const {local,input}=await studyContext(data),work=data.work,publication=local.publication;
     if(!local.fence||local.fence.case_id!==detail.case.id)fail('beta_operator_learning_fence_required');
@@ -75,17 +85,24 @@ async function candidate(detail){
   }
   if(op.status==='committed'&&data.receipt){
     if(data.receipt.http_status>=400)return {classification:'unrecoverable'};
-    if(require('../chatbot').features.includes(op.feature))await require('../chatbot').readResult(req,op.id);
+    if(require('../chatbot').features.includes(op.feature)){
+      if(process.env.PRIVATE_BETA_OPERATOR_PROVIDER_LOOKUP_ENABLED!=='true')return {classification:'unsupported'};
+      await require('../chatbot').authorizeRecovery(req,data.receipt);
+    }
     else if(require('../lectureTools').features.includes(op.feature))await require('../lectureTools').readResult(req,op.id);
     else if(op.feature==='oral_session')await require('../../oralExam/store').get(req.user,op.id);
     else if(op.feature==='lecture_source')await require('../lectureSource').material(req,'beta-'+op.id);
+    else if(op.feature==='visual_source'){
+      if(process.env.PRIVATE_BETA_OPERATOR_PROVIDER_LOOKUP_ENABLED!=='true')return {classification:'unsupported'};
+      const value=await verifiedVideo(req,op);
+      if(value.status!=='done'||!value.job||!['completed','done'].includes(value.job.status))return {classification:'unavailable'};
+      if(value.job.id!==op.id.replaceAll('-','')||value.job.video_id!==op.video_id)fail('beta_operator_provider_binding');
+    }
     return {classification:'recoverable',candidate:retained()};
   }
   if(!video.features.includes(op.feature))return {classification:'unsupported'};
   if(process.env.PRIVATE_BETA_OPERATOR_PROVIDER_LOOKUP_ENABLED!=='true')return {classification:'unsupported'};
-  let value;try{value=await video.lookup(req,op);}catch{fail('beta_operator_lookup_unavailable');}
-  if(value.protocol!==1||value.operation_id!==op.id||value.feature!==op.feature||value.video_id!==op.video_id
-    ||!Number.isFinite(value.duration_seconds)||value.duration_seconds<=0||value.duration_seconds>policy[op.feature].maxSeconds)fail('beta_operator_provider_binding');
+  const value=await verifiedVideo(req,op);
   if(value.status!=='done')return {classification:value.status==='failed'?'unrecoverable':'unavailable'};
   if(!value.job||value.job.video_id!==op.video_id)fail('beta_operator_provider_binding');
   let body,content;
