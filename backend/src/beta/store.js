@@ -39,7 +39,7 @@ async function checkAdmission(client, participant) {
   if (!participant.work_enabled) fail('beta_work_paused');
 }
 
-function fingerprint({ feature, key, requestHash, videoId, durationSeconds, questionCount }) {
+function fingerprint({ feature, key, requestHash, videoId, durationSeconds, questionCount, sourceOperationId }) {
   if (!Object.hasOwn(policy, feature) || typeof key !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(key)
       || typeof requestHash !== 'string' || !/^[a-f0-9]{64}$/.test(requestHash)) fail('beta_invalid_operation');
   const limits = policy[feature];
@@ -59,7 +59,9 @@ function fingerprint({ feature, key, requestHash, videoId, durationSeconds, ques
     fail('beta_invalid_operation');
   }
   // Duration is authoritative metadata, not part of the requested payload.
-  return createHash('sha256').update(JSON.stringify([feature, requestHash, videoId ?? null, questionCount ?? null])).digest('hex');
+  const fields = [feature, requestHash, videoId ?? null, questionCount ?? null];
+  if (sourceOperationId != null) fields.push(sourceOperationId);
+  return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
 
 async function recordEvent(client, operationId, event) {
@@ -71,7 +73,9 @@ async function recordEvent(client, operationId, event) {
 async function reserve(input) {
   requireEnabled();
   const hash = fingerprint(input);
-  const { participantId, feature, key, videoId = null, durationSeconds = null, questionCount = null, sourceOptions = null } = input;
+  const { participantId, feature, key, videoId = null, durationSeconds = null, questionCount = null, sourceOptions = null, sourceOperationId = null } = input;
+  if (sourceOperationId !== null && (!['lecture_message', 'lecture_quiz'].includes(feature)
+      || typeof sourceOperationId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(sourceOperationId))) fail('beta_invalid_operation');
   if (sourceOptions !== null && (!['lecture_source', 'visual_source'].includes(feature)
       || !sourceOptions || !['auto', 'ar', 'en'].includes(sourceOptions.language) || typeof sourceOptions.clean !== 'boolean'
       || Object.keys(sourceOptions).sort().join(',') !== 'clean,language')) fail('beta_invalid_operation');
@@ -88,6 +92,10 @@ async function reserve(input) {
       return { operation, created: false };
     }
     await checkAdmission(client, participant);
+    if (sourceOperationId !== null) {
+      const source = await client.query("SELECT 1 FROM beta_operations o JOIN beta_operation_results r ON r.operation_id=o.id AND r.participant_id=o.participant_id WHERE o.id=$1 AND o.participant_id=$2 AND o.feature='lecture_source' AND o.status='committed' AND r.http_status BETWEEN 200 AND 299", [sourceOperationId, participantId]);
+      if (!source.rowCount) fail('beta_source_required');
+    }
 
     let operation;
     if (videoId) {
@@ -110,9 +118,9 @@ async function reserve(input) {
       );
       if (!balance.rowCount) fail('beta_quota_exhausted');
       const result = await client.query(
-        `INSERT INTO public.beta_operations(id, participant_id, feature, video_id, duration_seconds, question_count, source_options)
-         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb) RETURNING *`,
-        [randomUUID(), participantId, feature, videoId, durationSeconds, questionCount, sourceOptions === null ? null : JSON.stringify(sourceOptions)],
+        `INSERT INTO public.beta_operations(id, participant_id, feature, video_id, duration_seconds, question_count, source_options, source_operation_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8) RETURNING *`,
+        [randomUUID(), participantId, feature, videoId, durationSeconds, questionCount, sourceOptions === null ? null : JSON.stringify(sourceOptions), sourceOperationId],
       );
       operation = result.rows[0];
       await recordEvent(client, operation.id, 'reserved');
@@ -137,8 +145,9 @@ const transitions = {
 // Only dispatch when changed is true. A lost dispatch acknowledgement is an
 // ambiguous outcome for reconciliation, never permission to dispatch again.
 // releaseConfirmedFailure requires affirmative evidence of non-completion.
-async function transition({ participantId, operationId, action, receipt }) {
+async function transition({ participantId, operationId, action, receipt, persist }) {
   if (!Object.hasOwn(transitions, action)) fail('beta_invalid_operation');
+  if (persist !== undefined && (action !== 'commit' || receipt === undefined || typeof persist !== 'function')) fail('beta_invalid_operation');
   if (action === 'dispatch') requireEnabled();
   let receiptJson;
   let contextJson;
@@ -180,6 +189,7 @@ async function transition({ participantId, operationId, action, receipt }) {
         [participantId, operationId, receipt.status, receiptJson, contextJson],
       );
     }
+    if (persist) await persist(client);
     if (to === 'committed' || to === 'released') {
       const balance = await client.query(
         `UPDATE public.beta_allowances

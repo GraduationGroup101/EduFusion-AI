@@ -58,7 +58,7 @@ function active(signal,expiresAt) {
   if(signal?.aborted)throw signal.reason||new DOMException('Aborted','AbortError');
   if(expiresAt&&Date.now()>=new Date(expiresAt).getTime())throw new DOMException('Exam expired','AbortError');
 }
-async function jsonModel(messages,{operation,schemaName,schema,contract,signal,expiresAt,validate,maxAttempts=2,maxOutputTokens,provider=providers.oralExam}) {
+async function jsonModel(messages,{operation,schemaName,schema,contract,signal,expiresAt,validate,maxAttempts=2,maxOutputTokens,provider=providers.oralExam,request}) {
   for(let attempt=1;attempt<=maxAttempts;attempt++) {
     active(signal,expiresAt);
     let responseMetadata={};
@@ -70,14 +70,18 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
       const routing=provider.routing();
       const body=JSON.stringify({model,temperature:0.2,max_tokens:maxOutputTokens??(reasoningModel?4096:1800),...(reasoningModel?provider.reasoning('low'):{}),
         ...(routing?{provider:routing}:{}),response_format:{type:'json_schema',json_schema:{name:schemaName,strict:true,schema}},messages});
-      const response=await modelQuota.run(`${provider.name}:${model}`,body,{signal,expiresAt,check:()=>active(signal,expiresAt)},()=>{
+      const send=()=>{
         const remaining=expiresAt?new Date(expiresAt).getTime()-Date.now():25000;
         const requestSignal=AbortSignal.any([signal||new AbortController().signal,AbortSignal.timeout(Math.max(1,Math.min(25000,remaining)))]);
         return fetch(provider.endpoint(),{
         method:'POST',redirect:'error',signal:requestSignal,
         headers:provider.headers(),
         body,
-      });});
+      });};
+      const response=await modelQuota.run(`${provider.name}:${model}`,body,{signal,expiresAt,check:()=>active(signal,expiresAt)},()=>
+        request && ['lecture_chat','lecture_quiz'].includes(operation)
+          ? require('../beta/lectureAdmission').take(request,operation==='lecture_chat'?'lecture_message':'lecture_quiz').then(send)
+          : send());
       if(!response.ok) {
         let text='';
         try {text=await response.text();} catch { /* A failure body is optional. */ }

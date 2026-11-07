@@ -78,6 +78,7 @@ async function request(req, path, options = {}, shared = false) {
         method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
       }, 10000, 4096);
     }
+    if (path === '/api/lecture/answer') await require('../beta/lectureAdmission').take(req, 'lecture_message');
     targetStarted = true;
     const response = await contact(req, config.base + path, {
       ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
