@@ -59,17 +59,28 @@ def validate_citations(citations, allowed, required=True):
 
 
 class Engine:
-    def __init__(self, generator=None, embeddings=None, progress=None):
+    def __init__(self, generator=None, embeddings=None, progress=None, admission=None):
         self.generator = generator
         self.encoder = embeddings
         self.progress = progress or (lambda _value: None)
+        self.admission = admission
+        self.beta = False
+        self.sequence = 0
         self.use_embeddings = os.environ.get("LECTURE_STUDY_EMBEDDINGS", "true") == "true"
         self.base = os.environ.get("LECTURE_STUDY_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
         self.model = os.environ.get("LECTURE_STUDY_MODEL", "qwen2.5:7b-instruct")
 
+    def guard(self, purpose):
+        if self.beta:
+            if self.admission is None:
+                raise RuntimeError('Beta inference requires canonical admission')
+            self.sequence += 1
+            self.admission({'sequence': self.sequence, 'purpose': purpose})
+
     def encode(self, texts, prefix):
         if not self.use_embeddings:
             return None
+        self.guard('embedding')
         if self.encoder is None:
             try:
                 from sentence_transformers import SentenceTransformer
@@ -81,6 +92,7 @@ class Engine:
                                    normalize_embeddings=True).tolist()
 
     def generate(self, instruction, data, output_schema):
+        self.guard('generation')
         if self.generator:
             return self.generator(instruction, data, output_schema)
         arabic = data.get("language") == "ar" or bool(re.search("[\u0600-\u06ff]", data.get("question", "")))
@@ -202,7 +214,7 @@ class Engine:
                        "keep technical terms as the lecture says them. Summarize this entire section, "
                        "preserving definitions, examples and equations. "
                        "List the main concepts and cite evidence chunk IDs.")
-        for attempt in range(2):
+        for attempt in range(1 if self.beta else 2):
             result = self.generate(instruction, {"language": language, "evidence": evidence}, SUMMARY_SCHEMA)
             text = " ".join(str(result.get(key, "")) for key in ("title", "summary"))
             if language != "ar" or ARABIC.search(text):
@@ -427,11 +439,25 @@ class Engine:
             raise ValueError("Invalid rubric")
 
     def run(self, context):
-        return {"prepare": self.prepare, "chat": self.chat, "quiz": self.quiz}[context["kind"]](context)
+        policy = context.get('beta_policy')
+        if policy is not None and (not isinstance(policy, dict) or policy.get('kind') != context.get('kind')
+                                   or not re.fullmatch(r'[a-fA-F0-9-]{36}', str(policy.get('operation_id', '')))):
+            raise ValueError('Invalid Beta operation')
+        self.beta, self.sequence = policy is not None, 0
+        try:
+            return {"prepare": self.prepare, "chat": self.chat, "quiz": self.quiz}[context["kind"]](context)
+        finally:
+            self.beta = False
 
 
 if __name__ == "__main__":
-    engine = Engine(progress=lambda value: print(json.dumps({"progress": value}, ensure_ascii=False), flush=True))
+    def canonical_admission(value):
+        print(json.dumps({'beta_admission': value}), flush=True)
+        answer = json.loads(sys.stdin.readline(4096))
+        if answer.get('beta_admission') != {'sequence': value['sequence'], 'allowed': True}:
+            raise RuntimeError('Beta inference refused')
+    engine = Engine(progress=lambda value: print(json.dumps({"progress": value}, ensure_ascii=False), flush=True),
+                    admission=canonical_admission)
     for line in sys.stdin:
         try:
             if len(line) > 12 * 1024 * 1024:

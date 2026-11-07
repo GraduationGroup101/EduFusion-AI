@@ -14,6 +14,13 @@ const validate = require('../lectureStudy/validation');
 const lectureLibrary = require('../lectureLibrary');
 const router = express.Router();
 router.use(authenticate);
+router.use(async (req,res,next) => {
+  try {
+    req.betaParticipant ||= await require('../beta/store').findParticipant(req.user);
+    if (req.betaParticipant) return require('./betaStudy')(req,res,next);
+    return next();
+  } catch { return res.status(503).json({error:'Lecture study is temporarily unavailable'}); }
+});
 const wrap = (work) => async (req,res) => {
   try { await work(req,res); }
   catch (error) {
