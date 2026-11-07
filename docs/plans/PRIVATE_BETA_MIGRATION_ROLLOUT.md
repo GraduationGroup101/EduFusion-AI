@@ -3,7 +3,7 @@
 ## Review hold
 
 The protected staging controller currently approves migrations through 021.
-Both 022 and 023 require an independently reviewed controller installation.
+Migrations 022, 023 and 024 require an independently reviewed controller installation.
 The application PR leaves that approval list closed. Tests explicitly verify
 that the pending bundle is rejected. Merging source does not apply SQL or
 authorize promotion. A promotion attempt with unapproved SQL is rejected before
@@ -11,23 +11,25 @@ the existing service is replaced. Existing service tasks continue serving.
 
 The backend readiness endpoint discovers migrations from its image. Running a
 new image against an unmigrated database makes that image unready. Do not enable
-an automatic deployment of either beta PR before the following sequence is
+an automatic deployment of any stacked beta PR before the following sequence is
 complete. Inspect Vercel, Render and any direct Dokploy integrations as well as
 the reviewed staging controller. A default-off beta flag cannot exempt schema
 readiness. Hold unrelated backend releases containing these migrations too.
 
 ## Required release sequence
 
-1. Keep both PRs as review-only source changes until release approval. Inventory
+1. Keep all stacked PRs as review-only source changes until release approval. Inventory
    actual deployment triggers, service revisions and controller policy. Suspend
    automatic promotion of new backend images during the schema review window.
 2. Build immutable candidate images and review their complete normalized SQL
    bundle. Verify the existing 001–021 digests remain unchanged.
-3. Review 022 and 023 together. Version 023 revokes the two UPDATE(id) grants
+3. Review the full pending bundle together. Version 023 revokes the two UPDATE(id) grants
    introduced by 022, grants UPDATE on lock_marker fields, and adds Phase 2
    schema. Historical 022 remains unchanged for ledger integrity. The normal
    migrator applies pending files in one transaction under its advisory lock,
-   so a fresh runtime never observes an approved 022-only interval.
+   so a fresh runtime never observes an approved 022-only interval. Version 024
+   adds immutable successful operation receipts with SELECT/INSERT runtime
+   grants; it changes no existing data or counters.
 4. Snapshot the intended staging database, verify restoration to a separate
    disposable database, and capture existing account, identity, enrollment,
    lecture, session, counter and privilege baselines. Use database-owner
@@ -37,18 +39,22 @@ readiness. Hold unrelated backend releases containing these migrations too.
    using the new image. Also test the old running image against the expanded
    schema. No beta rows should be backfilled.
 6. Independently approve and install a controller release containing the exact
-   reviewed digests for 022 and 023. Record the image and controller revisions.
+   reviewed digests for the full pending bundle, including 024 when present.
+   Record the image and controller revisions.
    Application repository changes alone must not approve themselves.
 7. Under the staging release lock, use the reviewed protected migration adapter
    to apply the complete pending bundle and validate its receipt and restored
-   backup. Confirm both migration ledger entries and revoked primary-key
+   backup. Confirm all migration ledger entries and revoked primary-key
    privileges before promotion. Do not grant broad DDL/DML to the runtime.
 8. Promote the pinned staging backend image, run health/readiness and existing
    account tests, then promote its matching frontend. Keep
    PRIVATE_BETA_APPLICATIONS_ENABLED, PRIVATE_BETA_MAIL_ENABLED and
    PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED unset/false.
-   Campaign flags and work_enabled also remain false. The Phase 2 AI launch
-   barrier is unconditional for enrolled participants.
+   PRIVATE_BETA_ENABLED, PRIVATE_BETA_AI_ENABLED and
+   PRIVATE_BETA_QUESTION_GENERATOR_ENABLED also remain unset/false.
+   Campaign flags and work_enabled remain false. Unfinished AI adapters retain
+   the unconditional participant barrier; the reviewed generator adapter also
+   requires all three AI gates before admission.
    The independent activation launch gate must stay off until all Phase 3
    admission adapters and provider contracts have been approved and deployed.
    Campaign activation_open alone cannot start a trial.
@@ -62,7 +68,7 @@ Before any participant exists, restore the previous image if needed and keep
 the additive tables. Avoid destructive down migrations and credential changes.
 After enrollment, retain a beta-aware image with the launch barrier. Rolling
 back to pre-beta main would remove that barrier. Closing application, approval,
-activation and delivery flags is the containment action while investigation
+   activation and delivery flags is the containment action while investigation
 continues. Existing login and content reads remain available.
 
 This sequence is documentation for a future approved release. Neither PR

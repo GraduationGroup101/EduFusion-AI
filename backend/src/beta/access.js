@@ -1,13 +1,23 @@
 const { findParticipant } = require('./store');
+const { enabled } = require('./policy');
 
-// Phase 2 has no inference launch path. This guard deliberately has no
-// environment override. Phase 3 must replace it with reviewed quota admission.
-async function assertBetaLaunchReady(user) {
-  if (await findParticipant(user)) {
+function questionGeneratorEnabled() {
+  return enabled() && process.env.PRIVATE_BETA_AI_ENABLED === 'true'
+    && process.env.PRIVATE_BETA_QUESTION_GENERATOR_ENABLED === 'true';
+}
+
+// Only the completed, opt-in adapter is admitted. Every other feature,
+// including WebSockets, retains the launch barrier during incremental review.
+async function assertBetaLaunchReady(user, req) {
+  const participant = await findParticipant(user);
+  if (participant) {
+    if (questionGeneratorEnabled() && req?.method === 'POST'
+        && /^\/api\/question-generator\/generate\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
     throw Object.assign(new Error('Beta AI access is awaiting launch'), {
       statusCode: 403, code: 'beta_launch_pending',
     });
   }
+  return null;
 }
 
 function isAIWrite(req) {
@@ -15,4 +25,4 @@ function isAIWrite(req) {
     && /^\/api\/(chatbot|lecture-scribe|lecture-study|oral-exam|question-generator)(\/|\?|$)/i.test(req.originalUrl);
 }
 
-module.exports = { assertBetaLaunchReady, isAIWrite };
+module.exports = { assertBetaLaunchReady, isAIWrite, questionGeneratorEnabled };

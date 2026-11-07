@@ -132,9 +132,16 @@ const transitions = {
 // Only dispatch when changed is true. A lost dispatch acknowledgement is an
 // ambiguous outcome for reconciliation, never permission to dispatch again.
 // releaseConfirmedFailure requires affirmative evidence of non-completion.
-async function transition({ participantId, operationId, action }) {
+async function transition({ participantId, operationId, action, receipt }) {
   if (!Object.hasOwn(transitions, action)) fail('beta_invalid_operation');
   if (action === 'dispatch') requireEnabled();
+  let receiptJson;
+  if (receipt !== undefined) {
+    if (action !== 'commit' || !Number.isInteger(receipt?.status) || receipt.status < 200 || receipt.status > 299
+        || !receipt.body || typeof receipt.body !== 'object' || Array.isArray(receipt.body)) fail('beta_invalid_receipt');
+    receiptJson = JSON.stringify(receipt.body);
+    if (Buffer.byteLength(receiptJson) > 1048576) fail('beta_invalid_receipt');
+  }
   const { from, to } = transitions[action];
   return db.transaction(async (client) => {
     const participant = await lockParticipant(client, participantId);
@@ -143,9 +150,24 @@ async function transition({ participantId, operationId, action }) {
     );
     const operation = result.rows[0];
     if (!operation) fail('beta_operation_not_found');
-    if (operation.status === to) return { operation, changed: false };
+    if (operation.status === to) {
+      if (receipt !== undefined) {
+        const saved = await client.query(
+          `SELECT 1 FROM beta_operation_results WHERE participant_id=$1 AND operation_id=$2
+           AND http_status=$3 AND body=$4::jsonb`, [participantId, operationId, receipt.status, receiptJson],
+        );
+        if (!saved.rowCount) fail('beta_operation_conflict');
+      }
+      return { operation, changed: false };
+    }
     if (!from.includes(operation.status)) fail('beta_operation_conflict');
     if (action === 'dispatch') await checkAdmission(client, participant);
+    if (receipt !== undefined) {
+      await client.query(
+        'INSERT INTO beta_operation_results(participant_id,operation_id,http_status,body) VALUES ($1,$2,$3,$4::jsonb)',
+        [participantId, operationId, receipt.status, receiptJson],
+      );
+    }
     if (to === 'committed' || to === 'released') {
       const balance = await client.query(
         `UPDATE public.beta_allowances
