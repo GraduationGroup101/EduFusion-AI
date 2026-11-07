@@ -55,6 +55,16 @@ it('submits the bilingual application without requesting roles or credentials', 
   expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
 });
 
+it('hides the public request link with no accepting campaigns while keeping Admin access', async () => {
+  betaService.campaign.mockResolvedValue({ data: { enabled: true, campaigns: [] } });
+  const view = page(<BetaEntry />);
+  await waitFor(() => expect(betaService.campaign).toHaveBeenCalled());
+  expect(screen.queryByRole('link', { name: 'Request Free Beta Access' })).toBeNull();
+  view.unmount();
+  page(<BetaEntry admin />);
+  expect(await screen.findByRole('link', { name: 'Beta applications' })).toHaveAttribute('href', '/dashboard/admin/beta');
+});
+
 it('uses Arabic labels, direction and language on the native application', async () => {
   localStorage.setItem('edufusion:lang', 'ar');
   page(<BetaRequest />);

@@ -52,6 +52,7 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
     setMailSender(async message => { sent.push(message); });
     delete process.env.PRIVATE_BETA_APPLICATIONS_ENABLED;
     delete process.env.PRIVATE_BETA_MAIL_ENABLED;
+    delete process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED;
     process.env.PRIVATE_BETA_MAIL_KEY = Buffer.alloc(32, 17).toString('base64');
     try {
       const admin = (await db.query("INSERT INTO app_users(username,password_hash,role) VALUES ('beta-admin','!','admin') RETURNING id")).rows[0].id;
@@ -90,6 +91,7 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         assert.equal(paused.applications_open, false);
         assert.equal(paused.activation_open, false);
         assert.equal(paused.work_enabled, false);
+        assert.deepEqual((await request(app).get('/api/beta/campaign')).body.campaigns, []);
         await assert.rejects(invitations.configure(admin, paused.id, { activation_open: true, reason: 'Unsafe configuration' }),
           { code: 'beta_invitation_gate_required' });
         assert.equal((await request(app).post('/api/beta/applications').send({})).status, 403);
@@ -141,6 +143,7 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         assert.equal((await db.query('SELECT consumed_at FROM beta_invitations WHERE id=$1', [invitation.id])).rows[0].consumed_at, null);
       });
       await t.test('OAuth checks state, nonce and verified email without consuming the invitation', async () => {
+        process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED = 'true';
         const invitation = await approved(await config());
         const token = await deliverToken(invitation);
         const badState = await callback(await start(token), { email: invitation.row.email }, 'forged');
@@ -155,6 +158,22 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
       });
       let activatedCookie;
       let activatedId;
+      await t.test('activation launch defaults closed and blocks a flow started while enabled', async () => {
+        delete process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED;
+        const invitation = await approved(await config());
+        const token = await deliverToken(invitation);
+        const count = (await db.query('SELECT count(*)::int AS n FROM app_users')).rows[0].n;
+        const blocked = await callback(await start(token), { email: invitation.row.email });
+        assert.match(blocked.headers.location, /beta_activation_launch_pending/);
+        process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED = 'true';
+        const flow = await start(token);
+        process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED = 'false';
+        assert.match((await callback(flow, { email: invitation.row.email })).headers.location, /beta_activation_launch_pending/);
+        assert.equal((await db.query('SELECT count(*)::int AS n FROM app_users')).rows[0].n, count);
+        assert.equal((await db.query('SELECT * FROM beta_participants WHERE application_id=$1', [invitation.row.id])).rowCount, 0);
+        assert.equal((await db.query('SELECT consumed_at FROM beta_invitations WHERE id=$1', [invitation.id])).rows[0].consumed_at, null);
+        process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED = 'true';
+      });
       await t.test('parallel Google activations create exactly one account/trial and all nine allowances', async () => {
         const invitation = await approved(await config());
         const token = await deliverToken(invitation);
@@ -202,9 +221,11 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
       await t.test('existing identities sign in normally and never acquire a restrictive trial', async () => {
         const invitation = await approved(await config());
         const token = await deliverToken(invitation);
+        delete process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED;
         const response = await callback(await start(token), { sub: (await db.query('SELECT google_subject FROM beta_participants WHERE app_user_id=$1', [activatedId])).rows[0].google_subject, email: invitation.row.email });
         assert.equal(response.headers.location, '/dashboard');
         assert.equal((await db.query('SELECT * FROM beta_participants WHERE application_id=$1', [invitation.row.id])).rowCount, 0);
+        process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED = 'true';
         const collision = await approved(await config(), { email: 'existing@example.test' });
         await db.query("INSERT INTO students(id_student,student_name,email,pin_hash) VALUES (777,'Existing student','existing@example.test','legacy')");
         const rejected = await callback(await start(await deliverToken(collision)), { email: 'existing@example.test' });
@@ -312,6 +333,7 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
       delete process.env.PRIVATE_BETA_APPLICATIONS_ENABLED;
       delete process.env.PRIVATE_BETA_MAIL_ENABLED;
       delete process.env.PRIVATE_BETA_MAIL_KEY;
+      delete process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED;
       delete process.env.GOOGLE_SIGNUP_ENABLED;
       await database.close();
     }

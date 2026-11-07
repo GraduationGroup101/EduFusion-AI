@@ -45,9 +45,13 @@ readiness. Hold unrelated backend releases containing these migrations too.
    privileges before promotion. Do not grant broad DDL/DML to the runtime.
 8. Promote the pinned staging backend image, run health/readiness and existing
    account tests, then promote its matching frontend. Keep
-   PRIVATE_BETA_APPLICATIONS_ENABLED and PRIVATE_BETA_MAIL_ENABLED unset/false.
+   PRIVATE_BETA_APPLICATIONS_ENABLED, PRIVATE_BETA_MAIL_ENABLED and
+   PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED unset/false.
    Campaign flags and work_enabled also remain false. The Phase 2 AI launch
    barrier is unconditional for enrolled participants.
+   The independent activation launch gate must stay off until all Phase 3
+   admission adapters and provider contracts have been approved and deployed.
+   Campaign activation_open alone cannot start a trial.
 9. Review staging evidence before any activation rehearsal using synthetic
    identities and mocked SMTP/OAuth. Any real external delivery or enrollment
    requires its own explicit operational authorization.

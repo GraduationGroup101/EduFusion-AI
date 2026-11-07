@@ -8,9 +8,11 @@ export default function BetaEntry({ admin = false }) {
   const t = useT();
   useEffect(() => {
     let cancelled = false;
-    betaService.campaign().then(({ data }) => { if (!cancelled) setEnabled(data.enabled); }).catch(() => {});
+    betaService.campaign().then(({ data }) => {
+      if (!cancelled) setEnabled(data.enabled && (admin || data.campaigns?.length > 0));
+    }).catch(() => {});
     return () => { cancelled = true; };
-  }, []);
+  }, [admin]);
   if (!enabled) return null;
   return <Link className="button-outline my-3" to={admin ? '/dashboard/admin/beta' : '/beta/request'}>
     {t(admin ? 'beta.admin' : 'beta.request')}
