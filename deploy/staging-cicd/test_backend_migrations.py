@@ -21,14 +21,14 @@ class BackendMigrationTests(unittest.TestCase):
         # closed. Check every reviewed digest and the explicit pending gate.
         self.assertEqual(set(files), set(migrations.APPROVED) | {
             '022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql',
-            '025_beta_chatbot_receipts.sql'})
+            '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql'})
         reviewed = {name: files[name] for name in migrations.APPROVED}
         self.assertEqual(migrations.validate_migrations(reviewed, []), sorted(reviewed))
         self.assertEqual(migrations.validate_migrations(reviewed, list(reviewed)), [])
         with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
             migrations.validate_migrations(files, list(reviewed))
         for pending in ('022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql',
-                        '025_beta_chatbot_receipts.sql'):
+                        '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql'):
             with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
                 migrations.validate_migrations({**reviewed, pending: files[pending]}, list(reviewed))
 

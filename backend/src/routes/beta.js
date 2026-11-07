@@ -7,6 +7,7 @@ const invitations = require('../beta/invitations');
 const { findParticipant } = require('../beta/store');
 const betaGenerator = require('../beta/questionGenerator');
 const betaChatbot = require('../beta/chatbot');
+const betaVideo = require('../beta/video');
 
 const publicRouter = express.Router();
 const adminRouter = express.Router();
@@ -54,7 +55,7 @@ publicRouter.get('/operations/:id', authenticate, async (req, res) => {
     const operationId = id(req.params.id);
     const row = (await db.readQuery('SELECT feature FROM beta_operations WHERE participant_id=$1 AND id=$2', [participant.id, operationId])).rows[0];
     req.betaParticipant = participant;
-    const result = betaChatbot.features.includes(row?.feature)
+    const result = betaVideo.features.includes(row?.feature) ? await betaVideo.readResult(req, operationId) : betaChatbot.features.includes(row?.feature)
       ? await betaChatbot.readResult(req, operationId) : await betaGenerator.readResult(participant.id, operationId);
     return res.status(result.status).json(result.body);
   } catch (error) {

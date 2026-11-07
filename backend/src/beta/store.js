@@ -71,7 +71,10 @@ async function recordEvent(client, operationId, event) {
 async function reserve(input) {
   requireEnabled();
   const hash = fingerprint(input);
-  const { participantId, feature, key, videoId = null, durationSeconds = null, questionCount = null } = input;
+  const { participantId, feature, key, videoId = null, durationSeconds = null, questionCount = null, sourceOptions = null } = input;
+  if (sourceOptions !== null && (!['lecture_source', 'visual_source'].includes(feature)
+      || !sourceOptions || !['auto', 'ar', 'en'].includes(sourceOptions.language) || typeof sourceOptions.clean !== 'boolean'
+      || Object.keys(sourceOptions).sort().join(',') !== 'clean,language')) fail('beta_invalid_operation');
   return db.transaction(async (client) => {
     const participant = await lockParticipant(client, participantId);
     const replay = await client.query(
@@ -94,6 +97,8 @@ async function reserve(input) {
         [participantId, feature, videoId],
       );
       operation = existing.rows[0];
+      if (operation && sourceOptions !== null && (operation.source_options?.language !== sourceOptions.language
+          || operation.source_options?.clean !== sourceOptions.clean)) fail('beta_idempotency_conflict');
     }
     const created = !operation;
     if (created) {
@@ -105,9 +110,9 @@ async function reserve(input) {
       );
       if (!balance.rowCount) fail('beta_quota_exhausted');
       const result = await client.query(
-        `INSERT INTO public.beta_operations(id, participant_id, feature, video_id, duration_seconds, question_count)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-        [randomUUID(), participantId, feature, videoId, durationSeconds, questionCount],
+        `INSERT INTO public.beta_operations(id, participant_id, feature, video_id, duration_seconds, question_count, source_options)
+         VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb) RETURNING *`,
+        [randomUUID(), participantId, feature, videoId, durationSeconds, questionCount, sourceOptions === null ? null : JSON.stringify(sourceOptions)],
       );
       operation = result.rows[0];
       await recordEvent(client, operation.id, 'reserved');

@@ -14,6 +14,7 @@ const lectureBudget = learnerBudget('lecture');
 const { text, object, choice, badRequest } = require('../lib/validation');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const { LECTURESCRIBE_BASE: BASE, videoId, gatewayHeaders } = require('../lib/lectureScribe');
+const betaVideo = require('../beta/video');
 
 const router = express.Router();
 const PREFIX = '/api/lecture-scribe/visual';
@@ -29,7 +30,9 @@ router.use(authenticate);
 
 const headers = (req, extra = {}) => ({ ...gatewayHeaders(req.user), ...extra });
 const upstream = (req, path, options = {}, limits = {}) =>
-  requestUpstream(req, `${BASE}${path}`, { ...options, headers: headers(req, options.headers) }, { timeoutMs: 30000, ...limits });
+  requestUpstream(req, `${BASE}${path}`, { ...options, headers: { ...headers(req, options.headers),
+    ...(options.method === 'POST' && process.env.PRIVATE_BETA_CANONICAL_ADMISSION_REQUIRED === 'true'
+      ? betaVideo.legacyHeaders(req, 'visual_source') : {}) } }, { timeoutMs: 30000, ...limits });
 
 // LectureScribe's JSON answer, relayed with its status; its outages and credential problems become generic errors.
 const relayJson = async (res, response) => {
@@ -83,23 +86,36 @@ router.get('/status', async (req, res) => {
 
 // This student's lectures: what is being made and what is ready.
 router.get('/requests', async (req, res) => {
-  try { return await relayJson(res, await upstream(req, '/visual-notes/requests')); }
+  try {
+    if (await betaVideo.classify(req)) return res.json({ requests: (await betaVideo.list(req, 'visual_source')).map(result => result.body) });
+    return await relayJson(res, await upstream(req, '/visual-notes/requests'));
+  }
   catch (error) { return sendError(res, error, 'Unable to load your visual notes'); }
 });
 
 router.post('/requests', aiLimiter, lectureBudget, async (req, res) => {
   try {
     const { id, language } = validateLecture(req.body);
+    if (req.betaParticipant) return betaVideo.send(res, await betaVideo.submit(req, 'visual_source', id, { language, clean: true }));
     const response = await upstream(req, '/visual-notes/requests', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url: `https://www.youtube.com/watch?v=${id}`, language, analysis: 'full' }) });
     return await relayJson(res, response);
-  } catch (error) { return sendError(res, error); }
+  } catch (error) {
+    if (req.betaParticipant) return betaVideo.sendError(res, error);
+    return sendError(res, error);
+  }
 });
 
 for (const action of ['cancel', 'retry']) {
   router.post(`/requests/:rid/${action}`, ...(action === 'retry' ? [lectureBudget] : []), async (req, res) => {
     try {
       if (!REQUEST_ID.test(req.params.rid)) return res.status(404).json({ error: 'Request not found' });
+      if (req.betaParticipant) {
+        const matches = await betaVideo.list(req, 'visual_source');
+        const result = matches.find(result => result.body.id === req.params.rid);
+        if (!result) return res.status(404).json({ error: 'Request not found' });
+        return betaVideo.send(res, result);
+      }
       return await relayJson(res, await upstream(req, `/visual-notes/requests/${req.params.rid}/${action}`, { method: 'POST' }));
     } catch (error) { return sendError(res, error); }
   });
@@ -111,6 +127,11 @@ router.post('/open', learnerBudget('ai'), async (req, res) => {
     object(req.body);
     const id = text(req.body.video_id, 'Lecture', { max: 11 });
     if (!/^[\w-]{11}$/.test(id)) throw badRequest('Unknown lecture');
+    if (req.betaParticipant) {
+      const result = (await betaVideo.list(req, 'visual_source')).find(result => result.body.video_id === id);
+      if (!result) return res.status(404).json({ error: 'Notes not found' });
+      return betaVideo.send(res, result.body.job ? { status: 200, body: result.body.job } : result);
+    }
     return await relayJson(res, await upstream(req, '/visual-notes/jobs', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ lecture: id }) }));
   } catch (error) { return sendError(res, error); }

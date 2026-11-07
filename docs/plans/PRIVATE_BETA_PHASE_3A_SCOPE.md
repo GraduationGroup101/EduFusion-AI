@@ -3,8 +3,9 @@
 ## Baseline and boundary
 
 The initial assessment shipped in PR 69, on PR 68 and unmerged PRs 67 and 66.
-Phase 3A-2 now stacks on PR 69. Later slices remain proposals, not implemented
-or authorized for rollout by this PR.
+Phase 3A-2 is PR 70 on PR 69. Phase 3A-3 now stacks on PR 70 with a separate
+LectureScribe provider PR. Later slices remain proposals, not implemented or
+authorized for rollout by this PR.
 The reviewed activation gate, admission, mail and AI switches stay default off.
 No deployed settings or provider deployments are changed by these PRs.
 
@@ -18,8 +19,8 @@ existing-user behavior and keep every unfinished beta work route closed.
 | Slice | Endpoint/implementation boundary | Quota and acceptance |
 | --- | --- | --- |
 | 3A-1, PR 69 | POST /api/question-generator/generate; primary ledger and result receipt | Two lifetime generations, 1–10 combined questions each; validated multipart fingerprint; one durable dispatch winner; atomic result/debit; owner-only replay; uncertain outcomes hold their credit |
-| 3A-2, this PR | routes/chatbot.js; academicAssistant boundary; canonical chatbot app/api.py | General 15 messages; document ingestion 1 including from-lecture import; document chat 6; mode and ownership validated before academic/provider branches; immutable source revocation rules for cached answers |
-| 3A-3 | routes/lectureScribe.js jobs; routes/lectureVisual.js requests/retry/open; LectureScribe api.py and visual_notes worker/media ingestion | One Scribe source <=3600 seconds; one independent Visual source <=900 seconds; trusted metadata and measured duration before inference; reject live/unknown/oversized media; cache and source binding cannot bypass caps |
+| 3A-2, PR 70 | routes/chatbot.js; academicAssistant boundary; canonical chatbot app/api.py | General 15 messages; document ingestion 1 including from-lecture import; document chat 6; mode and ownership validated before academic/provider branches; immutable source revocation rules for cached answers |
+| 3A-3, this PR | routes/lectureScribe.js jobs; routes/lectureVisual.js requests/retry/open; LectureScribe api.py and visual_notes worker/media ingestion | One Scribe source <=3600 seconds; one independent Visual source <=900 seconds; trusted metadata and measured duration before inference; reject live/unknown/oversized media; cache and source binding cannot bypass caps |
 | 3A-4 | lectureScribe jobs/:id/chat and /quizzes; lectureTools/index.js | Six lecture messages and one <=10-question lecture quiz, shared with Study; provider/Groq variants use the same primary buckets and source entitlement |
 | 3A-5 | routes/lectureStudy.js; lectureStudy/store.js; scripts/lectureStudyWorker.js; learning migrations | Same Scribe source and lecture chat/quiz buckets. Primary reserve+dispatch outbox; learning enqueue unique operation ID; fenced execution; learning publication+settlement outbox; reconciliation on restart and lost acknowledgement |
 | 3A-6 | oralExam sessions/create/start/end/evaluation; opening; realtime; evaluation sweep | One session reserved before precompute, <=600 seconds bounded by trial expiry; same session on reconnect; no extra credit for report recovery; bounded provider attempts and immediate revocation/expiry checks |
