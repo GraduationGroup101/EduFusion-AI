@@ -19,13 +19,14 @@ class BackendMigrationTests(unittest.TestCase):
         files = {p.name: p.read_bytes().replace(b'\r\n', b'\n') for p in directory.glob('*.sql')}
         # Phase 1 adds source SQL for review while controller approval stays
         # closed. Check every reviewed digest and the explicit pending gate.
-        self.assertEqual(set(files), set(migrations.APPROVED) | {'022_beta_foundation.sql', '023_beta_applications.sql'})
+        self.assertEqual(set(files), set(migrations.APPROVED) | {
+            '022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql'})
         reviewed = {name: files[name] for name in migrations.APPROVED}
         self.assertEqual(migrations.validate_migrations(reviewed, []), sorted(reviewed))
         self.assertEqual(migrations.validate_migrations(reviewed, list(reviewed)), [])
         with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
             migrations.validate_migrations(files, list(reviewed))
-        for pending in ('022_beta_foundation.sql', '023_beta_applications.sql'):
+        for pending in ('022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql'):
             with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
                 migrations.validate_migrations({**reviewed, pending: files[pending]}, list(reviewed))
 

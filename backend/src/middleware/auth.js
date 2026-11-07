@@ -15,7 +15,7 @@ const authenticate = async (req, res, next) => {
     }
     req.user = resolved.user;
     req.authSession = resolved.session;
-    if (isAIWrite(req)) await assertBetaLaunchReady(req.user);
+    if (isAIWrite(req)) req.betaParticipant = await assertBetaLaunchReady(req.user, req);
     next();
   } catch (err) {
     if (err.code === 'beta_launch_pending') {

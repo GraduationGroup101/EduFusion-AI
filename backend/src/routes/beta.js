@@ -5,6 +5,7 @@ const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
 const db = require('../db');
 const invitations = require('../beta/invitations');
 const { findParticipant } = require('../beta/store');
+const betaGenerator = require('../beta/questionGenerator');
 
 const publicRouter = express.Router();
 const adminRouter = express.Router();
@@ -45,6 +46,17 @@ publicRouter.get('/me', authenticate, wrap(async (req, res) => {
   const participant = await findParticipant(req.user);
   res.json({ participant: participant || null, ai_access: participant ? 'awaiting_launch' : 'existing_account' });
 }));
+publicRouter.get('/operations/:id', authenticate, async (req, res) => {
+  try {
+    const participant = await findParticipant(req.user);
+    if (!participant) return res.status(404).json({ code: 'beta_operation_not_found' });
+    const result = await betaGenerator.readResult(participant.id, id(req.params.id));
+    return res.status(result.status).json(result.body);
+  } catch (error) {
+    if (error.statusCode === 400) return res.status(400).json({ code: 'beta_invalid_input' });
+    return betaGenerator.sendError(res, error);
+  }
+});
 
 adminRouter.use(authenticate, requireRole(['admin']), available);
 adminRouter.get('/campaigns', wrap(async (_req, res) => {
