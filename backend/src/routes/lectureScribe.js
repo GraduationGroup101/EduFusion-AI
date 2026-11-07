@@ -11,6 +11,7 @@ const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib
 const { isChatbotFailure, sendFailure } = require('../lib/chatbotErrors');
 const { LECTURESCRIBE_BASE: BASE, videoId } = require('../lib/lectureScribe');
 const betaVideo = require('../beta/video');
+const betaTools = require('../beta/lectureTools');
 const router = express.Router();
 
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];
@@ -237,7 +238,7 @@ router.get('/jobs/:jobId/transcript', async (req, res) => {
 });
 
 // Lecture tools: grounded chat and practice questions over the saved transcript.
-const requireTools=(req,res,next)=>tools.enabled()?next():res.status(503).json({error:'Lecture tools are not enabled on this server yet'});
+const requireTools=(req,res,next)=>req.betaParticipant||tools.enabled()?next():res.status(503).json({error:'Lecture tools are not enabled on this server yet'});
 const withTranscript=async(req,res)=>{
   const transcript=await library.loadAnyTranscript(req.lectureJobId,{user:req.user});
   if(!transcript||transcript.trim().length<100) { res.status(409).json({error:'The transcript is not ready yet. Wait for the lecture to finish.'}); return null; }
@@ -245,19 +246,21 @@ const withTranscript=async(req,res)=>{
   return {transcript,title:jobTitle(job)};
 };
 const toolError=(req,res,error)=>{
+  if(req.betaParticipant) return betaTools.sendError(res,error);
   if(isChatbotFailure(error)) return sendFailure(req,res,error);
   if(error.statusCode&&error.statusCode<500) return res.status(error.statusCode).json({error:error.message});
   console.error('Lecture tool failed:',error.code||error.name);
   return res.status(error.name==='AbortError'||error.name==='TimeoutError'?504:503).json({error:'The lecture assistant is temporarily unavailable. Please try again.'});
 };
 router.get('/jobs/:jobId/chat',requireTools,async(req,res)=>{
-  try { res.json({messages:await store.getHistory(req.user,chatSession(req.lectureJobId))}); }
+  try { res.json({messages:req.betaParticipant?await betaTools.history(req):await store.getHistory(req.user,chatSession(req.lectureJobId))}); }
   catch(error) { toolError(req,res,error); }
 });
 router.post('/jobs/:jobId/chat',requireTools,aiLimiter,async(req,res)=>{
   try {
     object(req.body);
     const question=text(req.body.question,'Question',{max:2000});
+    if(req.betaParticipant) return betaTools.send(res,await betaTools.execute(req,'lecture_message',{question}));
     const material=await withTranscript(req,res);
     if(!material)return;
     const history=await store.getHistory(req.user,chatSession(req.lectureJobId));
@@ -272,7 +275,7 @@ router.delete('/jobs/:jobId/chat',requireTools,async(req,res)=>{
   catch(error) { toolError(req,res,error); }
 });
 router.get('/jobs/:jobId/quizzes',requireTools,async(req,res)=>{
-  try { res.json({quizzes:await cache.listQuizzes(req.user,req.lectureJobId)}); }
+  try { res.json({quizzes:req.betaParticipant?await betaTools.quizzes(req):await cache.listQuizzes(req.user,req.lectureJobId)}); }
   catch(error) { toolError(req,res,error); }
 });
 router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
@@ -280,6 +283,7 @@ router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
     object(req.body);
     const wanted=tools.counts(req.body);
     const language=req.body.language===undefined?'auto':choice(req.body.language,'language',['auto','ar','en']);
+    if(req.betaParticipant) return betaTools.send(res,await betaTools.execute(req,'lecture_quiz',{wanted,language}));
     const material=await withTranscript(req,res);
     if(!material)return;
     const questions=await tools.generateQuestions({...material,wanted,language,request:req});

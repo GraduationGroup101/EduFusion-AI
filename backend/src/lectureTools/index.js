@@ -6,6 +6,7 @@ const identity = require('../lib/chatbotIdentity');
 const { providerHeaders } = require('../lib/providerAuth');
 const { requestUpstream, readJson } = require('../lib/upstream');
 const { parseQuizText } = require('./quizText');
+const betaAdmission = require('../beta/lectureAdmission');
 
 // Lecture tools reuse the Oral Exam model transport for grounded chat and
 // practice questions over a saved transcript, but keep their own Groq
@@ -58,9 +59,10 @@ const excerpt = (transcript, focus = '') => {
 };
 
 const answer = async ({ title, transcript, history = [], question, signal, request }) => {
+  const beta = await betaAdmission.validateCall(request, 'lecture_message', { title, transcript, history, question });
   const context = excerpt(transcript, question + ' ' + history.slice(-2).map((m) => m.content).join(' '));
   if (identity.enabled()) {
-    return identity.request(request, '/api/lecture/answer', { method: 'POST',
+    return identity.request(request, '/api/lecture/answer', { method: 'POST', ...(beta ? { betaAccounting: true } : {}),
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ title: String(title || '').slice(0, 200), transcript: context, question,
         history: history.slice(-6).map(m => ({ role: m.role, content: String(m.content || '').slice(0, 2000) })) }) });
@@ -73,7 +75,8 @@ const answer = async ({ title, transcript, history = [], question, signal, reque
       history: history.slice(-6).map((m) => ({ role: m.role, content: String(m.content || '').slice(0, 2000) })),
       question,
     }) },
-  ], { operation: 'lecture_chat', schemaName: 'lecture_chat_reply', schema: chatReplyJsonSchema, contract: chatReply, signal, provider: groq });
+  ], { operation: 'lecture_chat', schemaName: 'lecture_chat_reply', schema: chatReplyJsonSchema, contract: chatReply, signal, provider: groq,
+    ...(beta ? { request, maxAttempts: 1 } : {}) });
   return { answer: reply.answer, sources: reply.quotes, covered: reply.covered };
 };
 
@@ -105,14 +108,17 @@ const validateQuiz = (value, wanted) => {
 };
 
 const generateQuestions = async ({ title, transcript, wanted, language = 'auto', signal, request }) => {
+  const beta = await betaAdmission.validateCall(request, 'lecture_quiz', { title, transcript, wanted, language });
   if (identity.enabled()) {
     const form = new FormData();
     form.append('file', new Blob([excerpt(transcript)], { type: 'text/plain' }), 'lecture-transcript.txt');
     for (const type of ['mcq', 'tf', 'essay']) form.append(`num_${type}`, String(wanted[type]));
     if (language !== 'auto') form.append('language', language);
     const base = process.env.QUESTION_GENERATOR_API_URL.replace(/\/+$/, '');
+    const headers = providerHeaders('quiz', request.user);
+    await betaAdmission.take(request, 'lecture_quiz');
     const response = await requestUpstream(request, base + '/generate', { method: 'POST', body: form,
-      headers: providerHeaders('quiz', request.user) }, { timeoutMs: 160000, retries: 0 });
+      headers }, { timeoutMs: 160000, retries: 0 });
     const data = await readJson(response);
     if (!response.ok || data.success !== true) throw Object.assign(new Error('Question Generator is unavailable'),
       { statusCode: response.status === 429 ? 429 : 503 });
@@ -126,7 +132,8 @@ const generateQuestions = async ({ title, transcript, wanted, language = 'auto',
       counts: { mcq: wanted.mcq, tf: wanted.tf, essay: wanted.essay },
       lecture_title: title, transcript: excerpt(transcript),
     }) },
-  ], { operation: 'lecture_quiz', schemaName: 'lecture_quiz', schema: quizJsonSchema, contract: quiz, signal, provider: groq, validate: (value) => validateQuiz(value, wanted) });
+  ], { operation: 'lecture_quiz', schemaName: 'lecture_quiz', schema: quizJsonSchema, contract: quiz, signal, provider: groq, validate: (value) => validateQuiz(value, wanted),
+    ...(beta ? { request, maxAttempts: 1 } : {}) });
   return result.questions;
 };
 
