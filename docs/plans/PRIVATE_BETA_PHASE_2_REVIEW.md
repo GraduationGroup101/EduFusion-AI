@@ -125,6 +125,8 @@ One primary PostgreSQL transaction creates the new Learner through the existing
 restricted registration function, links Google, creates the participant and all
 nine base allowances, consumes the invitation and marks the application active.
 The activation and expiry timestamps are assigned in the same SQL statement.
+Expiry uses the policy's 604800 seconds, preserving 168 hours across daylight
+saving changes in the database's configured timezone.
 An allowance failure rolls back the account, identity and token consumption.
 Session creation follows commit. A failed session response can be recovered by
 ordinary Google login into the same already-bound participant.

@@ -1,6 +1,6 @@
 const crypto = require('node:crypto');
 const db = require('../db');
-const { policy } = require('./policy');
+const { policy, TRIAL_SECONDS } = require('./policy');
 const { linkIdentity } = require('../db/identities');
 const { sendBetaInvitation } = require('../lib/mailer');
 
@@ -191,7 +191,8 @@ async function activate(invitationId, profile, flowHash) {
     if (!await linkIdentity({ role: 'learner', id: learner }, { provider: 'google', ...profile }, client)) fail('google_already_linked');
     const participant = uuid();
     await client.query(`INSERT INTO beta_participants(id,campaign_id,app_user_id,application_id,google_subject,activated_at,expires_at)
-      VALUES ($1,$2,$3,$4,$5,statement_timestamp(),statement_timestamp()+interval '7 days')`, [participant, config.id, learner, row.id, profile.subject]);
+      VALUES ($1,$2,$3,$4,$5,statement_timestamp(),statement_timestamp()+($6 * interval '1 second'))`,
+    [participant, config.id, learner, row.id, profile.subject, TRIAL_SECONDS]);
     for (const [feature, limits] of Object.entries(policy)) {
       await client.query('INSERT INTO beta_allowances(participant_id,feature,base_units) VALUES ($1,$2,$3)', [participant, feature, limits.units]);
     }
