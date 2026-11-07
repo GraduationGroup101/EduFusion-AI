@@ -17,9 +17,14 @@ class BackendMigrationTests(unittest.TestCase):
         if not directory.exists():
             self.skipTest('review package has no application source')
         files = {p.name: p.read_bytes().replace(b'\r\n', b'\n') for p in directory.glob('*.sql')}
-        self.assertEqual(set(files), set(migrations.APPROVED))
-        self.assertEqual(migrations.validate_migrations(files, []), sorted(files))
-        self.assertEqual(migrations.validate_migrations(files, list(files)), [])
+        # Phase 1 adds source SQL for review while controller approval stays
+        # closed. Check every reviewed digest and the explicit pending gate.
+        self.assertEqual(set(files), set(migrations.APPROVED) | {'022_beta_foundation.sql'})
+        reviewed = {name: files[name] for name in migrations.APPROVED}
+        self.assertEqual(migrations.validate_migrations(reviewed, []), sorted(reviewed))
+        self.assertEqual(migrations.validate_migrations(reviewed, list(reviewed)), [])
+        with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
+            migrations.validate_migrations(files, list(reviewed))
 
     def test_unknown_modified_or_removed_migrations_fail_closed(self):
         body = b'CREATE TABLE synthetic(id INT);'
