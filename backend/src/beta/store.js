@@ -82,6 +82,7 @@ async function reserve(input) {
       || Object.keys(sourceOptions).sort().join(',') !== 'clean,language')) fail('beta_invalid_operation');
   return db.transaction(async (client) => {
     const participant = await lockParticipant(client, participantId);
+    await require('./operator/holds').assertUnheld(participantId,client);
     const replay = await client.query(
       `SELECT o.*, k.request_hash FROM public.beta_operation_keys k
         JOIN public.beta_operations o ON o.id = k.operation_id
@@ -169,6 +170,7 @@ async function transition({ participantId, operationId, action, receipt, persist
   const { from, to } = transitions[action];
   return db.transaction(async (client) => {
     const participant = await lockParticipant(client, participantId);
+    if(action!=='uncertain')await require('./operator/holds').assertUnheld(participantId,client);
     const result = await client.query(
       'SELECT * FROM public.beta_operations WHERE participant_id = $1 AND id = $2', [participantId, operationId],
     );

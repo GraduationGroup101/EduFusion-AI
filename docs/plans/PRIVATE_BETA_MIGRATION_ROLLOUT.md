@@ -3,7 +3,7 @@
 ## Review hold
 
 The protected staging controller currently approves migrations through 021.
-Migrations 022 through 029 require an independently reviewed controller installation.
+Migrations 022 through 030 require an independently reviewed controller installation.
 The application PR leaves that approval list closed. Tests explicitly verify
 that the pending bundle is rejected. Merging source does not apply SQL or
 authorize promotion. A promotion attempt with unapproved SQL is rejected before
@@ -46,7 +46,7 @@ readiness. Hold unrelated backend releases containing these migrations too.
    using the new image. Also test the old running image against the expanded
    schema. No beta rows should be backfilled.
 6. Independently approve and install a controller release containing the exact
-   reviewed digests for the full pending bundle, including 024–029 when present.
+   reviewed digests for the full pending bundle, including 024–030 when present.
    Record the image and controller revisions.
    Application repository changes alone must not approve themselves.
 7. Under the staging release lock, use the reviewed protected migration adapter
@@ -81,6 +81,16 @@ readiness. Hold unrelated backend releases containing these migrations too.
    native session backfill, learning/provider migration or live pricing probe.
    Actual tariffs, provider billing/cancellation caps and configuration fingerprint
    need separate review before any spend approval. See PRIVATE_BETA_PHASE_3A_6_REVIEW.md.
+   All PRIVATE_BETA_OPERATOR_* settings remain false. Primary 030 and separate
+   learning 006 require independent schema, restricted-role, evidence/key and
+   backup/restore review before the matching API/Beta worker image. Operator and
+   monitor credentials must use dedicated nonprivileged logins; never grant their
+   role memberships to the ordinary runtime. No automatic controller approval,
+   role/login creation, scheduled monitor, evidence signer or external alert
+   delivery is installed. Existing deployments keep serving while that release
+   remains held. After a reconciliation case exists, do not roll back to an image
+   that ignores its holds/fences without closing every Beta gate and fencing all
+   senders. Preserve additive journals and archives. See PRIVATE_BETA_PHASE_3A_7A_REVIEW.md.
    Campaign flags and work_enabled remain false. Unfinished AI adapters retain
    the unconditional participant barrier; each reviewed adapter requires the
    foundation, AI and feature gates before admission.

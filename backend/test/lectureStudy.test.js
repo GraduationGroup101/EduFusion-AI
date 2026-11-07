@@ -69,7 +69,7 @@ after(async()=>{
 });
 test('learning migrations are isolated and repeatable; disabled feature leaves old endpoints available',async()=>{
   assert.equal((await academic.query('SELECT COUNT(*)::int n FROM edufusion_schema_migrations')).rows[0].n,require('node:fs').readdirSync(require('node:path').join(__dirname,'../migrations')).filter(file=>/^\d+.*\.sql$/.test(file)).length);
-  assert.equal((await learning.query('SELECT COUNT(*)::int n FROM study_schema_migrations')).rows[0].n,5);
+  assert.equal((await learning.query('SELECT COUNT(*)::int n FROM study_schema_migrations')).rows[0].n,6);
   process.env.LECTURE_STUDY_ENABLED='false';
   try{
     const status=await call('get','/status',await token());assert.equal(status.body.enabled,false);

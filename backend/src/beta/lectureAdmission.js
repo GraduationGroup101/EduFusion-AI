@@ -16,6 +16,7 @@ function issue(req, operation, source, input) {
   return work;
 }
 async function live(req, permit, feature) {
+  await require('./operator/holds').assertUnheld(req.betaParticipant.id);
   if (!lectureToolsEnabled()) fail('beta_launch_pending');
   if (!permit || permit.operation.feature !== feature || permit.operation.participant_id !== req.betaParticipant?.id) fail('beta_provider_admission_required');
   const result = await db.readQuery(`SELECT 1 FROM beta_operations o JOIN beta_participants p ON p.id=o.participant_id

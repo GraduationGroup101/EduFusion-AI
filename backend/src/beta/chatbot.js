@@ -18,15 +18,15 @@ const turnHash = turn => hash([turn.question, turn.answer, turn.sources, turn.mo
 
 // The service's safe_history checks transitive source lineage. Checking only
 // the response's immediate source IDs would miss revoked conversational context.
-async function authorizeReceipt(req, receipt) {
+async function authorizeReceipt(req, receipt, reader=identity.request) {
   const context = receipt.context;
   const probe = detached(req);
   if (context.kind === 'chat') {
-    const data = await identity.request(probe, '/api/conversations/' + context.conversation);
+    const data = await reader(probe, '/api/conversations/' + context.conversation);
     if (!Array.isArray(data?.turns) || !data.turns.some(turn =>
       turnHash(turn) === context.turn)) throw failure('source_changed');
   } else if (context.kind === 'document') {
-    const data = await identity.request(probe, '/api/documents/' + context.document);
+    const data = await reader(probe, '/api/documents/' + context.document);
     if (data?.id !== context.document) throw failure('source_changed');
   } else if (context.kind !== 'no_source') throw failure('source_changed');
 }
@@ -39,7 +39,9 @@ async function readResult(req, operationId) {
   const operation = result.rows[0];
   if (!operation || !features.includes(operation.feature)) fail('beta_operation_not_found');
   if (operation.body && ['committed', 'released'].includes(operation.status)) {
-    if (operation.status === 'committed' && operation.http_status < 400) await authorizeReceipt(req, operation);
+    if (operation.status === 'committed' && operation.http_status < 400) {
+      try{await authorizeReceipt(req,operation);}catch(error){await require('./operator/holds').incident('operation',operationId,'artifact_unavailable');throw error;}
+    }
     return { status: operation.http_status, body: operation.body };
   }
   return { status: operation.status === 'released' ? 409 : 202, body: {
@@ -73,6 +75,7 @@ async function execute(req, { feature, payload, run }) {
   try {
     receipt = await run(detached(req, operation.id));
   } catch (error) {
+    await require('./operator/holds').incident('operation',operation.id,'provider_failure');
     if (error.betaConfirmedNoWork) {
       const safe = normalize(error);
       receipt = { status: safe.statusCode, body: { code: safe.code, error: safe.message,
@@ -157,6 +160,7 @@ async function ingest(req, filename, bytes) {
 }
 
 module.exports = { chat, ingest, readResult, send, features,
+  authorizeRecovery:(req,receipt)=>authorizeReceipt(req,receipt,identity.readExisting),
   sendError: (req, res, error) => {
     if (res.destroyed || res.headersSent) return;
     if (error.code?.startsWith('beta_')) return generator.sendError(res, error);

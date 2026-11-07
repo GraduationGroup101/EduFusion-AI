@@ -38,7 +38,7 @@ async function readResult(req, operationId) {
   const exists = row.feature === 'lecture_message'
     ? (await history(req, source)).some(message => message.role === 'assistant' && message.beta_operation_id === row.id)
     : (await quizzes(req, source)).some(quiz => quiz.id === row.id);
-  if (!exists) fail('beta_result_unavailable');
+  if (!exists) {await require('./operator/holds').incident('operation',operationId,'artifact_unavailable');fail('beta_result_unavailable');}
   return { status: row.http_status, body: row.body };
 }
 function reply(value) {
@@ -102,6 +102,7 @@ async function execute(req, feature, input) {
           JSON.stringify(value), body.quiz.created_at]);
       } });
   } catch (error) {
+    await require('./operator/holds').incident('operation',operation.id,'provider_failure');
     // Only a boundary that has not sent paid work proves a safe release. A
     // timeout, invalid output or failed persistence after send stays fenced.
     const noWork = !admission.sent(work) || error.betaConfirmedNoWork;
