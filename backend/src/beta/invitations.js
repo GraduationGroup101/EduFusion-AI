@@ -18,6 +18,9 @@ function email(value) {
   return result;
 }
 function requireAvailable() { if (!available()) fail('beta_unavailable', 404); }
+function requireActivationLaunch() {
+  if (process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED !== 'true') fail('beta_activation_launch_pending', 403);
+}
 function mailKey() {
   const raw = process.env.PRIVATE_BETA_MAIL_KEY || '';
   if (!/^[A-Za-z0-9+/]{43}=$/.test(raw)) fail('beta_mail_configuration', 503);
@@ -167,10 +170,12 @@ async function invitationRequired() {
 
 async function activate(invitationId, profile, flowHash) {
   requireAvailable();
+  requireActivationLaunch();
   return db.transaction(async (client) => {
     const found = (await client.query('SELECT application_id FROM beta_invitations WHERE id=$1', [invitationId])).rows[0];
     if (!found) fail('beta_invitation_invalid', 410);
     const { config, row } = await application(client, found.application_id);
+    requireActivationLaunch();
     if (!config.activation_open || !config.invite_required) fail('beta_activation_closed', 403);
     const invitation = (await client.query(`SELECT * FROM beta_invitations WHERE id=$1 AND consumed_at IS NULL
       AND revoked_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`, [invitationId])).rows[0];
