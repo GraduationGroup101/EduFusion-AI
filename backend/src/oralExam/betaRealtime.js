@@ -12,6 +12,7 @@ async function attach(ws,user,initial,hello,{model,audio}){
   const problem=error=>{stopStream();if(token)store.interruption(session.id,token,'beta_paid_work_held').catch(()=>{});send({type:'error',message:'Paid work is paused. Saved progress and the original timer are preserved.',retryable:false,code:error.code||'beta_oral_uncertain'});};
   const live=()=>oral.admission(session.id,token,true);
   function stopStream(){clearTimeout(streamTimer);const current=stream;stream=null;current?.close();}
+  ws.on('close',()=>{closed=true;stopStream();abort.abort();clearInterval(heartbeat);clearTimeout(deadline);if(token)store.release(session.id,token).catch(()=>{});});
   async function finish(reason='student_ended'){
     stopStream();abort.abort();clearInterval(heartbeat);clearTimeout(deadline);
     await store.finish(user,session.id,reason,token);
@@ -62,10 +63,12 @@ async function attach(ws,user,initial,hello,{model,audio}){
   async function listen(){
     if(stream||busy||closed)return;
     session=await store.get(user,session.id);await live();
+    if(closed||abort.signal.aborted)return;
     const turn=session.turns.at(-1);if(!turn||turn.transcript)return;
     const key='stt:'+turn.sequence+':'+(turn.exchanges?.length||0);
     send({type:'state',state:'connecting_audio'});
     oral.action(session,key,{sequence:turn.sequence},()=>oral.transport('stt',100000,()=>new Promise((resolve,reject)=>{
+      if(closed||abort.signal.aborted){reject(new Error('Audio connection closed'));return;}
       let settled=false;
       const close=()=>{if(!settled){settled=true;reject(new Error('STT outcome uncertain'));}raw.close();};
       const raw=audio.transcriber({language:session.language,signal:abort.signal,onPartial:()=>{},
@@ -86,8 +89,11 @@ async function attach(ws,user,initial,hello,{model,audio}){
     const b=await oral.bound(session.id);if(!b||'user:'+b.app_user_id!==session.owner_key)throw new Error('Exam not owned');
     if(session.status!=='active'){send({type:'ended',session:store.publicView(await store.ensureCore(user,session.id))});ws.close(1000);return;}
     await oral.admission(session.id,null,true);
+    if(closed||ws.readyState!==1)return;
     const claim=await store.claim(user,session.id,hello.connectionKey||randomUUID(),hello.connectionAttempt||1);token=claim.token;
+    if(closed||ws.readyState!==1){await store.release(session.id,token);return;}
     session=await store.get(user,session.id);
+    if(closed||ws.readyState!==1)return;
     send({type:'welcome',session:store.publicView(session)});
     deadline=setTimeout(()=>finish('time_limit').catch(problem),Math.max(0,new Date(session.expires_at)-new Date(session.server_now)));
     heartbeat=setInterval(async()=>{try{await live();const value=await store.renew(session.id,token);if(!value)throw new Error('Lease lost');send({type:'clock',expires_at:value.expires_at,server_now:value.server_now});}catch(error){stopStream();abort.abort();problem(error);ws.close(4500,'Paid admission closed');}},5000);
@@ -105,7 +111,6 @@ async function attach(ws,user,initial,hello,{model,audio}){
       if(msg.type==='end')return finish();
       if(['played','playback_failed'].includes(msg.type)&&msg.sequence===session.turns.at(-1)?.sequence)return listen();
     })().catch(problem);});
-    ws.on('close',()=>{closed=true;stopStream();abort.abort();clearInterval(heartbeat);clearTimeout(deadline);store.release(session.id,token).catch(()=>{});});
     if(!session.turns.length)await advance();
     else if(session.turns.at(-1).transcript&&!session.turns.at(-1).assessment)await advance(session.turns.at(-1).transcript);
     else await speak();

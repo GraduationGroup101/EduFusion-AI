@@ -172,13 +172,14 @@ deduplication tombstones. This slice supplies no production operator automation.
 Automated tests use synthetic accounts, real localhost WebSockets, mocked
 OpenRouter/ElevenLabs and isolated PGlite/PostgreSQL databases. Coverage includes
 duplicate keys/concurrent starts, lost start/action/report acknowledgements,
-pending/uncertain model and speech calls, concurrent reconnect fencing, original
+pending/uncertain model and speech calls, concurrent reconnect fencing, disconnect
+during a pending lease claim without provider work, original
 deadline expiry, persistent audio caps, current ownership/source revocation,
 spend ceiling races, pricing drift, campaign/kill switches, default-off settings,
 runtime privileges, archive reads after trial and legacy repeatable sessions.
 Local `npm run check` passed lint, 540 backend tests, 270 frontend tests and the
 frontend production build. After the final admission/privilege hardening,
-`betaOral.test.js` passed 42/42 across PGlite and disposable PostgreSQL 18, and
+`betaOral.test.js` passed 44/44 across PGlite and disposable PostgreSQL 18, and
 lint passed again. Staging-controller tests passed (75, two environment skips),
 Study Python tests passed (20), and both production-dependency audits reported
 zero vulnerabilities. Final clean-commit CI evidence is recorded in the Draft PR.

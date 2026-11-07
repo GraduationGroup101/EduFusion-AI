@@ -227,6 +227,16 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
         const again=await connect(owner,first.key,2);await wait(()=>again.messages.find(m=>m.type==='error'));
         assert.equal(modelCalls,before+1);await close(again);
       });
+      await t.test('disconnect while a lease claim is waiting releases the claim without provider work',async()=>{
+        const owner=await fixture();await start(owner);const before=modelCalls+speechCalls+sttCalls,claim=store.claim;
+        let entered,release;const claimed=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});
+        store.claim=async(...args)=>{const value=await claim(...args);entered();await gate;return value;};
+        try{
+          const client=await connect(owner);await claimed;await close(client);release();
+          for(let i=0;i<80;i++){if(!(await store.get(owner.user,owner.id)).lease_token)break;await new Promise(resolve=>setTimeout(resolve,25));}
+          assert.equal((await store.get(owner.user,owner.id)).lease_token,null);assert.equal(modelCalls+speechCalls+sttCalls,before);
+        }finally{release();store.claim=claim;}
+      });
       await t.test('uncertain STT disconnect cannot open another paid stream on reconnect',async()=>{
         const owner=await fixture();await start(owner);const client=await connect(owner);
         await wait(()=>client.messages.find(m=>m.type==='audio'));client.socket.send(JSON.stringify({type:'played',sequence:1}));
