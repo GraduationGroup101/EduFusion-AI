@@ -136,11 +136,18 @@ async function transition({ participantId, operationId, action, receipt }) {
   if (!Object.hasOwn(transitions, action)) fail('beta_invalid_operation');
   if (action === 'dispatch') requireEnabled();
   let receiptJson;
+  let contextJson;
   if (receipt !== undefined) {
-    if (action !== 'commit' || !Number.isInteger(receipt?.status) || receipt.status < 200 || receipt.status > 299
+    if (!['commit', 'releaseConfirmedFailure'].includes(action) || !Number.isInteger(receipt?.status)
+        || !(receipt.status >= 200 && receipt.status <= 299 || receipt.status >= 400 && receipt.status <= 599)
+        || (action === 'releaseConfirmedFailure' && receipt.status < 400)
         || !receipt.body || typeof receipt.body !== 'object' || Array.isArray(receipt.body)) fail('beta_invalid_receipt');
     receiptJson = JSON.stringify(receipt.body);
     if (Buffer.byteLength(receiptJson) > 1048576) fail('beta_invalid_receipt');
+    const context = receipt.context ?? {};
+    if (!context || typeof context !== 'object' || Array.isArray(context)) fail('beta_invalid_receipt');
+    contextJson = JSON.stringify(context);
+    if (Buffer.byteLength(contextJson) > 16384) fail('beta_invalid_receipt');
   }
   const { from, to } = transitions[action];
   return db.transaction(async (client) => {
@@ -154,7 +161,7 @@ async function transition({ participantId, operationId, action, receipt }) {
       if (receipt !== undefined) {
         const saved = await client.query(
           `SELECT 1 FROM beta_operation_results WHERE participant_id=$1 AND operation_id=$2
-           AND http_status=$3 AND body=$4::jsonb`, [participantId, operationId, receipt.status, receiptJson],
+           AND http_status=$3 AND body=$4::jsonb AND context=$5::jsonb`, [participantId, operationId, receipt.status, receiptJson, contextJson],
         );
         if (!saved.rowCount) fail('beta_operation_conflict');
       }
@@ -164,8 +171,8 @@ async function transition({ participantId, operationId, action, receipt }) {
     if (action === 'dispatch') await checkAdmission(client, participant);
     if (receipt !== undefined) {
       await client.query(
-        'INSERT INTO beta_operation_results(participant_id,operation_id,http_status,body) VALUES ($1,$2,$3,$4::jsonb)',
-        [participantId, operationId, receipt.status, receiptJson],
+        'INSERT INTO beta_operation_results(participant_id,operation_id,http_status,body,context) VALUES ($1,$2,$3,$4::jsonb,$5::jsonb)',
+        [participantId, operationId, receipt.status, receiptJson, contextJson],
       );
     }
     if (to === 'committed' || to === 'released') {

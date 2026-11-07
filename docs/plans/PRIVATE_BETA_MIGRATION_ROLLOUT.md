@@ -3,7 +3,7 @@
 ## Review hold
 
 The protected staging controller currently approves migrations through 021.
-Migrations 022, 023 and 024 require an independently reviewed controller installation.
+Migrations 022 through 025 require an independently reviewed controller installation.
 The application PR leaves that approval list closed. Tests explicitly verify
 that the pending bundle is rejected. Merging source does not apply SQL or
 authorize promotion. A promotion attempt with unapproved SQL is rejected before
@@ -29,7 +29,10 @@ readiness. Hold unrelated backend releases containing these migrations too.
    migrator applies pending files in one transaction under its advisory lock,
    so a fresh runtime never observes an approved 022-only interval. Version 024
    adds immutable successful operation receipts with SELECT/INSERT runtime
-   grants; it changes no existing data or counters.
+   grants; it changes no existing data or counters. Version 025 adds bounded
+   internal receipt recovery context and permits immutable terminal failure
+   receipts. Existing successful receipts keep their status/body with empty
+   default context. It grants no extra privileges or allowance units.
 4. Snapshot the intended staging database, verify restoration to a separate
    disposable database, and capture existing account, identity, enrollment,
    lecture, session, counter and privilege baselines. Use database-owner
@@ -39,7 +42,7 @@ readiness. Hold unrelated backend releases containing these migrations too.
    using the new image. Also test the old running image against the expanded
    schema. No beta rows should be backfilled.
 6. Independently approve and install a controller release containing the exact
-   reviewed digests for the full pending bundle, including 024 when present.
+   reviewed digests for the full pending bundle, including 024/025 when present.
    Record the image and controller revisions.
    Application repository changes alone must not approve themselves.
 7. Under the staging release lock, use the reviewed protected migration adapter
@@ -51,12 +54,14 @@ readiness. Hold unrelated backend releases containing these migrations too.
    PRIVATE_BETA_APPLICATIONS_ENABLED, PRIVATE_BETA_MAIL_ENABLED and
    PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED unset/false.
    PRIVATE_BETA_ENABLED, PRIVATE_BETA_AI_ENABLED and
-   PRIVATE_BETA_QUESTION_GENERATOR_ENABLED also remain unset/false.
+   PRIVATE_BETA_QUESTION_GENERATOR_ENABLED and PRIVATE_BETA_CHATBOT_ENABLED
+   also remain unset/false.
    Campaign flags and work_enabled remain false. Unfinished AI adapters retain
-   the unconditional participant barrier; the reviewed generator adapter also
-   requires all three AI gates before admission.
+   the unconditional participant barrier; each reviewed adapter requires the
+   foundation, AI and feature gates before admission.
    The independent activation launch gate must stay off until all Phase 3
    admission adapters and provider contracts have been approved and deployed.
+   Rehearse PRIVATE_BETA_OPERATION_RECONCILIATION.md before any real enrollment.
    Campaign activation_open alone cannot start a trial.
 9. Review staging evidence before any activation rehearsal using synthetic
    identities and mocked SMTP/OAuth. Any real external delivery or enrollment
@@ -68,8 +73,8 @@ Before any participant exists, restore the previous image if needed and keep
 the additive tables. Avoid destructive down migrations and credential changes.
 After enrollment, retain a beta-aware image with the launch barrier. Rolling
 back to pre-beta main would remove that barrier. Closing application, approval,
-   activation and delivery flags is the containment action while investigation
+activation and delivery flags is the containment action while investigation
 continues. Existing login and content reads remain available.
 
-This sequence is documentation for a future approved release. Neither PR
+This sequence is documentation for a future approved release. None of these PRs
 performs controller installation, database migration or deployment.
