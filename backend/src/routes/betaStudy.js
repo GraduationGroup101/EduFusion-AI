@@ -18,10 +18,18 @@ const wrap = fn => async (req, res) => {
     return res.status(status).json({ error: status < 500 ? error.message : 'Lecture Study is temporarily unavailable' });
   }
 };
-router.get('/status', wrap(async (_req, res) => {
-  const enabled = studyEnabled() && db.enabled() && Boolean(process.env.LEARNING_DATABASE_URL);
-  const online = enabled && (await db.query("SELECT EXISTS(SELECT 1 FROM beta_study_workers WHERE heartbeat_at>clock_timestamp()-interval '90 seconds') AS online")).rows[0].online;
-  res.json({ enabled, worker_online: Boolean(online) });
+router.get('/status', wrap(async (req, res) => {
+  const configured = db.enabled() && Boolean(process.env.LEARNING_DATABASE_URL);
+  const state = configured && (await primary.readQuery(`SELECT b.id AS retained,
+    p.revoked_at IS NULL AND p.expires_at>clock_timestamp() AND c.work_enabled AS admissible
+    FROM beta_participants p JOIN beta_campaigns c ON c.id=p.campaign_id
+    LEFT JOIN beta_study_bindings b ON b.participant_id=p.id AND b.removed_at IS NULL WHERE p.id=$1`, [req.betaParticipant.id])).rows[0];
+  const aiEnabled = configured && studyEnabled() && state?.admissible;
+  // Existing clients use enabled to decide whether to load the saved library.
+  // Closing paid admission must not hide retained material or completed work.
+  const retained = state?.retained;
+  const online = aiEnabled && (await db.query("SELECT EXISTS(SELECT 1 FROM beta_study_workers WHERE heartbeat_at>clock_timestamp()-interval '90 seconds') AS online")).rows[0].online;
+  res.json({ enabled: Boolean(aiEnabled || retained), ai_enabled: Boolean(aiEnabled), worker_online: Boolean(online) });
 }));
 router.use((_req, res, next) => db.enabled() && process.env.LEARNING_DATABASE_URL ? next()
   : res.status(503).json({ error: 'Lecture study has not been enabled yet' }));

@@ -203,6 +203,11 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
         for (const flag of flags) delete process.env[flag];
         await db.query("UPDATE beta_participants SET activated_at=clock_timestamp()-interval '9 days',expires_at=clock_timestamp()-interval '1 day' WHERE id=$1", [owner.participantId]);
         try {
+          assert.deepEqual((await call(owner, 'get', '/status')).body, { enabled: true, ai_enabled: false, worker_online: false });
+          assert.equal((await call(owner, 'get', '/lectures')).body.lectures.length, 1);
+          enable();
+          assert.equal((await call(owner, 'get', '/status')).body.ai_enabled, false, 'Trial expiry still closes admission when global gates are open');
+          for (const flag of flags) delete process.env[flag];
           const quiz = await call(owner, 'get', '/quizzes/' + job.id);
           assert.equal(quiz.status, 200); assert.equal(quiz.body.quiz.questions.length, 10);
           assert.equal(quiz.body.quiz.questions[0].answer, undefined);

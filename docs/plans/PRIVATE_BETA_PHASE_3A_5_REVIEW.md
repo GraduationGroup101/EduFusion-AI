@@ -47,6 +47,10 @@ Existing rate limits still apply.
 The existing learning storage headroom limit also precedes new Beta transfer and
 result writes. A full learning database cannot authorize new inference; existing
 durable publications remain eligible for recovery without another model call.
+The existing frontend loads a saved library only when status `enabled` is true.
+For retained Beta material that read capability survives closed AI gates; separate
+`ai_enabled` and worker status never grant paid admission. Existing client service
+keys, queued-job polling, quiz DTO and archive contracts were checked directly.
 
 ## Cross-database protocol
 
