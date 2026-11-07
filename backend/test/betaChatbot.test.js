@@ -346,7 +346,9 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         const entered = new Promise(resolve => { started = resolve; });
         const barrier = new Promise(resolve => { release = resolve; });
         target = async (...args) => { started(); await barrier; return service(...args); };
-        const server = app.listen(0, '127.0.0.1');
+        const server = await new Promise(resolve => {
+          const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
+        });
         const req = request(server).post('/api/chatbot/chat').set('Cookie', owner.cookie)
           .set('X-Requested-With', 'test').set('Idempotency-Key', key).send({ question: 'Explain routers' });
         const pending = req.then(() => {}, () => {});
