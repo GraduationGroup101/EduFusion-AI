@@ -11,7 +11,7 @@ const api = axios.create({
 api.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 /** Routes a signed-out visitor is allowed to sit on without being bounced to /login. */
-const PUBLIC_PATHS = ['/', '/login', '/register'];
+const PUBLIC_PATHS = ['/', '/login', '/register', '/beta/request', '/beta/activate'];
 export const RETURN_TO_KEY = 'edufusion:returnTo';
 
 // The signed-in user is kept in memory only; services that need the id read it here.
@@ -90,8 +90,8 @@ export const authService = {
 // Google sign-in: the API records the attempt (and sets its own httpOnly flow
 // cookie), then the browser goes to Google and comes back through the API,
 // which sets the session cookie before redirecting into the app.
-export const startGoogleSignIn = async (intent, returnTo) => {
-  const { data } = await api.post('/auth/google/start', { intent, returnTo }, { skipAuthRedirect: true });
+export const startGoogleSignIn = async (intent, returnTo, betaToken) => {
+  const { data } = await api.post('/auth/google/start', { intent, returnTo, ...(betaToken ? { betaToken } : {}) }, { skipAuthRedirect: true });
   window.location.assign(data.url);
 };
 

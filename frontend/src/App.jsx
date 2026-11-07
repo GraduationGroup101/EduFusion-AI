@@ -24,6 +24,10 @@ const AtRiskStudentsPage = namedPage(() => import('./pages/AdminPages'), 'AtRisk
 const ChatbotFilesPage = namedPage(() => import('./pages/AdminPages'), 'ChatbotFilesPage');
 const AIToolPage = namedPage(() => import('./pages/Placeholders'), 'AIToolPage');
 const QuestionGeneratorPage = namedPage(() => import('./pages/Placeholders'), 'QuestionGeneratorPage');
+const BetaRequest = namedPage(() => import('./pages/BetaPages'), 'BetaRequest');
+const BetaActivate = namedPage(() => import('./pages/BetaPages'), 'BetaActivate');
+const BetaAccount = namedPage(() => import('./pages/BetaPages'), 'BetaAccount');
+const AdminBeta = namedPage(() => import('./pages/BetaPages'), 'AdminBeta');
 const adminPage = (page) => <ProtectedRoute allowedRoles={['admin']}>{page}</ProtectedRoute>;
 
 // LectureScribe used to live at /dashboard/youtube. Old bookmarks and Oral Exam
@@ -46,6 +50,8 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
+          <Route path="/beta/request" element={<BetaRequest />} />
+          <Route path="/beta/activate" element={<BetaActivate />} />
           <Route path="/auth/google/complete" element={<LearnerSignup />} />
           <Route path="/register/student" element={<GoogleComplete />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
@@ -63,6 +69,8 @@ export default function App() {
             {/* Public learners see what EduPredict offers institutions; the API refuses them predictions. */}
             <Route path="edupredict" element={<ProtectedRoute allowedRoles={['learner']}><EduPredictInstitutions /></ProtectedRoute>} />
             <Route path="admin/at-risk" element={adminPage(<AtRiskStudentsPage />)} />
+            <Route path="admin/beta" element={adminPage(<AdminBeta />)} />
+            <Route path="beta" element={<BetaAccount />} />
             <Route path="admin/clock" element={adminPage(<AcademicClockPage />)} />
             <Route path="admin/chatbot-files" element={adminPage(<ChatbotFilesPage />)} />
             <Route path="ai-tool" element={adminPage(<AIToolPage />)} />

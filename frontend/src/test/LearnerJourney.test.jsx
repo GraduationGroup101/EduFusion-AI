@@ -352,3 +352,4 @@ it('spotlights each laid-out target while the page behind the tour is inert', as
     root.remove();
   }
 });
+vi.mock('../services/beta', () => ({ betaService: { campaign: vi.fn(async () => ({ data: { enabled: false, campaigns: [] } })) } }));

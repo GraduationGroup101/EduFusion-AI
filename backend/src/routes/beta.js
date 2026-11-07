@@ -1,0 +1,81 @@
+const express = require('express');
+const rateLimit = require('express-rate-limit');
+const { authenticate, requireRole } = require('../middleware/auth');
+const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
+const db = require('../db');
+const invitations = require('../beta/invitations');
+const { findParticipant } = require('../beta/store');
+
+const publicRouter = express.Router();
+const adminRouter = express.Router();
+const wrap = (handler) => async (req, res) => {
+  try { await handler(req, res); }
+  catch (error) {
+    const status = error.statusCode || 503;
+    const safeCode = ['beta_mail_uncertain', 'beta_mail_configuration'].includes(error.code) ? error.code : 'beta_unavailable';
+    res.status(status).json({ code: status < 500 ? error.code : safeCode, error: 'Beta request could not be completed' });
+  }
+};
+const available = (_req, res, next) => invitations.available() ? next() : res.status(404).json({ code: 'beta_unavailable' });
+const ajax = (req, res, next) => req.get('x-requested-with') ? next() : res.status(403).json({ code: 'csrf_rejected' });
+function id(value) {
+  if (typeof value !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value)) {
+    throw Object.assign(new Error('Invalid ID'), { statusCode: 400, code: 'beta_invalid_input' });
+  }
+  return value;
+}
+const limiter = (prefix, limit, keyGenerator) => rateLimit({
+  windowMs: 60 * 60 * 1000, limit, keyGenerator, store: new PostgresRateLimitStore(prefix),
+  standardHeaders: true, legacyHeaders: false, passOnStoreError: false,
+  message: { code: 'beta_rate_limited' },
+});
+publicRouter.get('/campaign', wrap(async (_req, res) => {
+  if (!invitations.available()) return res.json({ enabled: false, campaigns: [] });
+  const result = await db.readQuery('SELECT id,name FROM beta_campaigns WHERE applications_open ORDER BY created_at DESC');
+  res.json({ enabled: true, campaigns: result.rows });
+}));
+publicRouter.post('/applications', available, ajax, limiter('beta-application-ip', 10),
+  limiter('beta-application-email', 3, req => String(req.body?.email || '').trim().toLowerCase().slice(0, 254)),
+  wrap(async (req, res) => {
+    id(req.body?.campaign_id);
+    await invitations.apply(req.body);
+    res.status(202).json({ accepted: true });
+  }));
+publicRouter.get('/me', authenticate, wrap(async (req, res) => {
+  const participant = await findParticipant(req.user);
+  res.json({ participant: participant || null, ai_access: participant ? 'awaiting_launch' : 'existing_account' });
+}));
+
+adminRouter.use(authenticate, requireRole(['admin']), available);
+adminRouter.get('/campaigns', wrap(async (_req, res) => {
+  res.json({ campaigns: (await db.readQuery(`SELECT id,name,capacity,applications_open,approvals_open,activation_open,invite_required FROM beta_campaigns ORDER BY created_at DESC`)).rows });
+}));
+adminRouter.post('/campaigns', wrap(async (req, res) => {
+  res.status(201).json({ id: await invitations.configure(req.user.id, null, req.body) });
+}));
+adminRouter.patch('/campaigns/:id', wrap(async (req, res) => {
+  res.json({ id: await invitations.configure(req.user.id, id(req.params.id), req.body) });
+}));
+adminRouter.get('/applications', wrap(async (req, res) => {
+  const offset = Number(req.query.offset || 0);
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) {
+    return res.status(400).json({ code: 'beta_invalid_input' });
+  }
+  const result = await db.readQuery(`SELECT a.*, i.id AS invitation_id, i.expires_at, i.revoked_at,
+    i.consumed_at, m.status AS delivery_status FROM beta_applications a
+    LEFT JOIN LATERAL (SELECT * FROM beta_invitations WHERE application_id=a.id ORDER BY issued_at DESC LIMIT 1) i ON true
+    LEFT JOIN beta_invitation_mail m ON m.invitation_id=i.id
+    WHERE a.campaign_id=$1 ORDER BY a.created_at DESC,a.id LIMIT 50 OFFSET $2`, [id(req.query.campaign_id), offset]);
+  res.json({ applications: result.rows, offset });
+}));
+for (const action of ['approve', 'reject', 'resend']) {
+  adminRouter.post('/applications/:id/' + action, wrap(async (req, res) => {
+    res.json({ invitation_id: await invitations.review(req.user.id, id(req.params.id), action, req.body?.reason) });
+  }));
+}
+adminRouter.post('/invitations/:id/send', wrap(async (req, res) => {
+  await invitations.deliver(req.user.id, id(req.params.id));
+  res.json({ sent: true });
+}));
+
+module.exports = { publicRouter, adminRouter };

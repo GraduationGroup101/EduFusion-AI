@@ -34,7 +34,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --prefix backend
-      - run: node --test backend/test/betaFoundation.test.js
+      - run: node --test --test-concurrency=1 backend/test/betaFoundation.test.js backend/test/betaApplications.test.js
         env:
           BETA_TEST_PG_PORT: '5432'
           BETA_TEST_PG_PASSWORD: beta-test-only

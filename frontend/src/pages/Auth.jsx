@@ -1,4 +1,5 @@
 import Brand from '../components/Brand';
+import BetaEntry from '../components/beta/BetaEntry';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -183,6 +184,7 @@ export default function Auth({ mode: initialMode = 'login' }) {
             ))}
           </div>
 
+          <BetaEntry />
           <AnimatePresence mode="wait">
             <motion.div
               key={mode}

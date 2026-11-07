@@ -154,9 +154,15 @@ const signupRoutes = require('./authSignup');
 const { pinSignupEnabled } = signupRoutes;
 const signupOpen = () => pinSignupEnabled();
 
-router.get('/providers', (_req, res) => {
-  const google = googleConfig();
-  res.json({ google: google.enabled, google_signup: google.signupEnabled, pin_signup: pinSignupEnabled() });
+router.get('/providers', async (_req, res) => {
+  try {
+    const google = googleConfig();
+    const invitationRequired = await require('../beta/invitations').invitationRequired();
+    res.json({ google: google.enabled, google_signup: google.signupEnabled && !invitationRequired, pin_signup: pinSignupEnabled() });
+  } catch (error) {
+    logAccountError('auth_providers', error);
+    res.status(503).json({ code: 'unavailable', error: 'Account service is temporarily unavailable' });
+  }
 });
 
 router.get('/registration-courses', async (_req, res) => {
