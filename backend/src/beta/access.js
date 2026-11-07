@@ -9,6 +9,11 @@ function chatbotEnabled() {
   return enabled() && process.env.PRIVATE_BETA_AI_ENABLED === 'true'
     && process.env.PRIVATE_BETA_CHATBOT_ENABLED === 'true';
 }
+function videoEnabled() {
+  return enabled() && process.env.PRIVATE_BETA_AI_ENABLED === 'true'
+    && process.env.PRIVATE_BETA_VIDEO_ENABLED === 'true'
+    && process.env.PRIVATE_BETA_CANONICAL_ADMISSION_REQUIRED === 'true';
+}
 
 // Only the completed, opt-in adapter is admitted. Every other feature,
 // including WebSockets, retains the launch barrier during incremental review.
@@ -19,6 +24,8 @@ async function assertBetaLaunchReady(user, req) {
         && /^\/api\/question-generator\/generate\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
     if (chatbotEnabled() && req?.method === 'POST'
         && /^\/api\/chatbot\/(chat|documents(?:\/from-lecture\/[a-zA-Z0-9_-]{1,100})?)\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
+    if (videoEnabled() && req?.method === 'POST'
+        && /^\/api\/lecture-scribe\/(jobs|visual\/(requests(?:\/[a-f0-9]{32}\/retry)?|open))\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
     throw Object.assign(new Error('Beta AI access is awaiting launch'), {
       statusCode: 403, code: 'beta_launch_pending',
     });
@@ -31,4 +38,4 @@ function isAIWrite(req) {
     && /^\/api\/(chatbot|lecture-scribe|lecture-study|oral-exam|question-generator)(\/|\?|$)/i.test(req.originalUrl);
 }
 
-module.exports = { assertBetaLaunchReady, isAIWrite, questionGeneratorEnabled, chatbotEnabled };
+module.exports = { assertBetaLaunchReady, isAIWrite, questionGeneratorEnabled, chatbotEnabled, videoEnabled };

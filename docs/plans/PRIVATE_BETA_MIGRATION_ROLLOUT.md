@@ -3,7 +3,7 @@
 ## Review hold
 
 The protected staging controller currently approves migrations through 021.
-Migrations 022 through 025 require an independently reviewed controller installation.
+Migrations 022 through 026 require an independently reviewed controller installation.
 The application PR leaves that approval list closed. Tests explicitly verify
 that the pending bundle is rejected. Merging source does not apply SQL or
 authorize promotion. A promotion attempt with unapproved SQL is rejected before
@@ -33,6 +33,10 @@ readiness. Hold unrelated backend releases containing these migrations too.
    internal receipt recovery context and permits immutable terminal failure
    receipts. Existing successful receipts keep their status/body with empty
    default context. It grants no extra privileges or allowance units.
+   Version 026 adds immutable source options to existing operation rows; it does
+   not create a separate Lecture Study source allowance. The provider dependency
+   also needs its separately approved shared operation-table migration; it is
+   never initialized automatically by the Beta adapter.
 4. Snapshot the intended staging database, verify restoration to a separate
    disposable database, and capture existing account, identity, enrollment,
    lecture, session, counter and privilege baselines. Use database-owner
@@ -42,7 +46,7 @@ readiness. Hold unrelated backend releases containing these migrations too.
    using the new image. Also test the old running image against the expanded
    schema. No beta rows should be backfilled.
 6. Independently approve and install a controller release containing the exact
-   reviewed digests for the full pending bundle, including 024/025 when present.
+   reviewed digests for the full pending bundle, including 024–026 when present.
    Record the image and controller revisions.
    Application repository changes alone must not approve themselves.
 7. Under the staging release lock, use the reviewed protected migration adapter
@@ -56,6 +60,10 @@ readiness. Hold unrelated backend releases containing these migrations too.
    PRIVATE_BETA_ENABLED, PRIVATE_BETA_AI_ENABLED and
    PRIVATE_BETA_QUESTION_GENERATOR_ENABLED and PRIVATE_BETA_CHATBOT_ENABLED
    also remain unset/false.
+   PRIVATE_BETA_VIDEO_ENABLED and PRIVATE_BETA_CANONICAL_ADMISSION_REQUIRED
+   remain unset/false until the separately approved cross-repository sequence
+   in PRIVATE_BETA_PHASE_3A_3_REVIEW.md is complete. Provider and worker Beta
+   flags also default false. Never enable real activation as part of this slice.
    Campaign flags and work_enabled remain false. Unfinished AI adapters retain
    the unconditional participant barrier; each reviewed adapter requires the
    foundation, AI and feature gates before admission.
