@@ -59,6 +59,8 @@ function active(signal,expiresAt) {
   if(expiresAt&&Date.now()>=new Date(expiresAt).getTime())throw new DOMException('Exam expired','AbortError');
 }
 async function jsonModel(messages,{operation,schemaName,schema,contract,signal,expiresAt,validate,maxAttempts=2,maxOutputTokens,provider=providers.oralExam,request}) {
+  const beta=require('../beta/oral');
+  if(beta.current()){maxAttempts=1;expiresAt=new Date(Math.min(expiresAt?+new Date(expiresAt):Infinity,beta.current().deadline)).toISOString();}
   for(let attempt=1;attempt<=maxAttempts;attempt++) {
     active(signal,expiresAt);
     let responseMetadata={};
@@ -68,16 +70,17 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
       // Use its supported low effort without changing the strict contract.
       const reasoningModel=/^openai\/gpt-oss-(?:20b|120b)(?::[\w-]{1,32})?$/.test(model);
       const routing=provider.routing();
-      const body=JSON.stringify({model,temperature:0.2,max_tokens:maxOutputTokens??(reasoningModel?4096:1800),...(reasoningModel?provider.reasoning('low'):{}),
-        ...(routing?{provider:routing}:{}),response_format:{type:'json_schema',json_schema:{name:schemaName,strict:true,schema}},messages});
+      const body=beta.modelBody(JSON.stringify({model,temperature:0.2,max_tokens:maxOutputTokens??(reasoningModel?4096:1800),...(reasoningModel?provider.reasoning('low'):{}),
+        ...(routing?{provider:routing}:{}),response_format:{type:'json_schema',json_schema:{name:schemaName,strict:true,schema}},messages}),provider);
       const send=()=>{
         const remaining=expiresAt?new Date(expiresAt).getTime()-Date.now():25000;
         const requestSignal=AbortSignal.any([signal||new AbortController().signal,AbortSignal.timeout(Math.max(1,Math.min(25000,remaining)))]);
-        return fetch(provider.endpoint(),{
+        const sendRequest=()=>fetch(provider.endpoint(),{
         method:'POST',redirect:'error',signal:requestSignal,
         headers:provider.headers(),
         body,
-      });};
+      });
+        return beta.current()?beta.transport('model',150000,sendRequest):sendRequest();};
       const response=await modelQuota.run(`${provider.name}:${model}`,body,{signal,expiresAt,check:()=>active(signal,expiresAt)},()=>
         request && ['lecture_chat','lecture_quiz'].includes(operation)
           ? require('../beta/lectureAdmission').take(request,operation==='lecture_chat'?'lecture_message':'lecture_quiz').then(send)
@@ -99,6 +102,7 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
       const value=contract.parse(JSON.parse(envelope.choices?.[0]?.message?.content||''));
       return validate?await validate(value):value;
     } catch(error) {
+      if(beta.current()){beta.current().poisoned=true;throw error;}
       Object.assign(error,responseMetadata);
       console.error('Oral exam model failure:',diagnostic(operation,error,attempt));
       const recoverable=error?.name==='ZodError'||error instanceof SyntaxError||error?.name==='ModelValidationError'||
@@ -350,6 +354,13 @@ async function evaluate(user,id) {
       await store.completeFeedback(id,token,report);
       return {status:'ready'};
     } catch(error) {
+      if(require('../beta/oral').current()) {
+        // A lost feedback COMMIT acknowledgement is recoverable by reading its
+        // confirmed report. Other failures stay held in the durable Beta action.
+        const saved=await store.get(user,id);
+        if(saved.evaluation_status==='ready'&&saved.evaluation)return {status:'ready',cached:true};
+        throw error;
+      }
       const code=failureCode(error);
       await store.completeFeedback(id,token,null,code);
       console.error('Oral exam evaluation failed:',diagnostic('final_evaluation',error,0));
@@ -365,4 +376,16 @@ function prepareFirst(session,signal) {
   const now=Date.now();
   return next({...session,turns:[],server_now:new Date(now).toISOString(),expires_at:new Date(now+600000).toISOString()},null,signal);
 }
-module.exports={SYSTEM,next,prepareFirst,recoverNext,reply,evaluate,evidenceFor,jsonModel,diagnostic,failureCode};
+const betaInvoke=(session,key,input,run)=>require('../beta/oral').invoke(session,key,input,run);
+module.exports={SYSTEM,
+  next:(session,transcript,signal,options)=>betaInvoke(session,transcript===null?'opening':'answer:'+session.turns.at(-1)?.sequence+':'+require('../lectureStudy/validation').fingerprint(transcript),{transcript,options:options||{}},()=>next(session,transcript,signal,options)),
+  prepareFirst:(session,signal)=>betaInvoke(session,'opening',{transcript:null,options:{}},()=>prepareFirst(session,signal)),
+  recoverNext:(session,signal,options)=>betaInvoke(session,'recover:'+session.turns.at(-1)?.sequence,{options:options||{}},()=>recoverNext(session,signal,options)),
+  reply:(session,transcript,intent,signal)=>betaInvoke(session,'reply:'+session.turns.at(-1)?.sequence+':'+(session.turns.at(-1)?.exchanges?.length||0),{transcript,intent},()=>reply(session,transcript,intent,signal)),
+  evaluate:async(user,id)=>{
+    if(user.id_student!=null)return evaluate(user,id);
+    const session=await store.ensureCore(user,id);
+    if(['ready','active'].includes(session.status)||session.evaluation_status==='ready'||session.core_evaluation?.assessed_answers===0)return evaluate(user,id);
+    return betaInvoke(session,'evaluation',{},()=>evaluate(user,id));
+  },
+  evidenceFor,jsonModel,diagnostic,failureCode};

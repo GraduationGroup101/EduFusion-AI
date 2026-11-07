@@ -12,6 +12,7 @@ const TABLE='edufusion_oral_exam_sessions';
 const TURNS='edufusion_oral_exam_turns';
 const expire = async (client=db) => client.query(`UPDATE ${TABLE} SET status='timed_out',ended_at=expires_at,termination_reason='time_limit',lease_token=NULL,lease_until=NULL,lease_client_id=NULL,lease_client_attempt=NULL,updated_at=clock_timestamp() WHERE status='active' AND expires_at<=clock_timestamp()`);
 async function create(user,material,language,key) {
+  if(await require('../beta/store').findParticipant(user))fail(403,'Beta Oral Exam requires canonical admission');
   return db.transaction(async client=>{
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[`oral:${ownerKey(user)}`]);
     const previous=(await client.query(`SELECT * FROM ${TABLE} WHERE owner_key=$1 AND request_key=$2`,[ownerKey(user),key])).rows[0];
@@ -49,6 +50,7 @@ async function remove(user,id) {
   });
 }
 async function start(user,id) {
+  if(user.id_student==null&&await require('../beta/oral').bound(id))fail(403,'Beta Oral Exam requires canonical start');
   return db.transaction(async client=>{
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',[`oral:${ownerKey(user)}`]);
     await expire(client);
@@ -186,6 +188,7 @@ async function claimFeedback(id){
 // Unfinished historical reports cannot be regraded by this worker. Exclude them
 // before LIMIT so old pending rows cannot starve new exams after deployment.
 const pendingEvaluations=async()=> (await db.query(`SELECT id,id_student,user_id FROM ${TABLE} WHERE status IN ('completed','timed_out') AND evaluation_status='pending'
+  AND NOT EXISTS(SELECT 1 FROM beta_oral_sessions b WHERE b.session_id=${TABLE}.id)
   AND (core_evaluation IS NOT NULL OR COALESCE(context->'oral_policy','null'::jsonb)<>'null'::jsonb OR COALESCE(context->'core_plan','null'::jsonb)<>'null'::jsonb)
   ORDER BY ended_at LIMIT 4`)).rows;
 const completeFeedback=(id,token,report,error=null)=>db.query(`UPDATE ${TABLE} SET evaluation=CASE WHEN $3::jsonb IS NULL THEN evaluation ELSE $3::jsonb END,evaluation_status=$4,evaluation_error=$5,evaluation_attempts=evaluation_attempts+1,feedback_token=NULL,feedback_until=NULL WHERE id=$1 AND feedback_token=$2`,[id,token,report,error?'failed':'ready',error]);

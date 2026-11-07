@@ -31,6 +31,9 @@ function studyEnabled() {
 async function assertBetaLaunchReady(user, req) {
   const participant = await findParticipant(user);
   if (participant) {
+    if(req?.method==='POST'&&/^\/api\/oral-exam\/sessions\/[a-f0-9-]{36}\/(end|evaluation)\/?(?:\?.*)?$/i.test(req.originalUrl))return participant;
+    if (require('./oral').enabled() && ((req?.method==='WS'&&req.originalUrl==='/api/oral-exam/realtime') ||
+      req?.method==='POST'&&/^\/api\/oral-exam\/sessions(?:\/[a-f0-9-]{36}\/(start|end|evaluation))?\/?(?:\?.*)?$/i.test(req.originalUrl))) return participant;
     // Grading a saved quiz is deterministic, including after trial expiry.
     if (req?.method === 'POST' && /^\/api\/lecture-study\/quizzes\/[a-f0-9-]{36}\/attempts\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
     if (studyEnabled() && req?.method === 'POST' && /^\/api\/lecture-study\/(lectures|import|lectures\/[a-f0-9-]{36}\/(messages|quizzes)|jobs\/[a-f0-9-]{36}\/retry)\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;

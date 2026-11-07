@@ -18,7 +18,7 @@ const defaultOpening=require('./opening');
 async function authenticate(request) {
   const resolved=await resolveSession(request);
   if(!resolved)throw new Error('Unauthenticated');
-  await assertBetaLaunchReady(resolved.user);
+  await assertBetaLaunchReady(resolved.user,{method:'WS',originalUrl:'/api/oral-exam/realtime'});
   return {user:resolved.user};
 }
 
@@ -43,6 +43,7 @@ function attachRealtime(server,dependencies={}) {
     const connection=randomUUID(),connectedAt=Date.now();
     let user,session,token,stt,phase='hello',busy=false,closed=false,heartbeat,expiry,playbackTimer,authExpiry,closingWork,closingPlayed;
     let bytes=0,windowStart=Date.now(),lastPong=Date.now(),generation=0;
+    let delegated=false;
     const abort=new AbortController();
     const log=(event,fields={})=>lifecycle(event,{session:session?.id,connection,phase,...fields});
     log('connect');
@@ -263,6 +264,7 @@ function attachRealtime(server,dependencies={}) {
     }
     ws.on('pong',()=>{lastPong=Date.now();});
     ws.on('message',(raw,binary)=>{
+      if(delegated)return;
       (async()=>{
         if(closingWork){if(!binary){try{if(JSON.parse(raw).type==='played')closingPlayed?.();}catch{/* Ignore non-closing traffic. */}}return;}
         if(closed||abort.signal.aborted)return;
@@ -283,6 +285,10 @@ function attachRealtime(server,dependencies={}) {
           if(closed)return;
           user=identity.user;
           session=await store.get(user,sessionId);
+          if(user.id_student==null&&(await require('../beta/store').findParticipant(user)||await require('../beta/oral').bound(sessionId))){
+            delegated=true;clearTimeout(helloTimer);
+            await require('./betaRealtime').attach(ws,user,session,msg,{model,audio});return;
+          }
           if(session.status!=='active'){send({type:'ended',session:store.publicView(session)});ws.close(1000);return;}
           const lease=await store.claim(user,sessionId,clientId,attempt);token=lease.token;
           if(closed){await store.release(sessionId,token);return;}

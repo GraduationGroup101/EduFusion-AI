@@ -43,7 +43,7 @@ function transcriber({language,onPartial,onFinal,onError,signal},{WebSocketImpl=
     return true;
   }};
 }
-async function speak(text,language,signal,fetchImpl=fetch) {
+async function speakRaw(text,language,signal,fetchImpl=fetch) {
   const voice=language==='ar'?process.env.ELEVENLABS_AR_VOICE_ID:process.env.ELEVENLABS_EN_VOICE_ID;
   const response=await fetchImpl(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}/stream?output_format=mp3_44100_128`,{
     method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
@@ -64,5 +64,12 @@ async function speak(text,language,signal,fetchImpl=fetch) {
   const audio=Buffer.concat(parts);
   if(!(audio.subarray(0,3).toString()==='ID3'||(audio[0]===255&&(audio[1]&224)===224)))throw new SpeechProviderError(response.status,'invalid_audio');
   return audio;
+}
+function speak(text,language,signal,fetchImpl=fetch){
+  const oral=require('../beta/oral');
+  if(!oral.current())return speakRaw(text,language,signal,fetchImpl);
+  if(text.length>1200)throw new Error('Beta speech limit exceeded');
+  const bounded=AbortSignal.any([signal,AbortSignal.timeout(Math.max(1,Math.min(20000,oral.current().deadline-Date.now())))]);
+  return oral.transport('tts',Math.max(1,text.length*1000),()=>speakRaw(text,language,bounded,fetchImpl));
 }
 module.exports={transcriber,speak,diagnostic};
