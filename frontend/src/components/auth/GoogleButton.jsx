@@ -2,18 +2,20 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { startGoogleSignIn } from '../../services/api';
 import { googleErrorKey, useT } from '../../i18n';
+import { betaErrorKey } from '../../i18n/beta';
 
 /** Google's sign-in button: the multicolour "G" on a neutral surface, per Google's branding guidelines. */
-export default function GoogleButton({ intent, returnTo, label }) {
+export default function GoogleButton({ intent, returnTo, label, betaToken }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const go = async () => {
     setBusy(true);
     try {
-      await startGoogleSignIn(intent, returnTo);
+      await startGoogleSignIn(intent, returnTo, betaToken);
     } catch (err) {
       setBusy(false);
-      toast.error(t(googleErrorKey(err.response?.data?.code)));
+      const code = err.response?.data?.code;
+      toast.error(t(code?.startsWith('beta_') ? betaErrorKey(code) : googleErrorKey(code)));
     }
   };
   return (

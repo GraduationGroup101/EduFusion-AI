@@ -2,6 +2,7 @@ const {WebSocketServer}=require('ws');
 const {randomUUID}=require('node:crypto');
 const {setTimeout:delay}=require('node:timers/promises');
 const {resolveSession}=require('../lib/session');
+const {assertBetaLaunchReady}=require('../beta/access');
 const {getAllowedOrigins}=require('../lib/corsOrigins');
 const store=require('./store');
 const examiner=require('./examiner');
@@ -17,6 +18,7 @@ const defaultOpening=require('./opening');
 async function authenticate(request) {
   const resolved=await resolveSession(request);
   if(!resolved)throw new Error('Unauthenticated');
+  await assertBetaLaunchReady(resolved.user);
   return {user:resolved.user};
 }
 

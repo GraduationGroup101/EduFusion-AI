@@ -1,0 +1,65 @@
+# Private beta migration approval and staging rollout
+
+## Review hold
+
+The protected staging controller currently approves migrations through 021.
+Both 022 and 023 require an independently reviewed controller installation.
+The application PR leaves that approval list closed. Tests explicitly verify
+that the pending bundle is rejected. Merging source does not apply SQL or
+authorize promotion. A promotion attempt with unapproved SQL is rejected before
+the existing service is replaced. Existing service tasks continue serving.
+
+The backend readiness endpoint discovers migrations from its image. Running a
+new image against an unmigrated database makes that image unready. Do not enable
+an automatic deployment of either beta PR before the following sequence is
+complete. Inspect Vercel, Render and any direct Dokploy integrations as well as
+the reviewed staging controller. A default-off beta flag cannot exempt schema
+readiness. Hold unrelated backend releases containing these migrations too.
+
+## Required release sequence
+
+1. Keep both PRs as review-only source changes until release approval. Inventory
+   actual deployment triggers, service revisions and controller policy. Suspend
+   automatic promotion of new backend images during the schema review window.
+2. Build immutable candidate images and review their complete normalized SQL
+   bundle. Verify the existing 001–021 digests remain unchanged.
+3. Review 022 and 023 together. Version 023 revokes the two UPDATE(id) grants
+   introduced by 022, grants UPDATE on lock_marker fields, and adds Phase 2
+   schema. Historical 022 remains unchanged for ledger integrity. The normal
+   migrator applies pending files in one transaction under its advisory lock,
+   so a fresh runtime never observes an approved 022-only interval.
+4. Snapshot the intended staging database, verify restoration to a separate
+   disposable database, and capture existing account, identity, enrollment,
+   lecture, session, counter and privilege baselines. Use database-owner
+   credentials only for the reviewed migration process.
+5. Rehearse the exact migration bundle against that restored staging copy.
+   Run readiness, restricted-role privilege checks and account regressions
+   using the new image. Also test the old running image against the expanded
+   schema. No beta rows should be backfilled.
+6. Independently approve and install a controller release containing the exact
+   reviewed digests for 022 and 023. Record the image and controller revisions.
+   Application repository changes alone must not approve themselves.
+7. Under the staging release lock, use the reviewed protected migration adapter
+   to apply the complete pending bundle and validate its receipt and restored
+   backup. Confirm both migration ledger entries and revoked primary-key
+   privileges before promotion. Do not grant broad DDL/DML to the runtime.
+8. Promote the pinned staging backend image, run health/readiness and existing
+   account tests, then promote its matching frontend. Keep
+   PRIVATE_BETA_APPLICATIONS_ENABLED and PRIVATE_BETA_MAIL_ENABLED unset/false.
+   Campaign flags and work_enabled also remain false. The Phase 2 AI launch
+   barrier is unconditional for enrolled participants.
+9. Review staging evidence before any activation rehearsal using synthetic
+   identities and mocked SMTP/OAuth. Any real external delivery or enrollment
+   requires its own explicit operational authorization.
+
+## Rollback
+
+Before any participant exists, restore the previous image if needed and keep
+the additive tables. Avoid destructive down migrations and credential changes.
+After enrollment, retain a beta-aware image with the launch barrier. Rolling
+back to pre-beta main would remove that barrier. Closing application, approval,
+activation and delivery flags is the containment action while investigation
+continues. Existing login and content reads remain available.
+
+This sequence is documentation for a future approved release. Neither PR
+performs controller installation, database migration or deployment.

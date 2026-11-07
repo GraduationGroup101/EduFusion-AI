@@ -18,6 +18,7 @@ const {
 } = require('../lib/googleOAuth');
 
 const router = express.Router();
+const betaInvitations = require('../beta/invitations');
 
 const MINUTE = 60 * 1000;
 // Time to choose a Google account, then to fill in the learner profile.
@@ -90,7 +91,12 @@ router.post('/start', requireGoogle, requireAjax, startLimiter, async (req, res)
   try {
     const intent = req.body?.intent;
     if (!INTENTS.has(intent)) return res.status(400).json({ error: 'Unknown sign-in intent', code: 'invalid_request' });
-    if (intent === 'signup' && !googleConfig().signupEnabled) {
+    const betaInvitationId = intent === 'signup' && req.body?.betaToken
+      ? await betaInvitations.invitationByToken(req.body.betaToken) : null;
+    if (intent === 'signup' && !betaInvitationId && await betaInvitations.invitationRequired()) {
+      return res.status(403).json({ code: 'beta_invitation_required', error: 'Request beta access first' });
+    }
+    if (intent === 'signup' && !betaInvitationId && !googleConfig().signupEnabled) {
       return res.status(403).json({ error: 'Sign-up with Google is unavailable', code: 'signup_disabled' });
     }
     let actor = null;
@@ -103,16 +109,17 @@ router.post('/start', requireGoogle, requireAjax, startLimiter, async (req, res)
     const nonce = randomToken();
     const codeVerifier = randomToken();
     await query(
-      `INSERT INTO oauth_flows (id_hash, state_hash, intent, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, expires_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW() + ($9 * INTERVAL '1 millisecond'))`,
+      `INSERT INTO oauth_flows (id_hash, state_hash, intent, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, expires_at, beta_invitation_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW() + ($9 * INTERVAL '1 millisecond'), $10)`,
       [sha256(flowId), sha256(state), intent, codeVerifier, nonce,
         actor?.role === 'student' ? actor.id_student : null,
         actor && actor.role !== 'student' ? actor.id : null,
-        safeReturnTo(req.body?.returnTo), START_TTL_MS]
+        safeReturnTo(req.body?.returnTo), START_TTL_MS, betaInvitationId]
     );
     res.cookie(flowCookieName(), flowId, cookieOptions(SIGNUP_TTL_MS));
     res.json({ url: authorizationUrl({ state, nonce, codeVerifier }) });
   } catch (err) {
+    if (err.statusCode) return res.status(err.statusCode).json({ code: err.code, error: 'Beta activation is unavailable' });
     logAccountError('google_start', err);
     res.status(503).json({ error: 'Google sign-in is temporarily unavailable', code: 'google_unavailable' });
   }
@@ -135,7 +142,7 @@ router.get('/callback', requireGoogle, async (req, res) => {
     const claimed = await query(
       `UPDATE oauth_flows SET stage = 'done'
         WHERE id_hash = $1 AND stage = 'started' AND expires_at > NOW()
-        RETURNING intent, state_hash, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to`,
+        RETURNING intent, state_hash, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, beta_invitation_id`,
       [sha256(flowId)]
     );
     const flow = claimed.rows[0];
@@ -176,7 +183,18 @@ router.get('/callback', requireGoogle, async (req, res) => {
       clearFlowCookie(res);
       return await finishSignIn(req, res, identity, profile, flow);
     }
+    if (flow.beta_invitation_id) {
+      const learnerId = await betaInvitations.activate(flow.beta_invitation_id, profile, sha256(flowId));
+      const learner = await getUserById(learnerId);
+      await createSession(req, res, learner, { authMethod: 'google' });
+      clearFlowCookie(res);
+      return res.redirect(303, '/dashboard/beta');
+    }
     if (intent === 'login') { clearFlowCookie(res); return redirectWithError(res, intent, 'google_not_linked'); }
+    if (await betaInvitations.invitationRequired()) {
+      clearFlowCookie(res);
+      return res.redirect(303, '/beta/request');
+    }
     if (!googleConfig().signupEnabled) { clearFlowCookie(res); return redirectWithError(res, intent, 'signup_disabled'); }
 
     // New student: keep the verified Google identity until the profile is completed.
@@ -188,6 +206,7 @@ router.get('/callback', requireGoogle, async (req, res) => {
     res.redirect(303, '/auth/google/complete');
   } catch (err) {
     clearFlowCookie(res);
+    if (err.code?.startsWith('beta_')) return res.redirect(303, '/beta/activate?error=' + encodeURIComponent(err.code));
     if (err instanceof GoogleSignInError) {
       if (err.code === 'google_unavailable') logAccountError('google_callback', err.cause || err);
       return redirectWithError(res, intent, err.code);
@@ -222,6 +241,9 @@ router.get('/pending', requireGoogle, async (req, res) => {
 router.post('/complete-signup', requireGoogle, requireAjax, signupLimiter, async (req, res) => {
   let stage = 'google_pending_lookup';
   try {
+    if (await betaInvitations.invitationRequired()) {
+      return res.status(403).json({ code: 'beta_invitation_required', error: 'Request beta access first' });
+    }
     if (!googleConfig().signupEnabled) return res.status(403).json({ error: 'Sign-up with Google is unavailable', code: 'signup_disabled' });
     const pending = await pendingSignup(req);
     if (!pending) return res.status(410).json({ error: 'The Google sign-up expired. Please start again.', code: 'flow_expired' });

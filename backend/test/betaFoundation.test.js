@@ -67,6 +67,9 @@ for (const mode of modes) {
       await query("INSERT INTO auth_rate_limits(key,hits,reset_at) VALUES ('legacy-limit',7,clock_timestamp()+interval '1 hour')");
       const rates = (await query('SELECT * FROM auth_rate_limits')).rows;
       await exec(await fs.readFile(path.join(directory, '022_beta_foundation.sql'), 'utf8'));
+      for (const file of files.filter((file) => file > '022_beta_foundation.sql')) {
+        await exec(await fs.readFile(path.join(directory, file), 'utf8'));
+      }
       await t.test('additive migration preserves every legacy role and daily counters', async () => {
         assert.deepEqual((await query('SELECT * FROM app_users ORDER BY id')).rows, legacy);
         assert.deepEqual((await query('SELECT * FROM auth_rate_limits')).rows, rates);
@@ -196,7 +199,7 @@ for (const mode of modes) {
         const counts = (await query("SELECT event,count(*)::int AS n FROM beta_usage_events WHERE operation_id=$1 GROUP BY event", [operation.id])).rows;
         assert.ok(counts.every((row) => row.n === 1));
       });
-      await t.test('restricted runtime can account but cannot enroll, grant credits or erase ledger', async () => {
+      await t.test('restricted runtime can account but cannot mutate identities, grant extra credits or erase ledger', async () => {
         await query("UPDATE beta_participants SET expires_at=clock_timestamp()+interval '1 day' WHERE id=$1", [participant]);
         await query('UPDATE beta_campaigns SET work_enabled=true WHERE id=$1', [campaign]);
         const connection = mode === 'postgres' ? await database.connect() : { query, release() {} };
@@ -207,7 +210,8 @@ for (const mode of modes) {
         await runtimeQuery('SET ROLE edufusion_backend_runtime');
         try {
           await runtimeQuery('SELECT * FROM beta_operations LIMIT 1');
-          for (const sql of ['DELETE FROM beta_usage_events', 'UPDATE beta_allowances SET extra_units=99', 'DELETE FROM beta_participants', "UPDATE beta_campaigns SET work_enabled=true"]) {
+          for (const sql of ['DELETE FROM beta_usage_events', 'UPDATE beta_allowances SET extra_units=99', 'DELETE FROM beta_participants',
+            'UPDATE beta_campaigns SET id=id', 'UPDATE beta_participants SET id=id', "UPDATE beta_campaigns SET work_enabled=true"]) {
             await assert.rejects(runtimeQuery(sql), { code: '42501' });
           }
           assert.equal((await beta.findParticipant({ role: 'learner', id: learner })).id, participant);

@@ -19,6 +19,9 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: '128kb' }));
 app.use('/api', requireSameOrigin);
+const betaRoutes = require('./routes/beta');
+app.use('/api/beta', betaRoutes.publicRouter);
+app.use('/api/admin/beta', betaRoutes.adminRouter);
 // Before the lecture-scribe router, whose own paths it would otherwise answer with 404.
 app.use('/api/lecture-scribe/visual', require('./routes/lectureVisual'));
 for (const [path, file] of Object.entries({ auth:'auth', dashboard:'dashboard', chatbot:'chatbot', admin:'admin', student:'student', 'question-generator':'questionGenerator', 'lecture-scribe':'lectureScribe' })) {

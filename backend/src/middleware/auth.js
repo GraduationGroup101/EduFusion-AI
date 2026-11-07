@@ -1,5 +1,6 @@
 const { resolveSession } = require('../lib/session');
 const { logAccountError } = require('../lib/accountError');
+const { assertBetaLaunchReady, isAIWrite } = require('../beta/access');
 const responseEnded = (req, res) => res.headersSent || res.destroyed || req.chatbotSignal?.aborted;
 
 // Authenticates the request from its httpOnly session cookie. The session row
@@ -14,8 +15,12 @@ const authenticate = async (req, res, next) => {
     }
     req.user = resolved.user;
     req.authSession = resolved.session;
+    if (isAIWrite(req)) await assertBetaLaunchReady(req.user);
     next();
   } catch (err) {
+    if (err.code === 'beta_launch_pending') {
+      return res.status(403).json({ code: err.code, error: 'Beta AI access is awaiting launch' });
+    }
     if (responseEnded(req, res)) return;
     logAccountError('session_lookup', err);
     return res.status(503).json({ error: 'Account service is temporarily unavailable',

@@ -28,3 +28,4 @@ it('places one academic chatbot link in the administrative navigation',()=>{
   expect(links).toHaveLength(1);
   expect(links[0]).toHaveAttribute('href','/dashboard/admin/chatbot-files');
 });
+vi.mock('../services/beta', () => ({ betaService: { campaign: vi.fn(async () => ({ data: { enabled: false, campaigns: [] } })) } }));
