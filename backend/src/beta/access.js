@@ -20,11 +20,20 @@ function lectureToolsEnabled() {
     && process.env.PRIVATE_BETA_LECTURE_TOOLS_ENABLED === 'true';
 }
 
+function studyEnabled() {
+  return enabled() && process.env.PRIVATE_BETA_AI_ENABLED === 'true'
+    && process.env.PRIVATE_BETA_CANONICAL_ADMISSION_REQUIRED === 'true'
+    && process.env.PRIVATE_BETA_STUDY_ENABLED === 'true';
+}
+
 // Only the completed, opt-in adapter is admitted. Every other feature,
 // including WebSockets, retains the launch barrier during incremental review.
 async function assertBetaLaunchReady(user, req) {
   const participant = await findParticipant(user);
   if (participant) {
+    // Grading a saved quiz is deterministic, including after trial expiry.
+    if (req?.method === 'POST' && /^\/api\/lecture-study\/quizzes\/[a-f0-9-]{36}\/attempts\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
+    if (studyEnabled() && req?.method === 'POST' && /^\/api\/lecture-study\/(lectures|import|lectures\/[a-f0-9-]{36}\/(messages|quizzes)|jobs\/[a-f0-9-]{36}\/retry)\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
     if (questionGeneratorEnabled() && req?.method === 'POST'
         && /^\/api\/question-generator\/generate\/?(?:\?.*)?$/i.test(req.originalUrl)) return participant;
     if (chatbotEnabled() && req?.method === 'POST'
@@ -45,4 +54,4 @@ function isAIWrite(req) {
     && /^\/api\/(chatbot|lecture-scribe|lecture-study|oral-exam|question-generator)(\/|\?|$)/i.test(req.originalUrl);
 }
 
-module.exports = { assertBetaLaunchReady, isAIWrite, questionGeneratorEnabled, chatbotEnabled, videoEnabled, lectureToolsEnabled };
+module.exports = { assertBetaLaunchReady, isAIWrite, questionGeneratorEnabled, chatbotEnabled, videoEnabled, lectureToolsEnabled, studyEnabled };

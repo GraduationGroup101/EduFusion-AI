@@ -56,6 +56,10 @@ publicRouter.get('/operations/:id', authenticate, async (req, res) => {
     const operationId = id(req.params.id);
     const row = (await db.readQuery('SELECT feature FROM beta_operations WHERE participant_id=$1 AND id=$2', [participant.id, operationId])).rows[0];
     req.betaParticipant = participant;
+    if ((await db.readQuery('SELECT 1 FROM beta_study_work WHERE participant_id=$1 AND id=$2', [participant.id, operationId])).rowCount) {
+      const result = await require('../beta/study').readOperation(req, operationId);
+      return res.status(result.status).json(result.body);
+    }
     const result = betaTools.features.includes(row?.feature) ? await betaTools.readResult(req, operationId) : betaVideo.features.includes(row?.feature) ? await betaVideo.readResult(req, operationId) : betaChatbot.features.includes(row?.feature)
       ? await betaChatbot.readResult(req, operationId) : await betaGenerator.readResult(participant.id, operationId);
     return res.status(result.status).json(result.body);

@@ -30,6 +30,16 @@ class Processor {
         const pending = this.pending;
         try {
           const data = JSON.parse(line);
+          if(data.beta_admission){
+            if(!pending.onAdmission)return this.stop(new Error('Unexpected Beta inference admission'));
+            const admission=data.beta_admission;
+            if(!Number.isInteger(admission.sequence)||!['embedding','generation'].includes(admission.purpose))return this.stop(new Error('Invalid Beta inference admission'));
+            pending.admission=pending.admission.then(()=>pending.onAdmission(admission)).then(()=>{
+              if(this.pending===pending&&this.child===child)child.stdin.write(JSON.stringify({beta_admission:{sequence:admission.sequence,allowed:true}})+'\n');
+            });
+            pending.admission.catch(()=>{if(this.child===child)this.stop(new Error('Beta inference admission refused'));});
+            continue;
+          }
           if(data.progress){
             pending.progress=pending.progress.then(()=>pending.onProgress(data.progress));
             pending.progress.catch(()=>{if(this.child===child)this.stop(new Error('Preparation checkpoint failed'));});
@@ -37,7 +47,7 @@ class Processor {
           }
           this.pending=null;clearTimeout(pending.timer);
           if(data.error)pending.reject(new Error('Local AI failed: '+data.error));
-          else pending.progress.then(()=>pending.resolve(data.result),pending.reject);
+          else Promise.all([pending.progress,pending.admission]).then(()=>pending.resolve(data.result),pending.reject);
         } catch(error){this.pending=null;clearTimeout(pending.timer);pending.reject(error);}
       }
     });
@@ -46,12 +56,12 @@ class Processor {
     this.child.on('error', () => {if(this.child===child)this.stop(new Error('Python runtime is unavailable'));});
     this.child.on('exit', () => {if(this.child===child)this.stop(new Error('Local AI process stopped'));});
   }
-  run(context,onProgress=async()=>{}) {
+  run(context,onProgress=async()=>{},onAdmission=null) {
     if (!this.child) this.start();
     if (this.pending) return Promise.reject(new Error('Processor is already busy'));
     return new Promise((resolve,reject) => {
       const timer = setTimeout(() => this.stop(new Error('Local AI processing deadline exceeded')), 45*60*1000);
-      this.pending = {resolve,reject,timer,onProgress,progress:Promise.resolve()};
+      this.pending = {resolve,reject,timer,onProgress,onAdmission,progress:Promise.resolve(),admission:Promise.resolve()};
       this.child.stdin.write(JSON.stringify(context) + '\n', (error) => { if (error) this.stop(error); });
     });
   }
@@ -66,6 +76,9 @@ const activeAccount = async (owner) => {
   if (!match) throw new Error('Invalid job owner');
   const user = await (match[1] === 'student' ? getStudentUserById(Number(match[2])) : getUserById(Number(match[2])));
   if (!user?.is_active) throw new Error('Job owner is inactive');
+  // Beta jobs belong exclusively to the primary-ledger outbox worker. Old or
+  // forged legacy queue rows cannot obtain transcription/local inference.
+  if (await require('../src/beta/store').findParticipant(user)) throw new Error('Beta work requires canonical Study admission');
   return user;
 };
 // Study preparation always asks for the AI-formatted transcript.

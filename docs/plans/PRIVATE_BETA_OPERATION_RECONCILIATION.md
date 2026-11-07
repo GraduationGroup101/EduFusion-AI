@@ -107,3 +107,24 @@ Demonstrate that a reviewer can either recover a result or quarantine/settle it
 without a second paid call or duplicate charge. Reliable provider operation
 lookup, worker fencing, protected operator tooling, audit/monitoring and this
 rehearsal are prerequisites for lifting the activation and AI launch gates.
+
+## Lecture Study's two-database contract
+
+Study additionally owns primary `beta_study_work` and the independent learning
+inference/publication journals. Follow PRIVATE_BETA_PHASE_3A_5_REVIEW.md. A
+generic ledger-only operator transition is insufficient: settlement must update
+the primary Study receipt/state in the same transaction as the ledger. A reviewed
+paid-invalid resolution uses a sanitized terminal failure receipt and retains its
+consumed unit, immutable key and both execution fences. Preparation has no new
+quota debit; resolving it must not refund the already-consumed Scribe source or
+authorize another independent lecture.
+
+Only an expired job with no inference evidence can be reclaimed automatically.
+Per-call admission commits markers in both databases before acknowledging Python.
+A staged valid result can be reconciled after a lost acknowledgement without
+inference. A missing result after possible inference, contradictory restored
+journals, or permanently invalid output stays quarantined until producer fencing
+and evidence review. There is no browser reset, paid retry or TTL refund. Do not
+erase either journal to repair the other or resume workers after a skewed restore
+without the approved rehearsal. Protected operator tooling, evidence handling,
+monitoring and compensation decisions remain launch blockers.

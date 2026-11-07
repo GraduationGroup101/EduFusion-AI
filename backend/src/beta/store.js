@@ -72,6 +72,7 @@ async function recordEvent(client, operationId, event) {
 // payload and trusted metadata. No raw request content is stored here.
 async function reserve(input) {
   requireEnabled();
+  if (input.persist !== undefined && typeof input.persist !== 'function') fail('beta_invalid_operation');
   const hash = fingerprint(input);
   const { participantId, feature, key, videoId = null, durationSeconds = null, questionCount = null, sourceOptions = null, sourceOperationId = null } = input;
   if (sourceOperationId !== null && (!['lecture_message', 'lecture_quiz'].includes(feature)
@@ -89,6 +90,7 @@ async function reserve(input) {
     if (replay.rows[0]) {
       const { request_hash: savedHash, ...operation } = replay.rows[0];
       if (savedHash !== hash) fail('beta_idempotency_conflict');
+      if (input.persist) await input.persist(client, operation);
       return { operation, created: false };
     }
     await checkAdmission(client, participant);
@@ -129,6 +131,7 @@ async function reserve(input) {
       `INSERT INTO public.beta_operation_keys(participant_id, request_key, request_hash, operation_id)
        VALUES ($1, $2, $3, $4)`, [participantId, key, hash, operation.id],
     );
+    if (input.persist) await input.persist(client, operation);
     return { operation, created };
   });
 }

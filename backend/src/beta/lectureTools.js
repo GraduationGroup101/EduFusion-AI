@@ -116,7 +116,8 @@ async function execute(req, feature, input) {
 const send = (res, result) => !res.destroyed && !res.headersSent && res.status(result.status).json(result.body);
 function sendError(res, error) {
   const status = { beta_source_required: 404, beta_source_changed: 409, beta_result_unavailable: 410,
-    beta_provider_admission_required: 403 }[error.code];
+    beta_provider_admission_required: 403, beta_study_not_ready: 409, beta_study_binding_conflict: 409,
+    beta_study_worker_fenced: 409, beta_study_result_unavailable: 503 }[error.code];
   if (status) return res.status(status).json({ code: error.code, error: 'Lecture access could not be verified' });
   return require('./questionGenerator').sendError(res, error);
 }
