@@ -106,6 +106,10 @@ BEGIN
     SELECT * INTO oral FROM public.beta_oral_sessions WHERE session_id=act.session_id; pid:=oral.participant_id;
   END IF;
   IF pid IS NULL THEN RAISE EXCEPTION 'beta_operator_not_found'; END IF;
+  IF oral.session_id IS NOT NULL AND NOT EXISTS(
+    SELECT 1 FROM public.edufusion_oral_exam_sessions s JOIN public.beta_participants p ON p.id=pid
+    WHERE s.id=oral.session_id AND s.user_id=p.app_user_id AND s.owner_key='user:'||p.app_user_id::text
+  ) THEN RAISE EXCEPTION 'beta_operator_ownership_conflict'; END IF;
   value:=jsonb_build_object('kind',kind,'id',target,'participant_id',pid,
     'operation',CASE WHEN op.id IS NOT NULL THEN to_jsonb(op) ELSE NULL END,
     'work',CASE WHEN work.id IS NOT NULL THEN to_jsonb(work) ELSE NULL END,

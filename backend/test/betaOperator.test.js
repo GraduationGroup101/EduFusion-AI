@@ -375,6 +375,18 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
           assert.deepEqual(await balance(owner),{reserved_units:0,committed_units:1,extra_units:0});
         }
       });
+      await t.test('a contradictory Oral binding cannot fence or expose a different legacy account session',async()=>{
+        const owner=await fixture('oral_session'),foreign=randomUUID(),lease=randomUUID();
+        await db.query(`INSERT INTO edufusion_oral_exam_sessions(id,owner_key,user_id,request_key,source,material_title,context,language,status,started_at,expires_at,lease_token)
+          VALUES ($1,$2,$3,$4,'{}','Legacy private material','{}','en','active',statement_timestamp(),statement_timestamp()+interval '10 minutes',$5)`,
+          [foreign,'user:'+advisorId,advisorId,randomUUID(),lease]);
+        await db.query('INSERT INTO beta_oral_sessions(participant_id,session_id,operation_id,material_hash,pricing_profile) VALUES ($1,$2,$3,$4,$4)',
+          [owner.participantId,foreign,owner.operation.id,'a'.repeat(64)]);
+        const response=await call(admin,'post','/cases',{target_kind:'operation',target_id:owner.operation.id,reason});
+        assert.equal(response.status,409);assert.equal(response.body.code,'beta_operator_ownership_conflict');
+        assert.equal((await db.query('SELECT lease_token FROM edufusion_oral_exam_sessions WHERE id=$1',[foreign])).rows[0].lease_token,lease);
+        assert.equal((await db.query('SELECT 1 FROM beta_operator_cases WHERE target_id=$1',[owner.operation.id])).rowCount,0);
+      });
       await t.test('monitor alerts are durable and deduplicated without provider or SMTP traffic',async()=>{
         const owner=await fixture();await db.query("UPDATE beta_operations SET created_at=clock_timestamp()-interval '1 hour' WHERE id=$1",[owner.operation.id]);
         await db.query("UPDATE beta_allowances SET reserved_units=2 WHERE participant_id=$1 AND feature='document_generation'",[owner.participantId]);
