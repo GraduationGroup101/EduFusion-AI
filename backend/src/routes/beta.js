@@ -6,6 +6,7 @@ const db = require('../db');
 const invitations = require('../beta/invitations');
 const { findParticipant } = require('../beta/store');
 const betaGenerator = require('../beta/questionGenerator');
+const betaChatbot = require('../beta/chatbot');
 
 const publicRouter = express.Router();
 const adminRouter = express.Router();
@@ -50,11 +51,15 @@ publicRouter.get('/operations/:id', authenticate, async (req, res) => {
   try {
     const participant = await findParticipant(req.user);
     if (!participant) return res.status(404).json({ code: 'beta_operation_not_found' });
-    const result = await betaGenerator.readResult(participant.id, id(req.params.id));
+    const operationId = id(req.params.id);
+    const row = (await db.readQuery('SELECT feature FROM beta_operations WHERE participant_id=$1 AND id=$2', [participant.id, operationId])).rows[0];
+    req.betaParticipant = participant;
+    const result = betaChatbot.features.includes(row?.feature)
+      ? await betaChatbot.readResult(req, operationId) : await betaGenerator.readResult(participant.id, operationId);
     return res.status(result.status).json(result.body);
   } catch (error) {
     if (error.statusCode === 400) return res.status(400).json({ code: 'beta_invalid_input' });
-    return betaGenerator.sendError(res, error);
+    return betaChatbot.sendError(req, res, error);
   }
 });
 

@@ -68,19 +68,29 @@ async function ready(req) {
   return data;
 }
 async function request(req, path, options = {}, shared = false) {
-  const config = configured();
-  const token = shared ? signShared(req.user, config) : sign(req.user, false, config);
-  if (!shared) {
-    await contact(req, `${config.base}/internal/individual-grant`, {
-      method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
-    }, 10000, 4096);
+  const { betaAccounting = false, binary = false, ...fetchOptions } = options;
+  let targetStarted = false;
+  try {
+    const config = configured();
+    const token = shared ? signShared(req.user, config) : sign(req.user, false, config);
+    if (!shared) {
+      await contact(req, `${config.base}/internal/individual-grant`, {
+        method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
+      }, 10000, 4096);
+    }
+    targetStarted = true;
+    const response = await contact(req, config.base + path, {
+      ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
+    }, 60000, betaAccounting ? 256 * 1024 : 2 * 1024 * 1024);
+    if (binary) return { content: Buffer.from(await response.arrayBuffer()), disposition: response.headers.get('Content-Disposition') };
+    return await readJson(response).catch(() => { throw failure('provider_invalid_response'); });
+  } catch (error) {
+    // Configuration/signing/provisioning cannot have started this request's
+    // inference or indexing. A target HTTP status alone proves nothing: e.g.
+    // source_changed or permission_denied can occur AFTER paid embedding.
+    if (betaAccounting && !targetStarted) error.betaConfirmedNoWork = true;
+    throw error;
   }
-  const { binary = false, ...fetchOptions } = options;
-  const response = await contact(req, config.base + path, {
-    ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
-  }, 60000, 2 * 1024 * 1024);
-  if (binary) return { content: Buffer.from(await response.arrayBuffer()), disposition: response.headers.get('Content-Disposition') };
-  return readJson(response).catch(() => { throw failure('provider_invalid_response'); });
 }
 const sharedRequest = (req, path, options) => request(req, path, options, true);
 module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready };

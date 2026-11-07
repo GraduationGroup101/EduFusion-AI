@@ -1,0 +1,109 @@
+# Beta operation reconciliation before launch
+
+This is a required operational contract, not authorization to run production
+commands. It applies to PR 69 and the Phase 3A-2 Chatbot/document slice. This
+slice supplies accounting transitions and immutable terminal receipts; it does
+not ship an operator console, a scheduled resolver or a provider job journal.
+Those missing capabilities remain launch blockers. All launch gates stay off.
+
+## Current automatic behavior
+
+The primary operation UUID fences gateway dispatch. It is also the canonical
+Chatbot X-Request-ID for correlation, not a provider idempotency guarantee.
+Reservation precedes inference/embedding/indexing; only a changed dispatch
+transition permits the target POST. Target POSTs are never retried here.
+
+Configuration, signing or individual-grant failure before the target starts is
+confirmed no work for that operation. Its immutable error receipt and credit
+release commit together. Repeating its key returns the same error and never
+starts work; a later deliberate request uses a new key after the fault is fixed.
+Provisioning may have created an empty workspace but cannot index a document.
+
+Once target contact starts, a network error, timeout, status code, missing
+history turn, failed indexing publication or malformed result is uncertain.
+Even 403, 409, 429 and 503 are held: the service can revoke a source after
+embedding/generation, and a mapped status does not prove no paid work. A known
+provider rejection may be refunded only when separately verified as no work.
+
+Unknown operations remain dispatched/reconciling with their units reserved.
+The same key returns 202 and its operation ID. A new key cannot escape the held
+unit or the lifetime cap. No lease expiry, retry timer, process restart, document
+deletion, trial expiry or account login refunds it. Lost settlement replies are
+recovered by reading the atomic terminal receipt rather than repeating a POST.
+
+## Required review queue and evidence
+
+Before launch, implement and rehearse an authenticated operator queue for every
+reserved/dispatched/reconciling operation older than the maximum adapter
+execution budget plus a reviewed grace period. Time is an alert threshold,
+never evidence for a refund. Inventory orphan provider documents/vectors and
+unpublished outputs as well as primary operations. Queue age, held units and
+unresolved participant cases need monitoring, an assigned owner and escalation.
+
+Each decision must preserve the operation/participant/feature/key fingerprint,
+provider correlation, old status, verified provider outcome, reviewer identity,
+timestamp, reason and evidence reference in an immutable audit. Sensitive
+prompts, documents, keys and raw provider bodies must not be copied to logs.
+The receipt's bounded internal context can retain an opaque review reference;
+the complete operator audit and its authorization are still to be implemented.
+
+Do not infer completion from a similar question, matching document title, vector
+existence alone or an empty history. The current service returns generated
+document IDs and has no durable operation-ID lookup. History is bounded and
+may be deleted; neither is sufficient proof to release an ambiguous request.
+A durable provider operation journal/lookup or an approved fail-closed operator
+resolution process must be reviewed and tested before real enrollment.
+
+## Safe decision procedure
+
+1. Close the affected adapter gate and pause the campaign. Preserve receipts,
+   key bindings and balances. Quiesce/fence all processes that might still own
+   the dispatch, and establish whether a remote worker can still publish. A
+   primary row lock alone cannot stop a suspended old process from making its
+   already-authorized POST. Gateway timeouts cannot stop remote inference.
+2. Gather authoritative operation-specific evidence from the provider journal,
+   publication state and authorized service owner. Escalate unknown outcomes;
+   never call generation or embedding to discover whether it already happened.
+3. Apply exactly one reviewed ledger transition under the participant lock,
+   atomically with its terminal receipt and evidence reference. A lost database
+   acknowledgement is resolved by reading back the receipt. An identical
+   transition is idempotent; changed terminal content conflicts.
+4. Read back balances, event and receipt; verify artifact ownership and live
+   source authorization. Do not reopen flags while orphan work or unresolved
+   uncertainty could grant a duplicate inference/indexing operation.
+
+| Verified outcome | Resolution |
+| --- | --- |
+| Reserved and never dispatched, all producers fenced | cancel; a later logical request needs a fresh key |
+| Dispatched/reconciling; affirmative proof target work never ran and cannot later publish | releaseConfirmedFailure with a sanitized 4xx/5xx immutable receipt; unit refunded once, original key stays terminal |
+| Valid successful result recovered by operation identity | commit result and debit atomically; attach canonical recovery context; recheck source/owner access on every response |
+| Completed paid work with permanently invalid/unrecoverable output, producer fenced and evidence reviewed | commit a sanitized terminal 502 beta_result_unavailable receipt with retryable=false and opaque evidence reference; consume the held unit once, expose no invalid text, never rerun the original key |
+| Source deleted/revoked after successful work | retain the committed debit; deny receipt delivery; never restore ingestion credit through delete/re-add |
+| Outcome cannot be established or producer cannot be fenced | retain reservation, quarantine/escalate the operation; do not invent a success, release or redispatch |
+
+The invalid-output terminal path is exercised using synthetic operator evidence
+in automated tests. Runtime clients cannot request reconciliation transitions.
+It prevents an endlessly pending UI while retaining the original paid-work
+fence. Any goodwill replacement allowance requires a separately authorized,
+audited product decision; it must never overwrite the original operation or
+silently retry it. A paid-but-invalid provider answer is not a confirmed
+no-work failure. The compensation policy must be approved before launch.
+
+## Response access and acceptance rehearsal
+
+Chat answer receipts bind the exact service history turn, including transitive
+source provenance, mode and creation time. Each replay re-reads the service's
+safe history. Document receipts re-read the document under the current canonical
+identity. Deleted/cleared/evicted history, source revocation or provider outage
+can make an otherwise committed answer unavailable. Return a safe denial or
+service failure, not the stored answer. Receipt reads do no embedding or AI.
+The static no-source response contains application-owned text only.
+
+Rehearse crashes before/after dispatch, target acceptance, remote publication,
+receipt insertion and COMMIT acknowledgement. Include permanently invalid
+output, a late publisher, duplicate operator commands, changed evidence,
+provider outages, trial expiry and source deletion during generation/replay.
+Demonstrate that a reviewer can either recover a result or quarantine/settle it
+without a second paid call or duplicate charge. Reliable provider operation
+lookup, worker fencing, protected operator tooling, audit/monitoring and this
+rehearsal are prerequisites for lifting the activation and AI launch gates.
