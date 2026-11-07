@@ -3,7 +3,7 @@
 ## Review hold
 
 The protected staging controller currently approves migrations through 021.
-Migrations 022 through 026 require an independently reviewed controller installation.
+Migrations 022 through 029 require an independently reviewed controller installation.
 The application PR leaves that approval list closed. Tests explicitly verify
 that the pending bundle is rejected. Merging source does not apply SQL or
 authorize promotion. A promotion attempt with unapproved SQL is rejected before
@@ -46,7 +46,7 @@ readiness. Hold unrelated backend releases containing these migrations too.
    using the new image. Also test the old running image against the expanded
    schema. No beta rows should be backfilled.
 6. Independently approve and install a controller release containing the exact
-   reviewed digests for the full pending bundle, including 024–028 when present.
+   reviewed digests for the full pending bundle, including 024–029 when present.
    Record the image and controller revisions.
    Application repository changes alone must not approve themselves.
 7. Under the staging release lock, use the reviewed protected migration adapter
@@ -72,6 +72,15 @@ readiness. Hold unrelated backend releases containing these migrations too.
    approvals. The primary bundle precedes the new API image; learning 005 must
    precede any Beta Study worker or fixture rehearsal. Existing learning queues
    and workers retain their schema and limits. See PRIVATE_BETA_PHASE_3A_5_REVIEW.md.
+   PRIVATE_BETA_ORAL_ENABLED, PRIVATE_BETA_ORAL_SPEND_ENABLED and
+   PRIVATE_BETA_ORAL_PRICING_APPROVED remain unset/false; pricing-profile approval
+   remains empty. Primary 029 adds only Oral Exam binding/action/call journals
+   with immutable identities and narrow counter/state grants. Apply its reviewed
+   bundle before the new API/evaluation-worker image; the legacy sweep reads its
+   binding table even when Beta is disabled. It adds no controller self-approval,
+   native session backfill, learning/provider migration or live pricing probe.
+   Actual tariffs, provider billing/cancellation caps and configuration fingerprint
+   need separate review before any spend approval. See PRIVATE_BETA_PHASE_3A_6_REVIEW.md.
    Campaign flags and work_enabled remain false. Unfinished AI adapters retain
    the unconditional participant barrier; each reviewed adapter requires the
    foundation, AI and feature gates before admission.

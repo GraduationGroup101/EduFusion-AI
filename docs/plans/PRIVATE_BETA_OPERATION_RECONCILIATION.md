@@ -128,3 +128,27 @@ and evidence review. There is no browser reset, paid retry or TTL refund. Do not
 erase either journal to repair the other or resume workers after a skewed restore
 without the approved rehearsal. Protected operator tooling, evidence handling,
 monitoring and compensation decisions remain launch blockers.
+
+## Oral Exam's retained session and provider liabilities
+
+Follow PRIVATE_BETA_PHASE_3A_6_REVIEW.md. Start commits the one session unit and
+native ten-minute deadline atomically. All later actions/calls refer to that same
+session. Do not use a generic ledger refund to reset a binding, timer, speech
+budget, price profile, operation key or spent unit.
+
+`beta_oral_calls` records intent/liability before each model, TTS or STT transport.
+Its done state alone is not evidence of validated output. An action's done result
+can recover a confirmed decision/audio/transcript; a lost feedback acknowledgement
+can read the native report. A disconnected/expired stream, malformed result,
+missing action result or lost remote acknowledgement retains its full cost hold.
+No timeout automatically grants another stream, provider attempt or session.
+
+Before resolution, close the spend/campaign gates and fence local processes and
+remote speech streams. Obtain operation-specific, sanitized billing/publication
+evidence without executing inference. Permanently paid-invalid/lost output can
+be recorded as a terminal action with constrained error code and opaque evidence
+reference only by a separately authorized operator. Runtime cannot update that
+evidence field; synthetic tests cover terminal refusal and retained cost/session.
+Unknown work that cannot be fenced stays quarantined. Protected tooling, provider
+operation lookup/termination guarantees, alerts, retention and compensation policy
+are still launch blockers. No real operator action is performed by this PR.
