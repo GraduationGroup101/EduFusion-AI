@@ -46,9 +46,13 @@ async function openBetaDatabase(realPostgres) {
       CREATE ROLE edufusion_backend_runtime;
     END IF;
   END $$`);
+  await db.query(`DO $$ BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_operator') THEN CREATE ROLE edufusion_beta_operator; END IF;
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_monitor') THEN CREATE ROLE edufusion_beta_monitor; END IF;
+  END $$`);
   await migrate();
   // Existing protected staging read grants, as in googleRegistrationPrivileges.
-  // New beta permissions must come exclusively from migrations 022 and 023.
+  // Beta table/column/function permissions come only from the migrations.
   await db.query('GRANT SELECT ON app_users TO edufusion_backend_runtime');
   await db.query('GRANT SELECT (id_student,student_name,email,pin_hash,pin_format,is_active,created_at) ON students TO edufusion_backend_runtime');
   return {

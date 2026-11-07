@@ -1,10 +1,17 @@
 # Beta operation reconciliation before launch
 
-This is a required operational contract, not authorization to run production
-commands. It applies to PR 69 and the Phase 3A-2 Chatbot/document slice. This
-slice supplies accounting transitions and immutable terminal receipts; it does
-not ship an operator console, a scheduled resolver or a provider job journal.
-Those missing capabilities remain launch blockers. All launch gates stay off.
+This is an operational contract, not authorization to run production commands.
+Phase 3A-7A now supplies a default-off Admin reconciliation API, immutable signed
+evidence/audit, recovery adapters, retained Study fencing/outbox and monitor-only
+alerts. Follow PRIVATE_BETA_PHASE_3A_7A_REVIEW.md for the current protected workflow,
+evidence requirements and exact limitations. No scheduler, production role/key
+installation or external delivery is enabled. All launch gates stay off.
+
+Current 7A policy deliberately refuses refunds after dispatch: the existing
+provider APIs cannot prove operation-specific no-work. Only fenced, never-sent
+reservations with consistent journals can be released through the new workflow.
+The broader post-dispatch transition described below remains a proposed contract
+for future independently verified provider journals, not exposed authority.
 
 ## Current automatic behavior
 
@@ -44,8 +51,10 @@ Each decision must preserve the operation/participant/feature/key fingerprint,
 provider correlation, old status, verified provider outcome, reviewer identity,
 timestamp, reason and evidence reference in an immutable audit. Sensitive
 prompts, documents, keys and raw provider bodies must not be copied to logs.
-The receipt's bounded internal context can retain an opaque review reference;
-the complete operator audit and its authorization are still to be implemented.
+The receipt's bounded internal context retains the case reference. The new
+operator audit stores actor, command identity, before/after versions and balances,
+signed evidence/fencing digests, reason and immutable decision response. Runtime
+cannot author those records. Actual evidence packets need protected retention.
 
 Do not infer completion from a similar question, matching document title, vector
 existence alone or an empty history. The current service returns generated

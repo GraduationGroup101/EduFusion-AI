@@ -4,6 +4,9 @@ const { fingerprint, grade } = require('../lectureStudy/validation');
 const { ownerKey } = require('../lib/owner');
 const { fail } = require('./lectureSource');
 const json = JSON.stringify;
+async function unheld(client,id){
+  if((await client.query('SELECT 1 FROM beta_operator_study_fences WHERE work_id=$1',[id])).rowCount)fail('beta_operator_held');
+}
 async function capacity(client, additionalBytes) {
   const bytes = Number((await client.query('SELECT pg_database_size(current_database())::float AS bytes')).rows[0].bytes);
   if (bytes + additionalBytes >= Number(process.env.LECTURE_STUDY_MAX_DB_MB || 500) * 1024 * 1024 * 0.9) fail('beta_study_storage_full');
@@ -17,6 +20,7 @@ function manifest(work, binding, source, user) {
 async function ensure(work, binding, source, user) {
   const expected = manifest(work, binding, source, user);
   await db.transaction(async client => {
+    await unheld(client,work.id);
     // Preserve the learning service's existing headroom guard. Existing
     // publications remain recoverable/readable when new writes are refused.
     if (!(await client.query('SELECT 1 FROM beta_study_jobs WHERE id=$1', [work.id])).rowCount) await capacity(client, Buffer.byteLength(json(source)) + Buffer.byteLength(json(expected)));
@@ -36,17 +40,20 @@ async function ensure(work, binding, source, user) {
 async function fence(work) {
   return db.transaction(async client => {
     const job = (await client.query('SELECT * FROM beta_study_jobs WHERE id=$1 FOR UPDATE', [work.id])).rows[0];
+    await unheld(client,work.id);
     if (!job || ['staged','published'].includes(job.state)) fail('beta_study_worker_fenced');
     if (job.started_at && job.token !== work.token) fail('beta_study_worker_fenced');
     await client.query("UPDATE beta_study_jobs SET state='running',token=$2,lease_until=clock_timestamp()+interval '5 minutes' WHERE id=$1", [work.id, work.token]);
   });
 }
 async function admit(work, sequence) {
+  await unheld(db,work.id);
   const result = await db.query(`UPDATE beta_study_jobs SET started_at=COALESCE(started_at,clock_timestamp()),inference_count=$3
     WHERE id=$1 AND token=$2 AND state='running' AND lease_until>clock_timestamp() AND inference_count=$3-1`, [work.id, work.token, sequence]);
   if (!result.rowCount) fail('beta_study_worker_fenced');
 }
 async function renew(work) {
+  await unheld(db,work.id);
   const row = await db.query("UPDATE beta_study_jobs SET lease_until=clock_timestamp()+interval '5 minutes' WHERE id=$1 AND token=$2 AND state='running'", [work.id, work.token]);
   if (!row.rowCount) fail('beta_study_worker_fenced');
 }
@@ -54,6 +61,7 @@ async function stage(work, result) {
   if (Buffer.byteLength(json(result)) > 10 * 1024 * 1024) fail('beta_invalid_provider_output');
   return db.transaction(async client => {
     const job = (await client.query('SELECT * FROM beta_study_jobs WHERE id=$1 FOR UPDATE', [work.id])).rows[0];
+    await unheld(client,work.id);
     if (!job || job.token !== work.token) fail('beta_study_worker_fenced');
     const previous = (await client.query('SELECT * FROM beta_study_publications WHERE id=$1', [work.id])).rows[0];
     if (previous) {

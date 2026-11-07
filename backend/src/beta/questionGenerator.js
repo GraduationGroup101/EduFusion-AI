@@ -12,7 +12,7 @@ async function readResult(participantId, operationId) {
   );
   const operation = result.rows[0];
   if (!operation) fail('beta_operation_not_found');
-  if (operation.status === 'committed' && operation.body) {
+  if (['committed','released'].includes(operation.status) && operation.body) {
     return { status: operation.http_status, body: operation.body };
   }
   return { status: operation.status === 'released' ? 409 : 202, body: {
@@ -59,6 +59,7 @@ async function generate(req, form, runProvider) {
     await store.transition({ participantId, operationId: operation.id, action: 'commit', receipt });
     return receipt;
   } catch {
+    await require('./operator/holds').incident('operation',operation.id,'provider_failure');
     // Includes timeouts, invalid output and a lost settlement acknowledgement.
     // Never automatically dispatch again or refund an unknown provider outcome.
     try { await store.transition({ participantId, operationId: operation.id, action: 'uncertain' }); }
@@ -69,6 +70,7 @@ async function generate(req, form, runProvider) {
 
 function sendError(res, error) {
   const statuses = {
+    beta_operator_held:403,
     beta_launch_pending: 403, beta_disabled: 403, beta_work_paused: 403,
     beta_trial_expired: 403, beta_revoked: 403, beta_invalid_operation: 400,
     beta_invalid_question_count: 400, beta_idempotency_conflict: 409,

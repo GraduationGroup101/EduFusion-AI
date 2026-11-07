@@ -54,13 +54,19 @@ publicRouter.get('/operations/:id', authenticate, async (req, res) => {
     const participant = await findParticipant(req.user);
     if (!participant) return res.status(404).json({ code: 'beta_operation_not_found' });
     const operationId = id(req.params.id);
+    const recovered=(await db.readQuery('SELECT body FROM beta_operator_recovered_artifacts WHERE participant_id=$1 AND action_id=$2',[participant.id,operationId])).rows[0];
+    if(recovered){
+      const saved=await require('../oralExam/store').get(req.user,recovered.body.session_id);
+      if(['ready','active'].includes(saved.status))return res.status(409).json({code:'beta_result_pending'});
+      return res.json(recovered.body);
+    }
     const row = (await db.readQuery('SELECT feature FROM beta_operations WHERE participant_id=$1 AND id=$2', [participant.id, operationId])).rows[0];
     req.betaParticipant = participant;
     if(row?.feature==='oral_session'){
       const operation=(await db.readQuery('SELECT status FROM beta_operations WHERE id=$1 AND participant_id=$2',[operationId,participant.id])).rows[0];
-      if(operation.status==='committed'){
+      if(['committed','released'].includes(operation.status)){
         const receipt=(await db.readQuery('SELECT http_status,body FROM beta_operation_results WHERE operation_id=$1 AND participant_id=$2',[operationId,participant.id])).rows[0];
-        return res.status(receipt.http_status).json(receipt.body);
+        if(receipt)return res.status(receipt.http_status).json(receipt.body);
       }
       return res.status(202).json({code:'beta_operation_pending',operation_id:operationId,session_id:operationId});
     }

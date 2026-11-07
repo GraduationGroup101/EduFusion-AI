@@ -52,7 +52,7 @@ async function recover(req, operation) {
   if (operation.status === 'committed') {
     const row = (await db.readQuery('SELECT http_status,body FROM beta_operation_results WHERE participant_id=$1 AND operation_id=$2', [req.betaParticipant.id, operation.id])).rows[0];
     if (!row) fail('beta_provider_unavailable');
-    if (operation.feature === 'visual_source') {
+    if (operation.feature === 'visual_source' && row.http_status<400) {
       try {
         // Rebuild a lost reader from published notes under the same stable ID.
         // This operation assembles existing artifacts; it never invokes AI.
@@ -64,7 +64,7 @@ async function recover(req, operation) {
   if (operation.status === 'released') return { status: 409, body: { code: 'beta_operation_released', operation_id: operation.id } };
   let data;
   try { data = await contact(req, operation.feature, 'read', '/operations/' + operation.id, claimFor(operation, req.betaParticipant)); }
-  catch { return pending(operation); }
+  catch { await require('./operator/holds').incident('operation',operation.id,'provider_failure');return pending(operation); }
   if (data.protocol !== 1 || data.operation_id !== operation.id || data.feature !== operation.feature || data.video_id !== operation.video_id
       || !Number.isFinite(data.duration_seconds) || data.duration_seconds <= 0 || data.duration_seconds > policy[operation.feature].maxSeconds) return pending(operation);
   if (data.status !== 'done' || !data.job || typeof data.job !== 'object') return pending(operation);
@@ -142,6 +142,17 @@ async function list(req, feature) {
 }
 const send = (res, result) => !res.destroyed && !res.headersSent && res.status(result.status).json(result.body);
 module.exports = { submit, readResult, list, readOperation, recover, legacyHeaders, features, send,
+  // Server-only recovery readers: fixed owned GET endpoints, no admission,
+  // duration inspection, inference, requeue or quota settlement.
+  lookup: (req,operation) => contact(req,operation.feature,'read','/operations/'+operation.id,claimFor(operation,req.betaParticipant)),
+  async transcript(req,operation,kind){
+    if(!['raw','cleaned'].includes(kind))fail('beta_invalid_operation');
+    const response=await requestUpstream(null,BASE+'/internal/beta/video/operations/'+operation.id+'/transcript?kind='+kind,
+      {headers:admission(req,operation.feature,'read',claimFor(operation,req.betaParticipant)),redirect:'error'},
+      {timeoutMs:30000,retries:0,maxBytes:1024*1024});
+    if(!response.ok)fail('beta_artifact_unavailable');
+    const text=await response.text();if(!text.trim())fail('beta_artifact_unavailable');return text;
+  },
   sendError(res, error) {
     if (error.code === 'beta_invalid_source') return res.status(400).json({ code: error.code, error: 'A verified non-live video within the duration limit is required' });
     return sendError(res, error);

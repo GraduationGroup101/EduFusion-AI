@@ -39,7 +39,9 @@ async function readResult(req, operationId) {
   const operation = result.rows[0];
   if (!operation || !features.includes(operation.feature)) fail('beta_operation_not_found');
   if (operation.body && ['committed', 'released'].includes(operation.status)) {
-    if (operation.status === 'committed' && operation.http_status < 400) await authorizeReceipt(req, operation);
+    if (operation.status === 'committed' && operation.http_status < 400) {
+      try{await authorizeReceipt(req,operation);}catch(error){await require('./operator/holds').incident('operation',operationId,'artifact_unavailable');throw error;}
+    }
     return { status: operation.http_status, body: operation.body };
   }
   return { status: operation.status === 'released' ? 409 : 202, body: {
@@ -73,6 +75,7 @@ async function execute(req, { feature, payload, run }) {
   try {
     receipt = await run(detached(req, operation.id));
   } catch (error) {
+    await require('./operator/holds').incident('operation',operation.id,'provider_failure');
     if (error.betaConfirmedNoWork) {
       const safe = normalize(error);
       receipt = { status: safe.statusCode, body: { code: safe.code, error: safe.message,

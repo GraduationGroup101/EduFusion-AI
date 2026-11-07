@@ -36,6 +36,9 @@ async function openStudyDatabase(real) {
       catch (error) { await execute('ROLLBACK'); throw error; } finally { release(); }
     };
   }
+  await db.query(`DO $$ BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_operator') THEN CREATE ROLE edufusion_beta_operator; END IF;
+  END $$`);
   await migrate();
   return { async close() {
     Object.assign(db, original);

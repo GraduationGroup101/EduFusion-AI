@@ -19,6 +19,7 @@ async function active(client, participantId) {
   if (!row || row.revoked_at || !row.is_active || row.role !== 'learner') fail('beta_revoked');
   if (!row.live) fail('beta_trial_expired');
   if (!row.work_enabled) fail('beta_work_paused');
+  await require('./operator/holds').assertUnheld(participantId,client);
   return row;
 }
 async function binding(req, id, client, removed = false) {
@@ -48,7 +49,10 @@ const jobView = work => ({ id: work.id, lecture_id: work.binding_id, kind: work.
 async function readOperation(req, id) {
   const work = await workById(req, id);
   if (work.state === 'terminal') return { status: work.receipt.status, body: work.receipt.body };
-  if (work.state === 'published') { await learning.published(work); return { status: 200, body: work.receipt.body }; }
+  if (work.state === 'published') {
+    try{await learning.published(work);}catch(error){await require('./operator/holds').incident(work.operation_id?'operation':'study_prepare',work.id,'artifact_unavailable');throw error;}
+    return { status: 200, body: work.receipt.body };
+  }
   return { status: 202, body: { job: jobView(work), operation_id: id, code: 'beta_operation_pending' } };
 }
 async function importSource(req, requested) {

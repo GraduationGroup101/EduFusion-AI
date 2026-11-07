@@ -114,6 +114,7 @@ async function settle(work, publication) {
       : work.kind === 'quiz' ? { quiz_id: work.id } : result, error: null, created_at: stamp, updated_at: stamp } },
   context: { kind: 'study', lecture_id: work.binding_id, result_digest: publication.digest } };
   const persist = async client => {
+    await require('./operator/holds').assertUnheld(work.participant_id,client);
     const req = await requestFor(work, client);
     await study.binding(req, work.binding_id, client, true);
     const row = await client.query("UPDATE beta_study_work SET state='published',result_digest=$3,receipt=$4::jsonb,updated_at=clock_timestamp() WHERE id=$1 AND token=$2 AND state IN ('running','uncertain') AND started_at IS NOT NULL", [work.id, work.token, publication.digest, JSON.stringify(receipt)]);
@@ -125,6 +126,7 @@ async function settle(work, publication) {
   await acknowledge(current);
 }
 async function failed(work, error) {
+  await require('./operator/holds').incident(work.operation_id?'operation':'study_prepare',work.id,'provider_failure');
   // Never reclaim a job after even one inference permit. A stopped Python
   // process cannot prove that its last provider request incurred no work.
   const conflict = ['beta_study_worker_fenced','beta_study_binding_conflict','beta_source_changed'].includes(error?.code);
@@ -135,6 +137,7 @@ async function publicationGuard(work) {
   // Completion of already-admitted work is recoverable after gate closure,
   // expiry or deletion. Visibility epochs still hide deleted private results.
   await db.transaction(async client => {
+    await require('./operator/holds').assertUnheld(work.participant_id,client);
     if (!(await client.query("SELECT 1 FROM beta_study_work WHERE id=$1 AND token=$2 AND state='running' AND started_at IS NOT NULL AND lease_until>clock_timestamp() FOR UPDATE", [work.id, work.token])).rowCount) fail('beta_study_worker_fenced');
     const req = await requestFor(work, client);
     await study.binding(req, work.binding_id, client, true);

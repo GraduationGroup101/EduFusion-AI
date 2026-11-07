@@ -5,7 +5,7 @@
 The initial assessment shipped in PR 69, on PR 68 and unmerged PRs 67 and 66.
 Phase 3A-2 is PR 70 on PR 69. Phase 3A-3 is PR 71 with provider PR 65.
 Phase 3A-4 is PR 72 with provider follow-up PR 66. Phase 3A-5 is PR 73 on PR 72.
-Phase 3A-6 stacks on PR 73.
+Phase 3A-6 is PR 74 on PR 73. Phase 3A-7A stacks on PR 74.
 Later slices remain proposals, not implemented or
 authorized for rollout by this PR.
 The reviewed activation gate, admission, mail and AI switches stay default off.
@@ -25,8 +25,10 @@ existing-user behavior and keep every unfinished beta work route closed.
 | 3A-3, PR 71 | routes/lectureScribe.js jobs; routes/lectureVisual.js requests/retry/open; LectureScribe api.py and visual_notes worker/media ingestion | One Scribe source <=3600 seconds; one independent Visual source <=900 seconds; trusted metadata and measured duration before inference; reject live/unknown/oversized media; cache and source binding cannot bypass caps |
 | 3A-4, PR 72 | lectureScribe jobs/:id/chat and /quizzes; lectureTools/index.js | Six lecture messages and one <=10-question lecture quiz, shared with Study; provider/Groq variants use the same primary buckets and source entitlement; atomic native history/quiz/receipt/debit, single-send permits and fenced unknown outcomes |
 | 3A-5, PR 73 | routes/betaStudy.js; beta/study*.js; scripts/betaStudyWorker.js; Python IPC; primary and learning migrations | One canonical source derivation; exact shared 6-message/1-quiz buckets. Primary transactional dispatch outbox; separate learning journal and publication outbox; per-inference dual fencing; receipt visibility after primary settlement; no automatic inference replay after uncertainty |
-| 3A-6, this PR | beta/oral.js; routes/betaOral.js; oralExam/betaRealtime.js; existing examiner/voice/store; primary 029 | One durable session, exactly 600 server seconds; atomic ledger start; stable reconnect deadline and paid actions; bounded speech/model liabilities with default-off pricing approval/kill switches; no automatic retry of uncertain outcomes or Beta background reports |
-| 3A-7 | Client logical-operation keys, endpoint manifest, recovery/reconciliation and full rollout gates | Stable keys across retry/reload, result/history reads after trial end, cross-feature bypass matrix, crashes at every commit boundary, measured cost caps and full Arabic/English acceptance |
+| 3A-6, PR 74 | beta/oral.js; routes/betaOral.js; oralExam/betaRealtime.js; existing examiner/voice/store; primary 029 | One durable session, exactly 600 server seconds; atomic ledger start; stable reconnect deadline and paid actions; bounded speech/model liabilities with default-off pricing approval/kill switches; no automatic retry of uncertain outcomes or Beta background reports |
+| 3A-7A, this PR | Admin reconciliation API; restricted functions/audit; primary 030 and learning 006; existing-result adapters; monitor | Version-bound signed evidence, retained holds/fences, provable result recovery, conservative no-work release, terminal paid-invalid resolution and explicit one-time compensation; permanent uncertainty stays held |
+| 3A-7B, proposed | Global cost controls and launch safety | Approximately $50 total pilot budget across every feature, actual billing/in-flight liabilities, cohort/provider ceilings and kill switches. The $5 Oral liability counter is not an invoice cap. No implementation/rollout authorization in 7A. |
+| 3A-7C, proposed | Client integration, bilingual UX and acceptance | Stable client operation keys, recovery/history UX, cross-feature bypass and fault acceptance, Arabic/English launch rehearsal. Not started by 7A. |
 
 Slices 3A-3 and 3A-5 must coordinate a common canonical video/source binding.
 Study import, preparation retry, re-transcription and delete/re-add cannot obtain

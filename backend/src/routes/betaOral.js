@@ -8,7 +8,7 @@ const {learnerBudget}=require('../middleware/limits');
 const router=express.Router();
 const wrap=fn=>async(req,res)=>{try{await fn(req,res);}catch(error){
   const status=error.name==='ZodError'?400:({beta_operation_not_found:404,beta_quota_exhausted:429,beta_idempotency_conflict:409,
-    beta_launch_pending:403,beta_oral_expired:403,beta_source_required:404,beta_source_changed:409}[error.code]||error.statusCode||503);
+    beta_launch_pending:403,beta_operator_held:403,beta_oral_expired:403,beta_source_required:404,beta_source_changed:409}[error.code]||error.statusCode||503);
   res.status(status).json({code:error.code?.startsWith('beta_')?error.code:'beta_oral_unavailable',retryable:false,error:'The Beta exam could not be completed. Saved progress is preserved.'});
 }};
 router.get('/status',wrap(async(req,res)=>{

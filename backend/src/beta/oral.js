@@ -51,6 +51,7 @@ async function admission(id, token, paid = true, client) {
     WHERE s.id=$1 AND s.user_id=u.id ${client ? 'FOR UPDATE OF p FOR SHARE OF c,s' : ''}`, [id,b.participant_id,b.operation_id])).rows[0];
   if (!row || fingerprint({ source: row.source, title: row.material_title, context: { summary: row.context.summary, chunks: row.context.chunks, total_chunks: row.context.total_chunks } }) !== b.material_hash) fail('beta_source_changed');
   if (paid) {
+    await require('./operator/holds').assertUnheld(b.participant_id,client);
     if (!spendEnabled()) fail('beta_launch_pending');
     if(b.pricing_profile!==profile())fail('beta_oral_pricing_profile');
     // Recheck time after row-lock waits, using the database clock. Derive local
@@ -146,11 +147,13 @@ async function action(session,key,input,run,{token,persist}={}) {
     const value=result===undefined?null:result;
     if(Buffer.byteLength(JSON.stringify(value))>4*1024*1024)fail('beta_invalid_provider_output');
     await db.transaction(async client=>{
+      await require('./operator/holds').assertUnheld(b.participant_id,client);
       if(persist)await persist(client,value);
       const saved=await client.query("UPDATE beta_oral_actions SET state='done',result=$2::jsonb WHERE id=$1 AND state='dispatched'",[id,JSON.stringify(value)]);
       if(!saved.rowCount)fail('beta_oral_fenced');
     });return value;
   }catch(error){
+    await require('./operator/holds').incident('oral_action',id,'provider_failure');
     const row=(await db.readQuery('SELECT * FROM beta_oral_actions WHERE id=$1',[id])).rows[0];
     if(row?.state==='done')return row.result;
     await db.query("UPDATE beta_oral_actions SET state='uncertain' WHERE id=$1 AND state='dispatched'",[id]);throw error;
