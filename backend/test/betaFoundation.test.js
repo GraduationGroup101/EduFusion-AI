@@ -14,16 +14,22 @@ const modes = ['pglite', ...(process.env.BETA_TEST_PG_PORT ? ['postgres'] : [])]
 for (const mode of modes) {
   test(mode, async (t) => {
     let database;
+    let databaseOwner, databaseName;
     const saved = { query: db.pool.query, connect: db.pool.connect, flag: process.env.PRIVATE_BETA_ENABLED };
     let query;
     let exec;
+    let spendFixtures;
     if (mode === 'postgres') {
       assert.match(process.env.BETA_TEST_PG_PORT, /^\d{4,5}$/);
-      database = new Pool({
+      const config = {
         host: '127.0.0.1', port: Number(process.env.BETA_TEST_PG_PORT),
         user: 'postgres', password: process.env.BETA_TEST_PG_PASSWORD || undefined,
         database: 'edufusion_beta_test', ssl: false, max: 20,
-      });
+      };
+      databaseOwner = new Pool(config);
+      databaseName='edufusion_beta_foundation_'+randomUUID().replaceAll('-','');
+      await databaseOwner.query('CREATE DATABASE "'+databaseName+'"');
+      database = new Pool({...config,database:databaseName});
       const existing = await database.query("SELECT tablename FROM pg_tables WHERE schemaname='public'");
       assert.equal(existing.rowCount, 0, 'real test database must be empty');
       query = database.query.bind(database);
@@ -70,6 +76,7 @@ for (const mode of modes) {
       for (const file of files.filter((file) => file > '022_beta_foundation.sql')) {
         await exec(await fs.readFile(path.join(directory, file), 'utf8'));
       }
+      spendFixtures = await require('./helpers/betaSpend').installSpendFixtures();
       await t.test('additive migration preserves every legacy role and daily counters', async () => {
         assert.deepEqual((await query('SELECT * FROM app_users ORDER BY id')).rows, legacy);
         assert.deepEqual((await query('SELECT * FROM auth_rate_limits')).rows, rates);
@@ -226,11 +233,14 @@ for (const mode of modes) {
         }
       });
     } finally {
+      if (spendFixtures) await spendFixtures.close();
       db.pool.query = saved.query;
       db.pool.connect = saved.connect;
       if (saved.flag === undefined) delete process.env.PRIVATE_BETA_ENABLED;
       else process.env.PRIVATE_BETA_ENABLED = saved.flag;
-      if (mode === 'postgres') await database.end();
+      if (mode === 'postgres') {
+        await database.end();await databaseOwner.query('DROP DATABASE "'+databaseName+'"');await databaseOwner.end();
+      }
       else await database.close();
     }
   });

@@ -127,6 +127,7 @@ async function submit(req, feature, videoId, options) {
   if (!dispatch.changed) return recover(req, dispatch.operation);
   try {
     if (!videoEnabled()) return pending(operation);
+    await require('./spend').take(req.betaParticipant.id, operation.id);
     await contact(req, feature, 'admit', '/operations', claimFor(operation, req.betaParticipant), { method: 'POST', body: JSON.stringify(options) });
   } catch {
     try { await ledger.transition({ participantId: req.betaParticipant.id, operationId: operation.id, action: 'uncertain' }); }

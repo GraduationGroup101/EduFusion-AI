@@ -91,6 +91,23 @@ readiness. Hold unrelated backend releases containing these migrations too.
    remains held. After a reconciliation case exists, do not roll back to an image
    that ignores its holds/fences without closing every Beta gate and fencing all
    senders. Preserve additive journals and archives. See PRIVATE_BETA_PHASE_3A_7A_REVIEW.md.
+   Phase 7B adds review-only primary 031 after 030. Controller approval remains
+   through 021; source merge must remain held rather than promoting a missing
+   schema. Apply an independently approved additive bundle before its matching
+   API and Beta Study/Oral workers. No new learning migration is introduced;
+   learning 006 remains required. Do not promote an older sender that ignores
+   financial admission triggers or the independent witness.
+   Keep every PRIVATE_BETA_SPEND_* switch false and leave all witness, evidence,
+   epoch and Beta-only provider credentials unset. The fund starts paused, has
+   no pricing profiles, never replenishes automatically, and caps all campaigns
+   together at 50,000,000 micro-USD. The new activation safety hold is unconditional
+   until separately reviewed external billing/witness certification and 7C work.
+   A different API key is not proof of a separate billing account or hard cap.
+   Rehearse witness-ahead/primary-ahead restore failures, producer shutdown,
+   immutable billing evidence, both-database outages and the five-user checkpoint.
+   Never restore/rewind the witness together with a database backup. Old financial
+   rows/receipts, billing reports and independently retained witness records are
+   required for reconciliation; no timeout may free their money.
    Campaign flags and work_enabled remain false. Unfinished AI adapters retain
    the unconditional participant barrier; each reviewed adapter requires the
    foundation, AI and feature gates before admission.

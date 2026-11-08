@@ -329,6 +329,8 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
         assert.deepEqual(await balance(owner, 'lecture_quiz'), { reserved_units: 0, committed_units: 1 });
         const result = await request(app).get('/api/beta/operations/' + id).set('Cookie', owner.cookie);
         assert.equal(result.status, 200); assert.equal(result.body.job.result.quiz_id, id);
+        const money=await db.query('SELECT accounted,state FROM beta_spend_reservations WHERE target_id=$1',[id]);
+        assert.equal(money.rowCount,1);assert.equal(Number(money.rows[0].accounted),1);assert.equal(money.rows[0].state,'completed');
       });
       await t.test('lost primary COMMIT acknowledgement is resolved from the durable publication receipt', async () => {
         const owner = await fixture(); await prepare(owner);

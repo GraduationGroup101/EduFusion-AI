@@ -149,7 +149,7 @@ const transitions = {
 // Only dispatch when changed is true. A lost dispatch acknowledgement is an
 // ambiguous outcome for reconciliation, never permission to dispatch again.
 // releaseConfirmedFailure requires affirmative evidence of non-completion.
-async function transition({ participantId, operationId, action, receipt, persist }) {
+async function transition({ participantId, operationId, action, receipt, persist, costBoundary }) {
   if (!Object.hasOwn(transitions, action)) fail('beta_invalid_operation');
   if (persist !== undefined && (action !== 'commit' || receipt === undefined || typeof persist !== 'function')) fail('beta_invalid_operation');
   if (action === 'dispatch') requireEnabled();
@@ -168,6 +168,17 @@ async function transition({ participantId, operationId, action, receipt, persist
     if (Buffer.byteLength(contextJson) > 16384) fail('beta_invalid_receipt');
   }
   const { from, to } = transitions[action];
+  if (action === 'dispatch') {
+    const current = (await db.readQuery('SELECT feature,status FROM beta_operations WHERE id=$1 AND participant_id=$2',[operationId,participantId])).rows[0];
+    if (current?.status === 'reserved') {
+      await db.transaction(async client => {
+        const participant = await lockParticipant(client,participantId);
+        await require('./operator/holds').assertUnheld(participantId,client);
+        await checkAdmission(client,participant);
+      });
+      await require('./spend').prepare({participantId,operationId,feature:current.feature,boundary:costBoundary});
+    }
+  }
   return db.transaction(async (client) => {
     const participant = await lockParticipant(client, participantId);
     if(action!=='uncertain')await require('./operator/holds').assertUnheld(participantId,client);
@@ -187,7 +198,10 @@ async function transition({ participantId, operationId, action, receipt, persist
       return { operation, changed: false };
     }
     if (!from.includes(operation.status)) fail('beta_operation_conflict');
-    if (action === 'dispatch') await checkAdmission(client, participant);
+    if (action === 'dispatch') {
+      await checkAdmission(client, participant);
+      await require('./spend').admit(client, { participantId, operationId, feature: operation.feature, boundary: costBoundary });
+    }
     if (receipt !== undefined) {
       await client.query(
         'INSERT INTO beta_operation_results(participant_id,operation_id,http_status,body,context) VALUES ($1,$2,$3,$4::jsonb,$5::jsonb)',
@@ -209,6 +223,8 @@ async function transition({ participantId, operationId, action, receipt, persist
       [operationId, to],
     );
     await recordEvent(client, operationId, to);
+    if (to === 'reconciling') await require('./spend').observe(operationId, 'uncertain', client);
+    if (to === 'committed' && operation.feature !== 'oral_session') await require('./spend').observe(operationId, 'completed', client);
     return { operation: updated.rows[0], changed: true };
   });
 }

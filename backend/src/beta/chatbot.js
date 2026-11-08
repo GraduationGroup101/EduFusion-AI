@@ -73,6 +73,7 @@ async function execute(req, { feature, payload, run }) {
   }
   let receipt;
   try {
+    await require('./spend').take(participantId, operation.id);
     receipt = await run(detached(req, operation.id));
   } catch (error) {
     await require('./operator/holds').incident('operation',operation.id,'provider_failure');

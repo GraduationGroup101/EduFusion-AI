@@ -13,6 +13,7 @@ const profile=()=>fingerprint({version:1,model:require('../oralExam/modelProvide
   endpoint:require('../oralExam/modelProvider').oralExam.endpoint(),tts:'eleven_flash_v2_5',stt:'scribe_v2_realtime',
   voices:[process.env.ELEVENLABS_EN_VOICE_ID,process.env.ELEVENLABS_AR_VOICE_ID],
   credential_fingerprints:[fingerprint(process.env.ORAL_EXAM_API_KEY||''),fingerprint(process.env.ELEVENLABS_API_KEY||'')],
+  beta_credential_fingerprints:[fingerprint(process.env.BETA_ORAL_EXAM_API_KEY||''),fingerprint(process.env.BETA_ELEVENLABS_API_KEY||'')],
   liabilities:[150000,1000,100000],ceiling:5000000});
 const spendEnabled = () => enabled() && process.env.PRIVATE_BETA_ORAL_SPEND_ENABLED === 'true'
   && require('../oralExam/config').configured() && process.env.PRIVATE_BETA_ORAL_PRICING_APPROVED === 'true'
@@ -141,7 +142,7 @@ async function action(session,key,input,run,{token,persist}={}) {
   if(replay)return replay.result;
   try{
     const remaining=Math.min(+new Date(admitted.session.expires_at),+new Date(admitted.session.trial_end))-new Date(admitted.session.server_now);
-    const ctx={sessionId:session.id,actionId:id,token,poisoned:false,deadline:Date.now()+Math.max(0,remaining)};
+    const ctx={sessionId:session.id,actionId:id,actionKey:key,actionHash:hash,callIndex:0,token,poisoned:false,deadline:Date.now()+Math.max(0,remaining)};
     const result=await scope.run(ctx,run);
     if(ctx.poisoned)fail('beta_oral_uncertain');
     const value=result===undefined?null:result;
@@ -163,13 +164,15 @@ async function transport(kind,cost,run) {
   const ctx=scope.getStore();if(!ctx)return run();
   if(ctx.poisoned)fail('beta_oral_uncertain');
   const id=randomUUID();
+  const callKey=fingerprint([ctx.actionKey,ctx.actionHash,kind,++ctx.callIndex]);
   await db.transaction(async client=>{
-    await admission(ctx.sessionId,ctx.token,true,client);
+    const admitted = await admission(ctx.sessionId,ctx.token,true,client);
     const result=await client.query('UPDATE beta_oral_sessions SET reserved_micro_usd=reserved_micro_usd+$2 WHERE session_id=$1 AND reserved_micro_usd+$2<=ceiling_micro_usd',[ctx.sessionId,cost]);
     if(!result.rowCount)fail('beta_oral_spend_limit');
+    await require('./spend').meter(client, admitted.b.participant_id, ctx.sessionId, id, kind, callKey);
     await client.query('INSERT INTO beta_oral_calls(id,action_id,kind,liability_micro_usd) VALUES ($1,$2,$3,$4)',[id,ctx.actionId,kind,cost]);
   });
-  try{const result=await run();await db.query("UPDATE beta_oral_calls SET state='done' WHERE id=$1",[id]);return result;}
+  try{const result=await run();await db.query("UPDATE beta_oral_calls SET state='done' WHERE id=$1",[id]);ctx.lastCall=id;return result;}
   catch(error){ctx.poisoned=true;await db.query("UPDATE beta_oral_calls SET state='uncertain' WHERE id=$1",[id]);throw error;}
 }
 function modelBody(body,provider) {
@@ -181,6 +184,12 @@ function modelBody(body,provider) {
   return JSON.stringify(input);
 }
 function current(){return scope.getStore();}
+async function reportedCost(envelope) {
+  const ctx = current(); if (!ctx?.lastCall || envelope?.usage?.cost == null) return;
+  if (typeof envelope.id !== 'string' || envelope.id.length > 200) fail('beta_spend_report_invalid');
+  const micro = require('./spend/contracts').usdToMicro(envelope.usage.cost);
+  await db.query('SELECT beta_spend_provider_cost($1,$2,$3)',[ctx.lastCall,envelope.id,micro]);
+}
 async function invoke(session,key,input,run) {
   if(current()) {
     if(current().sessionId!==session.id)fail('beta_oral_binding_required');
@@ -189,4 +198,4 @@ async function invoke(session,key,input,run) {
   if(!session.user_id)return run();
   return action(session,key,input,run);
 }
-module.exports={enabled,spendEnabled,profile,bound,admission,create,start,action,transport,modelBody,current,invoke};
+module.exports={enabled,spendEnabled,profile,bound,admission,create,start,action,transport,modelBody,current,invoke,reportedCost};

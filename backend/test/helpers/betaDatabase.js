@@ -4,7 +4,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const db = require('../../src/db');
 const { migrate } = require('../../scripts/migrate');
 
-async function openBetaDatabase(realPostgres) {
+async function openBetaDatabase(realPostgres, { spendFixtures = true } = {}) {
   const original = { query: db.pool.query, connect: db.pool.connect };
   let database;
   let owner;
@@ -51,12 +51,14 @@ async function openBetaDatabase(realPostgres) {
     IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_monitor') THEN CREATE ROLE edufusion_beta_monitor; END IF;
   END $$`);
   await migrate();
+  const spend = spendFixtures ? await require('./betaSpend').installSpendFixtures() : null;
   // Existing protected staging read grants, as in googleRegistrationPrivileges.
   // Beta table/column/function permissions come only from the migrations.
   await db.query('GRANT SELECT ON app_users TO edufusion_backend_runtime');
   await db.query('GRANT SELECT (id_student,student_name,email,pin_hash,pin_format,is_active,created_at) ON students TO edufusion_backend_runtime');
   return {
     async close() {
+      if (spend) await spend.close();
       db.pool.query = original.query;
       db.pool.connect = original.connect;
       if (realPostgres) {

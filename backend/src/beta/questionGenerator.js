@@ -55,6 +55,7 @@ async function generate(req, form, runProvider) {
     fail('beta_launch_pending');
   }
   try {
+    await require('./spend').take(participantId, operation.id);
     const receipt = await runProvider();
     await store.transition({ participantId, operationId: operation.id, action: 'commit', receipt });
     return receipt;
