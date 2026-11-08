@@ -77,7 +77,7 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
         const requestSignal=AbortSignal.any([signal||new AbortController().signal,AbortSignal.timeout(Math.max(1,Math.min(25000,remaining)))]);
         const sendRequest=()=>fetch(provider.endpoint(),{
         method:'POST',redirect:'error',signal:requestSignal,
-        headers:provider.headers(),
+        headers:beta.current() || request?.betaParticipant ? require('../beta/spend/credentials').headers(provider) : provider.headers(),
         body,
       });
         return beta.current()?beta.transport('model',150000,sendRequest):sendRequest();};
@@ -98,6 +98,7 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
       for await(const part of response.body) {raw+=decoder.decode(part,{stream:true});if(raw.length>64000)throw new ModelValidationError('response_too_large');}
       raw+=decoder.decode();
       const envelope=JSON.parse(raw);
+      if(beta.current())await beta.reportedCost(envelope);
       responseMetadata={provider:provider.name,upstreamProvider:safeCode(envelope.provider),providerResponseId:safeCode(envelope.id),routingSort:safeCode(routing?.sort)};
       const value=contract.parse(JSON.parse(envelope.choices?.[0]?.message?.content||''));
       return validate?await validate(value):value;

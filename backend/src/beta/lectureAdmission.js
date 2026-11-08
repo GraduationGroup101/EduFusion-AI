@@ -44,6 +44,7 @@ async function take(req, feature) {
   const permit = permits.get(req);
   if (!permit?.ready || permit.sent) fail('beta_provider_admission_required');
   await live(req, permit, feature);
+  await require('./spend').take(req.betaParticipant.id, permit.operation.id);
   permit.sent = true;
   return true;
 }

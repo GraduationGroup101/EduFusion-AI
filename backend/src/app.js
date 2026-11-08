@@ -23,6 +23,7 @@ const betaRoutes = require('./routes/beta');
 app.use('/api/beta', betaRoutes.publicRouter);
 app.use('/api/admin/beta', betaRoutes.adminRouter);
 app.use('/api/admin/beta-reconciliation',require('./routes/betaOperator'));
+app.use('/api/admin/beta-spend',require('./routes/betaSpend'));
 // Before the lecture-scribe router, whose own paths it would otherwise answer with 404.
 app.use('/api/lecture-scribe/visual', require('./routes/lectureVisual'));
 for (const [path, file] of Object.entries({ auth:'auth', dashboard:'dashboard', chatbot:'chatbot', admin:'admin', student:'student', 'question-generator':'questionGenerator', 'lecture-scribe':'lectureScribe' })) {

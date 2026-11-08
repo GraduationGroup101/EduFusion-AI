@@ -18,6 +18,11 @@ function pool(kind){
   pools.set(kind,value);return value;
 }
 async function query(kind,sql,params){return pool(kind).query(sql,params);}
+async function transaction(kind, work) {
+  const client = await pool(kind).connect();
+  try { await client.query('BEGIN'); const result = await work(client); await client.query('COMMIT'); return result; }
+  catch (error) { await client.query('ROLLBACK'); throw error; } finally { client.release(); }
+}
 async function authority(auth){
   const [a,b]=await Promise.all([
     primary.readQuery('SELECT authority FROM beta_operator_authority WHERE id'),
@@ -45,4 +50,4 @@ async function monitorAuthority(){
   if(!a.rows[0]||a.rows[0].authority!==b.rows[0]?.authority)fail('beta_operator_authority_mismatch');
 }
 async function close(){await Promise.all([...pools.values()].map(p=>p.end()));pools.clear();}
-module.exports={query,authority,learningAuthority,monitorAuthority,close,fail};
+module.exports={query,transaction,authority,learningAuthority,monitorAuthority,close,fail};

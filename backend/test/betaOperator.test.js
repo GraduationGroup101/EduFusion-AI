@@ -354,7 +354,9 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
           const action=randomUUID(),result=completed?{next:{question:'What paths do routers select?',concept:'Routing',grading_criteria:['private-rubric']},assessment:null,core_concepts:['private-plan']}:null;
           await db.query('INSERT INTO beta_oral_actions(id,session_id,action_key,request_hash,state,result) VALUES ($1,$2,$3,$4,$5,$6::jsonb)',
             [action,owner.operation.id,'opening','a'.repeat(64),completed?'done':'uncertain',completed?JSON.stringify(result):null]);
-          await db.query("INSERT INTO beta_oral_calls(id,action_id,kind,liability_micro_usd) VALUES ($1,$2,'model',150000)",[randomUUID(),action]);
+          const paidCall=randomUUID();
+          await db.transaction(c=>require('../src/beta/spend').meter(c,owner.participantId,owner.operation.id,paidCall,'model'));
+          await db.query("INSERT INTO beta_oral_calls(id,action_id,kind,liability_micro_usd) VALUES ($1,$2,'model',150000)",[paidCall,action]);
           const before=(await db.query('SELECT started_at,expires_at FROM edufusion_oral_exam_sessions WHERE id=$1',[owner.operation.id])).rows[0];
           const id=await opened(owner,'oral_action',action);
           if(completed){

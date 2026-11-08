@@ -181,7 +181,7 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
       });
       await t.test('actual ElevenLabs TTS validates audio, caches it and retains charges on invalid responses',async()=>{
         const owner=await fixture(),session=await start(owner),voice=require('../src/oralExam/voice');let sent=0;
-        const fetch=async()=>{sent++;return new Response(Buffer.from('ID3fake'),{headers:{'Content-Type':'audio/mpeg'}});};
+        const fetch=async(_url,options)=>{sent++;assert.equal(options.headers['xi-api-key'],process.env.BETA_ELEVENLABS_API_KEY);return new Response(Buffer.from('ID3fake'),{headers:{'Content-Type':'audio/mpeg'}});};
         const run=async()=>(await voice.speak('A question','en',new AbortController().signal,fetch)).toString('base64');
         assert.equal(await oral.action(session,'real-tts',{},run),Buffer.from('ID3fake').toString('base64'));
         await oral.action(session,'real-tts',{},run);assert.equal(sent,1);
@@ -190,10 +190,12 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
       });
       await t.test('real OpenRouter transport is price/body bounded, single-attempt and retains invalid output uncertainty',async()=>{
         const owner=await fixture(),session=await start(owner);let calls=0;const previous=global.fetch;
-        global.fetch=async(url,options)=>{calls++;assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');const data=JSON.parse(options.body);assert.deepEqual(data.provider.max_price,{prompt:1,completion:1,request:0});assert.equal(data.provider.allow_fallbacks,false);return Response.json({choices:[{message:{content:'not-json'}}]});};
+        global.fetch=async(url,options)=>{calls++;assert.equal(options.headers.Authorization,'Bearer '+process.env.BETA_ORAL_EXAM_API_KEY);assert.equal(url,'https://openrouter.ai/api/v1/chat/completions');const data=JSON.parse(options.body);assert.deepEqual(data.provider.max_price,{prompt:1,completion:1,request:0});assert.equal(data.provider.allow_fallbacks,false);return Response.json({id:'generation-synthetic',usage:{cost:'1.1e-6'},choices:[{message:{content:'not-json'}}]});};
         try{await assert.rejects(oral.action(session,'model-invalid',{},()=>examiner.jsonModel([],{operation:'test',schemaName:'test',schema:{},contract:{parse:x=>x}})));}
         finally{global.fetch=previous;}
         assert.equal(calls,1);assert.equal((await budget(owner)).reserved_micro_usd,150000);
+        const observed=await db.query('SELECT o.actual_micro_usd FROM beta_spend_provider_observations o JOIN beta_spend_meters m ON m.id=o.call_id JOIN beta_spend_reservations r ON r.id=m.reservation_id WHERE r.target_id=$1',[owner.id]);
+        assert.equal(Number(observed.rows[0].actual_micro_usd),2);
         await assert.rejects(oral.action(session,'after-invalid',{},()=>Promise.resolve('must not run')),{code:'beta_oral_uncertain'});
       });
       await t.test('WebSocket reconnect reuses opening/audio and never changes session time or credits',async()=>{
@@ -206,6 +208,9 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
         assert.equal(b.messages.find(m=>m.type==='welcome').session.expires_at,new Date(session.expires_at).toISOString());
         const after=await store.get(owner.user,owner.id);assert.equal(+new Date(after.started_at),+new Date(session.started_at));
         assert.deepEqual(await balances(owner),{reserved_units:0,committed_units:1});await close(b);
+        const financial=await db.query('SELECT accounted FROM beta_spend_reservations WHERE target_id=$1',[owner.id]);
+        assert.equal(financial.rowCount,1);assert.equal(Number(financial.rows[0].accounted),100000);
+        assert.equal((await db.query('SELECT count(*)::int AS n FROM beta_spend_meters m JOIN beta_spend_reservations r ON r.id=m.reservation_id WHERE r.target_id=$1',[owner.id])).rows[0].n,2);
       });
       await t.test('concurrent reconnect during generation recovers the confirmed decision without duplicate inference',async()=>{
         const owner=await fixture();await start(owner);const before=modelCalls;

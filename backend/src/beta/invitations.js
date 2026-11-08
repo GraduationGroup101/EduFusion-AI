@@ -20,6 +20,9 @@ function email(value) {
 function requireAvailable() { if (!available()) fail('beta_unavailable', 404); }
 function requireActivationLaunch() {
   if (process.env.PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED !== 'true') fail('beta_activation_launch_pending', 403);
+  // 7B does not authorize launch. Financial/provider evidence and 7C acceptance
+  // must be independently reviewed before this additional gate can be opened.
+  if (process.env.PRIVATE_BETA_SPEND_LAUNCH_APPROVED !== 'true') fail('beta_spend_launch_pending', 403);
 }
 function mailKey() {
   const raw = process.env.PRIVATE_BETA_MAIL_KEY || '';
@@ -135,6 +138,11 @@ async function review(adminId, id, action, reason) {
       return null;
     }
     if (!['approve','resend'].includes(action)) fail('beta_invalid_input', 400);
+    const cohort = (await client.query('SELECT beta_spend_runtime_fund() AS data')).rows[0].data.cohort_limit;
+    const used = (await client.query(`SELECT count(*)::int AS n FROM beta_applications a WHERE a.id<>$1 AND
+      (a.status='active' OR (a.status='approved' AND EXISTS(SELECT 1 FROM beta_invitations i WHERE i.application_id=a.id
+      AND i.revoked_at IS NULL AND i.consumed_at IS NULL AND i.expires_at>clock_timestamp())))`, [id])).rows[0].n;
+    if (used >= cohort) fail('beta_spend_checkpoint_required');
     if (!config.approvals_open) fail('beta_approvals_closed', 403);
     if (action === 'approve' && row.status === 'approved') {
       return (await client.query('SELECT id FROM beta_invitations WHERE application_id=$1 AND revoked_at IS NULL AND consumed_at IS NULL', [id])).rows[0]?.id;
@@ -171,6 +179,7 @@ async function invitationRequired() {
 async function activate(invitationId, profile, flowHash) {
   requireAvailable();
   requireActivationLaunch();
+  await require('./spend').assertActivation();
   return db.transaction(async (client) => {
     const found = (await client.query('SELECT application_id FROM beta_invitations WHERE id=$1', [invitationId])).rows[0];
     if (!found) fail('beta_invitation_invalid', 410);

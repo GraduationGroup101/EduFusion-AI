@@ -131,8 +131,10 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
       });
       await t.test('concurrent distinct requests cannot overdraw six messages or one quiz', async () => {
         const owner = await fixture(), before = paid;
-        const replies = await Promise.all(Array.from({ length: 14 }, () => post(owner)));
-        assert.equal(replies.filter(reply => reply.status === 200).length, 6);
+        const originalTransition=ledger.transition,errors=[];let replies;
+        ledger.transition=async input=>{try{return await originalTransition(input);}catch(error){errors.push({code:error.code,message:error.message,where:error.where});throw error;}};
+        try{replies=await Promise.all(Array.from({ length: 14 }, () => post(owner)));}finally{ledger.transition=originalTransition;}
+        assert.equal(replies.filter(reply => reply.status === 200).length, 6,JSON.stringify({replies:replies.map(reply=>({status:reply.status,body:reply.body})),errors}));
         assert.equal(replies.filter(reply => reply.status === 429).length, 8);
         const quizzes = await Promise.all(Array.from({ length: 10 }, () => post(owner, 'quizzes', { num_mcq: 10 })));
         assert.equal(quizzes.filter(reply => reply.status === 201).length, 1, JSON.stringify(quizzes.map(reply => reply.body)));

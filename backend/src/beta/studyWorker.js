@@ -17,10 +17,11 @@ async function requestFor(work, client) {
   return { user, betaParticipant: participant };
 }
 async function claim(input) {
+  if (input.kind === 'prepare' && !input.started_at) await require('./spend').prepare({participantId:input.participant_id,operationId:input.id,kind:'study',boundary:'study_prepare'});
   if (input.operation_id) {
     const operation = (await db.readQuery('SELECT status FROM beta_operations WHERE id=$1 AND participant_id=$2', [input.operation_id, input.participant_id])).rows[0];
     if (!operation) fail('beta_study_binding_conflict');
-    if (operation.status === 'reserved') await ledger.transition({ participantId: input.participant_id, operationId: input.id, action: 'dispatch' });
+    if (operation.status === 'reserved') await ledger.transition({ participantId: input.participant_id, operationId: input.id, action: 'dispatch', costBoundary: 'study_' + input.kind });
   }
   return db.transaction(async client => {
     await study.active(client, input.participant_id);
@@ -30,6 +31,7 @@ async function claim(input) {
     const { binding } = await study.binding(req, work.binding_id, client);
     if (work.kind !== 'prepare' && (work.epoch !== binding.epoch || work.kind === 'chat' && work.chat_epoch !== binding.chat_epoch)) fail('beta_result_unavailable');
     if (work.operation_id && !(await client.query("SELECT 1 FROM beta_operations WHERE id=$1 AND participant_id=$2 AND status='dispatched' AND source_operation_id=$3", [work.id, work.participant_id, binding.source_operation_id])).rowCount) fail('beta_study_worker_fenced');
+    if (work.kind === 'prepare') await require('./spend').admit(client, { participantId: work.participant_id, operationId: work.id, kind: 'study', boundary: 'study_prepare' });
     return (await client.query("UPDATE beta_study_work SET state='running',token=$2,lease_until=clock_timestamp()+interval '5 minutes',updated_at=clock_timestamp() WHERE id=$1 RETURNING *", [work.id, randomUUID()])).rows[0];
   });
 }
@@ -43,6 +45,7 @@ async function guard(work, sequence) {
     if (current.kind !== 'prepare' && (binding.epoch !== current.epoch || current.kind === 'chat' && binding.chat_epoch !== current.chat_epoch)) fail('beta_result_unavailable');
     if (current.operation_id && !(await client.query("SELECT 1 FROM beta_operations WHERE id=$1 AND participant_id=$2 AND feature=$3 AND source_operation_id=$4 AND status='dispatched'", [current.id, current.participant_id, current.kind === 'chat' ? 'lecture_message' : 'lecture_quiz', binding.source_operation_id])).rowCount) fail('beta_study_worker_fenced');
     if (sequence !== undefined) {
+      await require('./spend').assertLive(work.participant_id, work.id, client);
       if (!Number.isInteger(sequence) || sequence !== current.inference_count + 1 || sequence > budget[current.kind]) fail('beta_study_worker_fenced');
       await client.query('UPDATE beta_study_work SET started_at=COALESCE(started_at,clock_timestamp()),inference_count=inference_count+1,updated_at=clock_timestamp() WHERE id=$1', [work.id]);
     }
@@ -58,6 +61,8 @@ async function admit(work, admission) {
   await local.admit(work, admission.sequence);
   // Both durable fences precede IPC acknowledgement; a secondary outage or
   // independently restored database cannot silently authorize another run.
+  await guard(work);
+  await require('./spend').take(work.participant_id,work.id,{key:'inference:'+admission.sequence,kind:'inference',context:{sequence:admission.sequence,purpose:admission.purpose,worker_token:work.token}});
   await guard(work);
 }
 async function context(work, settlement = false) {
@@ -121,7 +126,7 @@ async function settle(work, publication) {
     if (!row.rowCount && !(await client.query("SELECT 1 FROM beta_study_work WHERE id=$1 AND token=$2 AND state='published' AND result_digest=$3 AND receipt=$4::jsonb", [work.id, work.token, publication.digest, JSON.stringify(receipt)])).rowCount) fail('beta_study_worker_fenced');
   };
   if (work.operation_id) await ledger.transition({ participantId: work.participant_id, operationId: work.id, action: 'commit', receipt, persist });
-  else await db.transaction(persist);
+  else await db.transaction(async client => { await persist(client); await require('./spend').observe(work.id, 'completed', client); });
   const current = (await db.readQuery('SELECT * FROM beta_study_work WHERE id=$1', [work.id])).rows[0];
   await acknowledge(current);
 }

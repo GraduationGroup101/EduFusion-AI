@@ -5,7 +5,8 @@
 The initial assessment shipped in PR 69, on PR 68 and unmerged PRs 67 and 66.
 Phase 3A-2 is PR 70 on PR 69. Phase 3A-3 is PR 71 with provider PR 65.
 Phase 3A-4 is PR 72 with provider follow-up PR 66. Phase 3A-5 is PR 73 on PR 72.
-Phase 3A-6 is PR 74 on PR 73. Phase 3A-7A stacks on PR 74.
+Phase 3A-6 is PR 74 on PR 73. Phase 3A-7A is PR 75 on PR 74.
+Phase 3A-7B stacks on PR 75; it does not authorize deployment or 7C.
 Later slices remain proposals, not implemented or
 authorized for rollout by this PR.
 The reviewed activation gate, admission, mail and AI switches stay default off.
@@ -27,7 +28,7 @@ existing-user behavior and keep every unfinished beta work route closed.
 | 3A-5, PR 73 | routes/betaStudy.js; beta/study*.js; scripts/betaStudyWorker.js; Python IPC; primary and learning migrations | One canonical source derivation; exact shared 6-message/1-quiz buckets. Primary transactional dispatch outbox; separate learning journal and publication outbox; per-inference dual fencing; receipt visibility after primary settlement; no automatic inference replay after uncertainty |
 | 3A-6, PR 74 | beta/oral.js; routes/betaOral.js; oralExam/betaRealtime.js; existing examiner/voice/store; primary 029 | One durable session, exactly 600 server seconds; atomic ledger start; stable reconnect deadline and paid actions; bounded speech/model liabilities with default-off pricing approval/kill switches; no automatic retry of uncertain outcomes or Beta background reports |
 | 3A-7A, this PR | Admin reconciliation API; restricted functions/audit; primary 030 and learning 006; existing-result adapters; monitor | Version-bound signed evidence, retained holds/fences, provable result recovery, conservative no-work release, terminal paid-invalid resolution and explicit one-time compensation; permanent uncertainty stays held |
-| 3A-7B, proposed | Global cost controls and launch safety | Approximately $50 total pilot budget across every feature, actual billing/in-flight liabilities, cohort/provider ceilings and kill switches. The $5 Oral liability counter is not an invoice cap. No implementation/rollout authorization in 7A. |
+| 3A-7B, this PR | Global cost controls and launch safety | One $50 fund across all campaigns, durable operation envelopes, independent signed dispatch witness protocol, provider/feature/participant ceilings, cost observations, fenced financial settlement, alerts and a signed five-user checkpoint. No production tariffs/witness/billing caps are installed; activation remains blocked. The $5 Oral counter is not an invoice cap. |
 | 3A-7C, proposed | Client integration, bilingual UX and acceptance | Stable client operation keys, recovery/history UX, cross-feature bypass and fault acceptance, Arabic/English launch rehearsal. Not started by 7A. |
 
 Slices 3A-3 and 3A-5 must coordinate a common canonical video/source binding.

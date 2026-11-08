@@ -10,7 +10,7 @@ function diagnostic(error){return {error_class:error?.name||'Error',provider:'el
 // ElevenLabs connection, partial/final transcript events, and disposable audio.
 function transcriber({language,onPartial,onFinal,onError,signal},{WebSocketImpl=WebSocket}={}) {
   const params=new URLSearchParams({model_id:'scribe_v2_realtime',audio_format:'pcm_16000',language_code:language,commit_strategy:'vad',vad_silence_threshold_secs:'1.5'});
-  const socket=new WebSocketImpl(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?${params}`,{headers:{'xi-api-key':process.env.ELEVENLABS_API_KEY},maxPayload:64000,handshakeTimeout:8000});
+  const socket=new WebSocketImpl(`wss://api.elevenlabs.io/v1/speech-to-text/realtime?${params}`,{headers:{'xi-api-key':require('../beta/spend/credentials').speechKey()},maxPayload:64000,handshakeTimeout:8000});
   let ready=false,closed=false,rejectOpened;
   const deadline=setTimeout(()=>failure(),10000);
   function close() {if(closed)return;closed=true;ready=false;clearTimeout(deadline);signal.removeEventListener('abort',close);rejectOpened?.(new Error('Speech service unavailable'));socket.terminate();}
@@ -47,7 +47,7 @@ async function speakRaw(text,language,signal,fetchImpl=fetch) {
   const voice=language==='ar'?process.env.ELEVENLABS_AR_VOICE_ID:process.env.ELEVENLABS_EN_VOICE_ID;
   const response=await fetchImpl(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}/stream?output_format=mp3_44100_128`,{
     method:'POST',redirect:'error',signal:AbortSignal.any([signal,AbortSignal.timeout(20000)]),
-    headers:{'xi-api-key':process.env.ELEVENLABS_API_KEY,'Content-Type':'application/json',Accept:'audio/mpeg'},
+    headers:{'xi-api-key':require('../beta/spend/credentials').speechKey(),'Content-Type':'application/json',Accept:'audio/mpeg'},
     body:JSON.stringify({text,language_code:language,model_id:'eleven_flash_v2_5'}),
   });
   if(!response.ok){
