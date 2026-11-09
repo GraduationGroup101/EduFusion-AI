@@ -1237,3 +1237,10 @@ img, video { max-width: 100%; }
   .scenario-actions > button { flex: 1 1 auto; justify-content: center; }
   .dialog-actions > button { flex: 1 1 auto; justify-content: center; }
 }
+
+/* Keep long bilingual labels within the existing workspace panels. */
+.beta-workspace { min-width: 0; overflow-wrap: anywhere; }
+.workspace-content > .beta-workspace { max-width: 1440px; margin-inline: auto; width: 100%; padding: 28px var(--page-gutter) 40px; }
+.beta-workspace header > h1 { min-width: 0; max-width: 100%; flex: 1 1 14rem; }
+.beta-workspace :is(input,select,textarea,pre) { max-width: 100%; min-width: 0; }
+.beta-workspace button:focus-visible { outline: 2px solid #087f75; outline-offset: 3px; }

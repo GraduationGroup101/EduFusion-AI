@@ -74,15 +74,16 @@ it('uses Arabic labels, direction and language on the native application', async
   expect(screen.getByRole('button', { name: 'إرسال الطلب' })).toBeEnabled();
 });
 
-it('keeps a scanner visit inert, strips the fragment and starts Google only on a click', async () => {
+it('keeps invitation visits inert and displays the unconditional financial activation hold', async () => {
   const token = 'a'.repeat(43);
   window.history.replaceState(null, '', '/beta/activate#token=' + token);
   page(<BetaActivate />);
   expect(window.location.hash).toBe('');
   expect(startGoogleSignIn).not.toHaveBeenCalled();
   expect(localStorage.getItem('betaToken')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Activate with Google' }));
-  await waitFor(() => expect(startGoogleSignIn).toHaveBeenCalledWith('signup', undefined, token));
+  expect(screen.queryByRole('button', { name: 'Activate with Google' })).toBeNull();
+  expect(screen.getByRole('status')).toHaveTextContent(/activation/i);
+  expect(startGoogleSignIn).not.toHaveBeenCalled();
 });
 
 it('shows the pre-launch status after activation', async () => {

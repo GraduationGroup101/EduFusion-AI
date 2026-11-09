@@ -182,8 +182,13 @@ router.use('/google', require('./authGoogle'));
 
 router.get('/me', authenticate, async (req, res) => {
   try {
+    // Deployments approved only through 021 must retain ordinary login. A
+    // missing optional schema differs from an outage, which still propagates.
+    const betaInstalled=req.user.role==='learner'&&(await require('../db').readQuery("SELECT to_regclass('public.beta_participants') AS installed")).rows[0]?.installed;
+    const betaParticipant=betaInstalled?await require('../beta/store').findParticipant(req.user):null;
     res.json({
       user: publicUser(req.user),
+      ...(betaParticipant?{beta_participant:{id:betaParticipant.id}}:{}),
       session: {
         id: req.authSession.id,
         auth_method: req.authSession.auth_method,

@@ -47,7 +47,17 @@ publicRouter.post('/applications', available, ajax, limiter('beta-application-ip
   }));
 publicRouter.get('/me', authenticate, wrap(async (req, res) => {
   const participant = await findParticipant(req.user);
-  res.json({ participant: participant || null, ai_access: participant ? 'awaiting_launch' : 'existing_account' });
+  res.set('Cache-Control','no-store');
+  res.json({ participant: participant || null, ai_access: participant ? 'awaiting_launch' : 'existing_account',
+    ...(participant?{client:await require('../beta/client').snapshot(participant)}:{}) });
+}));
+for(const route of ['client/operations','client/requests/:key'])publicRouter.get('/'+route,authenticate,wrap(async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const participant=await findParticipant(req.user);
+  if(!participant)return res.status(404).json({code:'beta_operation_not_found'});
+  try{res.json(route.includes('requests')?{operation:await require('../beta/client').request(participant,req.params.key,req.query.kind)}:
+    await require('../beta/client').operations(participant,req.query.cursor??null));}
+  catch(error){const code=['beta_invalid_input','beta_operation_not_found'].includes(error.code)?error.code:'beta_client_unavailable';res.status(code==='beta_invalid_input'?400:code==='beta_operation_not_found'?404:503).json({code});}
 }));
 publicRouter.get('/operations/:id', authenticate, async (req, res) => {
   try {
@@ -63,6 +73,9 @@ publicRouter.get('/operations/:id', authenticate, async (req, res) => {
     const row = (await db.readQuery('SELECT feature FROM beta_operations WHERE participant_id=$1 AND id=$2', [participant.id, operationId])).rows[0];
     req.betaParticipant = participant;
     if(row?.feature==='oral_session'){
+      // Validate the native owner as well as the quota owner after restores.
+      const binding=(await db.readQuery('SELECT session_id FROM beta_oral_sessions WHERE operation_id=$1 AND participant_id=$2',[operationId,participant.id])).rows[0];
+      if(binding){try{await require('../oralExam/store').get(req.user,binding.session_id);}catch(error){if(error.statusCode===404)return res.status(404).json({code:'beta_operation_not_found'});throw error;}}
       const operation=(await db.readQuery('SELECT status FROM beta_operations WHERE id=$1 AND participant_id=$2',[operationId,participant.id])).rows[0];
       if(['committed','released'].includes(operation.status)){
         const receipt=(await db.readQuery('SELECT http_status,body FROM beta_operation_results WHERE operation_id=$1 AND participant_id=$2',[operationId,participant.id])).rows[0];

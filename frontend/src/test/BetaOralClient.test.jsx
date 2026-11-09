@@ -1,0 +1,18 @@
+import {act,render,screen} from '@testing-library/react';
+import {beforeEach,afterEach,expect,it,vi} from 'vitest';
+import {MemoryRouter} from 'react-router-dom';
+import {LanguageProvider} from '../i18n';
+import BetaOralPage from '../components/beta/BetaOral';
+import {useBeta} from '../components/beta/BetaContext';
+import {betaRead,betaOral} from '../services/betaClient';
+const voice=vi.hoisted(()=>({callback:null,stop:vi.fn(),checkMic:vi.fn(),connect:vi.fn()}));
+vi.mock('../hooks/useOralExamVoice',()=>({useOralExamVoice:callback=>{voice.callback=callback;return voice;}}));
+vi.mock('../components/beta/BetaContext',()=>({useBeta:vi.fn()}));
+vi.mock('../services/betaClient',()=>({betaRead:{oralSessions:vi.fn(),oral:vi.fn()},betaOral:{start:vi.fn(),end:vi.fn(),feedback:vi.fn()}}));
+const base=Date.parse('2026-11-09T10:00:00Z'),id='77777777-7777-4777-8777-777777777777';
+const session=elapsed=>({id,material_title:'Saved exam',status:'active',turns:[{id:'turn',sequence:1,question:'Saved question',transcript:'Saved answer'}],expires_at:new Date(base+600000).toISOString(),server_now:new Date(base+elapsed).toISOString()});
+const mount=()=>render(<LanguageProvider><MemoryRouter><BetaOralPage/></MemoryRouter></LanguageProvider>);
+beforeEach(()=>{vi.useFakeTimers();localStorage.setItem('edufusion:lang','en');const record=session(0);betaRead.oralSessions.mockResolvedValue({data:{sessions:[record]}});betaRead.oral.mockResolvedValue({data:{session:record}});useBeta.mockReturnValue({data:{server_now:record.server_now,expires_at:new Date(base+86400000).toISOString(),oral:{session_id:id},tools:{oral_session:{new_work_enabled:false}},allowances:[]},operations:[],local:[],refresh:vi.fn(),can:()=>false});});
+afterEach(()=>vi.useRealTimers());
+it('reads the same session when admission closes and never prepares or starts one on mount',async()=>{mount();await act(async()=>{});expect(screen.getByText('Saved answer')).toBeVisible();expect(screen.getByRole('button',{name:'Reconnect to the same exam'})).toBeDisabled();expect(betaRead.oral).toHaveBeenCalledWith(id);expect(betaOral.start).not.toHaveBeenCalled();expect(voice.connect).not.toHaveBeenCalled();});
+it('never resets the original countdown on reconnect snapshots or refresh',async()=>{const view=mount();await act(async()=>{});expect(screen.getByText('10:00')).toBeVisible();act(()=>vi.advanceTimersByTime(120000));expect(screen.getByText('8:00')).toBeVisible();act(()=>voice.callback({...session(120000),expires_at:new Date(base+720000).toISOString()}));expect(screen.getByText('8:00')).toBeVisible();view.unmount();betaRead.oral.mockResolvedValue({data:{session:session(120000)}});mount();await act(async()=>{});expect(screen.getByText('8:00')).toBeVisible();expect(betaOral.start).not.toHaveBeenCalled();});
