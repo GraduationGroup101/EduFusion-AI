@@ -80,7 +80,7 @@ for the same session. Beta socket error messages stop capture and automatic
 reconnect, including erroneous retryable paid-error envelopes. Legacy reconnect
 behavior remains unchanged. End/read/available feedback remain accessible after
 admission closes; the server determines whether a feedback action is safe/free.
-Deterministic grading of a saved Study quiz uses a stable attempt key and grants
+Saved Study attempts expand their original explanation, model answer and rubric without a new request.\nDeterministic grading of a saved Study quiz uses a stable attempt key and grants
 no AI allowance.
 
 ## Read models, Admin surface and UX decisions
@@ -160,7 +160,7 @@ Browser tests intercept every API and abort external origins. Fresh ephemeral
 PostgreSQL/PGlite databases are the only migration targets; temporary servers
 are stopped. The PR CI is the exact-head authority for final suite counts.
 
-Local evidence: 610 backend tests; 301 frontend tests; 19 Chromium/Chrome browser acceptance tests;
+Local evidence: 610 backend tests; 302 frontend tests; 19 Chromium/Chrome browser acceptance tests;
 20 Study Python tests; 75 controller tests (two Windows-specific local skips);
 lint/build and both production dependency audits pass. New owned-client tests
 pass 26/26 across PGlite and real PostgreSQL 18, covering concurrent reads, active Admin authorization,

@@ -25,7 +25,7 @@ async function mock(context,{lang='en',blocked=false,source=false,admin=false}={
   else if(path.endsWith('/chat'))body={messages:[{id:'saved-lecture',content:'Saved lecture answer'}]};
   else if(path.endsWith('/quizzes'))body={quizzes:[]};
   else if(path.endsWith('/messages'))body={messages:[{id:'study-answer',question:'Saved question',answer:'Saved Study answer'}]};
-  else if(path.endsWith('/attempts'))body={attempts:[]};
+  else if(path.endsWith('/attempts'))body={attempts:[{id:'saved-attempt',score:1,total:1,feedback:[{id:'saved-question',type:'essay',prompt:'Saved Study question',explanation:'Saved Study explanation',answer:'Saved Study model answer',rubric:['Saved Study rubric']}]}]};
   else if(path.startsWith('/lecture-study/lectures/'))body={lecture:{id:state.client.study.id,title:'Owned lecture',status:'ready',summary:'Saved summary'}};
   else if(path==='/oral-exam/sessions')body={sessions:[]};
   else if(path==='/admin/beta-client/spend')body={ceiling_micro_usd:50000000,accounted_micro_usd:5000000,reported_micro_usd:200000,remaining_micro_usd:45000000,cohort_limit:5,launch_ready:false};
@@ -51,7 +51,7 @@ for(const lang of ['en','ar'])for(const width of [360,1280])test(`${lang} ${widt
   const results=await new AxeBuilder({page}).include('.beta-workspace').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(results.violations).toEqual([]);
   await page.keyboard.press('Tab');expect(await page.evaluate(()=>document.activeElement?.tagName)).not.toBe('BODY');
   if(path==='chatbot')await expect(page.getByText('Saved owned answer')).toBeVisible();
-  if(path==='lecturescribe'){await expect(page.getByText('Saved Study answer')).toBeVisible();await page.getByRole('button',{name:dict['bc.transcript'],exact:true}).click();await expect(page.getByText('Saved owned transcript')).toBeVisible();}
+  if(path==='lecturescribe'){await expect(page.getByText('Saved Study answer')).toBeVisible();await page.getByRole('button',{name:dict['bc.transcript'],exact:true}).click();await expect(page.getByText('Saved owned transcript')).toBeVisible();await page.getByText(dict['bc.score'].replace('{score}','1').replace('{total}','1'),{exact:true}).click();await expect(page.getByText('Saved Study explanation')).toBeVisible();await expect(page.getByText('Saved Study model answer')).toBeVisible();}
  }
  await page.screenshot({path:`../output/playwright/beta-${lang}-${width}.png`,fullPage:true});
 });

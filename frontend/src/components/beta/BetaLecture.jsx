@@ -30,6 +30,18 @@ function LectureTools({jobId}) {
       <Counts value={counts} onChange={setCounts}/><LanguageField value={language} onChange={setLanguage}/><Submit tool="lecture_quiz" action={quiz} invalid={!validCounts(counts)} label={t('bc.generate')}/>
     </form>{quiz.feedback}{quizzes.map(q=><Result key={q.id} body={{quiz:q}}/>)}</Panel></>;
 }
+export function StudyFeedback({attempt}) {
+  const t=useT();const valid=Number.isFinite(attempt.score)&&Number.isFinite(attempt.total);
+  return <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer">{valid?t('bc.score',{score:attempt.score,total:attempt.total}):t('bc.unavailable')}</summary>
+    {(attempt.feedback||[]).map((row,i)=><article key={row.id||i} className="border-t border-border py-3 space-y-2" dir="auto">
+      <p>{row.prompt}</p><p>{row.explanation}</p>
+      {typeof row.answer==='string'&&<p className="whitespace-pre-wrap">{row.answer}</p>}
+      {row.type==='mcq'&&Number.isInteger(row.answer)&&typeof row.choices?.[row.answer]==='string'&&<p>{row.choices[row.answer]}</p>}
+      {row.type==='tf'&&typeof row.answer==='boolean'&&<p>{t('quiz.practice.'+String(row.answer))}</p>}
+      {Array.isArray(row.rubric)&&<ul className="list-disc list-inside">{row.rubric.filter(item=>typeof item==='string').map((item,index)=><li key={index}>{item}</li>)}</ul>}
+    </article>)}
+  </details>;
+}
 function StudyQuiz({quiz}) {
   const t=useT();const [answers,setAnswers]=useState({}),[attempt,setAttempt]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
   return <form className="space-y-4" onSubmit={async e=>{e.preventDefault();if(busy)return;setBusy(true);setError('');try{const {data}=await betaAttempt(quiz.id,answers);setAttempt(data.attempt);}catch(e){setError(messageKey(e));}finally{setBusy(false);}}}>
@@ -38,7 +50,7 @@ function StudyQuiz({quiz}) {
         (q.type==='tf'?[true,false]:q.choices.map((_c,i)=>i)).map(value=><label className="flex items-center gap-2 p-2" key={String(value)}><input type="radio" required name={quiz.id+q.id} checked={answers[q.id]===value} onChange={()=>setAnswers({...answers,[q.id]:value})}/><span dir="auto">{q.type==='tf'?t('quiz.practice.'+String(value)):q.choices[value]}</span></label>)}
     </fieldset>)}
     <button className="button-outline" disabled={busy}>{t('bc.submitAnswers')}</button>{error&&<p role="alert">{t(error)}</p>}
-    {attempt&&<div role="status"><p>{t('bc.score',{score:attempt.score,total:attempt.total})}</p>{attempt.feedback?.map((row,i)=><p dir="auto" key={row.id||i}>{row.explanation||row.reference_answer||row.feedback}</p>)}</div>}
+    {attempt&&<StudyFeedback attempt={attempt}/>}
   </form>;
 }
 function StudyPanel({jobId}) {
@@ -60,7 +72,7 @@ function StudyPanel({jobId}) {
         <Counts value={counts} onChange={setCounts}/><Submit tool="study_quiz" action={generate} invalid={!validCounts(counts)||content.status!=='ready'} label={t('bc.generate')}/>
       </form>{generate.feedback}
       <div className="flex flex-wrap gap-3">{quizzes.map(q=><button type="button" className="button-outline" key={q.id} onClick={async()=>{try{setQuiz((await betaRead.studyQuiz(q.id)).data.quiz);}catch(e){setError(messageKey(e));}}}>{t('bc.lectureQuiz')}</button>)}</div>
-      {quiz&&<StudyQuiz key={quiz.id} quiz={quiz}/>}{attempts.map(a=><p key={a.id}>{t('bc.score',{score:a.score,total:a.total})}</p>)}
+      {quiz&&<StudyQuiz key={quiz.id} quiz={quiz}/>}{attempts.map(a=><StudyFeedback key={a.id} attempt={a}/>)}
     </>}
   </Panel>;
 }
