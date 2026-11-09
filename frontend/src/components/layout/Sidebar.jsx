@@ -1,4 +1,5 @@
 import Brand from '../Brand';
+import {FeedbackAdminEntry} from '../../pages/BetaFeedbackAdmin';
 import BetaEntry from '../beta/BetaEntry';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
@@ -113,7 +114,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       <button type="button" onClick={onMobileClose} className="icon-button md:hidden" aria-label={bt('bc.navClose','Close navigation')}><X size={20} /></button>
     </div>
     <nav aria-label={bt('bc.nav','Main navigation')} className="sidebar-links">
-      {user?.role === 'admin' && <BetaEntry admin />}
+      {user?.role === 'admin' && <><BetaEntry admin /><FeedbackAdminEntry/></>}
       {groups.map(group => <div key={group.title} className={`nav-group${group.path ? ' nav-path' : ''}${group.institutional ? ' nav-institutional' : ''}`}
         role={group.path || group.institutional ? 'group' : undefined} aria-label={group.path || group.institutional ? group.title : undefined}>
         {!compact && <p className="nav-section">{group.title}</p>}

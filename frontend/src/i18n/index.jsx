@@ -5,7 +5,8 @@ import { betaEn, betaAr } from './beta';
 import {clientEn,clientAr} from './betaClient';
 
 import {feedbackEn,feedbackAr} from './betaFeedback';
-const dictionaries = { en: { ...en, ...betaEn,...clientEn,...feedbackEn }, ar: { ...ar, ...betaAr,...clientAr,...feedbackAr } };
+import {feedbackAdminEn,feedbackAdminAr} from './feedbackAdmin';
+const dictionaries = { en: { ...en, ...betaEn,...clientEn,...feedbackEn,...feedbackAdminEn }, ar: { ...ar, ...betaAr,...clientAr,...feedbackAr,...feedbackAdminAr } };
 
 const GOOGLE_ERRORS = new Set([
   'google_not_linked', 'google_already_linked', 'signup_disabled', 'domain_not_allowed',

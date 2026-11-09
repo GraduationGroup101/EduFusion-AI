@@ -30,6 +30,7 @@ const BetaActivate = namedPage(() => import('./pages/BetaPages'), 'BetaActivate'
 const BetaAccount = namedPage(() => import('./pages/BetaPages'), 'BetaAccount');
 const AdminBeta = namedPage(() => import('./pages/BetaPages'), 'AdminBeta');
 const BetaAdminReports = lazy(()=>import('./pages/BetaAdminReports'));
+const BetaFeedbackAdmin = lazy(()=>import('./pages/BetaFeedbackAdmin'));
 const BetaFeedback = lazy(()=>import('./components/beta/BetaFeedback'));
 const adminPage = (page) => <ProtectedRoute allowedRoles={['admin']}>{page}</ProtectedRoute>;
 
@@ -73,6 +74,7 @@ export default function App() {
             <Route path="edupredict" element={<ProtectedRoute allowedRoles={['learner']}><EduPredictInstitutions /></ProtectedRoute>} />
             <Route path="admin/at-risk" element={adminPage(<AtRiskStudentsPage />)} />
             <Route path="admin/beta" element={adminPage(<AdminBeta />)} />
+            <Route path="admin/beta-feedback" element={adminPage(<BetaFeedbackAdmin />)} />
             <Route path="admin/beta-reports" element={adminPage(<BetaAdminReports />)} />
             <Route path="beta" element={<BetaAccount />} />
             <Route path="beta/feedback" element={<BetaFeedback />} />
