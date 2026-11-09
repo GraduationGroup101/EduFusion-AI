@@ -171,9 +171,12 @@ REVOKE ALL ON FUNCTION beta_feedback_valid_answers(JSONB),beta_feedback_actor(TE
 DO $$ BEGIN
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_backend_runtime') THEN
     REVOKE ALL ON beta_feedback_submissions,beta_feedback_retention FROM edufusion_backend_runtime;
+    REVOKE ALL ON FUNCTION beta_feedback_valid_answers(JSONB),beta_feedback_actor(TEXT),beta_feedback_view(beta_feedback_submissions),beta_feedback_api(TEXT,TEXT,JSONB),beta_feedback_retain(BOOLEAN) FROM edufusion_backend_runtime;
     GRANT EXECUTE ON FUNCTION beta_feedback_api(TEXT,TEXT,JSONB) TO edufusion_backend_runtime;
   END IF;
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_maintenance') THEN
+    REVOKE ALL ON beta_feedback_submissions,beta_feedback_retention FROM edufusion_beta_feedback_maintenance;
+    REVOKE ALL ON FUNCTION beta_feedback_valid_answers(JSONB),beta_feedback_actor(TEXT),beta_feedback_view(beta_feedback_submissions),beta_feedback_api(TEXT,TEXT,JSONB),beta_feedback_retain(BOOLEAN) FROM edufusion_beta_feedback_maintenance;
     GRANT EXECUTE ON FUNCTION beta_feedback_retain(BOOLEAN) TO edufusion_beta_feedback_maintenance;
   END IF;
 END $$;

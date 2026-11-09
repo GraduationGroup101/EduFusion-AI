@@ -103,12 +103,14 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Par
   await t.test('SQL capability enforces live sessions and denies direct runtime/maintenance access',async()=>{
    await assert.rejects(db.query("SELECT beta_feedback_api($1,'status','{}')",['0'.repeat(64)]),/beta_feedback_forbidden/);
    await assert.rejects(api(admin,'status'),/beta_feedback_forbidden/);
+   assert.equal((await db.query("SELECT has_function_privilege('edufusion_beta_feedback_maintenance','beta_feedback_api(text,text,jsonb)','EXECUTE') AS allowed")).rows[0].allowed,false);
    const tx=await db.pool.connect();try{await tx.query('BEGIN');await tx.query('SET LOCAL ROLE edufusion_backend_runtime');
     await tx.query('SAVEPOINT denied');await assert.rejects(tx.query('SELECT * FROM beta_feedback_submissions'),/permission denied/);await tx.query('ROLLBACK TO denied');
     await assert.rejects(tx.query('SELECT beta_feedback_retain(false)'),/permission denied/);await tx.query('ROLLBACK TO denied');
     await assert.rejects(tx.query('SELECT beta_feedback_actor($1)',[createHash('sha256').update(owner.token).digest('hex')]),/permission denied/);await tx.query('ROLLBACK TO denied');
     assert.equal((await tx.query("SELECT beta_feedback_api($1,'status','{}') AS d",[createHash('sha256').update(owner.token).digest('hex')])).rows[0].d.has_submission,true);
    }finally{await tx.query('ROLLBACK');tx.release();}
+   const rls=await db.pool.connect();try{await rls.query('BEGIN');await rls.query('GRANT SELECT ON beta_feedback_submissions TO edufusion_backend_runtime');await rls.query('SET LOCAL ROLE edufusion_backend_runtime');assert.equal((await rls.query('SELECT count(*)::int AS n FROM beta_feedback_submissions')).rows[0].n,0);}finally{await rls.query('ROLLBACK');rls.release();}
    const worker=await db.pool.connect();try{await worker.query('BEGIN');await worker.query('SET LOCAL ROLE edufusion_beta_feedback_maintenance');assert.equal((await run({env:{BETA_FEEDBACK_MAINTENANCE_DATABASE_URL:'postgres://maintenance@localhost/test'},poolFactory:()=>({query:(...args)=>worker.query(...args),end:async()=>{}})})).dry_run,true);await assert.rejects(worker.query('SELECT * FROM beta_feedback_submissions'),/permission denied/);}finally{await worker.query('ROLLBACK');worker.release();}
    await db.query('UPDATE app_users SET is_active=false WHERE id=$1',[owner.userId]);await assert.rejects(api(owner,'status'),/beta_feedback_forbidden/);await db.query('UPDATE app_users SET is_active=true WHERE id=$1',[owner.userId]);
    await db.query('UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE token_hash=$1',[createHash('sha256').update(owner.token).digest('hex')]);await assert.rejects(api(owner,'status'),/beta_feedback_forbidden/);await db.query('UPDATE auth_sessions SET revoked_at=NULL WHERE token_hash=$1',[createHash('sha256').update(owner.token).digest('hex')]);

@@ -65,6 +65,10 @@ still access data as part of restricted operational custody; that is not an
 application permission. Custodian access must be separately authorized,
 time-limited and audited by the database infrastructure before collection.
 Application logs return fixed error categories and never dump survey bodies.
+Migration 032 explicitly revokes accidental table/function default grants from
+runtime and maintenance before restoring their intended capabilities. Tests
+deliberately install broad defaults and confirm both explicit denial and RLS
+protection against an accidental table-read grant.
 
 ## Retention and withdrawal rules
 
