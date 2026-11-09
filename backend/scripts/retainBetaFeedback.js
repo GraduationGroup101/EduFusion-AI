@@ -16,12 +16,18 @@ async function run({apply=false,env=process.env,poolFactory=config=>new Pool(con
         OR has_schema_privilege(current_user,'public','CREATE') AS data_access
       FROM pg_roles r WHERE rolname=current_user`);
     if(!role||role.privileged||role.runtime||role.data_access||!role.maintenance)throw new Error('Use a dedicated least-privilege feedback maintenance login');
-    return (await pool.query('SELECT public.beta_feedback_retain($1) AS result',[!apply])).rows[0].result;
+    await pool.query('BEGIN');
+    try {
+      const result=(await pool.query('SELECT public.beta_feedback_retain($1) AS result',[!apply])).rows[0].result;
+      const installed=(await pool.query("SELECT to_regprocedure('public.beta_feedback_admin_retain(boolean)') AS installed")).rows[0]?.installed;
+      if(installed)result.admin_retention=(await pool.query('SELECT public.beta_feedback_admin_retain($1) AS result',[!apply])).rows[0].result;
+      await pool.query('COMMIT');return result;
+    }catch(error){await pool.query('ROLLBACK');throw error;}
   }finally{await pool.end();}
 }
 if(require.main===module){
   const args=process.argv.slice(2);
   if(args.some(a=>a!=='--apply')){console.error('Usage: node scripts/retainBetaFeedback.js [--apply]');process.exitCode=1;}
-  else run({apply:args.includes('--apply')}).then(result=>console.log(JSON.stringify(result))).catch(()=>{console.error('Feedback retention failed; no credentials or feedback are logged. Investigate using the approved maintenance runbook.');process.exitCode=1;});
+  else run({apply:args.includes('--apply')}).then(result=>{console.log(JSON.stringify(result));if(result.admin_retention?.audit_healthy===false)process.exitCode=1;}).catch(()=>{console.error('Feedback retention failed; no credentials or feedback are logged. Investigate using the approved maintenance runbook.');process.exitCode=1;});
 }
 module.exports={run};

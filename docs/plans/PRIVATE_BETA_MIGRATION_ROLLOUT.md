@@ -129,6 +129,21 @@ maintenance role provisioning before 032, daily retention/heartbeat, restricted
 backup/deletion replay and future isolated staging rehearsal prerequisites.
 Missing 032 returns feedback unavailable while existing accounts keep working.
 
+Admin feedback adds review-only primary 033 after 032, without changing 032's
+participant grants. Controller approval still ends at 021. Independently review
+the exact migration bundle and provision dedicated feedback analyst/reviewer
+capability roles before a future isolated rehearsal; no membership belongs on
+the ordinary runtime. New Admin credentials and expiring account grants remain
+empty. Keep PRIVATE_BETA_FEEDBACK_ADMIN_ENABLED,
+PRIVATE_BETA_FEEDBACK_TRIAGE_WRITES_ENABLED and
+PRIVATE_BETA_FEEDBACK_TEXT_REVIEW_ENABLED false. Validate both restricted wrappers,
+source withdrawal/expiry redaction, immutable audit/receipt recovery and the
+extended maintenance runner before any matching image promotion. Review the
+participant notice/consent scope before real Admin processing: consent v1 currently
+excludes Admin analytics. No source merge approves this change or enables it.
+See PRIVATE_BETA_FEEDBACK_ADMIN_REVIEW.md for suppression rules, custody boundaries
+and deletion/restore/audit prerequisites. The unconditional launch hold remains.
+
 Before any participant exists, restore the previous image if needed and keep
 the additive tables. Avoid destructive down migrations and credential changes.
 After enrollment, retain a beta-aware image with the launch barrier. Rolling

@@ -4,7 +4,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const db = require('../../src/db');
 const { migrate } = require('../../scripts/migrate');
 
-async function openBetaDatabase(realPostgres, { spendFixtures = true, feedbackRole = false } = {}) {
+async function openBetaDatabase(realPostgres, { spendFixtures = true, feedbackRole = false, feedbackAdmin = false } = {}) {
   const original = { query: db.pool.query, connect: db.pool.connect };
   let database;
   let owner;
@@ -53,6 +53,12 @@ async function openBetaDatabase(realPostgres, { spendFixtures = true, feedbackRo
   if (feedbackRole) await db.query(`DO $$ BEGIN
     IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_maintenance') THEN CREATE ROLE edufusion_beta_feedback_maintenance; END IF;
   END $$`);
+  if (feedbackAdmin) await db.query(`DO $$ BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_analyst') THEN CREATE ROLE edufusion_beta_feedback_analyst; END IF;
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_reviewer') THEN CREATE ROLE edufusion_beta_feedback_reviewer; END IF;
+  END $$`);
+  if (feedbackAdmin) await db.query(`ALTER DEFAULT PRIVILEGES GRANT ALL ON TABLES TO edufusion_beta_feedback_analyst,edufusion_beta_feedback_reviewer;
+    ALTER DEFAULT PRIVILEGES GRANT ALL ON FUNCTIONS TO edufusion_beta_feedback_analyst,edufusion_beta_feedback_reviewer;`);
   // Deliberately broad defaults in the feedback suite prove 032 removes
   // accidental grants before exposing only its two intended capabilities.
   if (feedbackRole) await db.query(`ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO edufusion_backend_runtime,edufusion_beta_feedback_maintenance;
