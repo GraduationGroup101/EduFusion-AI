@@ -160,7 +160,7 @@ Browser tests intercept every API and abort external origins. Fresh ephemeral
 PostgreSQL/PGlite databases are the only migration targets; temporary servers
 are stopped. The PR CI is the exact-head authority for final suite counts.
 
-Local evidence: 610 backend tests; 302 frontend tests; 19 Chromium/Chrome browser acceptance tests;
+Local evidence: 610 backend tests; 317 frontend tests; 20 Chromium/Chrome browser acceptance tests;
 20 Study Python tests; 75 controller tests (two Windows-specific local skips);
 lint/build and both production dependency audits pass. New owned-client tests
 pass 26/26 across PGlite and real PostgreSQL 18, covering concurrent reads, active Admin authorization,
@@ -201,11 +201,79 @@ approved isolated environment remain required. No real participants were activat
 emails sent, paid inference performed, billing changed, production migrations
 approved/applied, merge or deployment performed. Stop for review; no launch work.
 
+## PR #77 final acceptance corrections
+
+This follow-up keeps PR #77 Draft and preserves the unconditional launch hold.
+
+- Match the authoritative Question Generator readForm contract: nonempty PDF,
+  DOCX, TXT or PPTX; maximum 4 * 1024 * 1024 bytes. The Beta picker advertises
+  those extensions with accessible Arabic/English guidance and local validation.
+  Unsupported DOC, empty and oversized selections cannot create a journal entry
+  or submit an AI request. Backend validation remains authoritative. Non-Beta
+  pickers and provider behavior are unchanged.
+- Replace the corrupted document-selector placeholder with explicit U+2014.
+  Its empty value and required selection remain. Browser tests verify its text
+  and code point in both languages at 360px and 1280px.
+- The recovery review reproduced a stale-response race: a completed operation's
+  result GET could resolve after an account switch. Canonical Beta GETs now
+  verify the original account scope before returning data. The best-effort
+  post-dispatch lookup also rechecks scope before returning its response. Tests
+  cover late paid responses and late saved-result recovery. No retry, replacement
+  operation, credit release or provider dispatch is introduced.
+- Native Oral public responses support failed as a terminal status. The metadata
+  projection and Beta view now recognize that failure and retain readable saved
+  transcripts/feedback. Unresolved paid-action holds still take precedence.
+  Deadline, scoring and settlement policies are unchanged.
+
+| Focused review | Contract and regression evidence |
+| --- | --- |
+| Request identity | Metadata-only IndexedDB intents retain their original key after reload/refresh. Competing tabs dispatch once. Switching accounts 7 -> 8 -> 7 isolates account 8 and recovers account 7's original key with no second POST. Late responses are discarded after an identity change. |
+| Closed admission archives | Owned result GETs, transcripts, quizzes, Study attempts/model answers/rubrics and Oral answers stay readable with feature admission disabled and campaign budget blocked. Archive opening submits no new AI work. |
+| Oral reconnect/deadline | Native resume keys/attempts, uncertain-error socket fencing and server timestamps remain authoritative. Reconnect/refresh cannot increase the countdown; terminal failed sessions do not offer reconnect. |
+| QG/chat shapes | Multipart counts/language/difficulty map to the backend validator; QG consumes quiz.questions or saved text. Chat reads messages[].content; documents use owned documents[].id/title. |
+| Lecture/Study shapes | Lecture history uses message content and saved quizzes contain questions. Study messages use question/answer; quiz lists resolve through the owned quiz GET. Attempts expose score/total and feedback prompt/explanation/answer/rubric. Existing typed readers remain the access boundary. |
+| Oral/Admin shapes | Oral reads session, server_now/expires_at, public turns/exchanges and evaluation score/commentary. Admin consumes existing redacted spend/list projections. No privileged evidence or provider body is generalized into the UI. |
+
+The focused file/journal/Oral suite passes 51 tests. Browser acceptance passes
+20 tests, including unsupported DOC rejection, PPTX submission using mocked
+admission, Unicode/ARIA guidance, account switching and closed-admission archives.
+Full final-commit CI results are linked in PR #77. This review adds no migration,
+grant, provider contract, dependency or launch flag.
+
+## Proposed next separate phase (not implemented)
+
+**Private Beta Feedback, Admin Feedback Analytics and End-to-End Readiness Review**
+should use three bounded, independently reviewable changes:
+
+1. **Participant feedback intake**: propose additive storage and an authenticated,
+   CSRF-protected, rate-limited/idempotent API; bilingual accessible forms with
+   structured ratings/tags and bounded optional notes. Allow post-trial feedback
+   without reopening AI admission. Link only owned operation IDs by participant
+   choice; never automatically attach prompts, documents, recordings, transcripts,
+   tokens or privileged evidence. Review consent, retention and access/deletion
+   policy before implementation.
+2. **Protected Admin analytics and triage**: cohort/feature summaries, recovery
+   friction and structured failure categories; protected review and audited
+   triage. Minimize identities/free text and review exports separately. Use
+   database aggregation without paid AI summarization. Feedback cannot authorize
+   compensation, quota changes, expansion or launch.
+3. **Readiness review and acceptance evidence**: mocked end-to-end journeys for
+   all features, feedback and Admin roles, Arabic/English/mobile/accessibility,
+   expiry/revocation, duplicates, reconnects and cross-database recovery. Review
+   migration/provider dependencies, restore/fencing, budgets, kill switches,
+   escalation and the five-user checkpoint. Deliver an explicit pass/blocker
+   matrix and human/device acceptance plan.
+
+Keep every launch switch default off and retain the unconditional financial
+hold throughout. External billing certification, the independent witness and
+permanently uncertain provider outcomes remain separately evidenced launch
+blockers. This proposal grants no merge, migration approval/application,
+deployment, enrollment, email, paid request, production billing change or launch
+authorization. No next-phase code is included.
+
 ## Exact changed files
 
-The inventory below is generated from the staged diff against PR #76.
-
-43 files relative to the exact PR #76 base:
+44 files relative to the exact PR #76 base:
 
 - .github/workflows/ci.yml
 - backend/.env.example
@@ -244,6 +312,7 @@ The inventory below is generated from the staged diff against PR #76.
 - frontend/src/services/betaJournal.js
 - frontend/src/services/oralExam.js
 - frontend/src/test/BetaContext.test.jsx
+- frontend/src/test/BetaFilePicker.test.jsx
 - frontend/src/test/BetaJournal.test.js
 - frontend/src/test/BetaOralClient.test.jsx
 - frontend/src/test/BetaPages.test.jsx

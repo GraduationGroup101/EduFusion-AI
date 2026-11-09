@@ -37,7 +37,7 @@ async function snapshot(participant) {
     lecture_source:source?{operation_id:source.id,job_id:'beta-'+source.id,status:source.status}:null,study:study||null,oral:oral||null};
 }
 function view(row) {
-  const state=row.oral_held||row.study_state==='uncertain'||row.status==='reconciling'?'uncertain':row.oral_state==='aborted'||row.study_state==='terminal'||row.http_status>=400||row.status==='released'?'failed':
+  const state=row.oral_held||row.study_state==='uncertain'||row.status==='reconciling'?'uncertain':['aborted','failed'].includes(row.oral_state)||row.study_state==='terminal'||row.http_status>=400||row.status==='released'?'failed':
     row.feature==='oral_session'?['completed','timed_out'].includes(row.oral_state)?'completed':'pending':row.study_state==='published'||row.status==='committed'&&row.http_status?'completed':'pending';
   return {id:row.id,feature:row.feature,kind:row.study_kind?'study_'+row.study_kind:row.feature,status:state,
     ledger_status:row.status,receipt_recorded:row.http_status!=null,http_status:row.http_status??null,

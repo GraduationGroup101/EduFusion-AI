@@ -45,6 +45,9 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Cli
    assert.equal((await get(person,'/beta/client/requests/'+key)).body.operation.status,'pending');
    await db.query("INSERT INTO beta_oral_actions(id,session_id,action_key,request_hash) VALUES($1,$2,'opening',$3)",[randomUUID(),operation.id,'c'.repeat(64)]);
    assert.equal((await get(person,'/beta/client/requests/'+key)).body.operation.status,'uncertain');
+   await db.query("UPDATE beta_oral_actions SET state='done',result='{}' WHERE session_id=$1",[operation.id]);
+   await db.query("UPDATE edufusion_oral_exam_sessions SET status='failed' WHERE id=$1",[operation.id]);
+   assert.equal((await get(person,'/beta/client/requests/'+key)).body.operation.status,'failed');
    await db.query('UPDATE edufusion_oral_exam_sessions SET user_id=$2,owner_key=$3 WHERE id=$1',[operation.id,foreign.userId,'user:'+foreign.userId]);
    const projection=(await get(person,'/beta/me')).body.client;assert.equal(projection.oral,null);assert.equal(projection.admission_state,'reconciliation_required');assert.ok(Object.values(projection.tools).every(t=>!t.new_work_enabled));
    const result=await get(person,'/beta/operations/'+operation.id);assert.notEqual(result.status,200);assert.ok(!JSON.stringify(result.body).includes('Private exam'));

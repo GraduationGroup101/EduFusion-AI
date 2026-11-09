@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useId,useState} from 'react';
 import {useLanguage,useT} from '../../i18n';
 import {betaRead} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
@@ -7,12 +7,14 @@ import {Panel,Field,Counts,LanguageField,Result,Submit,isResume,fieldClass,valid
 export function BetaQuestionPage() {
   const t=useT(),{lang}=useLanguage();const [file,setFile]=useState(null),[counts,setCounts]=useState({mcq:3,tf:0,essay:0}),[language,setLanguage]=useState(lang),[difficulty,setDifficulty]=useState('medium');
   const action=useBetaAction('question_generator');
+  const fileHintId=useId(),validFile=Boolean(file&&file.size>0&&file.size<=4*1024*1024&&/\.(pdf|docx|txt|pptx)$/i.test(file.name));
   return <BetaFrame title={t('bc.feature.document_generation')}><Panel title={t('bc.generate')}>
-    <form className="space-y-4" onSubmit={async e=>{e.preventDefault();if(!file||!validCounts(counts))return;const body=new FormData();body.append('file',file);for(const type of ['mcq','tf','essay'])body.append('num_'+type,String(counts[type]));body.append('difficulty',difficulty);body.append('language',language);await action.execute('/question-generator/generate',body,{resume:isResume(e)});}}>
-      <Field label={t('bc.file')}><input className={fieldClass} type="file" accept=".pdf,.txt,.doc,.docx" required onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
+    <form className="space-y-4" onSubmit={async e=>{e.preventDefault();if(!validFile||!validCounts(counts))return;const body=new FormData();body.append('file',file);for(const type of ['mcq','tf','essay'])body.append('num_'+type,String(counts[type]));body.append('difficulty',difficulty);body.append('language',language);await action.execute('/question-generator/generate',body,{resume:isResume(e)});}}>
+      <Field label={t('bc.file')}><input className={fieldClass} type="file" accept=".pdf,.docx,.txt,.pptx" aria-describedby={fileHintId} aria-invalid={file&&!validFile?true:undefined} required onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
+      <p id={fileHintId} className="text-sm text-muted" role={file&&!validFile?'alert':undefined}>{t('bc.questionFileHint')}</p>
       <Counts value={counts} onChange={setCounts}/><LanguageField value={language} onChange={setLanguage}/>
       <Field label={t('quiz.difficulty')}><select className={fieldClass} value={difficulty} onChange={e=>setDifficulty(e.target.value)}>{['easy','medium','hard'].map(value=><option key={value} value={value}>{t('quiz.difficulty.'+value)}</option>)}</select></Field>
-      <Submit tool="question_generator" action={action} invalid={!file||!validCounts(counts)} label={t('bc.generate')}/>
+      <Submit tool="question_generator" action={action} invalid={!validFile||!validCounts(counts)} label={t('bc.generate')}/>
     </form>{action.feedback}<Result body={action.result}/>
   </Panel><BetaOperations feature="document_generation"/></BetaFrame>;
 }
@@ -30,7 +32,7 @@ export function BetaChatPage() {
       {!messages.length&&<p>{t('bc.noHistory')}</p>}{messages.map((m,i)=><p key={m.id||i} dir="auto" className="whitespace-pre-wrap break-words border-b border-border pb-2">{m.content}</p>)}
       <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode,document_ids:mode==='documents'?[document]:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
         <Field label={t('bc.status')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents">{t('bc.documents')}</option></select></Field>
-        {mode==='documents'&&<Field label={t('bc.chooseDoc')}><select className={fieldClass} required value={document} onChange={e=>setDocument(e.target.value)}><option value="">â€”</option>{documents.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></Field>}
+        {mode==='documents'&&<Field label={t('bc.chooseDoc')}><select className={fieldClass} required value={document} onChange={e=>setDocument(e.target.value)}><option value="">{'\u2014'}</option>{documents.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></Field>}
         <Field label={t('bc.question')}><textarea className={fieldClass} dir="auto" value={question} maxLength={2000} required onChange={e=>setQuestion(e.target.value)}/></Field>
         <Submit tool={slot} action={action} invalid={!question.trim()||mode==='documents'&&!document} label={t('bc.send')}/>
       </form>{action.feedback}<Result body={action.result}/>

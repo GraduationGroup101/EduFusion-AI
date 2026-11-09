@@ -7,7 +7,11 @@ export const betaScope=()=>{
 };
 const options=()=>({baseURL:'/api',headers:{'X-Beta-Participant':getSessionUser()?.beta_participant_id}});
 const unchanged=scope=>{if(betaScope()!==scope)throw journalError('beta_identity_changed');};
-export const betaGet=(path,config={})=>api.get(path,{...config,...options(),headers:{...config.headers,...options().headers}});
+export const betaGet=async(path,config={})=>{
+  const scope=betaScope();
+  const response=await api.get(path,{...config,...options(),headers:{...config.headers,...options().headers}});
+  unchanged(scope);return response;
+};
 export async function recover(record) {
   const scope=betaScope();if(record.scope!==scope)throw journalError('beta_identity_changed');
   const {data}=await betaGet('/beta/client/requests/'+encodeURIComponent(record.key),{params:{kind:record.slot}});unchanged(scope);
@@ -35,6 +39,7 @@ export async function betaWrite(slot,path,body,{timeout=180000,resume=false,head
     await updateIntent(scope,slot,record.key,{state:response.status===202?'pending':'completed',...(operationId?{operation_id:operationId}:{})});
     // Resolve the authoritative ID even for synchronous QG/chat/ingestion.
     try{await recover({...record,...(operationId?{operation_id:operationId}:{})});}catch{/* GET failure never authorizes another POST. */}
+    unchanged(scope);
     window.dispatchEvent(new Event('edufusion-beta-updated'));
     return response;
   }catch(error){

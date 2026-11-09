@@ -6,7 +6,7 @@ import {betaRead,betaOral} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
 import {BetaFrame} from './BetaSummary';
 import {Panel,Field,LanguageField,Submit,isResume,fieldClass,useBetaAction,BetaOperations,messageKey} from './BetaOperations';
-const ended=s=>['completed','timed_out','aborted'].includes(s?.status);
+const ended=s=>['completed','timed_out','aborted','failed'].includes(s?.status);
 export default function BetaOralPage() {
   const beta=useBeta(),t=useT(),{lang}=useLanguage();const [params,setParams]=useSearchParams();
   const [session,setSession]=useState(null),[history,setHistory]=useState([]),[text,setText]=useState(''),[title,setTitle]=useState(''),[source,setSource]=useState('text'),[language,setLanguage]=useState(lang),[error,setError]=useState(''),[busy,setBusy]=useState(false),[seconds,setSeconds]=useState(null);

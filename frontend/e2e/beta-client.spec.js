@@ -5,7 +5,7 @@ const tools={question_generator:'document_generation',general_chat:'general_mess
 const units={document_generation:2,general_message:15,document_message:6,document_ingest:1,lecture_source:1,visual_source:1,lecture_message:6,lecture_quiz:1,oral_session:1};
 const operation={id:'77777777-7777-4777-8777-777777777777',feature:'general_message',kind:'general_message',status:'pending',created_at:'2026-11-09T10:00:00Z'};
 async function mock(context,{lang='en',blocked=false,source=false,admin=false}={}){
- const state={posts:[],requests:[],record:null,client:{ui_enabled:true,server_now:new Date().toISOString(),expires_at:new Date(Date.now()+86400000).toISOString(),revoked:false,expired:false,financial_state:blocked?'budget_exhausted':'checks_required',admission_state:blocked?'budget_exhausted':'checks_required',activation_held:true,launch_ready:false,
+ const state={posts:[],requests:[],record:null,identity:{id:7,participant:'participant-7'},client:{ui_enabled:true,server_now:new Date().toISOString(),expires_at:new Date(Date.now()+86400000).toISOString(),revoked:false,expired:false,financial_state:blocked?'budget_exhausted':'checks_required',admission_state:blocked?'budget_exhausted':'checks_required',activation_held:true,launch_ready:false,
   allowances:Object.entries(units).map(([feature,base_units])=>({feature,base_units,extra_units:0,reserved_units:0,committed_units:0,remaining:base_units})),
   tools:Object.fromEntries(Object.entries(tools).map(([name,feature])=>[name,{feature,new_work_enabled:!blocked}])),
   lecture_source:source?{operation_id:'88888888-8888-4888-8888-888888888888',job_id:'beta-88888888-8888-4888-8888-888888888888',status:'committed'}:null,study:source?{id:'99999999-9999-4999-8999-999999999999'}:null,oral:null}};
@@ -13,12 +13,12 @@ async function mock(context,{lang='en',blocked=false,source=false,admin=false}={
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());if(url.origin!=='http://127.0.0.1:4177')return route.abort();if(!url.pathname.startsWith('/api/'))return route.continue();
   const path=url.pathname.slice(4);state.requests.push(path);let body={};let status=200;
-  if(path==='/auth/me')body={user:{id:7,role:admin?'admin':'learner',display_name:'Synthetic learner',is_active:true},...(!admin?{beta_participant:{id:'participant-7'}}:{})};
-  else if(path==='/beta/me')body={participant:{id:'participant-7'},client:state.client};
-  else if(path==='/beta/client/operations')body={operations:state.record?[state.record]:[],preparation:[],next_cursor:null};
-  else if(path.startsWith('/beta/client/requests/')){body=state.record?{operation:state.record}:{code:'beta_operation_not_found'};status=state.record?200:404;}
+  if(path==='/auth/me')body={user:{id:state.identity.id,role:admin?'admin':'learner',display_name:'Synthetic learner',is_active:true},...(!admin?{beta_participant:{id:state.identity.participant}}:{})};
+  else if(path==='/beta/me')body={participant:{id:state.identity.participant},client:state.client};
+  else if(path==='/beta/client/operations')body={operations:state.record&&state.recordOwner===state.identity.participant?[state.record]:[],preparation:[],next_cursor:null};
+  else if(path.startsWith('/beta/client/requests/')){const owned=state.record&&state.recordOwner===req.headers()['x-beta-participant'];body=owned?{operation:state.record}:{code:'beta_operation_not_found'};status=owned?200:404;}
   else if(path.startsWith('/beta/operations/')){body=state.record?.status==='completed'?{answer:'Saved owned answer'}:{code:'beta_operation_pending'};status=state.record?.status==='completed'?200:202;}
-  else if(req.method()==='POST'){state.posts.push({path,key:req.headers()['idempotency-key'],body:req.postData()});state.record={...operation};body={operation_id:operation.id};status=202;}
+  else if(req.method()==='POST'){state.posts.push({path,key:req.headers()['idempotency-key'],body:req.postData()});state.record={...operation};state.recordOwner=req.headers()['x-beta-participant'];body={operation_id:operation.id};status=202;}
   else if(path==='/chatbot/documents')body={documents:[{id:'owned-document',title:'Owned notes'}]};
   else if(path.startsWith('/chatbot/history/'))body={messages:[{id:'saved-answer',content:'Saved owned answer'}]};
   else if(path.endsWith('/transcript'))return route.fulfill({status:200,contentType:'text/plain',body:'Saved owned transcript'});
@@ -42,6 +42,13 @@ test('refresh and concurrent tabs recover the same intent without a second POST'
  state.record.status='completed';await page.getByRole('button',{name:clientEn['bc.refresh'],exact:true}).first().click();await page.getByRole('button',{name:'Open saved result',exact:true}).click();await expect(page.getByText('Saved owned answer').last()).toBeVisible();expect(state.posts).toHaveLength(1);
  const saved=await page.evaluate(async()=>{const {journal}=await import('/src/services/betaClient.js');return journal.list();});expect(JSON.stringify(saved)).not.toContain('question');expect(JSON.stringify(saved)).not.toContain('Saved owned answer');
 });
+test('refresh and account switching preserve the original account operation key',async({context,page})=>{
+ const state=await mock(context);await page.goto('/dashboard/chatbot');await page.getByLabel(clientEn['bc.question']).fill('Synthetic question');await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();await expect.poll(()=>state.posts.length).toBe(1);
+ const readJournal=()=>page.evaluate(async()=>{const {journal}=await import('/src/services/betaClient.js');return journal.list();});await page.reload();await expect.poll(async()=>(await readJournal())[0]?.key).toBe(state.posts[0].key);const original=(await readJournal())[0];
+ const switchAccount=async id=>{state.identity={id,participant:'participant-'+id};await page.evaluate(()=>{const channel=new BroadcastChannel('edufusion-auth');channel.postMessage({type:'login'});channel.close();});await expect.poll(()=>page.evaluate(async()=>{const {getSessionUser}=await import('/src/services/api.js');return getSessionUser()?.id;})).toBe(id);};
+ await switchAccount(8);await expect.poll(readJournal).toEqual([]);await expect(page.getByText(operation.id,{exact:true})).toHaveCount(0);expect(await page.evaluate(async original=>{const {recover}=await import('/src/services/betaClient.js');try{await recover(original);return 'unexpected';}catch(e){return e.code;}},original)).toBe('beta_identity_changed');
+ await switchAccount(7);await page.reload();await expect.poll(async()=>(await readJournal())[0]?.key).toBe(original.key);await page.getByRole('button',{name:clientEn['bc.recover'],exact:true}).first().click();expect(state.posts).toHaveLength(1);
+});
 for(const lang of ['en','ar'])for(const width of [360,1280])test(`${lang} ${width}px forms, keyboard, archives and accessibility`,async({context,page})=>{
  await mock(context,{lang,blocked:true,source:true});await page.setViewportSize({width,height:900});const dict=lang==='ar'?clientAr:clientEn;
  for(const path of ['question-gen','chatbot','lecturescribe','oral-exam','beta']){
@@ -50,13 +57,14 @@ for(const lang of ['en','ar'])for(const width of [360,1280])test(`${lang} ${widt
   const clipped=await workspace.locator('h1,h2,form,article').evaluateAll(nodes=>nodes.filter(n=>{const r=n.getBoundingClientRect();return r.left< -1||r.right>innerWidth+1||n.scrollWidth>n.clientWidth+1;}).map(n=>({tag:n.tagName,width:n.clientWidth,scroll:n.scrollWidth,text:n.textContent.slice(0,60)})));expect(clipped).toEqual([]);
   const results=await new AxeBuilder({page}).include('.beta-workspace').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(results.violations).toEqual([]);
   await page.keyboard.press('Tab');expect(await page.evaluate(()=>document.activeElement?.tagName)).not.toBe('BODY');
-  if(path==='chatbot')await expect(page.getByText('Saved owned answer')).toBeVisible();
+  if(path==='question-gen'){await expect(page.getByLabel(dict['bc.file'])).toHaveAttribute('accept','.pdf,.docx,.txt,.pptx');await expect(page.getByLabel(dict['bc.file'])).toHaveAccessibleDescription(dict['bc.questionFileHint']);}
+  if(path==='chatbot'){await expect(page.getByText('Saved owned answer')).toBeVisible();await page.getByLabel(dict['bc.status'],{exact:true}).selectOption('documents');const select=page.getByLabel(dict['bc.chooseDoc']);await expect(select.locator('option').first()).toHaveText('\u2014');expect(await select.locator('option').first().evaluate(n=>Array.from(n.textContent,c=>c.codePointAt(0)))).toEqual([0x2014]);await expect(select).toHaveValue('');}
   if(path==='lecturescribe'){await expect(page.getByText('Saved Study answer')).toBeVisible();await page.getByRole('button',{name:dict['bc.transcript'],exact:true}).click();await expect(page.getByText('Saved owned transcript')).toBeVisible();await page.getByText(dict['bc.score'].replace('{score}','1').replace('{total}','1'),{exact:true}).click();await expect(page.getByText('Saved Study explanation')).toBeVisible();await expect(page.getByText('Saved Study model answer')).toBeVisible();}
  }
  await page.screenshot({path:`../output/playwright/beta-${lang}-${width}.png`,fullPage:true});
 });
 test('tool forms use canonical contracts, count limits and the sole committed Study source',async({context,page})=>{
- const state=await mock(context,{source:true});await page.goto('/dashboard/question-gen');await page.getByLabel(clientEn['bc.file']).setInputFiles({name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic notes')});await page.getByRole('button',{name:clientEn['bc.generate'],exact:true}).click();await expect.poll(()=>state.posts.length).toBe(1);expect(state.posts[0].path).toBe('/question-generator/generate');
+ const state=await mock(context,{source:true});await page.goto('/dashboard/question-gen');await page.getByLabel(clientEn['bc.file']).setInputFiles({name:'notes.doc',mimeType:'application/msword',buffer:Buffer.from('Unsupported notes')});await expect(page.getByRole('button',{name:clientEn['bc.generate'],exact:true})).toBeDisabled();await expect(page.getByLabel(clientEn['bc.file'])).toHaveAttribute('aria-invalid','true');expect(state.posts).toHaveLength(0);await page.getByLabel(clientEn['bc.file']).setInputFiles({name:'notes.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:Buffer.from('Synthetic notes')});await page.getByRole('button',{name:clientEn['bc.generate'],exact:true}).click();await expect.poll(()=>state.posts.length).toBe(1);expect(state.posts[0].path).toBe('/question-generator/generate');
  state.record=null;await page.goto('/dashboard/lecturescribe');await expect(page.getByText('Saved Study answer')).toBeVisible();expect(state.requests).toContain('/lecture-study/lectures/'+state.client.study.id);expect(state.posts.every(p=>p.key)).toBe(true);
 });
 test('protected Admin reports are read-only and state that internal funds are no guarantee',async({context,page})=>{

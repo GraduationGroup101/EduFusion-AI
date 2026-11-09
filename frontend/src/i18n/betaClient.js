@@ -1,4 +1,5 @@
 export const clientEn={
+"bc.questionFileHint":"Choose a nonempty PDF, DOCX, TXT or PPTX file, up to 4 MB.",
 "bc.materialSource":"Material source",
 "bc.skip": "Skip to content", "bc.navOpen": "Open navigation", "bc.navClose": "Close navigation", "bc.nav": "Workspace navigation", "bc.workspace": "Workspace", "bc.learning": "My learning space", "bc.security": "Account and security", "bc.signout": "Sign out", "bc.signedout": "Signed out", "bc.collapse": "Collapse navigation", "bc.expand": "Expand navigation",
   'bc.resubmit':'Resume the original request with the same inputs','bc.checks':'Every new request remains subject to server entitlement and financial checks.',
@@ -34,6 +35,7 @@ export const clientEn={
   'bc.cohort':'Approved cohort limit','bc.queue':'Reconciliation queue','bc.cases':'Cases','bc.alerts':'Alerts','bc.disabled':'This protected report is disabled or unavailable. No settings have been changed.',
 };
 export const clientAr={
+"bc.questionFileHint":"\u0627\u062e\u062a\u0631 \u0645\u0644\u0641 PDF \u0623\u0648 DOCX \u0623\u0648 TXT \u0623\u0648 PPTX \u063a\u064a\u0631 \u0641\u0627\u0631\u063a\u060c \u0628\u062d\u062c\u0645 \u0644\u0627 \u064a\u062a\u062c\u0627\u0648\u0632 4 \u0645\u064a\u063a\u0627\u0628\u0627\u064a\u062a.",
 "bc.materialSource":"\u0645\u0635\u062f\u0631 \u0627\u0644\u0645\u0627\u062f\u0629",
 "bc.skip": "\u0627\u0646\u062a\u0642\u0644 \u0625\u0644\u0649 \u0627\u0644\u0645\u062d\u062a\u0648\u0649", "bc.navOpen": "\u0641\u062a\u062d \u0627\u0644\u062a\u0646\u0642\u0644", "bc.navClose": "\u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062a\u0646\u0642\u0644", "bc.nav": "\u0627\u0644\u062a\u0646\u0642\u0644 \u0641\u064a \u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644", "bc.workspace": "\u0645\u0633\u0627\u062d\u0629 \u0627\u0644\u0639\u0645\u0644", "bc.learning": "\u0645\u0633\u0627\u062d\u062a\u064a \u0644\u0644\u062a\u0639\u0644\u0645", "bc.security": "\u0627\u0644\u062d\u0633\u0627\u0628 \u0648\u0627\u0644\u0623\u0645\u0627\u0646", "bc.signout": "\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c", "bc.signedout": "\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062e\u0631\u0648\u062c", "bc.collapse": "\u0637\u064a \u0627\u0644\u062a\u0646\u0642\u0644", "bc.expand": "\u062a\u0648\u0633\u064a\u0639 \u0627\u0644\u062a\u0646\u0642\u0644",
   'bc.resubmit':'استئناف الطلب الأصلي بالمدخلات نفسها','bc.checks':'يخضع كل طلب جديد لفحوص الاستحقاق والضوابط المالية على الخادم.',
