@@ -5,7 +5,7 @@ import {TextEncoder} from 'node:util';
 import api,{setSessionUser} from '../services/api';
 import * as journal from '../services/betaJournal';
 import {betaScope} from '../services/betaClient';
-import {submitFeedback,recoverFeedback,feedbackIntent,withdrawFeedback} from '../services/betaFeedback';
+import {submitFeedback,recoverFeedback,feedbackIntent,withdrawFeedback,feedbackStatus,feedbackOperations} from '../services/betaFeedback';
 const missing=()=>Object.assign(new Error('missing'),{response:{status:404}});
 const body={consent:true,answers:{overall:4,suggestions:'Private feedback text'}};
 const receipt={id:'owned',state:'submitted',answers:body.answers};
@@ -38,4 +38,16 @@ it('account switching isolates stored identifiers and discards a late response',
 it('fails closed without durable storage and protects late withdrawal responses',async()=>{
  vi.stubGlobal('indexedDB',undefined);await expect(submitFeedback(body)).rejects.toMatchObject({code:'beta_storage_unavailable'});expect(api.post).not.toHaveBeenCalled();
  let finish;api.post.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));const p=withdrawFeedback('owned');setSessionUser(null);finish({data:{feedback:receipt}});await expect(p).rejects.toMatchObject({code:'beta_identity_changed'});
+});
+it.each(['status','operations','recovery','submission','withdrawal'])('discards late %s across a rapid 7 -> 8 -> 7 switch while preserving the original key',async action=>{
+ if(action==='recovery')await submitFeedback(body);
+ const original=await feedbackIntent();let finish;
+ const held=()=>new Promise(resolve=>{finish=resolve;});
+ if(['submission','withdrawal'].includes(action))api.post.mockImplementation(held);else api.get.mockImplementation(held);
+ const pending=({status:feedbackStatus,operations:feedbackOperations,recovery:recoverFeedback,submission:()=>submitFeedback(body),withdrawal:()=>withdrawFeedback('owned')})[action]();
+ const rejected=expect(pending).rejects.toMatchObject({code:'beta_identity_changed'});
+ await vi.waitFor(()=>expect(finish).toBeTypeOf('function'));const record=original||await feedbackIntent();
+ setSessionUser({id:8,role:'learner',beta_participant_id:'participant-8'});expect(await feedbackIntent()).toBeNull();
+ setSessionUser({id:7,role:'learner',beta_participant_id:'participant-7'});finish({data:{feedback:receipt,receipt,operations:[]}});await rejected;
+ if(record)expect((await feedbackIntent()).key).toBe(record.key);
 });

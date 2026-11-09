@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import api, { adminService, clearSession, getSessionUser, lectureScribeService, peekReturnTo, setSessionUser, studentService } from '../services/api';
+import api, { adminService, clearSession, getSessionUser, getSessionRevision, lectureScribeService, peekReturnTo, setSessionUser, studentService } from '../services/api';
 it('prediction reads use GET and explicit regeneration uses POST without provider credentials', async () => {
   const adapter = api.defaults.adapter, seen = [];
   api.defaults.adapter = async config => { seen.push(config); return {data:{},status:200,statusText:'OK',headers:{},config}; };
@@ -57,4 +57,14 @@ it('keeps the clock idempotency key after an uncertain result', async () => {
   await expect(adminService.tickAllClocks(1)).rejects.toThrow();
   await adminService.tickAllClocks(1);
   expect(keys[0]).toBe(keys[1]);expect(sessionStorage.length).toBe(0);
+});
+it('a stale feedback 401 cannot clear or redirect a new session, including a switch back',async()=>{
+ const adapter=api.defaults.adapter,warn=vi.spyOn(console,'warn').mockImplementation(()=>{}),replace=vi.fn(),original=window.location;
+ Object.defineProperty(window,'location',{configurable:true,value:{...original,pathname:'/dashboard/beta/feedback',replace}});
+ let finish;api.defaults.adapter=config=>new Promise((_resolve,reject)=>{finish=()=>reject(Object.assign(new Error('old session expired'),{config,response:{status:401}}));});
+ try{
+  setSessionUser({id:7,role:'learner',beta_participant_id:'participant-7'});const request=api.get('/beta/feedback/status',{sessionRevision:getSessionRevision()});const rejected=expect(request).rejects.toThrow('old session expired');await vi.waitFor(()=>expect(finish).toBeTypeOf('function'));
+  setSessionUser({id:8,role:'learner',beta_participant_id:'participant-8'});setSessionUser({id:7,role:'learner',beta_participant_id:'participant-7'});finish();await rejected;
+  expect(getSessionUser().id).toBe(7);expect(replace).not.toHaveBeenCalled();expect(peekReturnTo()).toBeNull();
+ }finally{Object.defineProperty(window,'location',{configurable:true,value:original});api.defaults.adapter=adapter;warn.mockRestore();setSessionUser(null);}
 });

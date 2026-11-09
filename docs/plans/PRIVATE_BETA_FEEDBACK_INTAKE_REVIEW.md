@@ -209,6 +209,40 @@ guarantee, and the unconditional activation hold is untouched.
 
 No Admin Feedback Analytics or End-to-End Readiness work is implemented.
 
+## Account-switch isolation review
+
+The follow-up preserves SQL privilege-hardening commit 2accd440 and does not
+change migration 032, its grants or backend authorization. Controlled regressions
+failed before the fix: AuthContext reused an in-flight /me lookup after a newer
+login notification; a late lookup could publish an outdated account or undo
+logout/establishment; feedback's account-string comparisons accepted old replies
+if the participant switched away and back before delivery.
+
+AuthContext now invalidates the previous in-memory identity immediately on a
+shared-cookie login notification, starts a fresh lookup, and admits only the
+latest lookup generation. Logout, explicit login/establishment and provider
+unmount also fence stale lookups. Ordinary bootstrap calls still coalesce,
+including the existing Strict Mode/legacy exchange path.
+
+Feedback subscribes to identity invalidation independently of delayed context
+publication. It hides the previous form, notes, selection, consent, confirmation
+and receipt, and mounts a new instance for the verified identity/session revision.
+Every feedback read/write checks that in-memory revision after asynchronous
+boundaries. A stale 401 is classified before global session clearing or redirect,
+so it cannot sign out a newer account. These revisions are not stored in IndexedDB:
+request identities remain participant-scoped and survive returning to the account.
+
+The original browser isolation assertions remain. Its initial receipt is now
+confirmed as saved before switching (the same text is also visible on the review
+screen). The mock server enforces the existing canonical X-Beta-Participant and
+owned-withdrawal checks instead of assigning a delayed POST to whichever global
+fixture identity happens to be current. Added controlled browser cases delay
+/me responses, cycle accounts repeatedly, deliver old replies after switching
+back, hold a POST across a cookie change, deny foreign withdrawal, and deliver
+a stale 401. Separate service and component tests cover durable keys, draft and
+consent clearing, remounting and late reply rejection. No test is skipped or
+removed. Backend ownership validation remains authoritative.
+
 ## Exact changed files relative to PR #77
 
 - .github/workflows/ci.yml
@@ -227,19 +261,19 @@ No Admin Feedback Analytics or End-to-End Readiness work is implemented.
 - frontend/src/App.jsx
 - frontend/src/components/beta/BetaFeedback.jsx
 - frontend/src/components/beta/BetaRoutes.jsx
+- frontend/src/context/AuthContext.jsx
 - frontend/src/i18n/betaFeedback.js
 - frontend/src/i18n/index.jsx
+- frontend/src/services/api.js
 - frontend/src/services/betaFeedback.js
+- frontend/src/test/AuthIdentity.test.jsx
 - frontend/src/test/BetaFeedback.test.jsx
 - frontend/src/test/BetaFeedbackClient.test.js
+- frontend/src/test/api.test.js
 
-Local evidence: full npm check passed (623 backend tests at that run, 330 frontend,
-lint and production build). Subsequent targeted additions pass 14 feedback backend
-tests and 331 full frontend tests. PostgreSQL 18 verified 25 feedback tests before
-the final outage/competing-key assertions; the PR CI database job reruns all final
-assertions on PostgreSQL 18. Full mocked browser regression passed 27 tests;
-the final feedback browser rerun passed all 7. Study Python: 20 passed. Controller:
-75 tests, 2 Windows-specific skips; the initial local run encountered low scratch
-disk space, and the subsequent run passed after browser scratch was released.
-Backend and frontend production dependency audits report zero vulnerabilities.
-Final commit CI statuses and exact final counts are reported in the Draft PR.
+The Draft PR records the final-commit CI run and exact counts. It includes the
+full backend/frontend/build checks, complete mocked browser suite, PostgreSQL 18
+suite, Python regression suites and production dependency audits. Earlier local
+browser runs that overlapped source edits were discarded and restarted after
+freezing the code; they are not acceptance evidence. All providers are mocked,
+all database work is isolated, and the unconditional launch hold remains intact.

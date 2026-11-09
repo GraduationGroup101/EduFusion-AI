@@ -1,9 +1,10 @@
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../../context/AuthContext';
 import {useLanguage,useT} from '../../i18n';
 import {BetaFrame} from './BetaSummary';
 import {feedbackStatus,feedbackOperations,feedbackIntent,recoverFeedback,submitFeedback,withdrawFeedback} from '../../services/betaFeedback';
+import {getSessionUser,getSessionRevision,subscribeSessionIdentity} from '../../services/api';
 export const features=['question_generator','general_chat','document_upload','document_chat','lecture_scribe','visual_notes','lecture_chat','lecture_quiz','lecture_study','oral_exam'];
 export const problems=['usability','unavailable','slow','quality','quota','budget','recovery','language','accessibility','other'];
 const field='w-full rounded-lg border border-border bg-surface p-3 text-light-accent';
@@ -16,8 +17,13 @@ export function FeedbackEntry(){
 }
 export default function BetaFeedback(){
  const {user}=useAuth(),t=useT();
+ const revision=useSyncExternalStore(subscribeSessionIdentity,getSessionRevision,getSessionRevision);
+ const session=getSessionUser();
  if(user?.role!=='learner'||!user.beta_participant_id)return <p role="alert">{t('bf.forbidden')}</p>;
- return <FeedbackPage key={user.id+':'+user.beta_participant_id}/>;
+ // Hide all participant state as soon as the session is invalidated, before a
+ // delayed /me response or a batched AuthContext render can publish a new user.
+ if(session?.role!==user.role||session?.id!==user.id||session?.beta_participant_id!==user.beta_participant_id)return <p role="status">{t('bf.loading')}</p>;
+ return <FeedbackPage key={user.id+':'+user.beta_participant_id+':'+revision}/>;
 }
 function Rating({name,label,value,onChange,required=false}){
  const t=useT(),{lang}=useLanguage();
