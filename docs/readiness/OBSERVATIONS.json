@@ -1,0 +1,97 @@
+{
+  "observed_on": "2026-11-09",
+  "timezone": "Asia/Hebron",
+  "source_commit": "01c72e212ad70b779f73b78b59b9642c3aec3c9b",
+  "scope": "Synthetic mocks, public repository metadata and documentation, disposable CI databases only; no staging or production operations.",
+  "client_probe": {
+    "probe": "client-isolation",
+    "observations": {
+      "revisionPresent": false,
+      "stale401ClearedNewAccount": true,
+      "abaAccepted": true,
+      "oralAcceptedAfterAccountChange": true,
+      "transport": "in-memory axios adapter; zero HTTP API dispatches"
+    }
+  },
+  "local_runs": [
+    {
+      "command": "npm run check",
+      "result": "failed_host_resource",
+      "backend": {
+        "tests": 408,
+        "passed": 353,
+        "failed": 55,
+        "skipped": 0
+      },
+      "reason": "WASM/array-buffer allocation and Windows paging-file failures; frontend/build not reached"
+    },
+    {
+      "command": "python -m unittest discover -s services/lecture-study -p 'test_*.py'",
+      "passed": 20
+    },
+    {
+      "command": "python -m unittest discover -s deploy/staging-cicd -p 'test_*.py'",
+      "tests": 75,
+      "failures": 3,
+      "errors": 2,
+      "skipped": 2,
+      "result": "failed_host_disk_preconditions"
+    },
+    {
+      "command": "python -m pytest -q tests/test_beta_video.py tests/test_canonical_transition.py",
+      "repository": "LectureScribe-AI-beta",
+      "passed": 27,
+      "failed": 14,
+      "skipped": 2,
+      "result": "failed_host_dependency_mismatch"
+    }
+  ],
+  "provider_ci": {
+    "repository": "GraduationGroup101/LectureScribe-AI",
+    "source_commit": "42ac7011e1baa2645df15361765fd377d0c0a999",
+    "run_id": 42388944648,
+    "tests_job_id": 129387581091,
+    "conclusion": "failure",
+    "passed": 802,
+    "failed": 1,
+    "skipped": 3,
+    "subtests_passed": 209,
+    "pdf_step_passed": 15,
+    "pdf_step_subtests_passed": 10,
+    "container_smoke_job_id": 129387585496,
+    "container_smoke_conclusion": "success",
+    "error": "TypeError: Cannot read properties of null (reading 'lang')",
+    "test": "TransitionUiTests.test_real_ui_hides_paid_form_in_both_languages_and_keeps_old_notes_visible"
+  },
+  "edufusion_ci": {
+    "historical_base_run": 42681058602,
+    "fresh_review_runs": "See review PR checks and final evidence section in TEST_EVIDENCE.md; no green result inferred from a planned run."
+  },
+  "logs": [
+    {
+      "name": "output/readiness-check.log",
+      "bytes": 283331,
+      "sha256": "a15129b23bd01eb26ef32b93cc926ff92fc9f9b409d440632b38bc6ba76b3cc0"
+    },
+    {
+      "name": "output/readiness-study.log",
+      "bytes": 124,
+      "sha256": "8cf4944d086fee52624463fb69fc881151b1a803ff978772ca69c9f981cc00ee"
+    },
+    {
+      "name": "output/readiness-controller.log",
+      "bytes": 4671,
+      "sha256": "2d16afed06c600dbf25ecbfeccd8ab5cf2432e5a0129c78e6d6e3809e6a657f5"
+    },
+    {
+      "name": "output/readiness-provider-focused.log",
+      "bytes": 13864,
+      "sha256": "5b67e48d475cda5e6982079b10d1afb87e85ce4e9cdbbebe8c5eb5df21667029"
+    },
+    {
+      "name": "output/readiness-client-isolation.json",
+      "bytes": 266,
+      "sha256": "67a4c74d6ab1bbd00a0c4eea8219a3824d0f2d57148013fc8b101a98883557a5"
+    }
+  ]
+}
