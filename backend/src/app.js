@@ -19,6 +19,7 @@ app.use((req, res, next) => {
 });
 app.use(express.json({ limit: '128kb' }));
 app.use('/api', requireSameOrigin);
+app.use('/api/beta/feedback',require('./routes/betaFeedback'));
 const betaRoutes = require('./routes/beta');
 app.use('/api/beta', betaRoutes.publicRouter);
 app.use('/api/admin/beta', betaRoutes.adminRouter);

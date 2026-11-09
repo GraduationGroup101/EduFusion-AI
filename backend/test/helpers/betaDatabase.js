@@ -4,7 +4,7 @@ const { PGlite } = require('@electric-sql/pglite');
 const db = require('../../src/db');
 const { migrate } = require('../../scripts/migrate');
 
-async function openBetaDatabase(realPostgres, { spendFixtures = true } = {}) {
+async function openBetaDatabase(realPostgres, { spendFixtures = true, feedbackRole = false } = {}) {
   const original = { query: db.pool.query, connect: db.pool.connect };
   let database;
   let owner;
@@ -49,6 +49,9 @@ async function openBetaDatabase(realPostgres, { spendFixtures = true } = {}) {
   await db.query(`DO $$ BEGIN
     IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_operator') THEN CREATE ROLE edufusion_beta_operator; END IF;
     IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_monitor') THEN CREATE ROLE edufusion_beta_monitor; END IF;
+  END $$`);
+  if (feedbackRole) await db.query(`DO $$ BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_maintenance') THEN CREATE ROLE edufusion_beta_feedback_maintenance; END IF;
   END $$`);
   await migrate();
   const spend = spendFixtures ? await require('./betaSpend').installSpendFixtures() : null;

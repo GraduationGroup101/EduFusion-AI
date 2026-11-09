@@ -121,6 +121,14 @@ readiness. Hold unrelated backend releases containing these migrations too.
 
 ## Rollback
 
+Participant feedback adds review-only primary 032 after 031. Controller approval
+remains through 021; 032 is not approved for rollout by source merge. Keep
+PRIVATE_BETA_FEEDBACK_ENABLED and PRIVATE_BETA_FEEDBACK_RETENTION_ENABLED false.
+No launch flag changes. See PRIVATE_BETA_FEEDBACK_INTAKE_REVIEW.md for dedicated
+maintenance role provisioning before 032, daily retention/heartbeat, restricted
+backup/deletion replay and future isolated staging rehearsal prerequisites.
+Missing 032 returns feedback unavailable while existing accounts keep working.
+
 Before any participant exists, restore the previous image if needed and keep
 the additive tables. Avoid destructive down migrations and credential changes.
 After enrollment, retain a beta-aware image with the launch barrier. Rolling
