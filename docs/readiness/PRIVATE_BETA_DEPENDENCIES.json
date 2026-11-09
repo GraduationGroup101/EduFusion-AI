@@ -276,5 +276,19 @@
         "sha": "42ac7011e1baa2645df15361765fd377d0c0a999"
       }
     }
+  ],
+  "other_producer_revisions": [
+    {
+      "repository": "GraduationGroup101/EduFusion-Chatbot",
+      "branch": "codex/security-review-4ec4289",
+      "head": "12af18293abac62382351e2e9d6cf9faaf754cf9",
+      "deployed_revision_verified": false
+    },
+    {
+      "repository": "nezarYousef/question-generator-ai",
+      "branch": "main",
+      "head": "c3cd03b5f0898a5b6d86ab15aa4dc56bd0d829bd",
+      "deployed_revision_verified": false
+    }
   ]
 }

@@ -44,6 +44,11 @@
       "failed": 14,
       "skipped": 2,
       "result": "failed_host_dependency_mismatch"
+    },
+    {
+      "command": "npm audit --omit=dev --audit-level=high --json --prefix backend; same for frontend",
+      "passed": true,
+      "production_vulnerabilities": 0
     }
   ],
   "provider_ci": {
@@ -65,7 +70,27 @@
   },
   "edufusion_ci": {
     "historical_base_run": 42681058602,
-    "fresh_review_runs": "See review PR checks and final evidence section in TEST_EVIDENCE.md; no green result inferred from a planned run."
+    "fresh_review_runs": "Fresh complete run above; final evidence-only head must also pass all three jobs, recorded in Draft PR #80 final body/checks.",
+    "fresh_documentation_run": {
+      "head": "c74225d1f6e1e89074ee1441aab3d5ec301c5080",
+      "run_id": 42690565964,
+      "conclusion": "success",
+      "ci_snapshot": "c63377a9db2484116c42753c8baa59cb3d05e1cc",
+      "verified_tree": "ea211218a11bc61f1f0cdb7cea41bac230696d16",
+      "jobs": {
+        "verify": 129408893688,
+        "beta-postgres": 129408893308,
+        "beta-browser": 129408894250
+      },
+      "backend_passed": 640,
+      "frontend_passed": 359,
+      "frontend_files": 40,
+      "postgres_pglite_passed": 498,
+      "browser_passed": 37,
+      "python_study_passed": 20,
+      "controller_passed": 75,
+      "production_npm_audits_vulnerabilities": 0
+    }
   },
   "logs": [
     {
@@ -93,5 +118,12 @@
       "bytes": 266,
       "sha256": "67a4c74d6ab1bbd00a0c4eea8219a3824d0f2d57148013fc8b101a98883557a5"
     }
-  ]
+  ],
+  "matrix_counts": {
+    "criteria": 70,
+    "PASS": 50,
+    "FAIL": 2,
+    "BLOCKED": 13,
+    "NOT TESTED": 5
+  }
 }

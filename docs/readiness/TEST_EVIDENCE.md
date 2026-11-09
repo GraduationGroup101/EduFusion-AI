@@ -60,10 +60,31 @@ The new Draft PR triggers the unchanged `.github/workflows/ci.yml`:
 | `beta-postgres` | All 13 Beta integration files against PGlite and PostgreSQL 18. Disposable random database per suite; Study has a second independent Learning Database. No remote DSN or participant data. |
 | `beta-browser` | All 37 Chromium tests, real React with intercepted API fixtures, four Arabic/English and 360/1280 combinations per major UI group, axe/keyboard, refresh/concurrency, account switches, archives, suppression and recovery. |
 
-Final actual counts and job links are added to the review PR once checks finish.
-Do not interpret this execution plan as a green result. The matrix's synthetic
-PASS criteria are bounded to named existing assertions and completed CI evidence,
-not deployment or real-provider certification.
+Fresh [run 42690565964](https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/42690565964)
+passed all three jobs for documentation head
+`c74225d1f6e1e89074ee1441aab3d5ec301c5080`:
+
+| Job | Actual result |
+| --- | --- |
+| [verify / 129408893688](https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/42690565964/job/129408893688) | Lint; **640 backend tests**, **359 frontend tests / 40 files**, production build, **20 Python Study + 75 controller tests**, all passed; both production npm audits zero vulnerabilities. |
+| [beta-postgres / 129408893308](https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/42690565964/job/129408893308) | **498 passed, zero failed/skipped**, including separate primary/Learning PostgreSQL databases. |
+| [beta-browser / 129408894250](https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/42690565964/job/129408894250) | **37 passed**, full existing browser suite, no retries or quarantines. |
+
+GitHub checks use synthetic PR merge snapshot
+`c63377a9db2484116c42753c8baa59cb3d05e1cc`. Its tree
+`ea211218a11bc61f1f0cdb7cea41bac230696d16` was verified identical to the
+documentation head's tree. This is a CI test snapshot, not a merge into a branch.
+The subsequent evidence-only commit must pass its own three checks as recorded in
+the final [Draft PR #80](https://github.com/GraduationGroup101/EduFusion-AI/pull/80)
+body/checks. No final result is inferred before those checks complete.
+
+Additional local production `npm audit --omit=dev --audit-level=high --json` runs
+for backend and frontend both returned zero vulnerabilities. Git push separately
+reported default-branch Dependabot alerts (6 high, 11 moderate, 1 low); these are
+not a version-specific assessment of the stacked head. Their complete disposition,
+Python dependencies and container/system CVE inventory were not independently
+certified in this review. Do not treat the two npm production audits as a complete
+supply-chain security certification or change unrelated dependencies in this audit.
 
 ## What these runs do not establish
 

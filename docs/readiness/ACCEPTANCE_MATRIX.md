@@ -119,3 +119,26 @@ Evidence families:
 No row certifies production behavior or permission to enable a flag. The five-user
 pilot remains **NO-GO** until blocking evidence, demonstrated failures and required
 untested acceptance have been reviewed in independent follow-ups.
+
+## Bilingual browser coverage index
+
+This indexes the evidence above; it does not add requirements to the 70-row matrix.
+PASS here means the stated **fixture-driven UI scenario** ran in Chromium at the
+specified viewport. It does not mean all provider work or the entire journey ran.
+
+| UI scenario | English 360 | English 1280 | Arabic 360 | Arabic 1280 | Scope |
+| --- | --- | --- | --- | --- | --- |
+| QG form, file guidance, blocked admission | PASS | PASS | PASS | PASS | U01/U04, actual file acceptance and accessible description. |
+| Chat/document chooser and owned saved answer | PASS | PASS | PASS | PASS | U01/U04, U+2014 and archived fixture, no real index. |
+| Scribe/Visual forms, canonical source, saved transcript | PASS | PASS | PASS | PASS | U01, financial hold and read-only transcript fixture. |
+| Lecture chat/quiz form and archive area | PASS | PASS | PASS | PASS | U01; actual quiz generation contract is DB/English canonical dispatch evidence, not four provider runs. |
+| Study saved answer/explanation/model answer | PASS | PASS | PASS | PASS | U01, no worker/inference started by browser tests. |
+| Oral preparation form under financial hold | PASS | PASS | PASS | PASS | U01; no microphone or live session. |
+| Participant feedback submit/view/withdraw | PASS | PASS | PASS | PASS | U02, synthetic expired participant, consent v1. |
+| Admin suppression, permitted triage, keyboard/axe | PASS | PASS | PASS | PASS | U03; no real participant content or processing authorization. |
+| Invitation→Google→atomic activation full browser flow | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | J02/J03 have mocked backend evidence; launch hold stays. |
+| Full seven-day lifecycle and every error translation in-browser | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | J05/U05 cover individual contracts/units, not every language/error permutation. |
+| Oral WebSocket reconnect/deadline in a browser with audio mock | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | A19 has backend WS and client clock-unit evidence; full-wire browser gap U06. |
+
+All four UI columns use viewport emulation on desktop Chromium. They do not
+certify physical mobile browsers, screen readers or Arabic learning-content quality.
