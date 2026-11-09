@@ -15,7 +15,9 @@ async function check(kind,auth){
  const [primary,result]=await Promise.all([db.readQuery('SELECT authority FROM beta_feedback_admin_authority WHERE id'),module.exports.query(kind,`SELECT public.${kind==='analytics'?'beta_feedback_analytics_api':'beta_feedback_triage_api'}($1,$2,$3::jsonb) AS data,
   (SELECT rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole FROM pg_roles WHERE rolname=current_user) AS unsafe,
   EXISTS(SELECT 1 FROM pg_roles WHERE rolname=ANY(ARRAY['edufusion_backend_runtime','edufusion_beta_feedback_maintenance','edufusion_beta_operator','edufusion_beta_monitor']) AND pg_has_role(oid,'MEMBER')) AS runtime,
-  has_table_privilege(current_user,'public.beta_feedback_submissions','SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege(current_user,'public.beta_feedback_triage','SELECT,INSERT,UPDATE,DELETE') OR has_schema_privilege(current_user,'public','CREATE') AS direct_access`,[auth,kind==='analytics'?'status':'authority',JSON.stringify(kind==='analytics'?{}:{purpose:'investigate_reported_issue'})])]);
+  EXISTS(SELECT 1 FROM unnest(ARRAY['beta_feedback_submissions','beta_feedback_retention','beta_feedback_admin_authority','beta_feedback_admin_grants','beta_feedback_admin_release','beta_feedback_triage','beta_feedback_triage_commands','beta_feedback_admin_audit','beta_feedback_redactions']) AS tables_(name)
+   WHERE has_table_privilege(current_user,'public.'||name,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege(current_user,'public.'||name,'SELECT,INSERT,UPDATE,REFERENCES'))
+   OR has_schema_privilege(current_user,'public','CREATE') AS direct_access`,[auth,kind==='analytics'?'status':'authority',JSON.stringify(kind==='analytics'?{}:{purpose:'investigate_reported_issue'})])]);
  const row=result.rows[0];if(row?.data?.error)throw new Error(row.data.error);if(row?.unsafe||row?.runtime||row?.direct_access||!primary.rows[0]||row?.data?.authority!==primary.rows[0].authority)fail();
  return row.data;
 }

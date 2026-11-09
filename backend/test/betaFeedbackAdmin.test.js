@@ -44,6 +44,8 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Fee
    for(const value of ['PRIVATE_FEEDBACK',people[0].pid,people[0].feedback,'@example.test'])assert.ok(!JSON.stringify(r.body).includes(value));
   });
   await t.test('ten independent answers give correct means/counts; missing ratings and tiny category cells stay suppressed',async()=>{
+   const complement=(await db.query("SELECT beta_feedback_admin_metric(array_fill(4,ARRAY[14]),14,15) AS value")).rows[0].value;
+   assert.equal(complement.status,'suppressed');assert.equal(complement.n,null);
    for(let i=5;i<10;i++)await add(i);const r=await report();assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.population,10);assert.equal(r.body.receipts,10);assert.equal(r.body.response_rate,100);assert.deepEqual(r.body.metrics.overall,{status:'available',n:10,mean:4});assert.equal(r.body.features.general_chat.n,10);assert.equal(r.body.features.document_chat.status,'unavailable');assert.equal(r.body.issues.quality.n,5);assert.equal(r.body.trend.status,'unavailable');assert.equal(r.body.metrics.ease.status,'suppressed');assert.equal(r.body.metrics.ease.n,null);assert.equal(r.body.issues.language.status,'suppressed');assert.equal(r.body.issues.language.n,null);
   });
   await t.test('small additions cannot be differenced; five changed contributors release an accurate next measurement',async()=>{
@@ -116,6 +118,8 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Fee
    await db.query('UPDATE auth_sessions SET revoked_at=clock_timestamp() WHERE token_hash=$1',[h]);await assert.rejects(db.query("SELECT beta_feedback_analytics_api($1,'status','{}')",[h]),/forbidden/);await db.query('UPDATE auth_sessions SET revoked_at=NULL WHERE token_hash=$1',[h]);
    await db.query("UPDATE beta_feedback_admin_grants SET expires_at=clock_timestamp()-interval '1 second' WHERE actor_id=$1",[analyst.id]);assert.equal((await call(analyst,'report',{purpose:'pilot_monitoring'})).status,403);
    assert.equal((await db.query("SELECT has_function_privilege('edufusion_beta_feedback_analyst','beta_feedback_triage_api(text,text,jsonb)','EXECUTE') AS allowed")).rows[0].allowed,false);assert.equal((await db.query("SELECT has_function_privilege('edufusion_beta_feedback_reviewer','beta_feedback_analytics_api(text,text,jsonb)','EXECUTE') AS allowed")).rows[0].allowed,false);
+   await db.query('GRANT UPDATE(expires_at) ON beta_feedback_admin_grants TO edufusion_beta_feedback_analyst');
+   try{assert.equal((await report()).status,503);}finally{await db.query('REVOKE UPDATE(expires_at) ON beta_feedback_admin_grants FROM edufusion_beta_feedback_analyst');}
    const actual=remote.query;let reports=0;remote.query=async(kind,sql,params)=>{if(params[1]==='report')reports++;const r=await actual(kind,sql,params);if(params[1]==='status')r.rows[0].data.authority=randomUUID();return r;};try{assert.equal((await report()).status,503);assert.equal(reports,0);}finally{remote.query=actual;}
   });
  }finally{remote.query=oldQuery;global.fetch=oldFetch;for(const n of ['PRIVATE_BETA_FEEDBACK_ADMIN_ENABLED','PRIVATE_BETA_FEEDBACK_TRIAGE_WRITES_ENABLED','PRIVATE_BETA_FEEDBACK_TEXT_REVIEW_ENABLED'])delete process.env[n];await database.close();}

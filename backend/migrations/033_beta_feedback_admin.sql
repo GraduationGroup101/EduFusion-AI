@@ -95,10 +95,10 @@ END $$;
 CREATE FUNCTION beta_feedback_admin_delta(a JSONB,b JSONB) RETURNS INTEGER LANGUAGE SQL IMMUTABLE SET search_path=pg_catalog,pg_temp AS $$
  SELECT count(*)::integer FROM jsonb_each_text(a) x FULL JOIN jsonb_each_text(b) y USING(key) WHERE x.value IS DISTINCT FROM y.value;
 $$;
-CREATE FUNCTION beta_feedback_admin_metric(values_ INTEGER[],denominator INTEGER) RETURNS JSONB LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog,pg_temp AS $$
+CREATE FUNCTION beta_feedback_admin_metric(values_ INTEGER[],denominator INTEGER,population_ INTEGER) RETURNS JSONB LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog,pg_temp AS $$
 DECLARE n INTEGER:=COALESCE(cardinality(values_),0); value NUMERIC; BEGIN
  IF n=0 THEN RETURN jsonb_build_object('status','unavailable','n',0,'mean',NULL); END IF;
- IF n<10 OR denominator-n BETWEEN 1 AND 4 THEN RETURN jsonb_build_object('status','suppressed','n',NULL,'mean',NULL); END IF;
+ IF n<10 OR denominator-n BETWEEN 1 AND 4 OR population_-n BETWEEN 1 AND 4 THEN RETURN jsonb_build_object('status','suppressed','n',NULL,'mean',NULL); END IF;
  SELECT round(avg(v),1) INTO value FROM unnest(values_) v;
  RETURN jsonb_build_object('status','available','n',n,'mean',value);
 END $$;
@@ -155,16 +155,16 @@ BEGIN
   counts_safe:=(live=0 OR live>=5) AND (withdrawn=0 OR withdrawn>=5) AND (expired=0 OR expired>=5) AND (total-submitted=0 OR total-submitted>=5);
   FOREACH name IN ARRAY ARRAY['overall','usefulness','ease'] LOOP
    SELECT array_agg((f.answers->>name)::int) FILTER(WHERE jsonb_typeof(f.answers->name)='number') INTO vals FROM jsonb_to_recordset(live_data) AS f(answers JSONB,submitted_at TIMESTAMPTZ);
-   metrics:=metrics||jsonb_build_object(name,public.beta_feedback_admin_metric(vals,live));
+   metrics:=metrics||jsonb_build_object(name,public.beta_feedback_admin_metric(vals,live,total));
   END LOOP;
   FOREACH name IN ARRAY ARRAY['question_generator','general_chat','document_upload','document_chat','lecture_scribe','visual_notes','lecture_chat','lecture_quiz','lecture_study','oral_exam'] LOOP
    SELECT array_agg((r->>'rating')::int) INTO vals FROM jsonb_to_recordset(live_data) AS f(answers JSONB,submitted_at TIMESTAMPTZ) CROSS JOIN LATERAL jsonb_array_elements(f.answers->'feature_ratings') r
     WHERE r->>'feature'=name;
-   feature_data:=feature_data||jsonb_build_object(name,public.beta_feedback_admin_metric(vals,live));
+   feature_data:=feature_data||jsonb_build_object(name,public.beta_feedback_admin_metric(vals,live,total));
   END LOOP;
   FOREACH name IN ARRAY ARRAY['usability','unavailable','slow','quality','quota','budget','recovery','language','accessibility','other'] LOOP
    SELECT count(*) INTO issue_n FROM jsonb_to_recordset(live_data) AS f(answers JSONB,submitted_at TIMESTAMPTZ) WHERE f.answers->'problems' ? name;
-   issues:=issues||jsonb_build_object(name,jsonb_build_object('status',CASE WHEN live=0 THEN 'unavailable' WHEN issue_n BETWEEN 1 AND 4 OR live-issue_n BETWEEN 1 AND 4 THEN 'suppressed' ELSE 'available' END,'n',CASE WHEN live=0 OR issue_n BETWEEN 1 AND 4 OR live-issue_n BETWEEN 1 AND 4 THEN NULL ELSE issue_n END));
+   issues:=issues||jsonb_build_object(name,jsonb_build_object('status',CASE WHEN live=0 THEN 'unavailable' WHEN issue_n BETWEEN 1 AND 4 OR live-issue_n BETWEEN 1 AND 4 OR total-issue_n BETWEEN 1 AND 4 THEN 'suppressed' ELSE 'available' END,'n',CASE WHEN live=0 OR issue_n BETWEEN 1 AND 4 OR live-issue_n BETWEEN 1 AND 4 OR total-issue_n BETWEEN 1 AND 4 THEN NULL ELSE issue_n END));
   END LOOP;
   -- No trend is drawn from the 20-person pilot. Three disjoint completed UTC
   -- weeks each need 20 independent live answers before descriptive means exist.

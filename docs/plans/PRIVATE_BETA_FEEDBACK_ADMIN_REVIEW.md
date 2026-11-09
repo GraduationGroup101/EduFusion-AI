@@ -31,9 +31,9 @@ cover survey version 1 across the primary database, not a selectable subgroup.
   nine live answers, suppresses the whole report. Thus the initial five-person
   pilot cannot show aggregate measurements.
 - **Metric suppression:** a rating requires ten actual responses; a positive
-  missing-response complement below five suppresses it too. No responses is
+  missing-response complement below five suppresses it too, against both live\n  answers and the eligible population. No responses is
   unavailable. Structured issue counts require both the category count and its
-  complement to be zero or at least five. Empty live-answer sets are unavailable.
+  complements within live answers and the eligible population to be zero or at\n  least five. Empty live-answer sets are unavailable.
   Status counts/rates are all withheld if any positive status/nonresponse group
   is below five, preventing subtraction from exposing another small cell.
 - **Release protection:** a single global baseline records only membership maps
