@@ -30,6 +30,7 @@ const BetaActivate = namedPage(() => import('./pages/BetaPages'), 'BetaActivate'
 const BetaAccount = namedPage(() => import('./pages/BetaPages'), 'BetaAccount');
 const AdminBeta = namedPage(() => import('./pages/BetaPages'), 'AdminBeta');
 const BetaAdminReports = lazy(()=>import('./pages/BetaAdminReports'));
+const BetaFeedback = lazy(()=>import('./components/beta/BetaFeedback'));
 const adminPage = (page) => <ProtectedRoute allowedRoles={['admin']}>{page}</ProtectedRoute>;
 
 // LectureScribe used to live at /dashboard/youtube. Old bookmarks and Oral Exam
@@ -74,6 +75,7 @@ export default function App() {
             <Route path="admin/beta" element={adminPage(<AdminBeta />)} />
             <Route path="admin/beta-reports" element={adminPage(<BetaAdminReports />)} />
             <Route path="beta" element={<BetaAccount />} />
+            <Route path="beta/feedback" element={<BetaFeedback />} />
             <Route path="admin/clock" element={adminPage(<AcademicClockPage />)} />
             <Route path="admin/chatbot-files" element={adminPage(<ChatbotFilesPage />)} />
             <Route path="ai-tool" element={adminPage(<AIToolPage />)} />
