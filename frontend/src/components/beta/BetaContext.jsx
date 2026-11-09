@@ -7,6 +7,9 @@ export function BetaProvider({children}) {
   const {user}=useAuth();const participant=Boolean(user?.beta_participant_id);
   const sequence=useRef(0);
   const [data,setData]=useState(null),[operations,setOperations]=useState([]),[local,setLocal]=useState([]),[cursor,setCursor]=useState(null),[error,setError]=useState(false),[storageError,setStorageError]=useState(false);
+  const [elapsed,setElapsed]=useState(0);
+  useEffect(()=>{if(!data)return undefined;const at=performance.now();setElapsed(0);const timer=setInterval(()=>setElapsed(performance.now()-at),1000);return()=>clearInterval(timer);},[data?.server_now]);
+  const expired=Boolean(data&&(data.expired||Date.parse(data.expires_at)<=Date.parse(data.server_now)+elapsed));
   const refresh=useCallback(async()=>{
     if(!participant)return;
     const current=++sequence.current;
@@ -22,11 +25,11 @@ export function BetaProvider({children}) {
   },[participant,refresh]);
   const more=async()=>{if(!cursor)return;try{const {data:next}=await betaRead.operations(cursor);setOperations(previous=>[...previous,...next.operations]);setCursor(next.next_cursor);}catch{setError(true);}};
   const can=tool=>{
-    if(!data?.tools?.[tool]?.new_work_enabled||error||storageError||cursor)return false;
+    if(!data?.tools?.[tool]?.new_work_enabled||expired||error||storageError||cursor)return false;
     const feature=data.tools[tool].feature,allowance=data.allowances.find(a=>a.feature===feature);
     if(tool!=='study_prepare'&&(!allowance||allowance.remaining<=0))return false;
     if(operations.some(o=>o.feature===feature&&['pending','uncertain'].includes(o.status)))return false;
     return !local.some(o=>o.slot===tool&&!['completed','failed'].includes(o.state));
   };
-  return <Context.Provider value={participant?{data,operations,local,cursor,error,storageError,refresh,more,can}:null}>{children}</Context.Provider>;
+  return <Context.Provider value={participant?{data,operations,local,cursor,error,storageError,expired,refresh,more,can}:null}>{children}</Context.Provider>;
 }

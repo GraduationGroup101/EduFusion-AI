@@ -12,9 +12,9 @@ export const messageKey=error=>clientErrorKey(error?.response?.data?.code||error
 export function useBetaAction(slot) {
   const beta=useBeta(),t=useT(),locked=useRef(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[result,setResult]=useState(null),[pending,setPending]=useState(false);
   const execute=async(path,body,options)=>{
-    if(options?.resume?!beta.data?.tools?.[slot]?.new_work_enabled:!beta.can(slot)){
+    if(beta.expired||(options?.resume?!beta.data?.tools?.[slot]?.new_work_enabled:!beta.can(slot))){
       const allowance=beta.data?.allowances.find(a=>a.feature===beta.data?.tools?.[slot]?.feature);
-      setError(beta.storageError?'bc.storage':beta.data?.revoked?'bc.revoked':beta.data?.expired?'bc.expired':beta.data?.financial_state==='budget_exhausted'?'bc.budget':beta.data?.financial_state==='financially_blocked'?'bc.financial':allowance?.remaining===0?'bc.quota':'bc.paused');return null;
+      setError(beta.storageError?'bc.storage':beta.data?.revoked?'bc.revoked':beta.expired||beta.data?.expired?'bc.expired':beta.data?.financial_state==='budget_exhausted'?'bc.budget':beta.data?.financial_state==='financially_blocked'?'bc.financial':allowance?.remaining===0?'bc.quota':'bc.paused');return null;
     }
     if(locked.current)return null;locked.current=true;setBusy(true);setError('');setPending(false);
     try{const response=await betaWrite(slot,path,body,options);setPending(response.status===202);setResult(response.status===202?null:response.data);return response.data;}
@@ -35,7 +35,7 @@ export function Submit({tool,action,label,invalid=false}) {
   const allowance=beta.data?.allowances.find(a=>a.feature===beta.data?.tools?.[tool]?.feature);
   return <div className="flex flex-wrap gap-3"><button className="button-primary" disabled={action.busy||invalid||!beta.can(tool)}>{label}</button>
     {tool!=='study_prepare'&&allowance?.remaining===0&&<p className="w-full text-sm" role="status">{t('bc.quota')}</p>}
-    {old&&!old.operation_id&&!['completed','failed'].includes(old.state)&&<button type="submit" name="resume" className="button-outline" disabled={action.busy||invalid||beta.storageError||!beta.data?.tools?.[tool]?.new_work_enabled}>{t('bc.resubmit')}</button>}
+    {old&&!old.operation_id&&!['completed','failed'].includes(old.state)&&<button type="submit" name="resume" className="button-outline" disabled={action.busy||invalid||beta.expired||beta.storageError||!beta.data?.tools?.[tool]?.new_work_enabled}>{t('bc.resubmit')}</button>}
   </div>;
 }
 export const isResume=event=>event.nativeEvent?.submitter?.name==='resume';

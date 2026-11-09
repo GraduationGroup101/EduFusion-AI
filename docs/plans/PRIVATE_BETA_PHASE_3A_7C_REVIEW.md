@@ -160,10 +160,10 @@ Browser tests intercept every API and abort external origins. Fresh ephemeral
 PostgreSQL/PGlite databases are the only migration targets; temporary servers
 are stopped. The PR CI is the exact-head authority for final suite counts.
 
-Local evidence: 610 backend tests; 297 frontend tests; 19 Chromium/Chrome browser acceptance tests;
+Local evidence: 610 backend tests; 301 frontend tests; 19 Chromium/Chrome browser acceptance tests;
 20 Study Python tests; 75 controller tests (two Windows-specific local skips);
 lint/build and both production dependency audits pass. New owned-client tests
-also exercise real PostgreSQL 18, concurrent reads, active Admin authorization,
+pass 26/26 across PGlite and real PostgreSQL 18, covering concurrent reads, active Admin authorization,
 redaction, restore ownership skew, pre-022 login compatibility and the immutable
 activation hold. Complete backend and PostgreSQL-service CI counts are recorded
 in the Draft PR. Browser scans cover five Beta views in each language at 360px
@@ -205,7 +205,7 @@ approved/applied, merge or deployment performed. Stop for review; no launch work
 
 The inventory below is generated from the staged diff against PR #76.
 
-42 files relative to the exact PR #76 base:
+43 files relative to the exact PR #76 base:
 
 - .github/workflows/ci.yml
 - backend/.env.example
@@ -243,6 +243,7 @@ The inventory below is generated from the staged diff against PR #76.
 - frontend/src/services/betaClient.js
 - frontend/src/services/betaJournal.js
 - frontend/src/services/oralExam.js
+- frontend/src/test/BetaContext.test.jsx
 - frontend/src/test/BetaJournal.test.js
 - frontend/src/test/BetaOralClient.test.jsx
 - frontend/src/test/BetaPages.test.jsx

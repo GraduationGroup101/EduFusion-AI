@@ -25,7 +25,7 @@ export default function BetaOralPage() {
   useEffect(()=>{let active=true;betaRead.oralSessions().then(({data})=>{if(active)setHistory(data.sessions||[]);}).catch(e=>{if(active)setError(messageKey(e));});return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;if(id)betaRead.oral(id).then(({data})=>{if(active)update(data.session);}).catch(e=>{if(active)setError(messageKey(e));});return()=>{active=false;};},[id,update]);
   useEffect(()=>{const timer=setInterval(()=>{const c=clock.current;if(c)setSeconds(Math.ceil(Math.max(0,c.seconds-(performance.now()-c.at)/1000)));},1000);return()=>clearInterval(timer);},[]);
-  const live=Boolean(beta.data?.tools?.oral_session?.new_work_enabled&&!beta.error&&!beta.storageError&&!beta.data?.oral?.paid_work_held);
+  const live=Boolean(beta.data?.tools?.oral_session?.new_work_enabled&&!beta.expired&&!beta.error&&!beta.storageError&&!beta.data?.oral?.paid_work_held);
   const run=async work=>{if(locked.current)return;locked.current=true;setBusy(true);setError('');try{await work();}catch(e){setError(messageKey(e));}finally{locked.current=false;setBusy(false);beta.refresh();}};
   const connect=()=>run(async()=>{
     if(!navigator.locks?.request)throw Object.assign(new Error('storage'),{code:'beta_storage_unavailable'});
