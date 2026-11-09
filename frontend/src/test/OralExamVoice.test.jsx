@@ -1,6 +1,7 @@
 import {act,renderHook} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {useOralExamVoice} from '../hooks/useOralExamVoice';
+import {setSessionUser} from '../services/api';
 vi.mock('../services/oralExam',()=>({socketUrl:()=> 'ws://fixture/api/oral-exam/realtime'}));
 let sockets,track;
 class Socket {
@@ -28,7 +29,7 @@ beforeEach(()=>{
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[track],getAudioTracks:()=>[track]})}});
   localStorage.setItem('token','fixture-auth');
 });
-afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();localStorage.clear();});
+afterEach(()=>{setSessionUser(null);vi.useRealTimers();vi.unstubAllGlobals();localStorage.clear();});
 async function ready(){
   const onSession=vi.fn();const hook=renderHook(()=>useOralExamVoice(onSession));
   await act(async()=>{expect(await hook.result.current.checkMic()).toBe(true);});
@@ -38,6 +39,13 @@ async function ready(){
 function welcome(socket){
   act(()=>{socket.open();socket.message({type:'welcome',session:snapshot(Date.now())});socket.message({type:'state',state:'listening'});});
 }
+it('Beta paid errors stop capture and automatic reconnect even if marked retryable',async()=>{
+  setSessionUser({id:7,role:'learner',beta_participant_id:'fixture'});
+  const hook=await ready();welcome(sockets[0]);
+  act(()=>sockets[0].message({type:'error',code:'beta_oral_uncertain',message:'uncertain',retryable:true}));
+  expect(hook.result.current.errorCode).toBe('beta_oral_uncertain');expect(track.stop).toHaveBeenCalled();
+  act(()=>{sockets[0].closed(4500);vi.advanceTimersByTime(60000);});expect(sockets).toHaveLength(1);hook.unmount();
+});
 it('keeps a normal connection and the original deadline alive for eight minutes',async()=>{
   const hook=await ready();welcome(sockets[0]);
   for(let i=0;i<96;i++)act(()=>{vi.advanceTimersByTime(5000);sockets[0].message({type:'clock',...snapshot(Date.now())});});

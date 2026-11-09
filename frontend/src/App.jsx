@@ -5,6 +5,7 @@ import { LanguageProvider } from './i18n';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 import BrandedLoader from './components/ui/BrandedLoader';
+import {BetaToolRoute} from './components/beta/BetaRoutes';
 import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 import { lazy, Suspense } from 'react';
@@ -28,6 +29,7 @@ const BetaRequest = namedPage(() => import('./pages/BetaPages'), 'BetaRequest');
 const BetaActivate = namedPage(() => import('./pages/BetaPages'), 'BetaActivate');
 const BetaAccount = namedPage(() => import('./pages/BetaPages'), 'BetaAccount');
 const AdminBeta = namedPage(() => import('./pages/BetaPages'), 'AdminBeta');
+const BetaAdminReports = lazy(()=>import('./pages/BetaAdminReports'));
 const adminPage = (page) => <ProtectedRoute allowedRoles={['admin']}>{page}</ProtectedRoute>;
 
 // LectureScribe used to live at /dashboard/youtube. Old bookmarks and Oral Exam
@@ -63,21 +65,22 @@ export default function App() {
               <DashboardLayout />
             </ProtectedRoute>
           }>
-            <Route index element={<DashboardHome />} />
-            <Route path="chatbot" element={<ChatbotPage />} />
+            <Route index element={<BetaToolRoute tool="account"><DashboardHome /></BetaToolRoute>} />
+            <Route path="chatbot" element={<BetaToolRoute tool="chat"><ChatbotPage /></BetaToolRoute>} />
             <Route path="my-prediction" element={<ProtectedRoute allowedRoles={['student']}><StudentPredictionPage /></ProtectedRoute>} />
             {/* Public learners see what EduPredict offers institutions; the API refuses them predictions. */}
             <Route path="edupredict" element={<ProtectedRoute allowedRoles={['learner']}><EduPredictInstitutions /></ProtectedRoute>} />
             <Route path="admin/at-risk" element={adminPage(<AtRiskStudentsPage />)} />
             <Route path="admin/beta" element={adminPage(<AdminBeta />)} />
+            <Route path="admin/beta-reports" element={adminPage(<BetaAdminReports />)} />
             <Route path="beta" element={<BetaAccount />} />
             <Route path="admin/clock" element={adminPage(<AcademicClockPage />)} />
             <Route path="admin/chatbot-files" element={adminPage(<ChatbotFilesPage />)} />
             <Route path="ai-tool" element={adminPage(<AIToolPage />)} />
-            <Route path="question-gen" element={<QuestionGeneratorPage />} />
-            <Route path="lecturescribe" element={<LectureScribePage />} />
+            <Route path="question-gen" element={<BetaToolRoute tool="question"><QuestionGeneratorPage /></BetaToolRoute>} />
+            <Route path="lecturescribe" element={<BetaToolRoute tool="lecture"><LectureScribePage /></BetaToolRoute>} />
             <Route path="youtube/*" element={<LegacyLectureScribeRedirect />} />
-            <Route path="oral-exam" element={<OralExamPage />} />
+            <Route path="oral-exam" element={<BetaToolRoute tool="oral"><OralExamPage /></BetaToolRoute>} />
             <Route path="account" element={<AccountPage />} />
             {/* A mistyped workspace link lands on the dashboard, not the public homepage. */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

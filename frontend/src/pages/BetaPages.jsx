@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Brand from '../components/Brand';
-import GoogleButton from '../components/auth/GoogleButton';
 import { LanguageToggle, useLanguage, useT } from '../i18n';
 import { betaErrorKey } from '../i18n/beta';
 import { betaService } from '../services/beta';
+import {useBeta} from '../components/beta/BetaContext';
+import {BetaAccountView} from '../components/beta/BetaRoutes';
 
 const fieldClass = 'w-full rounded-xl border border-border bg-surface p-3 text-light-accent';
 function Frame({ title, children, embedded = false }) {
@@ -82,16 +83,15 @@ export function BetaActivate() {
     return () => tag.remove();
   }, []);
   return <Frame title={t('beta.activate')}>
-    <p>{t('beta.activateHint')}</p>
+    <p role="status">{t('bc.activationHeld')}</p>
     {params.get('error') && <p role="alert">{t(betaErrorKey(params.get('error')))}</p>}
-    {/^[A-Za-z0-9_-]{43}$/.test(token)
-      ? <GoogleButton intent="signup" betaToken={token} label={t('beta.google')} />
-      : <p>{t('beta.missingToken')}</p>}
+    {!/^[A-Za-z0-9_-]{43}$/.test(token)&&<p>{t('beta.missingToken')}</p>}
   </Frame>;
 }
 
 export function BetaAccount() {
   const t = useT();
+  const beta=useBeta();
   const [status, setStatus] = useState('beta.busy');
   useEffect(() => {
     let active = true;
@@ -99,7 +99,7 @@ export function BetaAccount() {
       .catch(() => { if (active) setStatus('beta.generic'); });
     return () => { active = false; };
   }, []);
-  return <Frame embedded title={t('beta.activate')}><p role="status">{t(status)}</p></Frame>;
+  return beta?<BetaAccountView/>:<Frame embedded title={t('beta.activate')}><p role="status">{t(status)}</p></Frame>;
 }
 
 export function AdminBeta() {
@@ -144,6 +144,7 @@ export function AdminBeta() {
     }
   };
   return <Frame embedded title={t('beta.admin')}>
+    <Link className="text-secondary underline" to="/dashboard/admin/beta-reports">{t('bc.admin')}</Link>
     <p>{t('beta.reviewSafety')}</p>
     {status && <p role="status">{t(status)}</p>}
     <Field label={t('beta.reason')}><input className={fieldClass} maxLength={500} required value={reason} onChange={event => setReason(event.target.value)} /></Field>

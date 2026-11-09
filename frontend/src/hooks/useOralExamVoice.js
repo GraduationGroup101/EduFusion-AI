@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {socketUrl} from '../services/oralExam';
 import {oralLifecycle} from '../services/oralExamDiagnostics';
 import {claimResumeKey,forgetResumeKey,nextResumeAttempt} from '../services/oralExamResume';
+import {getSessionUser} from '../services/api';
 
 // The server keeps an orphaned connection's lease for up to ~35 s (pong watchdog)
 // or 20 s after its process stops. A busy lease is retried for longer than that.
@@ -10,6 +11,7 @@ const LEASE_BUSY_WINDOW_MS=60000;
 export function useOralExamVoice(onSession) {
   const [state,setState]=useState('idle'),[error,setError]=useState(''),[mic,setMic]=useState(false),[muted,setMuted]=useState(false),[question,setQuestion]=useState(''),[remark,setRemark]=useState(null);
   const [audioUnavailable,setAudioUnavailable]=useState(false);
+  const [errorCode,setErrorCode]=useState('');
   const runtime=useRef({}),onSessionRef=useRef(onSession);onSessionRef.current=onSession;
   // A per-tab capability: survives a refresh of this tab, never shared with another live tab.
   const resume=useRef({});
@@ -20,7 +22,7 @@ export function useOralExamVoice(onSession) {
   },[]);
   useEffect(()=>()=>{stop();resume.current.claim?.release();resume.current={};},[stop]);
   const checkMic=useCallback(async()=>{
-    stop();setError('');setAudioUnavailable(false);
+    stop();setError('');setErrorCode('');setAudioUnavailable(false);
     const r={stopped:false,muted:false};runtime.current=r;setMuted(false);
     try {
       if(!navigator.mediaDevices?.getUserMedia)throw new Error('Use a supported browser over HTTPS to access your microphone.');
@@ -113,7 +115,7 @@ export function useOralExamVoice(onSession) {
           if(msg.type==='question'){setQuestion(msg.question);setRemark(msg.transition?{kind:'transition',text:msg.transition}:msg.kind&&msg.kind!=='question'?{kind:msg.kind,text:msg.remark||''}:null);}
           if(msg.type==='audio_unavailable'){r.source?.stop();setAudioUnavailable(true);}
           if(msg.type==='closing'){r.phase='closing';setState('closing');clearTimeout(r.retry);clearTimeout(r.deadline);r.stream?.getTracks().forEach(t=>t.stop());setMic(false);setRemark({kind:'closing',text:msg.text});}
-          if(msg.type==='error'){setError(msg.message);r.phase='error';setState('error');r.source?.stop();if(msg.retryable){disconnected(4500,'recoverable_exam_failure',msg.retry_after_ms);ws.close(4500,'Recoverable exam failure');}}
+          if(msg.type==='error'){setError(msg.message);setErrorCode(msg.code||'beta_voice_unavailable');r.phase='error';setState('error');r.source?.stop();if(getSessionUser()?.beta_participant_id){stop();setState('error');}else if(msg.retryable){disconnected(4500,'recoverable_exam_failure',msg.retry_after_ms);ws.close(4500,'Recoverable exam failure');}}
           if(msg.type==='ended'){r.phase='ended';forgetResumeKey(r.sessionId);setState('ended');onSessionRef.current(msg.session);stop();}
           if(msg.type==='audio'){
             const buffer=Uint8Array.from(atob(msg.audio),c=>c.charCodeAt(0)).buffer;
@@ -140,5 +142,5 @@ export function useOralExamVoice(onSession) {
     dial();
   },[stop]);
   const toggleMute=()=>{const r=runtime.current;r.muted=!r.muted;setMuted(r.muted);r.stream?.getAudioTracks().forEach(t=>{t.enabled=!r.muted;});};
-  return {state,error,mic,muted,question,remark,audioUnavailable,checkMic,connect,stop,toggleMute};
+  return {state,error,errorCode,mic,muted,question,remark,audioUnavailable,checkMic,connect,stop,toggleMute};
 }

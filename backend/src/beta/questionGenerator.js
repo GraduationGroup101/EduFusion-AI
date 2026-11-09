@@ -70,6 +70,8 @@ async function generate(req, form, runProvider) {
 }
 
 function sendError(res, error) {
+  const publicCode=require('./client').errorCode(error);
+  if(['beta_budget_exhausted','beta_financially_blocked'].includes(publicCode))return res.status(403).json({code:publicCode,retryable:false,error:'New AI work is unavailable. Existing quota and saved results are preserved.'});
   const statuses = {
     beta_operator_held:403,
     beta_launch_pending: 403, beta_disabled: 403, beta_work_paused: 403,
