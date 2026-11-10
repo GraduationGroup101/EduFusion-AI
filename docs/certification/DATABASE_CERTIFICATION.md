@@ -133,6 +133,20 @@ readiness yet lack a Beta admission barrier; it is not a permissible producer
 rollback after any future enrollment. Drain/fence all producers and retain an
 enforcement-capable image. No deletion/reset script is provided.
 
+## Preserved CI failure and deterministic correction
+
+Initial run [42826765747](https://github.com/GraduationGroup101/EduFusion-AI/actions/runs/42826765747)
+at f2a6245b40ca7fd595f004e9757892429ab99e9a passed certification/verify/browser,
+but the existing real-PostgreSQL monitor test could not find its alert on the
+first 100-row page (betaOperator.test.js:399, undefined alert.id). The API and
+migration 030 intentionally paginate by UUID with next_cursor. Accumulated
+fixture alerts plus random UUID ordering made that assumption intermittent.
+The test now appends 101 deterministic lower-ID alerts, puts its owned alert
+beyond the first page and follows the real API continuation with cursor-progress
+assertions. Durability, deduplication, acknowledgment, unresolved-condition and
+no-external-traffic assertions remain. No production monitor or migration changes.
+The failed run is retained as evidence; the final full CI run must be green.
+
 ## Execution and remaining blockers
 
 Dedicated job: database-certification. Explicit invocation requires the synthetic
@@ -165,7 +179,7 @@ Remaining P0 work/approvals:
 All default-off flags, the unconditional financial activation hold and overall
 NO-GO remain. Stop for review; no rollout is authorized by passing these tests.
 
-## Exact changed-file inventory (13 files)
+## Exact changed-file inventory (14 files)
 
 - .github/workflows/ci.yml
 - backend/certification/capabilities.js
@@ -177,6 +191,7 @@ NO-GO remain. Stop for review; no rollout is authorized by passing these tests.
 - backend/certification/postgres.cert.js
 - backend/certification/profiles.js
 - backend/test/databaseCertificationManifest.test.js
+- backend/test/betaOperator.test.js
 - docs/certification/DATABASE_CERTIFICATION.md
 - docs/certification/MIGRATIONS.md
 - docs/certification/UNAPPROVED_RUNBOOK.md

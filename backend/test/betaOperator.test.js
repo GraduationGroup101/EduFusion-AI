@@ -392,10 +392,22 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
       await t.test('monitor alerts are durable and deduplicated without provider or SMTP traffic',async()=>{
         const owner=await fixture();await db.query("UPDATE beta_operations SET created_at=clock_timestamp()-interval '1 hour' WHERE id=$1",[owner.operation.id]);
         await db.query("UPDATE beta_allowances SET reserved_units=2 WHERE participant_id=$1 AND feature='document_generation'",[owner.participantId]);
+        // Force the owned alert beyond the first page. Earlier fixtures also
+        // leave alerts, so a random UUID cannot assume first-page membership.
+        await db.query(`INSERT INTO beta_operator_alerts(id,target_kind,target_id,code,severity)
+          SELECT ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'operation',gen_random_uuid(),'synthetic_pagination','warning'
+          FROM generate_series(1,101) n`);
+        await db.query("INSERT INTO beta_operator_alerts(id,target_kind,target_id,code,severity) VALUES('ffffffff-ffff-4fff-8fff-ffffffffffff','operation',$1,'stuck_operation','warning')",[owner.operation.id]);
         const before=externalCalls,a=await service.monitor(),b=await service.monitor();assert.equal(a.enabled,true);assert.ok(a.codes.includes('stuck_operation'));assert.ok(a.codes.includes('ledger_inconsistent'));
         assert.equal(a.active_alerts,b.active_alerts);assert.equal(externalCalls,before);
         const alerts=await call(admin,'get','/alerts');assert.equal(alerts.status,200);assert.ok(alerts.body.items.length);
-        const cid=await opened(owner),alert=alerts.body.items.find(a=>a.target_id===owner.operation.id);
+        const cid=await opened(owner);let page=alerts,pages=1,alert=page.body.items.find(a=>a.target_id===owner.operation.id);const cursors=new Set();
+        while(!alert&&page.body.next_cursor){
+          const cursor=page.body.next_cursor;assert.equal(cursors.has(cursor),false,'alert cursor must advance');cursors.add(cursor);
+          page=await call(admin,'get','/alerts?cursor='+cursor);assert.equal(page.status,200);pages++;
+          alert=page.body.items.find(a=>a.target_id===owner.operation.id);
+        }
+        assert.ok(pages>1,'fixture must exercise the API continuation');assert.ok(alert,'owned alert must be discoverable through all pages');
         assert.equal((await call(admin,'post','/cases/'+cid+'/alerts/'+alert.id+'/acknowledge',{reason})).status,200);
         assert.equal((await service.monitor()).active_alerts,a.active_alerts,'Acknowledgement cannot hide an unresolved condition');
         assert.equal(JSON.stringify(a).includes('@example.test'),false);
