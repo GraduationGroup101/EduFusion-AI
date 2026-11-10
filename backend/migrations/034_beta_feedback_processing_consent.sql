@@ -63,8 +63,8 @@ DECLARE pid UUID; BEGIN
  END IF;
  DELETE FROM public.beta_feedback_consent_heads WHERE participant_id=pid;
  DELETE FROM public.beta_feedback_consent_offers WHERE participant_id=pid;
- UPDATE public.beta_feedback_triage SET note=NULL,category='uncategorized',state='content_unavailable',version=version+1
- WHERE feedback_id IN (SELECT id FROM public.beta_feedback_submissions WHERE participant_id=pid) AND (state<>'content_unavailable' OR note IS NOT NULL);
+ -- Do not lock cases while holding the account/participant UPDATE lock.
+ -- Eligibility is revoked now; restricted maintenance redacts inaccessible notes.
  BEGIN PERFORM public.beta_feedback_admin_event(NULL,NULL,'participant_processing_revoked','{}'); EXCEPTION WHEN OTHERS THEN NULL; END;
  RETURN NEW;
 END $$;
@@ -154,6 +154,9 @@ DECLARE pid UUID:=public.beta_feedback_actor(auth_hash); n public.beta_feedback_
   IF c.id IS NULL THEN RAISE EXCEPTION 'beta_feedback_not_found'; END IF;
   RETURN public.beta_feedback_consent_state(pid);
  END IF;
+ -- Pin participant state before taking the campaign fence or writing a head.
+ -- Revocation can then clear heads without a participant/head lock inversion.
+ PERFORM 1 FROM public.beta_participants WHERE id=pid FOR SHARE;
  -- Same fence for consent changes, withdrawals and every Admin processing path.
  PERFORM pg_advisory_xact_lock(7947034);
  PERFORM pg_advisory_xact_lock(hashtext('beta-feedback:'||pid::text));
@@ -201,6 +204,8 @@ DECLARE pid UUID:=public.beta_feedback_actor(auth_hash); n public.beta_feedback_
   UPDATE public.beta_feedback_processing_holds SET aggregate_hold=true WHERE id;
   DELETE FROM public.beta_feedback_admin_release;
  END IF;
+ IF previous.id IS NULL THEN UPDATE public.beta_feedback_triage SET note=NULL,category='uncategorized',state='content_unavailable',version=version+1
+  WHERE feedback_id=f.id AND (note IS NOT NULL OR state<>'content_unavailable'); END IF;
  IF NOT c.text_review THEN UPDATE public.beta_feedback_triage SET note=NULL,version=version+1 WHERE feedback_id=f.id AND note IS NOT NULL; END IF;
  IF NOT c.manual_review THEN UPDATE public.beta_feedback_triage SET note=NULL,category='uncategorized',state='content_unavailable',version=version+1 WHERE feedback_id=f.id AND state<>'content_unavailable'; END IF;
  IF c.manual_review THEN UPDATE public.beta_feedback_triage SET state='new',version=version+1
@@ -424,6 +429,38 @@ BEGIN
 END $$;
 
 
+-- Preserve the previous retention capability, adding consent-loss redaction.
+ALTER FUNCTION beta_feedback_admin_retain(BOOLEAN) RENAME TO beta_feedback_admin_retain_v1;
+CREATE FUNCTION beta_feedback_admin_retain(dry_run BOOLEAN DEFAULT true) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE result JSONB; cases BIGINT; notes BIGINT; BEGIN
+ PERFORM pg_advisory_xact_lock(7947034);
+ result:=public.beta_feedback_admin_retain_v1(dry_run);
+ SELECT count(*) INTO cases FROM public.beta_feedback_triage t JOIN public.beta_feedback_submissions f ON f.id=t.feedback_id
+ WHERE (t.note IS NOT NULL OR t.category<>'uncategorized' OR t.state<>'content_unavailable')
+ AND NOT EXISTS(SELECT 1 FROM public.beta_feedback_consent_heads h JOIN public.beta_feedback_consents c ON c.id=h.latest_id
+ WHERE h.participant_id=f.participant_id AND c.manual_review AND c.action='choice' AND c.expires_at>clock_timestamp());
+ SELECT count(*) INTO notes FROM public.beta_feedback_triage t JOIN public.beta_feedback_submissions f ON f.id=t.feedback_id
+ WHERE t.note IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.beta_feedback_consent_heads h JOIN public.beta_feedback_consents c ON c.id=h.latest_id
+ WHERE h.participant_id=f.participant_id AND c.manual_review AND c.text_review AND c.action='choice' AND c.expires_at>clock_timestamp());
+ IF dry_run IS FALSE THEN
+  UPDATE public.beta_feedback_triage t SET note=NULL,category='uncategorized',state='content_unavailable',version=version+1
+  FROM public.beta_feedback_submissions f WHERE f.id=t.feedback_id
+  AND (t.note IS NOT NULL OR t.category<>'uncategorized' OR t.state<>'content_unavailable')
+  AND NOT EXISTS(SELECT 1 FROM public.beta_feedback_consent_heads h JOIN public.beta_feedback_consents c ON c.id=h.latest_id
+   WHERE h.participant_id=f.participant_id AND c.manual_review AND c.action='choice' AND c.expires_at>clock_timestamp());
+  UPDATE public.beta_feedback_triage t SET note=NULL,version=version+1 FROM public.beta_feedback_submissions f WHERE f.id=t.feedback_id
+  AND t.note IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.beta_feedback_consent_heads h JOIN public.beta_feedback_consents c ON c.id=h.latest_id
+   WHERE h.participant_id=f.participant_id AND c.manual_review AND c.text_review AND c.action='choice' AND c.expires_at>clock_timestamp());
+  BEGIN PERFORM public.beta_feedback_admin_event(NULL,NULL,'consent_retention_applied',jsonb_build_object('redacted_cases',cases,'redacted_notes',notes));
+  EXCEPTION WHEN OTHERS THEN
+   UPDATE public.beta_feedback_retention SET last_completed_at=NULL WHERE id;
+   result:=result||jsonb_build_object('audit_healthy',false);
+  END;
+ END IF;
+ RETURN result||jsonb_build_object('consent_redacted_cases',cases,'consent_redacted_notes',notes);
+END $$;
+
 -- Restore only the pre-existing participant/maintenance entry points. Helpers,
 -- notices, approvals, offers and evidence have no ordinary runtime/direct grants.
 DO $$ DECLARE role_ TEXT; fn RECORD; t TEXT; BEGIN
@@ -433,7 +470,7 @@ DO $$ DECLARE role_ TEXT; fn RECORD; t TEXT; BEGIN
     EXECUTE format('REVOKE ALL ON public.%I FROM %s',t,CASE WHEN role_='PUBLIC' THEN 'PUBLIC' ELSE quote_ident(role_) END);
    END LOOP;
    FOR fn IN SELECT p.oid::regprocedure AS signature FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'
-    AND p.proname IN ('beta_feedback_consent_immutable','beta_feedback_account_consent_revoke','beta_feedback_consent_head','beta_feedback_notice_immutable','beta_feedback_processing_ready','beta_feedback_processing_eligible','beta_feedback_participant_v1','beta_feedback_consent_state','beta_feedback_api','beta_feedback_retain_v1','beta_feedback_retain','beta_feedback_consent_audit_view') LOOP
+    AND p.proname IN ('beta_feedback_consent_immutable','beta_feedback_account_consent_revoke','beta_feedback_consent_head','beta_feedback_notice_immutable','beta_feedback_processing_ready','beta_feedback_processing_eligible','beta_feedback_participant_v1','beta_feedback_consent_state','beta_feedback_api','beta_feedback_admin_retain_v1','beta_feedback_admin_retain','beta_feedback_retain_v1','beta_feedback_retain','beta_feedback_consent_audit_view') LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM %s',fn.signature,CASE WHEN role_='PUBLIC' THEN 'PUBLIC' ELSE quote_ident(role_) END);
    END LOOP;
    REVOKE ALL ON SEQUENCE beta_feedback_consents_id_seq FROM PUBLIC;
@@ -441,5 +478,5 @@ DO $$ DECLARE role_ TEXT; fn RECORD; t TEXT; BEGIN
   END IF;
  END LOOP;
  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_backend_runtime') THEN GRANT EXECUTE ON FUNCTION beta_feedback_api(TEXT,TEXT,JSONB) TO edufusion_backend_runtime; END IF;
- IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_maintenance') THEN GRANT EXECUTE ON FUNCTION beta_feedback_retain(BOOLEAN) TO edufusion_beta_feedback_maintenance; END IF;
+ IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_feedback_maintenance') THEN GRANT EXECUTE ON FUNCTION beta_feedback_retain(BOOLEAN),beta_feedback_admin_retain(BOOLEAN) TO edufusion_beta_feedback_maintenance; END IF;
 END $$;

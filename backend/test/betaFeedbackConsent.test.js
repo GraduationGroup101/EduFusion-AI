@@ -124,6 +124,25 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Ver
    await db.query("INSERT INTO beta_feedback_consents(participant_id,request_key,request_hash,notice_version,notice_hash,language,feedback_id,scope,analytics,manual_review,text_review,action,recorded_at,expires_at) VALUES($1,$2,$3,$4,$5,'en',$6,'existing',false,false,false,'choice',clock_timestamp()-interval '2 days',clock_timestamp()-interval '1 day')",[c.participant_id,randomUUID(),'a'.repeat(64),c.notice_version,c.notice_hash,c.feedback_id]);
    assert.equal((await get(people[2])).body.eligible.analytics,false);await db.query('SELECT beta_feedback_retain(false)');assert.equal((await get(people[2])).body.eligible.analytics,false);
   });
+  await t.test('concurrent account revocation and a case-locked review have no lock inversion',async()=>{
+   const p=await participant();await authorize(p.token);
+   const c=(await db.query("INSERT INTO beta_feedback_triage(feedback_id,note) VALUES($1,'REVOKED_NOTE') RETURNING *",[p.feedback])).rows[0];
+   if(real){
+    const tx=await db.pool.connect(),revoker=await db.pool.connect();
+    try{
+     await tx.query('BEGIN');await tx.query('SELECT pg_advisory_xact_lock(7947034)');
+     await tx.query('SELECT id FROM beta_feedback_submissions WHERE id=$1 FOR SHARE',[p.feedback]);
+     await tx.query('SELECT id FROM beta_feedback_triage WHERE id=$1 FOR UPDATE',[c.id]);
+     await revoker.query('BEGIN');await revoker.query('SELECT id FROM beta_participants WHERE id=$1 FOR UPDATE',[p.pid]);
+     const checked=tx.query("SELECT beta_feedback_processing_eligible($1,'manual_review',$2) AS eligible",[p.pid,p.feedback]).then(value=>({value}),error=>({error}));
+     await revoker.query('UPDATE beta_participants SET revoked_at=clock_timestamp() WHERE id=$1',[p.pid]);
+     await revoker.query('COMMIT');const result=await checked;assert.ifError(result.error);assert.equal(result.value.rows[0].eligible,false);
+    }finally{await revoker.query('ROLLBACK');revoker.release();await tx.query('ROLLBACK');tx.release();}
+   }else await db.query('UPDATE beta_participants SET revoked_at=clock_timestamp() WHERE id=$1',[p.pid]);
+   assert.equal((await get(p)).body.eligible.text_review,false);
+   await db.query('SELECT beta_feedback_admin_retain(false)');
+   const row=(await db.query('SELECT * FROM beta_feedback_triage WHERE id=$1',[c.id])).rows[0];assert.equal(row.note,null);assert.equal(row.state,'content_unavailable');
+  });
   await t.test('account/session ownership, stale offers, credential privileges and operational holds fail closed',async()=>{
    const p=people[3],s=await command(p.token,'consent_offer');await db.query("UPDATE beta_feedback_consent_offers SET expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",[s.offer_id]);assert.equal((await post(p,'choice',choices(s))).body.code,'beta_feedback_consent_stale');
    const stolen=await request(app).post('/api/beta/feedback/consent/withdraw').set('Cookie',old.cookie).set('X-Requested-With','test').set('X-Beta-Participant',owner.pid).set('Idempotency-Key',randomUUID()).send({language:'en'});assert.equal(stolen.body.code,'beta_identity_changed');

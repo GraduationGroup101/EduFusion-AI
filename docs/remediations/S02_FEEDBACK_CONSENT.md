@@ -83,7 +83,11 @@ underlying content-free evidence remains immutable. Existing delivered views
 close on blur or within 60 seconds. No push-revocation system is added and no
 claim is made that already viewed information can be made unseen.
 
-A transaction fence serializes Admin processing and consent changes. Feedback
+A transaction fence serializes Admin processing and consent changes. Consent
+mutations pin participant state before that fence. Account revocation clears
+heads/offers without taking case locks; restricted retention redacts inaccessible
+notes, and fresh authorization clears old case notes before review. This avoids
+participant/case lock inversion without delaying eligibility revocation. Feedback
 rows precede case rows in lock order. Concurrent/retried decisions cannot duplicate
 a receipt, consume another offer, override a newer refusal or resurrect answers.
 
