@@ -9,6 +9,36 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  database-certification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: certification-synthetic-only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --prefix backend
+      - run: node --test --test-concurrency=1 backend/certification/postgres.cert.js
+        env:
+          DBCERT_DISPOSABLE: 'yes'
+          DBCERT_TEST_PG_PORT: '5432'
+          DBCERT_TEST_PG_PASSWORD: certification-synthetic-only
   beta-postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 5
