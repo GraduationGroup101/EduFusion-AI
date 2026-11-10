@@ -7,6 +7,8 @@ import BrandedLoader from "../ui/BrandedLoader";
 import ErrorBoundary from "../ui/ErrorBoundary";
 import { useAuth } from "../../context/AuthContext";
 import { LearnerTourProvider } from "../onboarding/LearnerTour";
+import {BetaProvider} from '../beta/BetaContext';
+import {useT,useLanguage} from '../../i18n';
 
 const titles = {
   "/dashboard": "Overview",
@@ -27,13 +29,17 @@ export default function DashboardLayout() {
   const menuRef = useRef(null);
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const title = titles[pathname.replace(/\/+$/, "")] || "Overview";
+  const t=useT(),{lang,dir}=useLanguage();const isBeta=Boolean(user?.beta_participant_id);
+  const bt=(key,fallback)=>isBeta?t(key):fallback;
+  const betaTitles={'/dashboard':'bc.account','/dashboard/beta':'bc.account','/dashboard/chatbot':'bc.general','/dashboard/question-gen':'bc.feature.document_generation','/dashboard/lecturescribe':'bc.scribe','/dashboard/oral-exam':'bc.oral','/dashboard/account':'bc.security'};
+  const title = pathname==='/dashboard/admin/beta-feedback'?t('bfa.title'):isBeta&&betaTitles[pathname]?t(betaTitles[pathname]):titles[pathname.replace(/\/+$/, "")] || "Overview";
   return (
     // The tour exists only for public learners; other roles never mount it.
-    <LearnerTourProvider enabled={user?.role === "learner"} user={user}>
-    <div className="workspace-shell flex h-dvh bg-primary">
+    <LearnerTourProvider enabled={user?.role === "learner"&&!user?.beta_participant_id} user={user}>
+    <BetaProvider key={user?.beta_participant_id||user?.role+':'+user?.id}>
+    <div className="workspace-shell flex h-dvh bg-primary" lang={isBeta?lang:undefined} dir={isBeta?dir:undefined}>
       <a href="#workspace-content" className="skip-link">
-        Skip to content
+        {bt('bc.skip','Skip to content')}
       </a>
       <Sidebar
         mobileOpen={mobileNavOpen}
@@ -45,7 +51,7 @@ export default function DashboardLayout() {
           type="button"
           className="fixed inset-0 z-40 bg-light-accent/25 md:hidden"
           onClick={() => setMobileNavOpen(false)}
-          aria-label="Close navigation"
+          aria-label={bt('bc.navClose','Close navigation')}
           tabIndex={-1}
         />
       )}
@@ -56,7 +62,7 @@ export default function DashboardLayout() {
             ref={menuRef}
             onClick={() => setMobileNavOpen(true)}
             className="p-2 md:hidden"
-            aria-label="Open navigation"
+            aria-label={bt('bc.navOpen','Open navigation')}
             aria-expanded={mobileNavOpen}
             aria-controls="workspace-navigation"
             data-tour="menu"
@@ -68,7 +74,7 @@ export default function DashboardLayout() {
           </div>
           <nav aria-label="Breadcrumb" className="workspace-breadcrumb hidden min-w-0 items-center gap-3 text-sm md:flex">
             <Link to="/dashboard" className="text-light-accent/60">
-              Workspace
+              {bt('bc.workspace','Workspace')}
             </Link>
             <ChevronRight size={14} className="text-light-accent/35" />
             <span className="truncate" aria-current="page">{title}</span>
@@ -77,7 +83,7 @@ export default function DashboardLayout() {
             <ShieldCheck size={16} />
             <span className="capitalize">
               {["student", "learner"].includes(user?.role)
-                ? "My learning space"
+                ? bt('bc.learning','My learning space')
                 : `${user?.role || "Staff"} workspace`}
             </span>
           </div>
@@ -97,6 +103,6 @@ export default function DashboardLayout() {
         </main>
       </div>
     </div>
-    </LearnerTourProvider>
+    </BetaProvider></LearnerTourProvider>
   );
 }

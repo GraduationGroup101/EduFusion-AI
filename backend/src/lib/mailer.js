@@ -77,4 +77,17 @@ const sendAlreadyRegistered = async (to, lang = 'en') => {
   await sender({ to, subject: copy.subject, text: copy.text });
 };
 
-module.exports = { mailConfig, mailAvailable, setMailSender, sendVerificationCode, sendAlreadyRegistered };
+const sendBetaInvitation = async (to, link, lang = 'en', expiresAt) => {
+  if (process.env.PRIVATE_BETA_MAIL_ENABLED !== 'true') throw new Error('Beta mail is disabled');
+  const arabic = lang === 'ar';
+  const expiry = new Date(expiresAt).toISOString();
+  await sender({
+    to,
+    subject: arabic ? 'دعوة تجربة EduFusion' : 'Your EduFusion beta invitation',
+    text: arabic
+      ? `الدعوة صالحة لمدة 72 ساعة من إصدارها وتنتهي في ${expiry}. فعّلها بحساب Google المعتمد. تبدأ التجربة لمدة سبعة أيام عند التفعيل. أدوات الذكاء الاصطناعي تنتظر الإطلاق.\n\n${link}`
+      : `Invitations are valid for 72 hours from issue. This invitation expires at ${expiry}. Activate using your approved Google account. Your seven-day trial starts on activation. AI tools are awaiting launch.\n\n${link}`,
+  });
+};
+
+module.exports = { mailConfig, mailAvailable, setMailSender, sendVerificationCode, sendAlreadyRegistered, sendBetaInvitation };

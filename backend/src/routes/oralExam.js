@@ -20,6 +20,9 @@ const wrap=fn=>async(req,res)=>{try{await fn(req,res);}catch(error){
   res.status(status).json({error:status===400?'Check your material and exam settings':status<500?error.message:'Oral Exam is temporarily unavailable. Please try again.'});
 }};
 router.use(authenticate);
+router.use(async(req,res,next)=>{try{req.betaParticipant ||= await require('../beta/store').findParticipant(req.user);
+  if(req.betaParticipant)return require('./betaOral')(req,res,next);return next();
+}catch{return res.status(503).json({code:'beta_oral_unavailable'});}});
 router.get('/status',(_req,res)=>res.json({enabled:configured(),max_duration_seconds:600}));
 router.use((_req,res,next)=>configured()?next():res.status(503).json({error:'Oral Exam is not enabled yet'}));
 router.get('/materials',wrap(async(req,res)=>{

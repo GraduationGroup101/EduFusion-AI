@@ -1,0 +1,294 @@
+{
+  "observed_at": "2026-11-09",
+  "audited_edufusion_head": "01c72e212ad70b779f73b78b59b9642c3aec3c9b",
+  "edufusion": [
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 66,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/66",
+      "title": "Add disabled private beta campaign and quota accounting foundation",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "main",
+        "sha": "c2ba489e3cc7fd3ab53365e1a7a1ddf4ac51f3b1"
+      },
+      "head": {
+        "ref": "codex/private-beta-foundation",
+        "sha": "02c32ecc88c4599db52f39b0148d3b046dcdd120"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 67,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/67",
+      "title": "Add native beta applications, secure invitations and Google activation",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-foundation",
+        "sha": "02c32ecc88c4599db52f39b0148d3b046dcdd120"
+      },
+      "head": {
+        "ref": "codex/private-beta-applications",
+        "sha": "433741a65696002acb5eda7d5bb59d2e97e05dc8"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 68,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/68",
+      "title": "Gate beta activation independently and hide closed application entry",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-applications",
+        "sha": "433741a65696002acb5eda7d5bb59d2e97e05dc8"
+      },
+      "head": {
+        "ref": "codex/private-beta-launch-review",
+        "sha": "5c0001998ad6fcb7414b74fc21fca5d31e44eda3"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 69,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/69",
+      "title": "Phase 3A-1: durable beta admission for Question Generator",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-launch-review",
+        "sha": "5c0001998ad6fcb7414b74fc21fca5d31e44eda3"
+      },
+      "head": {
+        "ref": "codex/private-beta-quota-generator",
+        "sha": "da1230b1100fc990eac0e826390bf10618b69bee"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 70,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/70",
+      "title": "Phase 3A-2: durable Chatbot and document quota admission",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-quota-generator",
+        "sha": "da1230b1100fc990eac0e826390bf10618b69bee"
+      },
+      "head": {
+        "ref": "codex/private-beta-chatbot-quota",
+        "sha": "8b29676b8c2ee51036507af745345323955de19c"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 71,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/71",
+      "title": "Phase 3A-3: enforce LectureScribe and Visual Notes source quotas",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-chatbot-quota",
+        "sha": "8b29676b8c2ee51036507af745345323955de19c"
+      },
+      "head": {
+        "ref": "codex/private-beta-lecture-quota",
+        "sha": "27007b0ed35a34e250cb1eeaa61bd79f4f10f875"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 72,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/72",
+      "title": "Phase 3A-4: enforce shared Lecture chat and quiz quotas",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-lecture-quota",
+        "sha": "27007b0ed35a34e250cb1eeaa61bd79f4f10f875"
+      },
+      "head": {
+        "ref": "codex/private-beta-lecture-tools",
+        "sha": "c08a39302b1fdc286df229922d4026d2b2db0c6e"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 73,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/73",
+      "title": "Phase 3A-5: integrate Lecture Study with authoritative Beta quotas",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-lecture-tools",
+        "sha": "c08a39302b1fdc286df229922d4026d2b2db0c6e"
+      },
+      "head": {
+        "ref": "codex/private-beta-study-integration",
+        "sha": "25f166631e053c3f09e4f51fe20faa73ef859a4e"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 74,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/74",
+      "title": "Phase 3A-6: durable Private Beta Oral Exam admission",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-study-integration",
+        "sha": "25f166631e053c3f09e4f51fe20faa73ef859a4e"
+      },
+      "head": {
+        "ref": "codex/private-beta-oral-exam",
+        "sha": "3aa15c606d7621a2f33aa6fff7504a589eacc2af"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 75,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/75",
+      "title": "Phase 3A-7A: protected Beta operator reconciliation and recovery",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-oral-exam",
+        "sha": "3aa15c606d7621a2f33aa6fff7504a589eacc2af"
+      },
+      "head": {
+        "ref": "codex/private-beta-operator-reconciliation",
+        "sha": "8d5e85425577034e7aa90ce84a34e6a11c71704e"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 76,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/76",
+      "title": "Phase 3A-7B: Global Beta cost controls and launch safety",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-operator-reconciliation",
+        "sha": "8d5e85425577034e7aa90ce84a34e6a11c71704e"
+      },
+      "head": {
+        "ref": "codex/private-beta-cost-controls",
+        "sha": "621b0baa7203bab3db7faf10cdd2be2671c73d64"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 77,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/77",
+      "title": "Phase 3A-7C: Private Beta client integration, recovery and bilingual acceptance",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-cost-controls",
+        "sha": "621b0baa7203bab3db7faf10cdd2be2671c73d64"
+      },
+      "head": {
+        "ref": "codex/private-beta-client-recovery",
+        "sha": "ffbd429bd1ed37956f88a98791aa4857b31d502b"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 78,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/78",
+      "title": "Private Beta participant feedback intake, recovery and retention",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-client-recovery",
+        "sha": "ffbd429bd1ed37956f88a98791aa4857b31d502b"
+      },
+      "head": {
+        "ref": "codex/private-beta-feedback-intake",
+        "sha": "598cefcb15fada64c3ac659ce1fafe75d27512b3"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/EduFusion-AI",
+      "number": 79,
+      "url": "https://github.com/GraduationGroup101/EduFusion-AI/pull/79",
+      "title": "Private Beta: protected Admin feedback analytics and audited triage",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-feedback-intake",
+        "sha": "598cefcb15fada64c3ac659ce1fafe75d27512b3"
+      },
+      "head": {
+        "ref": "codex/private-beta-feedback-admin",
+        "sha": "01c72e212ad70b779f73b78b59b9642c3aec3c9b"
+      }
+    }
+  ],
+  "lecturescribe": [
+    {
+      "repository": "GraduationGroup101/LectureScribe-AI",
+      "number": 65,
+      "url": "https://github.com/GraduationGroup101/LectureScribe-AI/pull/65",
+      "title": "Phase 3A-3: canonical beta video admission and duration guards",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "main",
+        "sha": "014488c4bfaa150e69e9663e2447096715665342"
+      },
+      "head": {
+        "ref": "codex/private-beta-video-admission",
+        "sha": "da1711d1e2ce8bed95bb9cc6108ae2d9d74b1ef8"
+      }
+    },
+    {
+      "repository": "GraduationGroup101/LectureScribe-AI",
+      "number": 66,
+      "url": "https://github.com/GraduationGroup101/LectureScribe-AI/pull/66",
+      "title": "Clarify canonical admission and safely hold pre-existing anonymous work",
+      "draft": true,
+      "state": "open",
+      "merged_at": null,
+      "base": {
+        "ref": "codex/private-beta-video-admission",
+        "sha": "da1711d1e2ce8bed95bb9cc6108ae2d9d74b1ef8"
+      },
+      "head": {
+        "ref": "codex/canonical-admission-transition",
+        "sha": "42ac7011e1baa2645df15361765fd377d0c0a999"
+      }
+    }
+  ],
+  "other_producer_revisions": [
+    {
+      "repository": "GraduationGroup101/EduFusion-Chatbot",
+      "branch": "codex/security-review-4ec4289",
+      "head": "12af18293abac62382351e2e9d6cf9faaf754cf9",
+      "deployed_revision_verified": false
+    },
+    {
+      "repository": "nezarYousef/question-generator-ai",
+      "branch": "main",
+      "head": "c3cd03b5f0898a5b6d86ab15aa4dc56bd0d829bd",
+      "deployed_revision_verified": false
+    }
+  ]
+}

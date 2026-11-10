@@ -25,8 +25,8 @@ function claims(user) {
   const subject = crypto.createHash('sha256').update(ownerKey(user)).digest('hex');
   return { sub: subject, workspace: `personal:${subject}` };
 }
-function sign(user, provision = false, config = configuration()) {
-  return jwt.sign({ ...claims(user), ...(provision ? { purpose: 'individual-provision' } : {}) }, config.key,
+function sign(user, provision = false, config = configuration(), beta = null) {
+  return jwt.sign({ ...claims(user), ...(beta || {}), ...(provision ? { purpose: 'individual-provision' } : {}) }, config.key,
     { algorithm: 'RS256', issuer: config.issuer, audience: config.audience + (provision ? ':provision' : ''), expiresIn: provision ? 45 : 120 });
 }
 function signShared(user, config = configuration()) {
@@ -68,19 +68,42 @@ async function ready(req) {
   return data;
 }
 async function request(req, path, options = {}, shared = false) {
-  const config = configured();
-  const token = shared ? signShared(req.user, config) : sign(req.user, false, config);
-  if (!shared) {
-    await contact(req, `${config.base}/internal/individual-grant`, {
-      method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
-    }, 10000, 4096);
+  const { betaAccounting = false, binary = false, ...fetchOptions } = options;
+  let targetStarted = false;
+  try {
+    const config = configured();
+    const participant=require('../beta/spend/pilot').enabled() ? (req.betaParticipant || await require('../beta/store').findParticipant(req.user)) : null;
+    const beta=participant ? { beta_participant:participant.id,
+      ...(req.betaFinancialPermit ? {beta_financial:req.betaFinancialPermit}: {}) } : null;
+    const token = shared ? signShared(req.user, config) : sign(req.user, false, config, beta);
+    if (!shared) {
+      await contact(req, `${config.base}/internal/individual-grant`, {
+        method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config, participant ? {beta_participant:participant.id}:null)}` },
+      }, 10000, 4096);
+    }
+    if (path === '/api/lecture/answer') await require('../beta/lectureAdmission').take(req, 'lecture_message');
+    targetStarted = true;
+    const response = await contact(req, config.base + path, {
+      ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
+    }, 60000, betaAccounting ? 256 * 1024 : 2 * 1024 * 1024);
+    if (binary) return { content: Buffer.from(await response.arrayBuffer()), disposition: response.headers.get('Content-Disposition') };
+    return await readJson(response).catch(() => { throw failure('provider_invalid_response'); });
+  } catch (error) {
+    // Configuration/signing/provisioning cannot have started this request's
+    // inference or indexing. A target HTTP status alone proves nothing: e.g.
+    // source_changed or permission_denied can occur AFTER paid embedding.
+    if (betaAccounting && !targetStarted) error.betaConfirmedNoWork = true;
+    throw error;
   }
-  const { binary = false, ...fetchOptions } = options;
-  const response = await contact(req, config.base + path, {
-    ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
-  }, 60000, 2 * 1024 * 1024);
-  if (binary) return { content: Buffer.from(await response.arrayBuffer()), disposition: response.headers.get('Content-Disposition') };
-  return readJson(response).catch(() => { throw failure('provider_invalid_response'); });
 }
 const sharedRequest = (req, path, options) => request(req, path, options, true);
-module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready };
+async function readExisting(req,path){
+  // Operator recovery must not provision an empty workspace. Only these owned
+  // archive GETs are allowed; ordinary request/provisioning behavior is intact.
+  if(!/^\/api\/(conversations|documents)\/[A-Za-z0-9_-]{1,200}$/.test(path))throw failure('invalid_request');
+  const config=configured();
+  const response=await contact(req,config.base+path,{method:'GET',redirect:'error',
+    headers:{Authorization:`Bearer ${sign(req.user,false,config)}`}},60000,2*1024*1024);
+  return readJson(response).catch(()=>{throw failure('provider_invalid_response');});
+}
+module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready,readExisting };

@@ -1,8 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import en from './en';
 import ar from './ar';
+import { betaEn, betaAr } from './beta';
+import {clientEn,clientAr} from './betaClient';
 
-const dictionaries = { en, ar };
+import {feedbackEn,feedbackAr} from './betaFeedback';
+import {consentEn,consentAr} from './feedbackConsent';
+import {feedbackAdminEn,feedbackAdminAr} from './feedbackAdmin';
+const dictionaries = { en: { ...en, ...betaEn,...clientEn,...feedbackEn,...feedbackAdminEn,...consentEn }, ar: { ...ar, ...betaAr,...clientAr,...feedbackAr,...feedbackAdminAr,...consentAr } };
 
 const GOOGLE_ERRORS = new Set([
   'google_not_linked', 'google_already_linked', 'signup_disabled', 'domain_not_allowed',

@@ -1,10 +1,13 @@
 import Brand from '../Brand';
+import {FeedbackAdminEntry} from '../../pages/BetaFeedbackAdmin';
+import BetaEntry from '../beta/BetaEntry';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X, ShieldCheck, Compass } from 'lucide-react';
 import { useLearnerTour } from '../onboarding/LearnerTour';
 import toast from 'react-hot-toast';
+import {useT} from '../../i18n';
 
 const overview = { path: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', exact: true };
 const learning = [
@@ -46,10 +49,13 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
   const closeRef = useRef(onMobileClose);
   closeRef.current = onMobileClose;
   const { user, logout } = useAuth();
+  const t=useT();const bt=(key,fallback)=>user?.beta_participant_id?t(key):fallback;
   const navigate = useNavigate();
   const tour = useLearnerTour();
   const compact = collapsed && !isMobile;
-  const groups = user?.role === 'learner' ? learnerGroups : [
+  const groups = user?.beta_participant_id ? [{title:t('bc.title'),items:[{path:'/dashboard/beta',icon:ShieldCheck,label:t('bc.account')},
+    {path:'/dashboard/lecturescribe',icon:Youtube,label:t('bc.scribe')},{path:'/dashboard/chatbot',icon:MessageSquare,label:t('bc.general')},
+    {path:'/dashboard/question-gen',icon:FileQuestion,label:t('bc.feature.document_generation')},{path:'/dashboard/oral-exam',icon:Mic,label:t('bc.oral')}]}] : user?.role === 'learner' ? learnerGroups : [
     { title: 'Overview', items: [overview] },
     ...(user?.role === 'admin' ? [{ title: 'Academic insights', items: insights }] : []),
     { title: 'Learning tools', items: [
@@ -95,19 +101,20 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
     onMobileClose();
     await logout();
     navigate('/login', { replace: true });
-    toast.success('Signed out');
+    toast.success(bt('bc.signedout','Signed out'));
   };
 
   return <aside id="workspace-navigation" ref={asideRef}
     className={`workspace-sidebar ${compact ? 'is-collapsed' : ''} ${mobileOpen ? 'is-open' : ''}`}
     role={isMobile && mobileOpen ? 'dialog' : undefined}
     aria-modal={isMobile && mobileOpen ? true : undefined}
-    aria-label="Workspace navigation" inert={isMobile && !mobileOpen ? '' : undefined}>
+    aria-label={bt('bc.nav','Workspace navigation')} inert={isMobile && !mobileOpen ? '' : undefined}>
     <div className="sidebar-brand">
       <Brand compact={compact} />
-      <button type="button" onClick={onMobileClose} className="icon-button md:hidden" aria-label="Close navigation"><X size={20} /></button>
+      <button type="button" onClick={onMobileClose} className="icon-button md:hidden" aria-label={bt('bc.navClose','Close navigation')}><X size={20} /></button>
     </div>
-    <nav aria-label="Main navigation" className="sidebar-links">
+    <nav aria-label={bt('bc.nav','Main navigation')} className="sidebar-links">
+      {user?.role === 'admin' && <><BetaEntry admin /><FeedbackAdminEntry/></>}
       {groups.map(group => <div key={group.title} className={`nav-group${group.path ? ' nav-path' : ''}${group.institutional ? ' nav-institutional' : ''}`}
         role={group.path || group.institutional ? 'group' : undefined} aria-label={group.path || group.institutional ? group.title : undefined}>
         {!compact && <p className="nav-section">{group.title}</p>}
@@ -122,7 +129,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       </div>)}
     </nav>
     <div className="sidebar-account">
-      <NavLink to="/dashboard/account" onClick={onMobileClose} title="Account and security" aria-label={compact ? 'Account and security' : undefined}
+      <NavLink to="/dashboard/account" onClick={onMobileClose} title={bt('bc.security','Account and security')} aria-label={compact ? bt('bc.security','Account and security') : undefined}
         className={({isActive}) => `account-identity account-link ${isActive ? 'sidebar-item-active' : ''}`}><span className="account-avatar"><User size={17}/></span>
         {!compact && <div className="min-w-0 flex-1"><p className="truncate font-semibold">{user?.student_name || user?.display_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{user?.role}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
         {!compact && <ShieldCheck size={15} className="shrink-0 text-muted" aria-hidden="true"/>}
@@ -130,8 +137,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       {tour && <button type="button" onClick={() => { onMobileClose(); tour.start(); }} className="sidebar-link tour-replay" title="Replay tour"
         aria-label={compact ? 'Replay tour' : undefined}><Compass size={17} aria-hidden="true" />{!compact && <span>Replay tour</span>}</button>}
       <div className="account-actions">
-        <button onClick={handleLogout} className="sidebar-link" aria-label="Sign out" title="Sign out"><LogOut size={17}/>{!compact && <span>Sign out</span>}</button>
-        <button onClick={() => setCollapsed(value => !value)} className="icon-button hidden md:inline-flex" aria-label={compact ? 'Expand navigation' : 'Collapse navigation'} title={compact ? 'Expand navigation' : 'Collapse navigation'}>
+        <button onClick={handleLogout} className="sidebar-link" aria-label={bt('bc.signout','Sign out')} title={bt('bc.signout','Sign out')}><LogOut size={17}/>{!compact && <span>{bt('bc.signout','Sign out')}</span>}</button>
+        <button onClick={() => setCollapsed(value => !value)} className="icon-button hidden md:inline-flex" aria-label={compact ? bt('bc.expand','Expand navigation') : bt('bc.collapse','Collapse navigation')} title={compact ? bt('bc.expand','Expand navigation') : bt('bc.collapse','Collapse navigation')}>
           {compact ? <ChevronRight size={18}/> : <ChevronLeft size={18}/>}
         </button>
       </div>

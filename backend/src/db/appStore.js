@@ -15,7 +15,7 @@ const getHistory = async (user, sessionId) => {
 // A persistent conversation (a saved lecture's chat) never expires and is
 // outside the chatbot's session cap, so it can neither evict nor be evicted by
 // chatbot sessions; it is still trimmed to the newest HISTORY_LIMIT messages.
-const appendExchange = (user, sessionId, question, data, { persistent = false, scope = 'private' } = {}) => transaction(async (client) => {
+const appendExchangeInTransaction = async (client, user, sessionId, question, data, { persistent = false, scope = 'private', betaMetadata } = {}) => {
   const owner = ownerKey(user);
   // Serialize changes for this owner so concurrent requests cannot lose turns
   // or exceed the session cap. No automatic retry of these writes.
@@ -31,7 +31,7 @@ const appendExchange = (user, sessionId, question, data, { persistent = false, s
   const created_at = new Date().toISOString();
   const actualScope = persistent || sessionId.startsWith('lecture:') ? 'lecture' : data.source === 'edufusion_records' ? 'academic' : scope;
   const provenance = actualScope === 'general' ? 'university_guest' : 'edufusion_private';
-  const metadata = {scope:actualScope,provenance};
+  const metadata = {scope:actualScope,provenance,...betaMetadata};
   const messages = [...(current.rows[0]?.messages || []), { role: 'user', content: question, ...metadata, created_at },
     { role: 'assistant', ...metadata, content: String(data.answer || data.response || '').slice(0, 20000), sources: data.top_chunks || data.sources || [],
       ...(typeof data.covered === 'boolean' ? { covered: data.covered } : {}), ...(typeof data.source === 'string' ? { source: data.source.slice(0, 40) } : {}), created_at }].slice(-HISTORY_LIMIT);
@@ -41,7 +41,8 @@ const appendExchange = (user, sessionId, question, data, { persistent = false, s
      ON CONFLICT (owner_key,session_id) DO UPDATE SET messages=EXCLUDED.messages, expires_at=EXCLUDED.expires_at, updated_at=NOW()`,
     [owner, sessionId, JSON.stringify(messages), persistent]
   );
-});
+};
+const appendExchange = (...args) => transaction(client => appendExchangeInTransaction(client, ...args));
 
 const deleteHistory = (user, sessionId) => transaction((client) => client.query(
   'DELETE FROM edufusion_chat_history WHERE owner_key=$1 AND session_id=$2', [ownerKey(user), sessionId]
@@ -136,5 +137,5 @@ const patchJob = async (jobId, patch, defaults = {}) => (await transaction((clie
   [jobId, JSON.stringify(patch), JSON.stringify(defaults)]
 ))).rowCount;
 
-module.exports = { getHistory, appendExchange, deleteHistory, saveJob, ownsJob, listJobs, getJob, getAnyJob, listLectures, listSaves,
+module.exports = { getHistory, appendExchange, appendExchangeInTransaction, deleteHistory, saveJob, ownsJob, listJobs, getJob, getAnyJob, listLectures, listSaves,
   findInflightJob, listUnsettledJobs, patchJob };

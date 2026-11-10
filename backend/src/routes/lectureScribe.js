@@ -10,6 +10,8 @@ const { text, integer, badRequest, object, choice } = require('../lib/validation
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const { isChatbotFailure, sendFailure } = require('../lib/chatbotErrors');
 const { LECTURESCRIBE_BASE: BASE, videoId } = require('../lib/lectureScribe');
+const betaVideo = require('../beta/video');
+const betaTools = require('../beta/lectureTools');
 const router = express.Router();
 
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];
@@ -94,6 +96,8 @@ const providerRefusal = async (res, response) => {
 router.post('/jobs', aiLimiter, lectureBudget, async (req, res) => {
   try {
     const { videoId: id, request } = validateJob(req.body);
+    if (req.betaParticipant) return betaVideo.send(res, await betaVideo.submit(req, 'lecture_source', id,
+      { language: request.language, clean: request.clean }));
     const mode = library.modeOf(request);
     const lecture = { videoId: id, language: request.language, mode };
     const own = { request, video_id: id, youtube_url: request.youtube_url, language: request.language, mode, submitted_at: Math.floor(Date.now() / 1000) };
@@ -113,7 +117,8 @@ router.post('/jobs', aiLimiter, lectureBudget, async (req, res) => {
       await store.saveJob(req.user, job);
       return res.status(202).json(library.publicJob(job));
     }
-    const providerHeaders = library.providerHeaders(req.user);
+    const providerHeaders = process.env.PRIVATE_BETA_CANONICAL_ADMISSION_REQUIRED === 'true'
+      ? betaVideo.legacyHeaders(req, 'lecture_source') : library.providerHeaders(req.user);
     const title = library.lookupTitle(request.youtube_url);
     const callback_url = library.callbackUrl(req);
     // Not tied to the browser connection (a cold provider can take a minute):
@@ -132,7 +137,10 @@ router.post('/jobs', aiLimiter, lectureBudget, async (req, res) => {
       if (synced) return res.status(202).json(library.publicJob(synced, await kindsOf(job.job_id)));
     }
     return res.status(202).json(library.publicJob(job));
-  } catch (error) { return sendError(res, error); }
+  } catch (error) {
+    if (req.betaParticipant) return betaVideo.sendError(res, error);
+    return sendError(res, error);
+  }
 });
 
 // Unfinished jobs, and recently finished ones whose transcripts are not all stored
@@ -147,6 +155,7 @@ const syncSaved = async (jobs, options = {}) => {
 // with who saved it.
 router.get('/jobs', async (req, res) => {
   try {
+    if (await betaVideo.classify(req)) return res.json({ jobs: (await betaVideo.list(req, 'lecture_source')).map(result => result.body) });
     if (req.user.role !== 'admin') {
       const jobs = await syncSaved(await store.listJobs(req.user), { user: req.user });
       const kinds = await cache.availableKinds(jobs.map((job) => job.job_id));
@@ -180,12 +189,22 @@ router.use('/jobs/:jobId', async (req, res, next) => {
   try {
     const id = req.params.jobId;
     if (!library.JOB_ID.test(id)) return res.status(400).json({ error: 'Invalid job ID' });
+    if (await betaVideo.classify(req)) {
+      if (!/^beta-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id)) return res.status(404).json({ error: 'Job not found' });
+      req.betaVideoOperation = await betaVideo.readOperation(req.betaParticipant.id, id.slice(5));
+      if (req.betaVideoOperation.feature !== 'lecture_source') return res.status(404).json({ error: 'Job not found' });
+      req.lectureJobId = id; return next();
+    }
     if (req.user.role !== 'admin' && !await store.ownsJob(req.user, id)) return res.status(404).json({ error: 'Job not found' });
     req.lectureJobId = id; return next();
-  } catch (error) { return sendError(res, error); }
+  } catch (error) {
+    if (req.betaParticipant) return betaVideo.sendError(res, error);
+    return sendError(res, error);
+  }
 });
 router.get('/jobs/:jobId', async (req, res) => {
   try {
+    if (req.betaVideoOperation) return betaVideo.send(res, await betaVideo.recover(req, req.betaVideoOperation));
     const id = req.lectureJobId, scope = req.user.role === 'admin' ? {} : { user: req.user };
     const saved = scope.user ? await store.getJob(req.user, id) : await store.getAnyJob(id);
     // A stored transcript stays readable even when the provider forgot the job.
@@ -204,6 +223,13 @@ router.get('/jobs/:jobId/transcript', async (req, res) => {
   try {
     const kind = req.query.kind ?? 'cleaned';
     if (!library.KINDS.includes(kind)) throw badRequest('Invalid transcript kind');
+    if (req.betaVideoOperation) {
+      const result = await betaVideo.recover(req, req.betaVideoOperation);
+      if (result.body.status !== 'completed') return betaVideo.send(res, result);
+      const content = await cache.getTranscript(req.lectureJobId, kind);
+      if (!content) return res.status(404).json({ error: 'Transcript unavailable' });
+      return res.type('text/plain; charset=utf-8').send(content);
+    }
     const transcript = await library.readTranscript(req.lectureJobId, kind, { user: req.user });
     if (!transcript) return res.status(404).json({ error: 'This transcript is not available.' });
     if (transcript.language) res.set('Content-Language', transcript.language);
@@ -212,7 +238,7 @@ router.get('/jobs/:jobId/transcript', async (req, res) => {
 });
 
 // Lecture tools: grounded chat and practice questions over the saved transcript.
-const requireTools=(req,res,next)=>tools.enabled()?next():res.status(503).json({error:'Lecture tools are not enabled on this server yet'});
+const requireTools=(req,res,next)=>req.betaParticipant||tools.enabled()?next():res.status(503).json({error:'Lecture tools are not enabled on this server yet'});
 const withTranscript=async(req,res)=>{
   const transcript=await library.loadAnyTranscript(req.lectureJobId,{user:req.user});
   if(!transcript||transcript.trim().length<100) { res.status(409).json({error:'The transcript is not ready yet. Wait for the lecture to finish.'}); return null; }
@@ -220,19 +246,21 @@ const withTranscript=async(req,res)=>{
   return {transcript,title:jobTitle(job)};
 };
 const toolError=(req,res,error)=>{
+  if(req.betaParticipant) return betaTools.sendError(res,error);
   if(isChatbotFailure(error)) return sendFailure(req,res,error);
   if(error.statusCode&&error.statusCode<500) return res.status(error.statusCode).json({error:error.message});
   console.error('Lecture tool failed:',error.code||error.name);
   return res.status(error.name==='AbortError'||error.name==='TimeoutError'?504:503).json({error:'The lecture assistant is temporarily unavailable. Please try again.'});
 };
 router.get('/jobs/:jobId/chat',requireTools,async(req,res)=>{
-  try { res.json({messages:await store.getHistory(req.user,chatSession(req.lectureJobId))}); }
+  try { res.json({messages:req.betaParticipant?await betaTools.history(req):await store.getHistory(req.user,chatSession(req.lectureJobId))}); }
   catch(error) { toolError(req,res,error); }
 });
 router.post('/jobs/:jobId/chat',requireTools,aiLimiter,async(req,res)=>{
   try {
     object(req.body);
     const question=text(req.body.question,'Question',{max:2000});
+    if(req.betaParticipant) return betaTools.send(res,await betaTools.execute(req,'lecture_message',{question}));
     const material=await withTranscript(req,res);
     if(!material)return;
     const history=await store.getHistory(req.user,chatSession(req.lectureJobId));
@@ -247,7 +275,7 @@ router.delete('/jobs/:jobId/chat',requireTools,async(req,res)=>{
   catch(error) { toolError(req,res,error); }
 });
 router.get('/jobs/:jobId/quizzes',requireTools,async(req,res)=>{
-  try { res.json({quizzes:await cache.listQuizzes(req.user,req.lectureJobId)}); }
+  try { res.json({quizzes:req.betaParticipant?await betaTools.quizzes(req):await cache.listQuizzes(req.user,req.lectureJobId)}); }
   catch(error) { toolError(req,res,error); }
 });
 router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
@@ -255,6 +283,7 @@ router.post('/jobs/:jobId/quizzes',requireTools,aiLimiter,async(req,res)=>{
     object(req.body);
     const wanted=tools.counts(req.body);
     const language=req.body.language===undefined?'auto':choice(req.body.language,'language',['auto','ar','en']);
+    if(req.betaParticipant) return betaTools.send(res,await betaTools.execute(req,'lecture_quiz',{wanted,language}));
     const material=await withTranscript(req,res);
     if(!material)return;
     const questions=await tools.generateQuestions({...material,wanted,language,request:req});

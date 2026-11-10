@@ -6,6 +6,7 @@ const { readMultipart } = require('../lib/multipart');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const {providerHeaders}=require('../lib/providerAuth');
 const { parseQuizText } = require('../lectureTools/quizText');
+const betaGenerator = require('../beta/questionGenerator');
 const router = express.Router();
 const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://edufusion-quiz-generator.onrender.com').replace(/\/+$/,'');
 const MAX_UPLOAD_BYTES=4*1024*1024;
@@ -43,11 +44,27 @@ const practiceQuiz=(text,body)=>{
 router.post('/generate',aiLimiter,learnerBudget('upload'),async(req,res)=>{
   try {
     const body=await readForm(req);
-    const response=await requestUpstream(req,`${BASE}/generate`,{method:'POST',body,headers:providerHeaders('quiz',req.user)},{timeoutMs:170000});
-    const data=await readJson(response);
-    if(response.ok && data?.success===true) data.quiz=practiceQuiz(data.questions,body);
-    res.status(upstreamStatus(response.status)).json(data);
-  } catch(error) { sendError(res,error,error.statusCode===413?'Upload exceeds 4 MB':'Question generation is temporarily unavailable'); }
+    const headers = providerHeaders('quiz',req.user);
+    const runProvider = async () => {
+      // A beta dispatch continues to a durable result even if the browser leaves.
+      const response = await requestUpstream(req.betaParticipant ? null : req, `${BASE}/generate`,
+        { method: 'POST', body, headers }, { timeoutMs: 170000, retries: 0,
+          ...(req.betaParticipant ? { maxBytes: 256 * 1024 } : {}) });
+      const data = await readJson(response);
+      if (response.ok && data?.success === true) data.quiz = practiceQuiz(data.questions,body);
+      if (req.betaParticipant) {
+        if (!response.ok || data?.success !== true || !data.quiz?.questions?.length) throw new Error('Invalid beta generation result');
+        return { status: response.status, body: { success: true, questions: data.questions,
+          filename: body.get('file').name, quiz: data.quiz, message: 'Questions generated successfully.' } };
+      }
+      return { status: upstreamStatus(response.status), body: data };
+    };
+    const result = req.betaParticipant ? await betaGenerator.generate(req, body, runProvider) : await runProvider();
+    res.status(result.status).json(result.body);
+  } catch(error) {
+    if (req.betaParticipant && error.code?.startsWith('beta_')) return betaGenerator.sendError(res,error);
+    sendError(res,error,error.statusCode===413?'Upload exceeds 4 MB':'Question generation is temporarily unavailable');
+  }
 });
 module.exports=router;
 module.exports.readForm=readForm;

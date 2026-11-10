@@ -1,0 +1,49 @@
+import {useEffect,useId,useState} from 'react';
+import {useLanguage,useT} from '../../i18n';
+import {betaRead} from '../../services/betaClient';
+import {useBeta} from './BetaContext';
+import {BetaFrame} from './BetaSummary';
+import {Panel,Field,Counts,LanguageField,Result,Submit,isResume,fieldClass,validCounts,useBetaAction,BetaOperations,messageKey} from './BetaOperations';
+export function BetaQuestionPage() {
+  const t=useT(),{lang}=useLanguage();const [file,setFile]=useState(null),[counts,setCounts]=useState({mcq:3,tf:0,essay:0}),[language,setLanguage]=useState(lang),[difficulty,setDifficulty]=useState('medium');
+  const action=useBetaAction('question_generator');
+  const fileHintId=useId(),validFile=Boolean(file&&file.size>0&&file.size<=4*1024*1024&&/\.(pdf|docx|txt|pptx)$/i.test(file.name));
+  return <BetaFrame title={t('bc.feature.document_generation')}><Panel title={t('bc.generate')}>
+    <form className="space-y-4" onSubmit={async e=>{e.preventDefault();if(!validFile||!validCounts(counts))return;const body=new FormData();body.append('file',file);for(const type of ['mcq','tf','essay'])body.append('num_'+type,String(counts[type]));body.append('difficulty',difficulty);body.append('language',language);await action.execute('/question-generator/generate',body,{resume:isResume(e)});}}>
+      <Field label={t('bc.file')}><input className={fieldClass} type="file" accept=".pdf,.docx,.txt,.pptx" aria-describedby={fileHintId} aria-invalid={file&&!validFile?true:undefined} required onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
+      <p id={fileHintId} className="text-sm text-muted" role={file&&!validFile?'alert':undefined}>{t('bc.questionFileHint')}</p>
+      <Counts value={counts} onChange={setCounts}/><LanguageField value={language} onChange={setLanguage}/>
+      <Field label={t('quiz.difficulty')}><select className={fieldClass} value={difficulty} onChange={e=>setDifficulty(e.target.value)}>{['easy','medium','hard'].map(value=><option key={value} value={value}>{t('quiz.difficulty.'+value)}</option>)}</select></Field>
+      <Submit tool="question_generator" action={action} invalid={!validFile||!validCounts(counts)} label={t('bc.generate')}/>
+    </form>{action.feedback}<Result body={action.result}/>
+  </Panel><BetaOperations feature="document_generation"/></BetaFrame>;
+}
+export function BetaChatPage() {
+  const beta=useBeta(),t=useT();const [mode,setMode]=useState('general'),[question,setQuestion]=useState(''),[documents,setDocuments]=useState([]),[document,setDocument]=useState(''),[messages,setMessages]=useState([]),[file,setFile]=useState(null),[readError,setReadError]=useState('');
+  const slot=mode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
+  // A stable owned conversation handle. The backend derives the canonical
+  // conversation UUID from this handle and the authenticated account.
+  const conversation='private-beta';
+  const load=async()=>{setReadError('');try{const [history,docs]=await Promise.all([betaRead.history(conversation),betaRead.documents()]);setMessages(history.data.messages||[]);setDocuments(docs.data.documents||[]);}catch(error){setReadError(messageKey(error));}};
+  useEffect(()=>{let active=true;Promise.all([betaRead.history(conversation),betaRead.documents()]).then(([history,docs])=>{if(active){setMessages(history.data.messages||[]);setDocuments(docs.data.documents||[]);}}).catch(error=>{if(active)setReadError(messageKey(error));});return()=>{active=false;};},[]);
+  return <BetaFrame title={t('bc.general')}>
+    <div className="grid gap-5 lg:grid-cols-2"><Panel title={t('bc.history')}>
+      <button type="button" className="button-outline" onClick={load}>{t('bc.refresh')}</button>{readError&&<p role="alert">{t(readError)}</p>}
+      {!messages.length&&<p>{t('bc.noHistory')}</p>}{messages.map((m,i)=><p key={m.id||i} dir="auto" className="whitespace-pre-wrap break-words border-b border-border pb-2">{m.content}</p>)}
+      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode,document_ids:mode==='documents'?[document]:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
+        <Field label={t('bc.status')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents">{t('bc.documents')}</option></select></Field>
+        {mode==='documents'&&<Field label={t('bc.chooseDoc')}><select className={fieldClass} required value={document} onChange={e=>setDocument(e.target.value)}><option value="">{'\u2014'}</option>{documents.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></Field>}
+        <Field label={t('bc.question')}><textarea className={fieldClass} dir="auto" value={question} maxLength={2000} required onChange={e=>setQuestion(e.target.value)}/></Field>
+        <Submit tool={slot} action={action} invalid={!question.trim()||mode==='documents'&&!document} label={t('bc.send')}/>
+      </form>{action.feedback}<Result body={action.result}/>
+    </Panel><Panel title={t('bc.feature.document_ingest')}>
+      <ul className="space-y-2">{documents.map(d=><li className="break-words" key={d.id}>{d.title}</li>)}</ul>
+      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(file){await ingest.execute('/chatbot/documents?filename='+encodeURIComponent(file.name),file,{resume:isResume(e),headers:{'Content-Type':'application/octet-stream'}});await load();}}}>
+        <Field label={t('bc.file')}><input type="file" className={fieldClass} required accept=".pdf,.txt,.doc,.docx" onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
+        <Submit tool="document_ingest" action={ingest} invalid={!file} label={t('bc.upload')}/>
+      </form>
+      {beta.data?.lecture_source?.status==='committed'&&<button type="button" className="button-outline" disabled={ingest.busy||!beta.can('document_ingest')} onClick={async()=>{await ingest.execute('/chatbot/documents/from-lecture/'+encodeURIComponent(beta.data.lecture_source.job_id),{});await load();}}>{t('bc.import')}</button>}
+      {ingest.feedback}
+    </Panel></div><BetaOperations/>
+  </BetaFrame>;
+}

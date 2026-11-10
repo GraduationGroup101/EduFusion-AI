@@ -1,0 +1,16 @@
+import {act,render,screen} from '@testing-library/react';
+import {beforeEach,afterEach,expect,it,vi} from 'vitest';
+import {BetaProvider,useBeta} from '../components/beta/BetaContext';
+import {useAuth} from '../context/AuthContext';
+import {betaRead,journal} from '../services/betaClient';
+vi.mock('../context/AuthContext',()=>({useAuth:vi.fn()}));
+vi.mock('../services/betaClient',()=>({betaRead:{me:vi.fn(),operations:vi.fn()},journal:{list:vi.fn()}}));
+const client={server_now:'2026-11-09T10:00:00Z',expires_at:'2026-11-09T10:00:03Z',tools:{general_chat:{feature:'general_message',new_work_enabled:true}},allowances:[{feature:'general_message',remaining:15}]};
+function Probe(){const beta=useBeta();return <><output data-testid="admission">{beta?.can('general_chat')?'open':'closed'}</output><output data-testid="expired">{String(beta?.expired)}</output><output data-testid="storage">{String(beta?.storageError)}</output><output data-testid="records">{beta?.data?.allowances.length}</output></>;}
+beforeEach(()=>{vi.useFakeTimers();useAuth.mockReturnValue({user:{id:7,role:'learner',beta_participant_id:'participant'}});betaRead.me.mockResolvedValue({data:{client}});betaRead.operations.mockResolvedValue({data:{operations:[],preparation:[],next_cursor:null}});journal.list.mockResolvedValue([]);});
+afterEach(()=>vi.useRealTimers());
+const mount=async()=>{render(<BetaProvider><Probe/></BetaProvider>);await act(async()=>{});};
+it('closes paid buttons on the server-derived trial deadline without a new request',async()=>{await mount();expect(screen.getByTestId('admission')).toHaveTextContent('open');act(()=>vi.advanceTimersByTime(4000));expect(screen.getByTestId('admission')).toHaveTextContent('closed');expect(screen.getByTestId('expired')).toHaveTextContent('true');expect(betaRead.me).toHaveBeenCalledTimes(1);expect(screen.getByTestId('records')).toHaveTextContent('1');});
+it('requires complete operation pagination before new work',async()=>{betaRead.operations.mockResolvedValue({data:{operations:[],preparation:[],next_cursor:'next'}});await mount();expect(screen.getByTestId('admission')).toHaveTextContent('closed');});
+it('blocks a shared feature while another surface has uncertain work',async()=>{betaRead.operations.mockResolvedValue({data:{operations:[{feature:'general_message',status:'uncertain'}],preparation:[],next_cursor:null}});await mount();expect(screen.getByTestId('admission')).toHaveTextContent('closed');});
+it('fails closed on journal failure while preserving the server read model',async()=>{journal.list.mockRejectedValue(new Error('storage unavailable'));await mount();expect(screen.getByTestId('admission')).toHaveTextContent('closed');expect(screen.getByTestId('storage')).toHaveTextContent('true');expect(screen.getByTestId('records')).toHaveTextContent('1');});

@@ -12,6 +12,7 @@ const {toGuestHistory}=require('../lib/chatScope');
 const {providerHeaders}=require('../lib/providerAuth');
 const identity = require('../lib/chatbotIdentity');
 const { failure, requestId, sendFailure, upstreamFailure } = require('../lib/chatbotErrors');
+const betaChatbot = require('../beta/chatbot');
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -25,6 +26,9 @@ router.use((req, res, next) => {
   const timer = setTimeout(() => {
     req.chatbotTimedOut = true;
     controller.abort();
+    if (req.betaParticipant) return betaChatbot.send(res, { status: 202, body: {
+      code: 'beta_operation_pending', ...(req.betaOperationId ? { operation_id: req.betaOperationId } : {}),
+    } });
     sendFailure(req, res, failure('request_timeout'));
   }, budget);
   timer.unref?.();
@@ -71,6 +75,10 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
     if (!trimmedQuestion) {
       throw failure('invalid_request');
     }
+
+    if (req.betaParticipant) return betaChatbot.send(res, await betaChatbot.chat(req, {
+      question: trimmedQuestion, sessionId, conversation: getConversationId(req.user, sessionId),
+    }));
 
     const history = await getHistory(req.user, sessionId);
     assertActive(req);
@@ -128,6 +136,7 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
       session_id: sessionId,
     });
   } catch (err) {
+    if (req.betaParticipant) return betaChatbot.sendError(req, res, err);
     return sendFailure(req, res, err);
   }
 });
@@ -194,7 +203,10 @@ const requireCanonical = (req, res, next) => identity.enabled()
   ? next() : res.status(503).json({ error: 'Personal documents are unavailable' });
 const documentRoute = handler => async (req, res) => {
   try { await handler(req, res); }
-  catch (err) { sendFailure(req, res, err); }
+  catch (err) {
+    if (req.betaParticipant) return betaChatbot.sendError(req, res, err);
+    sendFailure(req, res, err);
+  }
 };
 router.get('/documents', authenticate, requireCanonical, documentRoute(async (req, res) => {
   res.json(await identity.request(req, '/api/documents'));
@@ -246,6 +258,7 @@ router.post('/documents', authenticate, requireCanonical, aiLimiter, uploadBudge
     const filename = req.query.filename;
     if (typeof filename !== 'string' || !filename || filename.length > 200 || /[/\\\\\r\n\0]/.test(filename) || !Buffer.isBuffer(req.body))
       return res.status(400).json({ error: 'A plain filename and binary file are required' });
+    if (req.betaParticipant) return betaChatbot.send(res, await betaChatbot.ingest(req, filename, req.body));
     res.status(201).json(await identity.request(req, `/api/documents?filename=${encodeURIComponent(filename)}`, {
       method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: req.body,
     }));
@@ -267,6 +280,7 @@ router.post('/documents/from-lecture/:jobId', authenticate, requireCanonical, ai
   if (!transcript?.content) return res.status(409).json({ error: 'No saved transcript available' });
   const body = Buffer.from(transcript.content, 'utf8');
   if (body.length > 2 * 1024 * 1024) return res.status(413).json({ error: 'Transcript too large' });
+  if (req.betaParticipant) return betaChatbot.send(res, await betaChatbot.ingest(req, `lecture-${jobId}.txt`, body));
   res.status(201).json(await identity.request(req, `/api/documents?filename=${encodeURIComponent(`lecture-${jobId}.txt`)}`, {
     method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body,
   }));

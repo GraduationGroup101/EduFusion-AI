@@ -17,9 +17,22 @@ class BackendMigrationTests(unittest.TestCase):
         if not directory.exists():
             self.skipTest('review package has no application source')
         files = {p.name: p.read_bytes().replace(b'\r\n', b'\n') for p in directory.glob('*.sql')}
-        self.assertEqual(set(files), set(migrations.APPROVED))
-        self.assertEqual(migrations.validate_migrations(files, []), sorted(files))
-        self.assertEqual(migrations.validate_migrations(files, list(files)), [])
+        # Phase 1 adds source SQL for review while controller approval stays
+        # closed. Check every reviewed digest and the explicit pending gate.
+        self.assertEqual(set(files), set(migrations.APPROVED) | {
+            '022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql',
+            '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql', '027_beta_lecture_tool_source.sql',
+            '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql'})
+        reviewed = {name: files[name] for name in migrations.APPROVED}
+        self.assertEqual(migrations.validate_migrations(reviewed, []), sorted(reviewed))
+        self.assertEqual(migrations.validate_migrations(reviewed, list(reviewed)), [])
+        with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
+            migrations.validate_migrations(files, list(reviewed))
+        for pending in ('022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql',
+                        '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql', '027_beta_lecture_tool_source.sql',
+                        '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql'):
+            with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
+                migrations.validate_migrations({**reviewed, pending: files[pending]}, list(reviewed))
 
     def test_unknown_modified_or_removed_migrations_fail_closed(self):
         body = b'CREATE TABLE synthetic(id INT);'

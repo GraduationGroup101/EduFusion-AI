@@ -1,4 +1,4 @@
-import api from './api';
+import api,{getSessionUser} from './api';
 const base=import.meta.env.VITE_ORAL_EXAM_API_URL;
 const options=base?{baseURL:base}:{};
 export const oralExamService={
@@ -15,7 +15,7 @@ export const oralExamService={
   extract:(file,{signal,onUploadProgress}={})=>{const form=new FormData();form.append('file',file);return api.post('/oral-exam/materials/extract',form,{...options,signal,onUploadProgress,timeout:120000});},
 };
 export function socketUrl() {
-  const url=new URL((base||import.meta.env.VITE_API_URL||'/api').replace(/\/$/,'')+'/oral-exam/realtime',window.location.origin);
+  const url=new URL((getSessionUser()?.beta_participant_id?'/api':base||import.meta.env.VITE_API_URL||'/api').replace(/\/$/,'')+'/oral-exam/realtime',window.location.origin);
   url.protocol=url.protocol==='https:'?'wss:':'ws:';
   return url.href;
 }

@@ -154,9 +154,15 @@ const signupRoutes = require('./authSignup');
 const { pinSignupEnabled } = signupRoutes;
 const signupOpen = () => pinSignupEnabled();
 
-router.get('/providers', (_req, res) => {
-  const google = googleConfig();
-  res.json({ google: google.enabled, google_signup: google.signupEnabled, pin_signup: pinSignupEnabled() });
+router.get('/providers', async (_req, res) => {
+  try {
+    const google = googleConfig();
+    const invitationRequired = await require('../beta/invitations').invitationRequired();
+    res.json({ google: google.enabled, google_signup: google.signupEnabled && !invitationRequired, pin_signup: pinSignupEnabled() });
+  } catch (error) {
+    logAccountError('auth_providers', error);
+    res.status(503).json({ code: 'unavailable', error: 'Account service is temporarily unavailable' });
+  }
 });
 
 router.get('/registration-courses', async (_req, res) => {
@@ -176,8 +182,13 @@ router.use('/google', require('./authGoogle'));
 
 router.get('/me', authenticate, async (req, res) => {
   try {
+    // Deployments approved only through 021 must retain ordinary login. A
+    // missing optional schema differs from an outage, which still propagates.
+    const betaInstalled=req.user.role==='learner'&&(await require('../db').readQuery("SELECT to_regclass('public.beta_participants') AS installed")).rows[0]?.installed;
+    const betaParticipant=betaInstalled?await require('../beta/store').findParticipant(req.user):null;
     res.json({
       user: publicUser(req.user),
+      ...(betaParticipant?{beta_participant:{id:betaParticipant.id}}:{}),
       session: {
         id: req.authSession.id,
         auth_method: req.authSession.auth_method,
