@@ -20,7 +20,7 @@ async function mock(context,{lang='en',blocked=false,source=false,admin=false}={
   else if(path.startsWith('/beta/operations/')){body=state.record?.status==='completed'?{answer:'Saved owned answer'}:{code:'beta_operation_pending'};status=state.record?.status==='completed'?200:202;}
   else if(req.method()==='POST'){state.posts.push({path,key:req.headers()['idempotency-key'],body:req.postData()});state.record={...operation};state.recordOwner=req.headers()['x-beta-participant'];body={operation_id:operation.id};status=202;}
   else if(path==='/chatbot/documents')body={documents:[{id:'owned-document',title:'Owned notes'}]};
-  else if(path.startsWith('/chatbot/history/'))body={messages:[{id:'saved-answer',content:'Saved owned answer'}]};
+  else if(path.startsWith('/chatbot/history/'))body={messages:[{id:'saved-answer',content:state.historyText?.(state.identity.id)||'Saved owned answer'}]};
   else if(path.endsWith('/transcript'))return route.fulfill({status:200,contentType:'text/plain',body:'Saved owned transcript'});
   else if(path.endsWith('/chat'))body={messages:[{id:'saved-lecture',content:'Saved lecture answer'}]};
   else if(path.endsWith('/quizzes'))body={quizzes:[]};
@@ -31,7 +31,10 @@ async function mock(context,{lang='en',blocked=false,source=false,admin=false}={
   else if(path==='/admin/beta-client/spend')body={ceiling_micro_usd:50000000,accounted_micro_usd:5000000,reported_micro_usd:200000,remaining_micro_usd:45000000,cohort_limit:5,launch_ready:false};
   else if(path.startsWith('/admin/beta-client/'))body={items:[],next_cursor:null};
   else if(path==='/beta/campaign')body={campaigns:[],enabled:false};
-  return route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
+  // Snapshot before a synthetic delayed response so an account change cannot
+  // silently turn the old request into the new account's fixture response.
+  const serialized=JSON.stringify(body),override=await state.holdResponse?.({path,request:req,identity:state.identity.id});
+  return route.fulfill({status:override?.status??status,contentType:'application/json',body:override?JSON.stringify(override.body):serialized});
  });return state;
 }
 test('refresh and concurrent tabs recover the same intent without a second POST',async({context,page})=>{
@@ -41,6 +44,45 @@ test('refresh and concurrent tabs recover the same intent without a second POST'
  await page.reload();await expect(page.locator('.beta-workspace')).toBeVisible();await page.getByRole('button',{name:clientEn['bc.recover'],exact:true}).first().click();expect(state.posts).toHaveLength(1);
  state.record.status='completed';await page.getByRole('button',{name:clientEn['bc.refresh'],exact:true}).first().click();await page.getByRole('button',{name:'Open saved result',exact:true}).click();await expect(page.getByText('Saved owned answer').last()).toBeVisible();expect(state.posts).toHaveLength(1);
  const saved=await page.evaluate(async()=>{const {journal}=await import('/src/services/betaClient.js');return journal.list();});expect(JSON.stringify(saved)).not.toContain('question');expect(JSON.stringify(saved)).not.toContain('Saved owned answer');
+});
+
+const gate=()=>{let release;const promise=new Promise(resolve=>{release=resolve;});return {promise,release};};
+const currentAccount=page=>page.evaluate(async()=>(await import('/src/services/api.js')).getSessionUser()?.id);
+async function announceAccount(state,sender,pages,id){
+ state.identity={id,participant:'participant-'+id};
+ await sender.evaluate(()=>{const channel=new BroadcastChannel('edufusion-auth');channel.postMessage({type:'login'});channel.close();});
+ for(const view of pages)await expect.poll(()=>currentAccount(view)).toBe(id);
+}
+test('a delayed shared Beta 401 cannot clear or redirect a new account verified through cross-tab AuthContext',async({context,page})=>{
+ const state=await mock(context);state.historyText=id=>'Owned history '+id;await page.goto('/dashboard/chatbot');await expect(page.getByLabel(clientEn['bc.question'],{exact:true})).toBeVisible();
+ const second=await context.newPage();await second.goto('/dashboard/chatbot');await expect.poll(()=>currentAccount(second)).toBe(7);
+ const held=gate();let received=false;state.holdResponse=async({path})=>{if(path==='/beta/session-isolation-probe'){received=true;await held.promise;return {status:401,body:{code:'unauthenticated'}};}};
+ await page.evaluate(async()=>{const {betaGet}=await import('/src/services/betaClient.js');window.__s01=betaGet('/beta/session-isolation-probe').then(()=>({accepted:true}),error=>({code:error.code}));});
+ await expect.poll(()=>received).toBe(true);await announceAccount(state,second,[page,second],8);held.release();
+ expect(await page.evaluate(()=>window.__s01)).toEqual({code:'beta_identity_changed'});
+ await expect.poll(()=>currentAccount(page)).toBe(8);await expect(page).toHaveURL(/\/dashboard\/chatbot/);await expect(page.getByLabel(clientEn['bc.question'],{exact:true})).toBeVisible();
+ await expect(page.getByText('Owned history 8',{exact:true})).toBeVisible();await expect(page.getByText('Owned history 7',{exact:true})).toHaveCount(0);
+ expect(state.posts).toHaveLength(0);expect(await page.evaluate(()=>sessionStorage.getItem('edufusion:returnTo'))).toBeNull();
+});
+test('rapid cross-tab A B A switches discard a paid success; refresh recovers the original key without another POST',async({context,page})=>{
+ const state=await mock(context);state.historyText=id=>'Owned history '+id;await page.goto('/dashboard/chatbot');await expect(page.getByLabel(clientEn['bc.question'],{exact:true})).toBeVisible();
+ const second=await context.newPage();await second.goto('/dashboard/chatbot');await expect.poll(()=>currentAccount(second)).toBe(7);
+ const held=gate();state.holdResponse=async({path})=>{
+  if(path==='/auth/me')await new Promise(resolve=>setTimeout(resolve,50));
+  if(path==='/chatbot/chat'){await held.promise;return {status:200,body:{operation_id:operation.id,answer:'STALE_PAID_RESPONSE'}};}
+ };
+ await page.getByLabel(clientEn['bc.question'],{exact:true}).fill('Synthetic delayed question');await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();
+ await expect.poll(()=>state.posts.length).toBe(1);
+ const readJournal=()=>page.evaluate(async()=>(await import('/src/services/betaJournal.js')).readIntent('learner:7:participant-7','general_chat'));
+ const original=await readJournal();expect(original.state).toBe('submitting');
+ for(const id of [8,7,8,7]){await announceAccount(state,second,[page,second],id);await expect(page.getByText('Owned history '+id,{exact:true})).toBeVisible();await expect(page.getByText('Owned history '+(id===7?8:7),{exact:true})).toHaveCount(0);}
+ const delivered=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/chatbot/chat');
+ held.release();await (await delivered).finished();
+ expect(await readJournal()).toEqual(original);await expect(page.getByText('STALE_PAID_RESPONSE',{exact:true})).toHaveCount(0);
+ await page.reload();await expect(page.getByLabel(clientEn['bc.question'],{exact:true})).toBeVisible();expect(await readJournal()).toEqual(original);
+ state.record.status='completed';await page.getByRole('button',{name:clientEn['bc.recover'],exact:true}).last().click();
+ await expect.poll(async()=>(await readJournal()).state).toBe('completed');expect((await readJournal()).key).toBe(original.key);expect(state.posts).toHaveLength(1);
+ expect(state.posts[0].key).toBe(original.key);await expect(page.getByText('STALE_PAID_RESPONSE',{exact:true})).toHaveCount(0);
 });
 test('refresh and account switching preserve the original account operation key',async({context,page})=>{
  const state=await mock(context);await page.goto('/dashboard/chatbot');await page.getByLabel(clientEn['bc.question']).fill('Synthetic question');await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();await expect.poll(()=>state.posts.length).toBe(1);

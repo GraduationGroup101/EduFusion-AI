@@ -14,39 +14,46 @@ function database() {
   });
   return opening;
 }
-async function transaction(scope,slot,mutate) {
+async function transaction(scope,slot,mutate,guard) {
+  guard?.assert();
   const db=await database();
+  guard?.assert();
   return new Promise((resolve,reject)=>{
     let result;
+    let failure;
     let tx;
     try{tx=db.transaction('intents','readwrite',{durability:'strict'});}catch{reject(journalError('beta_storage_unavailable'));return;}
+    // Keep the revision out of durable keys. Abort an active write if identity
+    // changes between checking the response and IndexedDB committing it.
+    const abort=error=>{failure=error;try{tx.abort();}catch{/* A completed commit cannot be undone. */}};
+    const unsubscribe=guard?.subscribe(()=>{try{guard.assert();}catch(error){abort(error);}});
     const store=tx.objectStore('intents'),request=store.get(scope+'|'+slot);
-    request.onsuccess=()=>{try{result=mutate(request.result,store);}catch(error){result={error};tx.abort();}};
-    tx.oncomplete=()=>resolve(result);
-    tx.onerror=tx.onabort=()=>reject(result?.error||journalError('beta_storage_unavailable'));
+    request.onsuccess=()=>{try{guard?.assert();result=mutate(request.result,store);}catch(error){abort(error);}};
+    tx.oncomplete=()=>{unsubscribe?.();try{guard?.assert();resolve(result);}catch(error){reject(error);}};
+    tx.onerror=tx.onabort=()=>{unsubscribe?.();reject(failure||journalError('beta_storage_unavailable'));};
   });
 }
-export const claimIntent=(scope,slot,fingerprint,expectedKey=null)=>transaction(scope,slot,(previous,store)=>{
+export const claimIntent=(scope,slot,fingerprint,expectedKey=null,guard)=>transaction(scope,slot,(previous,store)=>{
   if(expectedKey&&previous?.key!==expectedKey)throw journalError('beta_recovery_required');
   if(previous&&(previous.fingerprint===fingerprint||!terminal.has(previous.state)))return {record:previous,created:false};
   const record={id:scope+'|'+slot,scope,slot,fingerprint,key:crypto.randomUUID(),state:'submitting',created_at:new Date().toISOString()};
   store.put(record);return {record,created:true};
-});
-export const updateIntent=(scope,slot,key,patch)=>transaction(scope,slot,(previous,store)=>{
+},guard);
+export const updateIntent=(scope,slot,key,patch,guard)=>transaction(scope,slot,(previous,store)=>{
   if(!previous||previous.key!==key)throw journalError('beta_identity_changed');
   // Explicit allowlist prevents accidental persistence of response/prompt bodies.
   const safe=Object.fromEntries(['state','operation_id','error_code'].filter(k=>Object.hasOwn(patch,k)).map(k=>[k,patch[k]]));
   const record={...previous,...safe};store.put(record);return record;
-});
-export const readIntent=(scope,slot)=>transaction(scope,slot,previous=>previous||null);
-export const newIntent=(scope,slot)=>transaction(scope,slot,(previous,store)=>{
+},guard);
+export const readIntent=(scope,slot,guard)=>transaction(scope,slot,previous=>previous||null,guard);
+export const newIntent=(scope,slot,guard)=>transaction(scope,slot,(previous,store)=>{
   if(previous&&!terminal.has(previous.state))throw journalError('beta_recovery_required');
   store.delete(scope+'|'+slot);
-});
-export async function localIntents(scope) {
-  const db=await database();return new Promise((resolve,reject)=>{
+},guard);
+export async function localIntents(scope,guard) {
+  guard?.assert();const db=await database();guard?.assert();return new Promise((resolve,reject)=>{
     const tx=db.transaction('intents','readonly'),r=tx.objectStore('intents').getAll();
-    r.onsuccess=()=>resolve(r.result.filter(row=>row.scope===scope));r.onerror=()=>reject(journalError('beta_storage_unavailable'));
+    r.onsuccess=()=>{try{guard?.assert();resolve(r.result.filter(row=>row.scope===scope));}catch(error){reject(error);}};r.onerror=()=>reject(journalError('beta_storage_unavailable'));
   });
 }
 export async function fingerprint(body) {

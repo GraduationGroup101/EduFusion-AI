@@ -68,3 +68,12 @@ it('a stale feedback 401 cannot clear or redirect a new session, including a swi
   expect(getSessionUser().id).toBe(7);expect(replace).not.toHaveBeenCalled();expect(peekReturnTo()).toBeNull();
  }finally{Object.defineProperty(window,'location',{configurable:true,value:original});api.defaults.adapter=adapter;warn.mockRestore();setSessionUser(null);}
 });
+it('rejects an explicitly stale revision before the adapter without affecting the current session',async()=>{
+ const adapter=api.defaults.adapter,send=vi.fn(),warn=vi.spyOn(console,'warn').mockImplementation(()=>{});
+ try{
+  setSessionUser({id:7,role:'learner',beta_participant_id:'participant-7'});const revision=getSessionRevision();
+  setSessionUser(null);setSessionUser({id:7,role:'learner',beta_participant_id:'participant-7'});api.defaults.adapter=send;
+  await expect(api.post('/oral-exam/sessions/owned/start',{}, {sessionRevision:revision})).rejects.toMatchObject({code:'beta_identity_changed'});
+  expect(send).not.toHaveBeenCalled();expect(getSessionUser().id).toBe(7);
+ }finally{api.defaults.adapter=adapter;warn.mockRestore();setSessionUser(null);}
+});

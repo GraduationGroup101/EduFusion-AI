@@ -29,6 +29,17 @@ export const getSessionUser = () => sessionUser;
 // An in-memory fence, never part of durable operation/request identities.
 export const getSessionRevision = () => sessionRevision;
 export const subscribeSessionIdentity = notify => { identityListeners.add(notify); return () => identityListeners.delete(notify); };
+export const isSessionRevisionCurrent = revision => revision === getSessionRevision();
+
+// Only explicitly fenced requests participate. Legacy requests keep their
+// existing authentication behavior. A queued old request cannot dispatch under
+// a newer cookie merely because its original account later signs in again.
+api.interceptors.request.use(config => {
+  if (!isSessionRevisionCurrent(config.sessionRevision)) {
+    throw Object.assign(new Error('beta_identity_changed'), {code:'beta_identity_changed',config});
+  }
+  return config;
+}, error => { throw error; }, {synchronous:true,runWhen:config => config.sessionRevision !== undefined});
 
 const removeMatching = (storage, test) => {
   try {
@@ -67,7 +78,7 @@ api.interceptors.response.use(
     reportApiFailure(error);
     // `skipAuthRedirect` lets the caller (session bootstrap, the login form)
     // handle a 401 itself rather than triggering a full-page bounce.
-    const staleIdentity = error.config?.sessionRevision !== undefined && error.config.sessionRevision !== getSessionRevision();
+    const staleIdentity = error.config?.sessionRevision !== undefined && !isSessionRevisionCurrent(error.config.sessionRevision);
     if (error.response?.status === 401 && !error.config?.skipAuthRedirect && !staleIdentity) {
       clearSession();
       if (!PUBLIC_PATHS.includes(window.location.pathname)) {
