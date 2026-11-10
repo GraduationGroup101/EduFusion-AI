@@ -4,10 +4,11 @@ const {authenticate}=require('../middleware/auth');
 const {findParticipant}=require('../beta/store');
 const {PostgresRateLimitStore}=require('../lib/rateLimitStore');
 const feedback=require('../beta/feedback');
+const consent=require('../beta/feedbackConsent');
 const router=express.Router();
 const wrap=work=>async(req,res,next)=>{try{await work(req,res,next);}catch(error){
   const code=error.name==='ZodError'?'beta_feedback_invalid_input':/^beta_feedback_[a-z_]+$/.test(error.message)?error.message:error.code;
-  const statuses={beta_feedback_invalid_input:400,beta_feedback_forbidden:403,beta_feedback_not_found:404,beta_feedback_closed:403,beta_feedback_already_submitted:409,beta_feedback_idempotency_conflict:409,beta_feedback_retention_unavailable:503};
+  const statuses={beta_feedback_invalid_input:400,beta_feedback_forbidden:403,beta_feedback_not_found:404,beta_feedback_closed:403,beta_feedback_already_submitted:409,beta_feedback_idempotency_conflict:409,beta_feedback_retention_unavailable:503,beta_feedback_processing_closed:403,beta_feedback_consent_stale:409,beta_feedback_content_unavailable:409};
   res.status(statuses[code]||503).json({code:statuses[code]?code:'beta_feedback_unavailable'});
 }};
 router.use(authenticate,wrap(async(req,res,next)=>{req.feedbackParticipant=await findParticipant(req.user);if(!req.feedbackParticipant)return res.status(403).json({code:'beta_feedback_forbidden'});next();}));
@@ -15,6 +16,11 @@ const limiter=(prefix,limit)=>rateLimit({windowMs:3600000,limit,keyGenerator:req
 router.use(limiter('beta-feedback-read',180));
 router.get('/status',wrap(async(req,res)=>res.json(await feedback.status(req))));
 router.use(wrap(async(_req,res,next)=>{if(!await feedback.installed())return res.status(503).json({code:'beta_feedback_unavailable'});next();}));
+router.get('/consent/status',wrap(async(req,res)=>res.json(await consent.status(req))));
+router.get('/consent/requests/:key',wrap(async(req,res)=>res.json(await feedback.command(req,'consent_request',{key:feedback.uuid.parse(req.params.key)}))));
+router.post('/consent/offer',limiter('beta-feedback-consent-offer',20),wrap(async(req,res)=>res.json(await consent.offer(req))));
+router.post('/consent/choice',limiter('beta-feedback-consent-write',20),wrap(async(req,res)=>res.json(await consent.decide(req))));
+router.post('/consent/withdraw',limiter('beta-feedback-consent-withdraw',20),wrap(async(req,res)=>res.json(await consent.withdraw(req))));
 router.get('/operations',wrap(async(req,res)=>res.json(await feedback.command(req,'operations',{cursor:req.query.cursor?feedback.uuid.parse(req.query.cursor):null}))));
 router.get('/requests/:key',wrap(async(req,res)=>res.json({feedback:await feedback.command(req,'request',{key:feedback.uuid.parse(req.params.key)})})));
 router.get('/:id',wrap(async(req,res)=>res.json({feedback:await feedback.command(req,'read',{id:feedback.uuid.parse(req.params.id)})})));

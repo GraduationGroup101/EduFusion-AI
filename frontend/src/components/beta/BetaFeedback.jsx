@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Link} from 'react-router-dom';
+import FeedbackProcessingConsent from './FeedbackProcessingConsent';
 import {useAuth} from '../../context/AuthContext';
 import {useLanguage,useT} from '../../i18n';
 import {BetaFrame} from './BetaSummary';
@@ -65,6 +66,7 @@ function FeedbackPage(){
  const withdraw=async()=>{if(lock.current)return;lock.current=true;setBusy(true);try{const r=await withdrawFeedback(receipt.id);if(alive.current){setReceipt(r);setConfirm(false);setError(null);}}catch(e){if(alive.current)setError(errorKey(e));}finally{lock.current=false;if(alive.current)setBusy(false);}};
  return <BetaFrame title={t('bf.title')}>
   <p>{t('bf.intro')}</p><section className={card} aria-label={t('bf.privacy')}><h2 className="text-xl font-semibold">{t('bf.privacy')}</h2><p>{t('bf.notice')}</p><p>{t('bf.retention')}</p><p>{t('bf.access')}</p><p>{t('bf.draft')}</p></section>
+  {state?.processing_consent&&<FeedbackProcessingConsent/>}
   <button className="button-outline" type="button" disabled={busy} onClick={refresh}>{t('bf.refresh')}</button>
   {error&&<p role="alert">{t('bf.'+error)}</p>}{busy&&<p role="status">{t('bf.sending')}</p>}
   {!state&&!error&&<p role="status">{t('bf.loading')}</p>}

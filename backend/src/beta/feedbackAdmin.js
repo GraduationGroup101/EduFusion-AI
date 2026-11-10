@@ -13,7 +13,7 @@ const categories=['uncategorized','usability','availability','performance','cont
 const note=z.string().trim().max(500).refine(s=>Array.from(s).every(c=>{const n=c.codePointAt(0);return n>=32&&n!==127||[9,10,13].includes(n);})).nullable();
 const schemas={report:z.object({purpose:z.literal('pilot_monitoring')}).strict(),queue:z.object({purpose,cursor:uuid.nullable().default(null)}).strict(),audit:z.object({purpose,before:z.string().regex(/^[1-9][0-9]{0,17}$/).nullable().default(null)}).strict(),command:z.object({purpose,key:uuid}).strict(),inspect:z.object({purpose,id:uuid,text:z.boolean().default(false)}).strict(),update:z.object({purpose,id:uuid,version:z.number().int().nonnegative(),state:z.enum(states),category:z.enum(categories),note:note.optional()}).strict()};
 function auth(req){const token=readSessionToken(req);if(!token)fail('beta_feedback_admin_forbidden');return createHash('sha256').update(token).digest('hex');}
-async function status(req){if(!enabled())return {enabled:false};const caps=await remote.check('analytics',auth(req));return {enabled:true,analytics:caps.analytics,triage:caps.triage,text_review:caps.text_review&&text(),writes:caps.triage&&writes()};}
+async function status(req){if(!enabled())return {enabled:false};const caps=await remote.check('analytics',auth(req));return {enabled:true,processing_ready:caps.processing_ready,analytics:caps.analytics,triage:caps.triage,text_review:caps.text_review&&text(),writes:caps.triage&&writes()};}
 async function call(req,command){
  if(!enabled())fail('beta_feedback_admin_disabled');
  const body=schemas[command].parse(req.body);
