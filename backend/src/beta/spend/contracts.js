@@ -11,6 +11,7 @@ const boundaries = Object.freeze({
 });
 const names = [...Object.values(boundaries), 'study_prepare', 'study_chat', 'study_quiz'];
 const configuration = [
+  'PRIVATE_BETA_CHATBOT_PILOT_ONLY',
   'QUESTION_GENERATOR_API_URL', 'QUESTION_GENERATOR_SERVICE_KEY', 'CHATBOT_API_URL',
   'CHATBOT_SIGNING_KEY_FILE', 'LECTURESCRIBE_API_URL', 'LECTURESCRIBE_GATEWAY_KEY',
   'PRIVATE_BETA_VIDEO_SIGNING_KEY', 'GROQ_API_KEY', 'GROQ_API_BASE_URL', 'GROQ_MODEL',

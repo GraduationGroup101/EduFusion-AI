@@ -31,6 +31,11 @@ function studyEnabled() {
 async function assertBetaLaunchReady(user, req) {
   const participant = await findParticipant(user);
   if (participant) {
+    if(require('./spend/pilot').enabled() && (isAIWrite(req) || req?.method==='WS')
+      && !(req.method==='POST' && /^\/api\/chatbot\/chat\/?(?:\?.*)?$/.test(req.originalUrl)
+        && (req.body.mode ?? 'general')==='general')) {
+      throw Object.assign(new Error('beta_launch_pending'),{code:'beta_launch_pending'});
+    }
     if(req?.method==='POST'&&/^\/api\/oral-exam\/sessions\/[a-f0-9-]{36}\/(end|evaluation)\/?(?:\?.*)?$/i.test(req.originalUrl))return participant;
     if (require('./oral').enabled() && ((req?.method==='WS'&&req.originalUrl==='/api/oral-exam/realtime') ||
       req?.method==='POST'&&/^\/api\/oral-exam\/sessions(?:\/[a-f0-9-]{36}\/(start|end|evaluation))?\/?(?:\?.*)?$/i.test(req.originalUrl))) return participant;

@@ -8,7 +8,7 @@ const generator = require('./questionGenerator');
 
 const features = ['general_message', 'document_message', 'document_ingest'];
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
-const detached = (req, operationId) => ({ user: req.user, chatbotRequestId: operationId,
+const detached = (req, operationId) => ({ user: req.user, betaParticipant:req.betaParticipant, chatbotRequestId: operationId,
   chatbotDeadline: Date.now() + 75000 });
 const send = (res, result) => {
   if (!res.destroyed && !res.headersSent) return res.status(result.status).json(result.body);
@@ -50,7 +50,7 @@ async function readResult(req, operationId) {
   } };
 }
 
-async function execute(req, { feature, payload, run }) {
+async function execute(req, { feature, payload, run, providerPayload }) {
   if (!chatbotEnabled()) fail('beta_launch_pending');
   if (!identity.enabled()) throw failure('chatbot_configuration_error');
   const participantId = req.betaParticipant.id;
@@ -73,8 +73,14 @@ async function execute(req, { feature, payload, run }) {
   }
   let receipt;
   try {
-    await require('./spend').take(participantId, operation.id);
-    receipt = await run(detached(req, operation.id));
+    const pilot=require('./spend/pilot').enabled();
+    const work=detached(req,operation.id);
+    const permit=await require('./spend').take(participantId, operation.id, pilot ? {
+      producerPermit:true,context:{subject:identity.claims(req.user).sub,
+        payload_digest:require('../lectureStudy/validation').fingerprint(providerPayload)},
+    }:{});
+    if(pilot)work.betaFinancialPermit=permit;
+    receipt = await run(work);
   } catch (error) {
     await require('./operator/holds').incident('operation',operation.id,'provider_failure');
     if (error.betaConfirmedNoWork) {
@@ -106,6 +112,7 @@ async function chat(req, { question, sessionId, conversation }) {
       || ids.some(id => typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))
       || (mode === 'general' && ids.length)) throw failure('invalid_request');
   const documentIds = [...new Set(ids.map(id => id.toLowerCase()))].sort();
+  require('./spend/pilot').assertFeature(mode === 'general' ? 'general_message' : 'document_message');
   if (!identity.enabled()) throw failure('chatbot_configuration_error');
   if (mode === 'documents') {
     // Cheap authorization only. Never embed or index while checking ownership.
@@ -115,7 +122,8 @@ async function chat(req, { question, sessionId, conversation }) {
     if (documentIds.some(id => !owned.has(id))) throw failure('not_found');
   }
   return execute(req, { feature: mode === 'general' ? 'general_message' : 'document_message',
-    payload: ['chat', question, sessionId, mode, documentIds], run: async work => {
+    payload: ['chat', question, sessionId, mode, documentIds],
+    providerPayload:{ question, conversation_id:conversation, mode, document_ids:documentIds }, run: async work => {
       // The service repeats ownership checks before embedding and rechecks
       // transitive source access before publishing any answer.
       const data = await identity.request(work, '/api/chat/gateway', {
@@ -164,6 +172,6 @@ module.exports = { chat, ingest, readResult, send, features,
   authorizeRecovery:(req,receipt)=>authorizeReceipt(req,receipt,identity.readExisting),
   sendError: (req, res, error) => {
     if (res.destroyed || res.headersSent) return;
-    if (error.code?.startsWith('beta_')) return generator.sendError(res, error);
+    if (require('./client').errorCode(error)) return generator.sendError(res, error);
     return require('../lib/chatbotErrors').sendFailure(req, res, error);
   } };

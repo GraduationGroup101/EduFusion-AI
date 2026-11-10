@@ -175,6 +175,29 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         assert.deepEqual(await balance(owner, 'general_message'), { reserved_units: 0, committed_units: 15 });
         assert.equal(targetCalls, before + 15);
       });
+      await t.test('PostgreSQL budget exhaustion is a safe Beta denial and saved replies remain readable', async () => {
+        enable(); const owner = await fixture(), first = randomUUID();
+        assert.equal((await chat(owner, first)).status, 200);
+        const firstOperation = (await operations(owner))[0].id;
+        const fund = (await db.query('SELECT ceiling FROM beta_spend_fund WHERE id')).rows[0];
+        const total = (await db.query('SELECT sum(accounted) AS total FROM beta_spend_reservations')).rows[0].total;
+        const retryKey = randomUUID(), before = targetCalls;
+        try {
+          await db.query('UPDATE beta_spend_fund SET ceiling=$1 WHERE id', [total]);
+          const denied = await chat(owner, retryKey);
+          assert.equal(denied.status, 403);
+          assert.equal(denied.body.code, 'beta_budget_exhausted');
+          assert.equal(denied.body.retryable, false);
+          assert.equal(targetCalls, before);
+          assert.equal((await read(owner, firstOperation)).status, 200);
+          assert.deepEqual(await balance(owner, 'general_message'), { reserved_units: 1, committed_units: 1 });
+        } finally {
+          await db.query('UPDATE beta_spend_fund SET ceiling=$1 WHERE id', [fund.ceiling]);
+        }
+        assert.equal((await chat(owner, retryKey)).status, 200);
+        assert.equal(targetCalls, before + 1);
+        assert.deepEqual(await balance(owner, 'general_message'), { reserved_units: 0, committed_units: 2 });
+      });
       await t.test('document chat owns its independent six-message lifetime bucket', async () => {
         const owner = await fixture();
         const doc = (await upload(owner)).body.id;

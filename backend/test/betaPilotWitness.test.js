@@ -1,0 +1,80 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {generateKeyPairSync,sign,randomUUID}=require('node:crypto');
+const {Witness,digest}=require('../../financial-witness/index.cjs');
+const profile=require('../src/beta/spend/chatbotProfile');
+function fixture(limits={}) {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'separate-witness-'));
+  const signer=generateKeyPairSync('ed25519'),approver=generateKeyPairSync('ed25519');
+  const pricing={chatbot:profile.transport};
+  const p={v:1,kid:'test-only',epoch:randomUUID(),campaign_id:randomUUID(),profile_id:digest(pricing),manifest:'a'.repeat(64),
+    approval_evidence_digest:'b'.repeat(64),boundary:'general_chat',amount:profile.amount,
+    participant_limit:5,participant_ceiling:profile.participantCeiling,ceiling:profile.campaignCeiling,
+    expires_at:new Date(Date.now()+60000).toISOString(),bounds_reference:'SYNTHETIC mock only',provider_controls_reference:'SYNTHETIC mock only',
+    transport:profile.transport,credential_sha256:'c'.repeat(64),...limits};
+  const config={directory:dir,signingKey:signer.privateKey.export({type:'pkcs8',format:'pem'}),
+    approvalKey:approver.publicKey.export({type:'spki',format:'pem'}),
+    policy:{claim:p,signature:sign(null,Buffer.from(digest(p)),approver.privateKey).toString('base64url')}};
+  const w=new Witness({...config,initialize:true});
+  const reserve=(participant='participant-a',overrides={})=>({v:1,command:'reserve',sequence:w.sequence,previous_head:w.head,epoch:p.epoch,
+    reservation_id:randomUUID(),target_id:randomUUID(),target_kind:'operation',participant_id:participant,campaign_id:p.campaign_id,
+    boundary:'general_chat',profile_id:p.profile_id,manifest:p.manifest,pricing,approval_evidence_digest:p.approval_evidence_digest,
+    pilot_ceiling:p.ceiling,participant_ceiling:p.participant_ceiling,cohort_limit:5,amount:profile.amount,...overrides});
+  return {w,p,config,reserve,close:()=>{w.close();fs.rmSync(dir,{recursive:true,force:true});}};
+}
+test('witness independently authorizes 75 bounded operations, single-use producer permits and restart replay',()=>{
+  const f=fixture();try{
+    for(let i=0;i<75;i++) {
+      const r=f.reserve('participant-'+Math.floor(i/15));f.w.grant(r);
+      const input={v:1,command:'spend',sequence:f.w.sequence,previous_head:f.w.head,epoch:f.p.epoch,
+        reservation_id:r.reservation_id,target_id:r.target_id,profile_id:f.p.profile_id,call_id:randomUUID(),call_key:'dispatch',call_kind:'dispatch',
+        amount:0,context:{subject:'d'.repeat(64),payload_digest:'e'.repeat(64)}};
+      if(i===14)assert.throws(()=>f.w.grant(f.reserve('participant-0')),/participant_limit/);
+      const permit=f.w.grant(input);assert.equal(f.w.consume(permit).consumed,true);
+      assert.throws(()=>f.w.consume(permit),/permit_unavailable/);
+    }
+    assert.equal(f.w.sequence,150);assert.equal(f.w.consumed.size,75);
+    assert.throws(()=>f.w.grant(f.reserve('participant-0')),/campaign_limit/);
+    assert.throws(()=>f.w.grant(f.reserve('participant-5')),/cohort_limit|campaign_limit/);
+    assert.throws(()=>new Witness(f.config),/EEXIST/);
+    const head=f.w.head;f.w.close();const restarted=new Witness(f.config);
+    try {assert.equal(restarted.head,head);assert.equal(restarted.consumed.size,75);
+      assert.throws(()=>restarted.grant(f.reserve('participant-0',{sequence:0,previous_head:'0'.repeat(64)})),/restore_or_sequence_hold/);
+    }finally{restarted.close();}
+  }finally{f.close();}
+});
+test('witness never trusts larger application ceilings, unknown profiles, insufficient approvals or corrupted logs',()=>{
+  const f=fixture({ceiling:profile.amount});try{
+    assert.throws(()=>f.w.grant(f.reserve('a',{amount:profile.amount+1})),/reserve_binding/);
+    assert.throws(()=>f.w.grant(f.reserve('a',{profile_id:'f'.repeat(64)})),/profile_binding/);
+    assert.throws(()=>f.w.grant(f.reserve('a',{boundary:'oral_session'})),/reserve_binding/);
+    assert.throws(()=>f.w.grant(f.reserve('a',{pilot_ceiling:50000000})),/reserve_binding/);
+    f.w.grant(f.reserve());assert.throws(()=>f.w.grant(f.reserve('b')),/campaign_limit/);
+    f.w.close();fs.appendFileSync(f.config.directory+'/journal.jsonl','partial');
+    assert.throws(()=>new Witness(f.config),/journal_torn/);
+  }finally{f.close();}
+});
+test('proposed prices produce conservative configurable 32-cent student / 160-cent campaign ceilings',()=>{
+  assert.equal(profile.amount,21101);assert.equal(profile.participantCeiling,320000);assert.equal(profile.campaignCeiling,1600000);
+  const pilot=require('../src/beta/spend/pilot');const saved=process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY;
+  try {process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY='true';pilot.assertFeature('general_message');
+    assert.throws(()=>pilot.assertFeature('document_ingest'),{code:'beta_launch_pending'});
+  }finally{if(saved===undefined)delete process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY;else process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY=saved;}
+});
+
+test('Chatbot-only admission rejects alternate paid routes and Oral WebSockets while ordinary accounts retain access',async()=>{
+  const db=require('../src/db'),original=db.readQuery;
+  const name='PRIVATE_BETA_CHATBOT_PILOT_ONLY',saved=process.env[name];
+  try {
+    process.env[name]='true';db.readQuery=async()=>({rows:[{id:randomUUID()}]});
+    const access=require('../src/beta/access'),user={id:999,role:'learner'};
+    for(const req of [{method:'WS',originalUrl:'/api/oral-exam/realtime'},
+      {method:'POST',originalUrl:'/api/chatbot/documents',body:{}},
+      {method:'POST',originalUrl:'/api/lecture-study/lectures',body:{}}]) {
+      await assert.rejects(access.assertBetaLaunchReady(user,req),{code:'beta_launch_pending'});
+    }
+    db.readQuery=async()=>({rows:[]});
+    assert.equal(await access.assertBetaLaunchReady(user,{method:'WS',originalUrl:'/api/oral-exam/realtime'}),null);
+  } finally {db.readQuery=original;if(saved===undefined)delete process.env[name];else process.env[name]=saved;}
+});

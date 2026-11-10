@@ -72,6 +72,7 @@ async function recordEvent(client, operationId, event) {
 // payload and trusted metadata. No raw request content is stored here.
 async function reserve(input) {
   requireEnabled();
+  require('./spend/pilot').assertFeature(input.feature);
   if (input.persist !== undefined && typeof input.persist !== 'function') fail('beta_invalid_operation');
   const hash = fingerprint(input);
   const { participantId, feature, key, videoId = null, durationSeconds = null, questionCount = null, sourceOptions = null, sourceOperationId = null } = input;

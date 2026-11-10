@@ -19,6 +19,7 @@ const profileSchema = z.object({ boundary: z.enum(names), manifest: digest, prov
   components: z.array(component).min(1).max(30), meters: z.object({ model: micro, tts: micro, stt: micro }).strict().optional(),
   sources: z.array(z.url().refine(x => x.startsWith('https:'))).min(1).max(10),
   bounds_sha256: digest, provider_controls_sha256: digest, expires_at: z.iso.datetime(),
+  chatbot: z.record(z.string(),z.unknown()).optional(),
   producer_revision: z.string().regex(/^[a-f0-9]{40}$/), description: z.string().min(20).max(2000) }).strict();
 const enabled = () => process.env.PRIVATE_BETA_SPEND_ADMIN_ENABLED === 'true';
 function proof(evidence, { epoch, command, payload }) {

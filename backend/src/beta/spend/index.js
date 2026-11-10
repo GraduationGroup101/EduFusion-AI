@@ -21,10 +21,18 @@ async function prepare(input) {
 }
 async function profile(client, boundary) {
   if (!enabled()) fail('beta_spend_disabled');
+  if(require('./pilot').enabled() && boundary!=='general_chat')fail('beta_launch_pending');
   const result = await client.query(`SELECT * FROM beta_spend_profiles WHERE boundary=$1 AND manifest=$2
     AND expires_at>clock_timestamp() ORDER BY created_at DESC,id DESC LIMIT 1`, [boundary, manifest(boundary)]);
   if (!result.rows[0]) fail('beta_spend_pricing');
-  return result.rows[0];
+  const p=result.rows[0];
+  if(require('./pilot').enabled() && boundary==='general_chat') {
+    const expected=require('./chatbotProfile');
+    const {fingerprint}=require('../../lectureStudy/validation');
+    if(Number(p.amount)!==expected.amount || !p.profile?.chatbot
+      || fingerprint(p.profile.chatbot)!==fingerprint(expected.transport))fail('beta_spend_pricing');
+  }
+  return p;
 }
 async function admit(client, { participantId, operationId, feature, boundary = boundaries[feature], kind = 'operation' }) {
   const pricing = await module.exports.profile(client, boundary);
@@ -50,6 +58,7 @@ async function admit(client, { participantId, operationId, feature, boundary = b
 async function assertLive(participantId, targetId, client) {
   if (!enabled()) fail('beta_spend_disabled');
   const query = client ? client.query.bind(client) : db.readQuery;
+  if(require('./pilot').enabled() && !(await query("SELECT 1 FROM beta_spend_reservations WHERE participant_id=$1 AND target_id=$2 AND boundary='general_chat'",[participantId,targetId])).rowCount)fail('beta_launch_pending');
   const row = (await query(`SELECT r.id FROM beta_spend_reservations r JOIN beta_spend_profiles p ON p.id=r.profile_id
     CROSS JOIN beta_spend_fund f WHERE r.participant_id=$1 AND r.target_id=$2 AND r.state='dispatched'
     AND NOT f.paused AND f.epoch=$3::uuid AND p.expires_at>clock_timestamp() AND p.manifest=$4`,
@@ -62,7 +71,7 @@ async function observe(targetId, state, client) {
   const query = client ? client.query.bind(client) : db.query;
   await query('SELECT beta_spend_observe($1,$2)', [targetId, state]);
 }
-async function take(participantId,targetId,{key='dispatch',kind='dispatch',callId=randomUUID(),context={}}={},client) {
+async function take(participantId,targetId,{key='dispatch',kind='dispatch',callId=randomUUID(),context={},producerPermit=false}={},client) {
   const run = async c => {
     const fund=(await c.query('SELECT beta_spend_runtime_fund() AS data')).rows[0].data;
     const id=await assertLive(participantId,targetId,c);
@@ -79,6 +88,10 @@ async function take(participantId,targetId,{key='dispatch',kind='dispatch',callI
     const receipt=await witness.grant({v:1,command:'spend',epoch:fund.epoch,sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,
       reservation_id:id,call_id:callId,call_key:key,call_kind:kind,amount,target_id:targetId,profile_id:parent.profile_id,context});
     await c.query('SELECT beta_spend_child($1,$2,$3,$4,$5,$6::jsonb)',[id,callId,key,kind,amount,JSON.stringify(receipt)]);
+    if (producerPermit) {
+      if(parent.boundary!=='general_chat' || !receipt.envelope)fail('beta_spend_witness_mismatch');
+      return receipt.envelope;
+    }
     return callId;
   };
   return client?run(client):db.transaction(run);

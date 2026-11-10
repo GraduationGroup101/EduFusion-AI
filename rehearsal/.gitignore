@@ -1,0 +1,9 @@
+# Version only the reusable, zero-billable rehearsal source.
+# Generated credentials, private keys, databases, logs and evidence stay local.
+*
+!.gitignore
+!backend.cjs
+!pilot.cjs
+!pilot-provider.py
+!pilot-egress.cjs
+!vite.config.mjs

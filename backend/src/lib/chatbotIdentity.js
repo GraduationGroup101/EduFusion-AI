@@ -25,8 +25,8 @@ function claims(user) {
   const subject = crypto.createHash('sha256').update(ownerKey(user)).digest('hex');
   return { sub: subject, workspace: `personal:${subject}` };
 }
-function sign(user, provision = false, config = configuration()) {
-  return jwt.sign({ ...claims(user), ...(provision ? { purpose: 'individual-provision' } : {}) }, config.key,
+function sign(user, provision = false, config = configuration(), beta = null) {
+  return jwt.sign({ ...claims(user), ...(beta || {}), ...(provision ? { purpose: 'individual-provision' } : {}) }, config.key,
     { algorithm: 'RS256', issuer: config.issuer, audience: config.audience + (provision ? ':provision' : ''), expiresIn: provision ? 45 : 120 });
 }
 function signShared(user, config = configuration()) {
@@ -72,10 +72,13 @@ async function request(req, path, options = {}, shared = false) {
   let targetStarted = false;
   try {
     const config = configured();
-    const token = shared ? signShared(req.user, config) : sign(req.user, false, config);
+    const participant=require('../beta/spend/pilot').enabled() ? (req.betaParticipant || await require('../beta/store').findParticipant(req.user)) : null;
+    const beta=participant ? { beta_participant:participant.id,
+      ...(req.betaFinancialPermit ? {beta_financial:req.betaFinancialPermit}: {}) } : null;
+    const token = shared ? signShared(req.user, config) : sign(req.user, false, config, beta);
     if (!shared) {
       await contact(req, `${config.base}/internal/individual-grant`, {
-        method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config)}` },
+        method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config, participant ? {beta_participant:participant.id}:null)}` },
       }, 10000, 4096);
     }
     if (path === '/api/lecture/answer') await require('../beta/lectureAdmission').take(req, 'lecture_message');

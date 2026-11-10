@@ -25,6 +25,9 @@ async function request(input) {
   const claim = envelope.claim; const key = Object.hasOwn(registry,claim?.kid) ? registry[claim.kid] : null;
   if (!key || createPublicKey(key).asymmetricKeyType !== 'ed25519' || !/^[A-Za-z0-9_-]{86}$/.test(envelope.signature || '')
       || !verify(null, Buffer.from(fingerprint(claim)), key, Buffer.from(envelope.signature, 'base64url'))) fail('beta_spend_witness_signature');
+  // Retain the verified envelope only in memory for the independent producer.
+  // Non-enumerable: the existing SQL receipt contract remains unchanged.
+  Object.defineProperty(claim, 'envelope', { value: envelope });
   return claim;
 }
 async function grant(input) {
