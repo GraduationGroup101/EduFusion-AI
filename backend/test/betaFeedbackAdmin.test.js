@@ -7,6 +7,7 @@ const db=require('../src/db');
 const remote=require('../src/beta/feedbackAdminDatabase');
 const {openBetaDatabase}=require('./helpers/betaDatabase');
 const {createSession}=require('../src/lib/session');
+const {approveProcessing,authorize}=require('./helpers/feedbackConsent');
 process.env.NODE_ENV='test';
 const app=require('../src/app');
 const purpose='investigate_reported_issue';
@@ -30,10 +31,11 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Fee
   await db.query("INSERT INTO beta_participants(id,campaign_id,app_user_id,activated_at,expires_at) VALUES($1,$2,$3,clock_timestamp()-interval '9 days',clock_timestamp()-interval '1 day')",[pid,campaign,id]);
   const person={...await cookieFor(id,'learner'),pid};people.push(person);
   if(submit){person.feedback=randomUUID();const b=answer(i);await db.query("INSERT INTO beta_feedback_submissions(id,participant_id,survey_version,request_key,request_hash,consent_version,answers,submitted_at,answers_expires_at,receipt_expires_at) VALUES($1,$2,1,$3,$4,'beta-feedback-v1',$5::jsonb,statement_timestamp(),statement_timestamp()+interval '90 days',statement_timestamp()+interval '180 days')",[person.feedback,pid,randomUUID(),'a'.repeat(64),JSON.stringify(b)]);}
+  await authorize(person.token); // Explicit, synthetic, purpose-specific participant authorization.
   return person;
  };
  try{
-  await grant(root);await grant(analyst,true,false,false);
+  await approveProcessing();await grant(root);await grant(analyst,true,false,false);
   await t.test('default off, unauthenticated, learner, and unprovisioned Admin fail closed',async()=>{
    assert.deepEqual((await call(root,'status')).body,{enabled:false});assert.equal((await report()).status,403);assert.equal((await call(null,'status')).status,401);
    const p=await add(0);assert.equal((await call(p,'status')).status,403);process.env.PRIVATE_BETA_FEEDBACK_ADMIN_ENABLED='true';assert.equal((await call(outsider,'status')).body.analytics,false);
@@ -92,6 +94,7 @@ for(const real of [false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])test('Fee
    assert.equal((await db.query('SELECT note FROM beta_feedback_triage WHERE id=$1',[target.id])).rows[0].note,null);
    const before=(await db.query('SELECT beta_feedback_admin_retain(true) AS data')).rows[0].data;assert.equal(before.pending_redaction_audits,1);
    await db.query('SELECT beta_feedback_admin_retain(false)');await db.query('SELECT beta_feedback_admin_retain(false)');assert.equal((await db.query('SELECT beta_feedback_admin_retain(true) AS data')).rows[0].data.pending_redaction_audits,0);
+   await db.query('SELECT beta_feedback_retain(false)'); // Restore the required heartbeat after the proven audit recovery.
    assert.equal((await db.query("SELECT count(*)::int AS n FROM beta_feedback_admin_audit WHERE event='content_removed' AND case_id=$1",[target.id])).rows[0].n,1);
    await assert.rejects(db.query('UPDATE beta_feedback_redactions SET version=999'),/immutable/);
   });

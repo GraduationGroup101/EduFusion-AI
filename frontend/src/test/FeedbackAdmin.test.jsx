@@ -26,3 +26,9 @@ it('clears sensitive views immediately on identity invalidation and rejects a la
 it('expires a sensitive review without returning stale text or extending its view',async()=>{
  api.inspect.mockResolvedValue({...detail(),view_ms:10,text:{problem_details:'SHORT LIVED TEXT'}});page();await screen.findByLabelText(en['bfa.purpose']);fireEvent.change(screen.getByLabelText(en['bfa.purpose']),{target:{value:'quality_review'}});fireEvent.click(screen.getByRole('button',{name:en['bfa.loadQueue']}));fireEvent.click(await screen.findByRole('button',{name:en['bfa.inspect']}));await screen.findByText(en['bfa.viewExpired']);expect(screen.queryByText('SHORT LIVED TEXT')).toBeNull();
 });
+it('shows a processing hold without exposing Admin controls when prerequisite consent review is closed',async()=>{
+ api.status.mockResolvedValue({enabled:true,processing_ready:false,analytics:false,triage:false,text_review:false,writes:false});page();await screen.findByText(en['bfa.consentHold']);expect(screen.queryByRole('button',{name:en['bfa.loadReport']})).toBeNull();expect(screen.queryByLabelText(en['bfa.purpose'])).toBeNull();expect(api.report).not.toHaveBeenCalled();
+});
+it('renders the consent-release hold distinctly rather than suggesting more responses will release it',async()=>{
+ api.report.mockResolvedValue({status:'suppressed',reason:'consent_release_hold'});page();fireEvent.click(await screen.findByRole('button',{name:en['bfa.loadReport']}));await screen.findByText(en['bfa.consentHold']);expect(screen.queryByText(en['bfa.small'])).toBeNull();
+});

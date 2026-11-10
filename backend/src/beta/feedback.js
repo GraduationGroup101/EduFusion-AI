@@ -25,7 +25,7 @@ async function command(req,name,arg={}){
 async function status(req){
   if(!await installed())return {available:false,accepting:false,can_submit:false,policy};
   const state=await command(req,'status');
-  return {available:true,accepting:enabled()&&state.retention_ready,can_submit:enabled()&&state.retention_ready&&!state.has_submission,policy,...state};
+  return {processing_consent:Boolean((await db.readQuery("SELECT to_regclass('public.beta_feedback_notices') AS installed")).rows[0]?.installed),available:true,accepting:enabled()&&state.retention_ready,can_submit:enabled()&&state.retention_ready&&!state.has_submission,policy,...state};
 }
 async function submit(req){
   if(!enabled())fail('beta_feedback_closed');
