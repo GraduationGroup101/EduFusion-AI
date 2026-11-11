@@ -36,7 +36,7 @@ const limiter = (prefix, limit, keyGenerator) => rateLimit({
 publicRouter.get('/campaign', wrap(async (_req, res) => {
   if (!invitations.available()) return res.json({ enabled: false, campaigns: [] });
   const result = await db.readQuery('SELECT id,name FROM beta_campaigns WHERE applications_open ORDER BY created_at DESC');
-  res.json({ enabled: true, campaigns: result.rows });
+  res.json({ enabled: true, campaigns: result.rows, ...(require('../beta/spend/activation').configured()?{activation_available:true}:{}) });
 }));
 publicRouter.post('/applications', available, ajax, limiter('beta-application-ip', 10),
   limiter('beta-application-email', 3, req => String(req.body?.email || '').trim().toLowerCase().slice(0, 254)),

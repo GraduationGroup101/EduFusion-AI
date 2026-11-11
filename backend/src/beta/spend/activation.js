@@ -1,0 +1,38 @@
+const {randomUUID}=require('node:crypto');
+const {fingerprint}=require('../../lectureStudy/validation');
+const witness=require('./witness');
+const profile=require('./chatbotProfile');
+const fail=()=>{throw Object.assign(new Error('beta_spend_external_guarantee_unverified'),{code:'beta_spend_external_guarantee_unverified'});};
+function configured() {
+  return ['PRIVATE_BETA_ENABLED','PRIVATE_BETA_CHATBOT_PILOT_ONLY','PRIVATE_BETA_SPEND_ENABLED',
+    'PRIVATE_BETA_AI_ENABLED','PRIVATE_BETA_CHATBOT_ENABLED','PRIVATE_BETA_CLIENT_ENABLED',
+    'PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED','PRIVATE_BETA_SPEND_LAUNCH_APPROVED'].every(k=>process.env[k]==='true')
+    && ['PRIVATE_BETA_QUESTION_GENERATOR_ENABLED','PRIVATE_BETA_VIDEO_ENABLED','PRIVATE_BETA_LECTURE_TOOLS_ENABLED',
+      'PRIVATE_BETA_STUDY_ENABLED','PRIVATE_BETA_ORAL_ENABLED','PRIVATE_BETA_ORAL_SPEND_ENABLED'].every(k=>process.env[k]!=='true');
+}
+// Called while holding the campaign lock; the fund lock serializes admission
+// against budget changes and other campaign activations. Never caches approval.
+async function assertActivation(client,campaignId) {
+  if(!configured()||!client||!campaignId)fail();
+  const campaign=(await client.query('SELECT * FROM beta_campaigns WHERE id=$1 FOR UPDATE',[campaignId])).rows[0];
+  const fund=(await client.query('SELECT beta_pilot_activation_snapshot() AS data')).rows[0].data;
+  if(!campaign?.activation_open||!campaign.invite_required||campaign.capacity!==5||!campaign.work_enabled
+    ||!fund||fund.paused||fund.epoch!==process.env.BETA_SPEND_EPOCH||fund.cohort_limit!==5
+    ||Number(fund.ceiling)>profile.campaignCeiling||Number(fund.participant_ceiling)>profile.participantCeiling)fail();
+  const count=(await client.query('SELECT count(*)::int AS n FROM beta_participants WHERE application_id IS NOT NULL')).rows[0].n;
+  if(count>=5)fail();
+  const pricing=await require('./index').profile(client,'general_chat');
+  const input={v:1,command:'activation',nonce:randomUUID(),epoch:fund.epoch,campaign_id:campaignId,
+    sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,profile_id:pricing.id,
+    manifest:pricing.manifest,approval_evidence_digest:fingerprint(pricing.evidence),
+    pilot_ceiling:Number(fund.ceiling),participant_ceiling:Number(fund.participant_ceiling),cohort_limit:5};
+  const claim=await witness.request(input);
+  if(claim.v!==1||claim.command!=='activation'||claim.request_digest!==fingerprint(input)
+    ||claim.nonce!==input.nonce||claim.epoch!==input.epoch||claim.sequence!==input.sequence
+    ||claim.head!==input.previous_head||claim.campaign_id!==campaignId||claim.profile_id!==pricing.id
+    ||claim.external_controls_verified!==true||claim.activation_authorized!==true
+    ||!Number.isFinite(Date.parse(claim.expires_at))||Date.parse(claim.expires_at)<=Date.now()
+    ||Date.parse(claim.expires_at)>Date.now()+30000)fail();
+  return claim;
+}
+module.exports={configured,assertActivation};

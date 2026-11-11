@@ -22,7 +22,7 @@ class BackendMigrationTests(unittest.TestCase):
         self.assertEqual(set(files), set(migrations.APPROVED) | {
             '022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql',
             '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql', '027_beta_lecture_tool_source.sql',
-            '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql'})
+            '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql', '035_beta_pilot_activation.sql'})
         reviewed = {name: files[name] for name in migrations.APPROVED}
         self.assertEqual(migrations.validate_migrations(reviewed, []), sorted(reviewed))
         self.assertEqual(migrations.validate_migrations(reviewed, list(reviewed)), [])
@@ -30,7 +30,7 @@ class BackendMigrationTests(unittest.TestCase):
             migrations.validate_migrations(files, list(reviewed))
         for pending in ('022_beta_foundation.sql', '023_beta_applications.sql', '024_beta_operation_results.sql',
                         '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql', '027_beta_lecture_tool_source.sql',
-                        '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql'):
+                        '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql', '035_beta_pilot_activation.sql'):
             with self.assertRaisesRegex(migrations.MigrationDenied, 'backend_migration_requires_review'):
                 migrations.validate_migrations({**reviewed, pending: files[pending]}, list(reviewed))
 

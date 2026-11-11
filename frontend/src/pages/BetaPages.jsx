@@ -4,6 +4,7 @@ import Brand from '../components/Brand';
 import { LanguageToggle, useLanguage, useT } from '../i18n';
 import { betaErrorKey } from '../i18n/beta';
 import { betaService } from '../services/beta';
+import { startGoogleSignIn } from '../services/api';
 import {useBeta} from '../components/beta/BetaContext';
 import {BetaAccountView} from '../components/beta/BetaRoutes';
 
@@ -74,6 +75,10 @@ export function BetaActivate() {
   const t = useT();
   const [params] = useSearchParams();
   const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') || '');
+  const [available,setAvailable]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  useEffect(()=>{let active=true;betaService.campaign().then(({data})=>{if(active)setAvailable(data.activation_available===true);}).catch(()=>{});return()=>{active=false;};},[]);
   useEffect(() => {
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     const tag = document.createElement('meta');
@@ -83,7 +88,11 @@ export function BetaActivate() {
     return () => tag.remove();
   }, []);
   return <Frame title={t('beta.activate')}>
-    <p role="status">{t('bc.activationHeld')}</p>
+    {!available&&<p role="status">{t('bc.activationHeld')}</p>}
+    {available&&/^[A-Za-z0-9_-]{43}$/.test(token)&&<button className="button-primary" disabled={busy} onClick={async()=>{
+      setBusy(true);setError('');try{await startGoogleSignIn('signup','/dashboard/beta',token);}catch(e){setError(betaErrorKey(e.response?.data?.code));setBusy(false);}
+    }}>{t(busy?'beta.busy':'beta.google')}</button>}
+    {error&&<p role="alert">{t(error)}</p>}
     {params.get('error') && <p role="alert">{t(betaErrorKey(params.get('error')))}</p>}
     {!/^[A-Za-z0-9_-]{43}$/.test(token)&&<p>{t('beta.missingToken')}</p>}
   </Frame>;

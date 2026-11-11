@@ -51,11 +51,13 @@ async function initialize(req) {
 async function report(req) {
   const auth = await initialize(req);
   const data = (await database.query('primary', 'SELECT beta_spend_read($1) AS data', [auth])).rows[0].data;
-  const blockers = ['external_billing_guarantee_unverified', 'independent_witness_rollout_required', 'phase_7c_acceptance_pending'];
+  const pilot=require('./pilot').enabled();
+  const required=pilot?['general_chat']:names;
+  const blockers = pilot?['activation_requires_fresh_signed_witness']:['external_billing_guarantee_unverified', 'independent_witness_rollout_required', 'phase_7c_acceptance_pending'];
   if (data.fund.paused) blockers.push('fund_paused');
   if (!process.env.BETA_SPEND_WITNESS_URL || !process.env.BETA_SPEND_WITNESS_KEYS_FILE) blockers.push('witness_unconfigured');
   if (process.env.BETA_SPEND_EPOCH !== data.fund.epoch) blockers.push('restore_epoch_unconfirmed');
-  for (const boundary of names) if (!data.profiles.some(p => p.boundary === boundary && p.manifest === manifest(boundary) && Date.parse(p.expires_at) > Date.now())) blockers.push('pricing_missing_or_stale:' + boundary);
+  for (const boundary of required) if (!data.profiles.some(p => p.boundary === boundary && p.manifest === manifest(boundary) && Date.parse(p.expires_at) > Date.now())) blockers.push('pricing_missing_or_stale:' + boundary);
   const amounts = Object.fromEntries(names.map(boundary=>[boundary,Number(data.profiles.filter(p=>p.boundary===boundary && p.manifest===manifest(boundary) && Date.parse(p.expires_at)>Date.now())
     .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||b.id.localeCompare(a.id))[0]?.amount)]));
   const perParticipant = Object.values(amounts).every(Number.isFinite) ? amounts.question_generator*2+amounts.general_chat*15+amounts.document_chat*6+amounts.document_ingest
@@ -65,6 +67,7 @@ async function report(req) {
   const remaining = Number(data.fund.ceiling) - Number(data.accounted_micro_usd);
   return { ...data, remaining_micro_usd: remaining, low_budget: remaining <= Number(data.fund.warning_remaining),
     hard_stop: remaining <= 0 || data.fund.paused, launch_ready: false, blockers,
+    pilot_allowances_five_micro_usd:pilot&&Number.isFinite(amounts.general_chat)?amounts.general_chat*75:null,
     full_base_allowances_twenty_micro_usd:perParticipant===null?null:perParticipant*20,
     forecast_excludes_compensation:true,
     checkpoint: data.fund.cohort_limit === 5 ? 'five_participants_only' : 'expansion_review_recorded',

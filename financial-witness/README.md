@@ -4,7 +4,8 @@ This is the existing financial witness protocol's independent single-writer
 implementation, not another application spending ledger. Primary PostgreSQL
 retains reservations, quotas, settlement and authorized budget controls. The
 witness retains only authorization/fencing evidence and never automatically
-releases liability, refunds uncertain calls, retries inference or approves activation.
+releases liability, refunds uncertain calls or retries inference. Activation requires
+a separate independently signed authorization and fresh, replay-protected challenge.
 
 Run with Node 22.18+ using `WITNESS_CONFIG_FILE=/private/witness.json node index.cjs`.
 The operator uses `--initialize` exactly once for a newly approved epoch/journal.
@@ -31,16 +32,17 @@ canonical SHA256 of the claim using Ed25519. The claim pins `v:1`, `kid`, `epoch
 `participant_ceiling`, `ceiling`, `expires_at`, `credential_sha256`, `transport`,
 `bounds_reference` and `provider_controls_reference`. Transport must match
 `backend/src/beta/spend/chatbotProfile.js`. The approved existing financial
-profile includes the same transport in `chatbot`. Changing approved ceilings or
-policy requires fencing and a reviewed new policy/epoch; never replace live
-policy or reset the journal to reuse funds. Primary budget controls can lower
+profile includes the same transport in `chatbot`. Changing ceilings requires a separate review; never reset the journal to reuse
+funds. Signed pricing renewal is appended offline while the service is fenced,
+preserving epoch, ceilings, liabilities and replay history. Primary budget controls can lower
 limits within the witness's independently approved ceilings.
 
 Approval references must point to actual verified bounds and external account
 controls, including absence of BYOK, top-ups, fees and late/concurrent billing
 exposure. A signature or checkbox cannot establish these facts. The test harness
 explicitly signs only synthetic mock-provider controls. It does not authorize
-OpenRouter spending. Existing `assertActivation()` remains unconditional.
+OpenRouter spending. `assertActivation()` verifies fresh independent evidence under database locks;
+flags alone cannot satisfy it. See [pilot installation](PILOT_ACTIVATION.md).
 
 `POST /grant` accepts the current reserve/spend protocol and fsyncs signed,
 hash-linked journal evidence before replying. Unknown outcomes remain charged

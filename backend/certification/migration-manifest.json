@@ -216,6 +216,11 @@
         "path": "backend/migrations/034_beta_feedback_processing_consent.sql",
         "sha256": "3c6826a77c16c718bf9f7964b389db35e6283aa399c0cd0a2e3040b6d6272ff1",
         "lf_sha256": "3c6826a77c16c718bf9f7964b389db35e6283aa399c0cd0a2e3040b6d6272ff1"
+      },
+      {
+        "path": "backend/migrations/035_beta_pilot_activation.sql",
+        "sha256": "58a2bef253a045b67af1caf951c5d5ceee9c2162254a8ec6d555ceeea964604b",
+        "lf_sha256": "58a2bef253a045b67af1caf951c5d5ceee9c2162254a8ec6d555ceeea964604b"
       }
     ],
     "learning": [
