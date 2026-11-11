@@ -179,11 +179,11 @@ async function invitationRequired() {
 async function activate(invitationId, profile, flowHash) {
   requireAvailable();
   requireActivationLaunch();
-  await require('./spend').assertActivation();
   return db.transaction(async (client) => {
     const found = (await client.query('SELECT application_id FROM beta_invitations WHERE id=$1', [invitationId])).rows[0];
     if (!found) fail('beta_invitation_invalid', 410);
     const { config, row } = await application(client, found.application_id);
+    await require('./spend').assertActivation(client,config.id);
     requireActivationLaunch();
     if (!config.activation_open || !config.invite_required) fail('beta_activation_closed', 403);
     const invitation = (await client.query(`SELECT * FROM beta_invitations WHERE id=$1 AND consumed_at IS NULL

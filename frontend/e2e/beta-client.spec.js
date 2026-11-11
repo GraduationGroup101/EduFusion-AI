@@ -113,6 +113,14 @@ test('protected Admin reports are read-only and state that internal funds are no
  const state=await mock(context,{admin:true});await page.goto('/dashboard/admin/beta-reports');await expect(page.getByRole('heading',{name:clientEn['bc.admin']})).toBeVisible();await expect(page.getByText(clientEn['bc.guarantee'])).toBeVisible();for(const section of ['queue','cases','alerts']){await page.getByRole('combobox').selectOption(section);await expect(page.getByText(clientEn['bc.empty'])).toBeVisible();}expect(state.posts).toHaveLength(0);
 });
 test('activation route is inert even with a syntactically valid invitation',async({context,page})=>{const state=await mock(context);await page.goto('/beta/activate#token='+'a'.repeat(43));await expect(page.getByRole('status')).toHaveText(clientEn['bc.activationHeld']);await expect(page.getByRole('button',{name:'Activate with Google'})).toHaveCount(0);expect(state.posts).toHaveLength(0);expect(new URL(page.url()).hash).toBe('');});
+for(const lang of ['en','ar'])test(`explicit gated Google onboarding ${lang} keeps financial refusal visible`,async({context,page})=>{
+ await mock(context,{lang});await page.setViewportSize({width:360,height:900});let posts=0;
+ await context.route('**/api/beta/campaign',r=>r.fulfill({json:{enabled:true,campaigns:[],activation_available:true}}));
+ await context.route('**/api/auth/google/start',async r=>{posts++;expect(r.request().postDataJSON().betaToken).toBe('a'.repeat(43));await r.fulfill({status:403,json:{code:'beta_spend_external_guarantee_unverified'}});});
+ await page.goto('/beta/activate#token='+'a'.repeat(43));const button=page.getByRole('button',{name:lang==='en'?'Activate with Google':'التفعيل باستخدام Google'});
+ await expect(button).toBeVisible();expect(posts).toBe(0);expect(new URL(page.url()).hash).toBe('');
+ await button.click();await expect(page.getByRole('alert')).toBeVisible();expect(posts).toBe(1);
+});
 for(const tool of ['general_chat','document_chat','document_ingest','lecture_source','visual_source','lecture_chat','lecture_quiz','study_prepare','study_chat','study_quiz','oral_session'])test(`${tool} dispatches through its canonical Beta contract`,async({context,page})=>{
  const state=await mock(context,{source:true});if(tool==='study_prepare')state.client.study=null;
  const chat=tool.startsWith('document')||tool==='general_chat';await page.goto('/dashboard/'+(chat?'chatbot':tool==='oral_session'?'oral-exam':'lecturescribe'));

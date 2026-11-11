@@ -21,8 +21,20 @@ function fixture(limits={}) {
     reservation_id:randomUUID(),target_id:randomUUID(),target_kind:'operation',participant_id:participant,campaign_id:p.campaign_id,
     boundary:'general_chat',profile_id:p.profile_id,manifest:p.manifest,pricing,approval_evidence_digest:p.approval_evidence_digest,
     pilot_ceiling:p.ceiling,participant_ceiling:p.participant_ceiling,cohort_limit:5,amount:profile.amount,...overrides});
-  return {w,p,config,reserve,close:()=>{w.close();fs.rmSync(dir,{recursive:true,force:true});}};
+  return {w,p,config,reserve,approve:claim=>({claim,signature:sign(null,Buffer.from(digest(claim)),approver.privateKey).toString('base64url')}),close:()=>{w.close();fs.rmSync(dir,{recursive:true,force:true});}};
 }
+
+test('signed tariff renewal preserves liabilities, sequence and replay fences across restart',()=>{
+ const f=fixture();try{
+  f.w.grant(f.reserve());const head=f.w.head;
+  const next={...f.p,profile_id:'e'.repeat(64),approval_evidence_digest:'f'.repeat(64),supersedes:digest(f.p),expires_at:new Date(Date.now()+120000).toISOString()};
+  assert.throws(()=>f.w.renew(f.approve({...next,ceiling:50000000})),/renewal_binding/);
+  f.w.renew(f.approve(next));assert.equal(f.w.head,head);assert.equal(f.w.reservations.size,1);
+  assert.throws(()=>f.w.renew(f.approve(next)),/renewal_binding/);
+  f.w.close();const resumed=new Witness(f.config);
+  try{assert.equal(resumed.policy.profile_id,next.profile_id);assert.equal(resumed.sequence,1);assert.equal(resumed.reservations.size,1);}finally{resumed.close();}
+ }finally{f.close();}
+});
 test('witness independently authorizes 75 bounded operations, single-use producer permits and restart replay',()=>{
   const f=fixture();try{
     for(let i=0;i<75;i++) {

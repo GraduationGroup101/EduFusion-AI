@@ -30,6 +30,19 @@ beforeEach(() => {
   betaService.send.mockResolvedValue({ data: { sent: true } });
 });
 
+it('offers explicit Google activation only when the server opens admission, with no automatic request',async()=>{
+  window.history.replaceState(null,'','/beta/activate#token='+'a'.repeat(43));
+  betaService.campaign.mockResolvedValue({data:{enabled:true,campaigns:[],activation_available:true}});
+  startGoogleSignIn.mockRejectedValue({response:{data:{code:'beta_spend_external_guarantee_unverified'}}});
+  page(<BetaActivate/>);
+  const button=await screen.findByRole('button',{name:'Activate with Google'});
+  expect(startGoogleSignIn).not.toHaveBeenCalled();
+  expect(window.location.hash).toBe('');
+  fireEvent.click(button);
+  await waitFor(()=>expect(startGoogleSignIn).toHaveBeenCalledWith('signup','/dashboard/beta','a'.repeat(43)));
+  expect(await screen.findByRole('alert')).toBeVisible();
+});
+
 it('hides the beta entry by default and offers a native entry when enabled', async () => {
   betaService.campaign.mockResolvedValue({ data: { enabled: false, campaigns: [] } });
   const view = page(<BetaEntry />);

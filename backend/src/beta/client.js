@@ -33,7 +33,7 @@ async function snapshot(participant) {
   const oral=oralBinding?.owned_id?{session_id:oralBinding.session_id,paid_work_held:oralBinding.paid_work_held}:null;
   return {ui_enabled:uiEnabled,server_now:value.server_now,expires_at:value.expires_at,revoked:Boolean(value.revoked_at),expired:value.expired,
     admission_state:inconsistent?'reconciliation_required':state,financial_state:financial,launch_ready:false,activation_held:true,allowances,
-    tools:Object.fromEntries(Object.entries(tools).map(([name,[feature,enabled]])=>[name,{feature,new_work_enabled:Boolean(canRequest&&!inconsistent&&enabled())}])),
+    tools:Object.fromEntries(Object.entries(tools).map(([name,[feature,enabled]])=>[name,{feature,new_work_enabled:Boolean(canRequest&&!inconsistent&&enabled()&&(!require('./spend/pilot').enabled()||name==='general_chat'))}])),
     lecture_source:source?{operation_id:source.id,job_id:'beta-'+source.id,status:source.status}:null,study:study||null,oral:oral||null};
 }
 function view(row) {

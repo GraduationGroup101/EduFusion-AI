@@ -22,7 +22,7 @@ const partialInsert = {
   beta_operator_incidents: ['target_kind','target_id','code'],
 };
 const functions = {
-  [runtime]: ['beta_spend_child(uuid,uuid,text,text,bigint,jsonb)','beta_spend_reserve(uuid,text,uuid,text,text,uuid)',
+  [runtime]: ['beta_pilot_activation_snapshot()','beta_spend_child(uuid,uuid,text,text,bigint,jsonb)','beta_spend_reserve(uuid,text,uuid,text,text,uuid)',
     'beta_spend_dispatch(uuid,bigint,text,jsonb)','beta_spend_runtime_fund()','beta_spend_observe(uuid,text)',
     'beta_spend_meter(uuid,uuid,text)','beta_spend_provider_cost(uuid,text,bigint)','beta_feedback_api(text,text,jsonb)'],
   edufusion_beta_operator: ['beta_operator_command(text,uuid,jsonb)','beta_operator_read(text,text,uuid)',

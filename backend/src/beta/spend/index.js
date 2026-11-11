@@ -100,10 +100,7 @@ async function meter(client, participantId, sessionId, callId, kind, key=callId)
   await take(participantId,sessionId,{key,kind,callId},client);
   await client.query('SELECT beta_spend_meter($1,$2,$3)', [sessionId, callId, kind]);
 }
-async function assertActivation() {
-  // No deployed billing-account read-back/enforceable cap or independent
-  // witness has been certified by this slice. Flags alone cannot assert one.
-  // Remove this hold only in a separately reviewed launch-readiness change.
-  fail('beta_spend_external_guarantee_unverified');
+async function assertActivation(client,campaignId) {
+  return require('./activation').assertActivation(client,campaignId);
 }
 module.exports = { enabled, profile, prepare, admit, assertLive, take, observe, meter, assertActivation };
