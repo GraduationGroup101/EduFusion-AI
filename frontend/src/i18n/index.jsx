@@ -1,13 +1,5 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import en from './en';
-import ar from './ar';
-import { betaEn, betaAr } from './beta';
-import {clientEn,clientAr} from './betaClient';
-
-import {feedbackEn,feedbackAr} from './betaFeedback';
-import {consentEn,consentAr} from './feedbackConsent';
-import {feedbackAdminEn,feedbackAdminAr} from './feedbackAdmin';
-const dictionaries = { en: { ...en, ...betaEn,...clientEn,...feedbackEn,...feedbackAdminEn,...consentEn }, ar: { ...ar, ...betaAr,...clientAr,...feedbackAr,...feedbackAdminAr,...consentAr } };
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState } from 'react';
+import { supportsLanguage, translate } from './resources';
 
 const GOOGLE_ERRORS = new Set([
   'google_not_linked', 'google_already_linked', 'signup_disabled', 'domain_not_allowed',
@@ -20,7 +12,7 @@ const STORAGE_KEY = 'edufusion:lang';
 const initialLanguage = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved in dictionaries) return saved;
+    if (supportsLanguage(saved)) return saved;
   } catch { /* Storage unavailable: fall back to the browser language. */ }
   return typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 };
@@ -30,10 +22,14 @@ const LanguageContext = createContext({ lang: 'en', setLang: () => {} });
 export function LanguageProvider({ children }) {
   const [lang, setLangState] = useState(initialLanguage);
   const setLang = useCallback((next) => {
-    if (!(next in dictionaries)) return;
+    if (!supportsLanguage(next)) return;
     setLangState(next);
     try { localStorage.setItem(STORAGE_KEY, next); } catch { /* Preference only. */ }
   }, []);
+  useLayoutEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  }, [lang]);
   const value = useMemo(() => ({ lang, setLang }), [lang, setLang]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
@@ -47,20 +43,17 @@ export function useLanguage() {
 /** Translator for the current language: t('key', { name: 'value' }). */
 export function useT() {
   const { lang } = useContext(LanguageContext);
-  return useCallback((key, vars) => {
-    const template = dictionaries[lang][key] ?? en[key] ?? key;
-    return vars ? template.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match)) : template;
-  }, [lang]);
+  return useCallback((key, vars) => translate(lang, key, vars), [lang]);
 }
 
 /** A compact button that switches between Arabic and English. */
 export function LanguageToggle({ className = '' }) {
-  const { toggle } = useLanguage();
+  const { lang, toggle } = useLanguage();
   const t = useT();
   return (
-    <button type="button" onClick={toggle} aria-label={t('lang.switchLabel')}
+    <button type="button" onClick={toggle} aria-label={[t('lang.switch'), t('lang.switchLabel')].join(' · ')}
       className={`rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-light-accent/70 transition-colors hover:border-secondary hover:text-light-accent ${className}`}>
-      {t('lang.switch')}
+      <span lang={lang === 'ar' ? 'en' : 'ar'}>{t('lang.switch')}</span>
     </button>
   );
 }

@@ -1,9 +1,12 @@
+import { statusLabel } from '../ui/StatusBadge';
+import { interfaceErrorKey } from '../../i18n/interfaceErrors';
+import { useLanguage, useT } from '../../i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, FileText, MessageSquare, ListChecks, Send, TextQuote, X, Loader2, RotateCcw } from 'lucide-react';
 import TranscriptView, { arabicRatio } from './TranscriptView';
 import { lectureStudyService as service } from '../../services/lectureStudy';
-const message = (error) => error.response?.data?.error || 'Unable to load this lecture. Please try again.';
+const message = (error) => interfaceErrorKey(error, 'lectures.errors.studyUnavailable');
 
 // Each block takes the direction of its main script: "dir=auto" alone follows the
 // first letter, which turns an Arabic paragraph that opens with "TCP" left-to-right.
@@ -31,6 +34,8 @@ const button = 'inline-flex items-center gap-2 border border-border px-3 py-2 te
 const input = 'w-full border border-border bg-white p-3 text-sm outline-none focus:border-secondary';
 
 export default function LectureWorkspace({ lectureId, initialTab='summary', onClose }) {
+  const localize = useT();
+  const { lang } = useLanguage();
   const [lecture,setLecture] = useState(null);
   const [tab,setTab] = useState(initialTab);
   const [error,setError] = useState('');
@@ -188,91 +193,91 @@ export default function LectureWorkspace({ lectureId, initialTab='summary', onCl
     if(tab==='sources'&&sourceId)document.getElementById('source-'+sourceId)?.scrollIntoView?.({block:'center',behavior:'smooth'});
   },[tab,sourceId]);
   const references = (citations=[]) => <div className="flex flex-wrap gap-2 mt-2">{citations.map((id) =>
-    <button type="button" className="text-xs text-accent underline" key={id} onClick={() => cite(id)}>Source {id}</button>)}</div>;
+    <button type="button" className="text-xs text-accent underline" key={id} onClick={() => cite(id)}>{localize("lectureWorkspace.source")} {id}</button>)}</div>;
   return <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
-    <section ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={lecture?.title || 'Lecture workspace'}
+    <section ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={lecture?.title || localize("lectureWorkspace.lecture_workspace")}
       onClick={(event) => event.stopPropagation()} className="bg-white w-full min-w-0 md:max-w-4xl h-full flex flex-col shadow-xl outline-none">
       <header className="p-4 border-b border-border flex shrink-0 items-center justify-between gap-3">
-        <div><h2 className="font-display text-lg font-bold">{lecture?.title || 'Loading lecture'}</h2>
-          <p className="text-xs text-light-accent/60">This chat and practice use this lecture only.</p></div>
-        <button className={button} onClick={onClose} aria-label="Close lecture workspace"><X size={18}/></button>
+        <div><h2 className="font-display text-lg font-bold">{lecture?.title || localize("adminLectureViewer.loading_lecture")}</h2>
+          <p className="text-xs text-light-accent/60">{localize("lectureWorkspace.this_chat_and_practice_use_this")}</p></div>
+        <button className={button} onClick={onClose} aria-label={localize("lectureWorkspace.close_lecture_workspace")}><X size={18}/></button>
       </header>
-      <nav className="p-3 flex shrink-0 flex-wrap gap-2 border-b border-border" aria-label="Lecture tools">
-        {ready && <Link className={button} to={`/dashboard/oral-exam?lecture=${lectureId}`} onClick={onClose}>Start Oral Exam</Link>}
-        {[['summary','Summary',BookOpen],['chat','Lecture chat',MessageSquare],['quiz','Practice questions',ListChecks],['transcript','Transcript',FileText],['sources','Sources',TextQuote]].map(([key,label,Icon]) =>
-          <button key={key} className={button+(tab===key?' bg-secondary text-white':'')} aria-pressed={tab===key} onClick={() => setTab(key)}><Icon size={16}/>{label}</button>)}
+      <nav className="p-3 flex shrink-0 flex-wrap gap-2 border-b border-border" aria-label={localize("lectureToolsPanel.lecture_tools")}>
+        {ready && <Link className={button} to={`/dashboard/oral-exam?lecture=${lectureId}`} onClick={onClose}>{localize("lectureWorkspace.start_oral_exam")}</Link>}
+        {[['summary','lectures.tab.summary',BookOpen],['chat','lectures.tab.chat',MessageSquare],['quiz','lectures.tab.quiz',ListChecks],['transcript','lectures.tab.transcript',FileText],['sources','lectures.tab.sources',TextQuote]].map(([key,label,Icon]) =>
+          <button key={key} className={button+(tab===key?' bg-secondary text-white':'')} aria-pressed={tab===key} onClick={() => setTab(key)}><Icon size={16}/>{localize(label)}</button>)}
       </nav>
       <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-6 space-y-5 break-words">
-        {error && <p role="alert" className="p-3 bg-red-50 text-red-700">{error}</p>}
-        {!lecture && !error && <p><Loader2 className="inline animate-spin" size={16}/> Loading saved lecture...</p>}
+        {error && <p role="alert" className="p-3 bg-red-50 text-red-700">{localize(error)}</p>}
+        {!lecture && !error && <p><Loader2 className="inline animate-spin" size={16}/> {localize("lectureWorkspace.loading_saved_lecture")}</p>}
         {lecture && !ready && <div className="bg-amber-50 p-4" role="status">
-          <p>{lecture.status === 'failed' ? 'Preparation needs another attempt.' : 'Preparing this lecture: '+lecture.stage}</p>
-          <p className="text-sm mt-2">Your request is saved. Processing resumes when the local worker is available.</p>
-          {lecture.error && <p className="text-sm mt-2">{lecture.error}</p>}
+          <p>{lecture.status === 'failed' ? localize("lectureWorkspace.preparation_needs_another_attempt") : localize('lectures.preparing', { stage: localize(['queued','running','completed','pending'].includes(lecture.stage) ? 'lectures.request.' + lecture.stage : 'lectures.request.pending') })}</p>
+          <p className="text-sm mt-2">{localize("lectureWorkspace.your_request_is_saved_processing_resumes")}</p>
+          {lecture.error && <p className="text-sm mt-2">{localize('lectures.errors.load')}</p>}
           {lecture.status==='failed'&&!lecture.jobs?.some(job=>job.kind==='prepare'&&job.status==='failed')&&<button className={button+' mt-3'} disabled={busy} onClick={async()=>{
             const result=await mutation('prepare',{lectureId},key=>service.create({youtube_url:lecture.youtube_url,language:lecture.language,title:lecture.title,enrollment_id:lecture.enrollment_id},key));
             if(result){setPending(result.job);await refresh().catch(error=>setError(message(error)));}
-          }}>Retry lecture preparation</button>}
+          }}>{localize("lectureWorkspace.retry_lecture_preparation")}</button>}
         </div>}
         {pending && <div role="status" className="p-3 bg-secondary/10 text-sm">
-          {pending.status === 'failed' ? 'This request could not finish.' : 'Your '+pending.kind+' request is saved: '+pending.status+'. You may close this window.'}
+          {pending.status === 'failed' ? localize("lectureWorkspace.this_request_could_not_finish") : localize('lectures.request.' + (['chat', 'quiz'].includes(pending.kind) ? pending.kind : 'other'), { status: localize(['queued','running','completed','pending'].includes(pending.status) ? 'lectures.request.' + pending.status : 'lectures.request.pending') })}
           {pending.status==='failed' && <button className={button+' ml-2'} onClick={async () => {
             try {const {data}=await service.retry(pending.id);setPending({...pending,...data.job});setError('');} catch(error){setError(message(error));}
-          }}><RotateCcw size={14}/>Retry</button>}
-          {['failed','cancelled'].includes(pending.status) && <button className={button+' ml-2'} onClick={() => setPending(null)}>Dismiss</button>}
+          }}><RotateCcw size={14}/>{localize("lectureScribe.retry")}</button>}
+          {['failed','cancelled'].includes(pending.status) && <button className={button+' ml-2'} onClick={() => setPending(null)}>{localize("lectureWorkspace.dismiss")}</button>}
         </div>}
         {tab==='summary' && ready && <>
           <Paragraphs text={lecture.summary}/>
           <div className="flex flex-wrap gap-2">{lecture.concepts.map((concept) => <button className={button} key={concept}
-            onClick={() => {setQuestion('Explain this concept from the lecture: '+concept);setTab('chat');}}>{concept}</button>)}</div>
+            onClick={() => {setQuestion(localize('lectures.prompt.concept', { concept }));setTab('chat');}}>{concept}</button>)}</div>
           {lecture.sections.map((section) => <article key={section.id} className="border border-border p-4" dir={textDirection(section.title+' '+section.summary)}>
             <h3 className="font-bold">{section.title}</h3><p className="whitespace-pre-wrap mt-2">{section.summary}</p>{references(section.citations)}
             <div className="flex flex-wrap gap-2 mt-3">
-              <button className={button} onClick={() => {setQuestion('Explain this lecture section: '+section.title);setTab('chat');}}>Explain this section</button>
-              <button className={button} onClick={() => {setCounts({...counts,section:section.id});setTab('quiz');}}>Practice this section</button>
+              <button className={button} onClick={() => {setQuestion(localize('lectures.prompt.section', { section: section.title }));setTab('chat');}}>{localize("lectureWorkspace.explain_this_section")}</button>
+              <button className={button} onClick={() => {setCounts({...counts,section:section.id});setTab('quiz');}}>{localize("lectureWorkspace.practice_this_section")}</button>
             </div>
           </article>)}
-          {recommendations && <aside className="border border-border p-4" aria-label="Study recommendations">
-            <h3 className="font-bold">Your next study steps</h3>
-            {recommendations.prediction && <p className="text-sm mt-2">EduPredict: {recommendations.prediction.risk_level} · {new Date(recommendations.prediction.created_at).toLocaleDateString()}</p>}
+          {recommendations && <aside className="border border-border p-4" aria-label={localize("lectureWorkspace.study_recommendations")}>
+            <h3 className="font-bold">{localize("lectureWorkspace.your_next_study_steps")}</h3>
+            {recommendations.prediction && <p className="text-sm mt-2">{localize("lectureWorkspace.edupredict")} {statusLabel(recommendations.prediction.risk_level, localize)} · {new Date(recommendations.prediction.created_at).toLocaleDateString(lang)}</p>}
             {recommendations.prediction?.recommended_action&&<p className="text-sm mt-2" dir="auto">{recommendations.prediction.recommended_action}</p>}
-            {recommendations.course && !recommendations.prediction && <p className="text-sm">No current prediction is available for this course.</p>}
+            {recommendations.course && !recommendations.prediction && <p className="text-sm">{localize("lectureWorkspace.no_current_prediction_is_available_for")}</p>}
             <ol className="list-decimal pl-5 mt-2">{recommendations.steps.map((step) => <li key={step}>{step}</li>)}</ol>
             {recommendations.weak_concepts.map((item) => <div key={item.concept} className="mt-3">
-              <p>Review: {item.concept} ({item.correct}/{item.total})</p>{references(item.citations)}
-              <button className={button} onClick={() => {setQuestion('Help me understand '+item.concept);setTab('chat');}}>Ask about this concept</button>
+              <p>{localize("lectureWorkspace.review")} {item.concept} ({item.correct}/{item.total})</p>{references(item.citations)}
+              <button className={button} onClick={() => {setQuestion(localize('lectures.prompt.help', { concept: item.concept }));setTab('chat');}}>{localize("lectureWorkspace.ask_about_this_concept")}</button>
             </div>)}
-            <p className="text-xs mt-3 text-light-accent/60">Practice results are separate from academic grades and prediction inputs.</p>
+            <p className="text-xs mt-3 text-light-accent/60">{localize("lectureWorkspace.practice_results_are_separate_from_academic")}</p>
           </aside>}
         </>}
         {tab==='chat' && <>
           {messages.map((item) => <article key={item.id} className="space-y-3 border-b border-border pb-4">
             <p dir={textDirection(item.question)} className="bg-secondary/10 p-3 whitespace-pre-wrap">{item.question}</p>
-            <div dir={textDirection(item.answer)} className="p-3 whitespace-pre-wrap">{item.answer || (item.status==='failed'?'Request failed. Retry from its saved status.':'Waiting for the lecture assistant...')}{references(item.citations)}</div>
+            <div dir={textDirection(item.answer)} className="p-3 whitespace-pre-wrap">{item.answer || (item.status==='failed'?localize("lectureWorkspace.request_failed_retry_from_its_saved"):localize("lectureWorkspace.waiting_for_the_lecture_assistant"))}{references(item.citations)}</div>
           </article>)}
-          {ready && !messages.length && <p className="text-sm text-light-accent/60">Ask a question about this lecture. Answers include references to its text.</p>}
+          {ready && !messages.length && <p className="text-sm text-light-accent/60">{localize("lectureWorkspace.ask_a_question_about_this_lecture")}</p>}
           <form onSubmit={ask} className="flex flex-col sm:flex-row gap-2">
-            <textarea aria-label="Question about this lecture" dir="auto" className={input} value={question} maxLength={2000} disabled={!ready}
-              onChange={(event) => setQuestion(event.target.value)} placeholder="Ask about this lecture"/>
-            <button className={button} disabled={!ready||busy||Boolean(pending)||!question.trim()}><Send size={16}/>Send</button>
+            <textarea aria-label={localize("lectureToolsPanel.question_about_this_lecture")} dir="auto" className={input} value={question} maxLength={2000} disabled={!ready}
+              onChange={(event) => setQuestion(event.target.value)} placeholder={localize("lectureToolsPanel.ask_about_this_lecture")}/>
+            <button className={button} disabled={!ready||busy||Boolean(pending)||!question.trim()}><Send size={16}/>{localize("lectureWorkspace.send")}</button>
           </form>
           {messages.length>0 && <button className={button} disabled={busy} onClick={async () => {
             try {await service.clearMessages(lectureId);setMessages([]);setPending(null);} catch(error){setError(message(error));}
-          }}>Clear this lecture conversation</button>}
+          }}>{localize("lectureToolsPanel.clear_this_lecture_conversation")}</button>}
         </>}
         {tab==='quiz' && <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[['mcq','Multiple choice'],['tf','True / false'],['essay','Essay']].map(([key,label]) =>
-              <label key={key} className="text-sm">{label}<input type="number" min={0} max={10} value={counts[key]} className={input+' mt-1'}
+            {[['mcq','lectures.questions.mcq'],['tf','lectures.questions.tf'],['essay','lectures.questions.essay']].map(([key,label]) =>
+              <label key={key} className="text-sm">{localize(label)}<input type="number" min={0} max={10} value={counts[key]} className={input+' mt-1'}
                 onChange={(event) => setCounts({...counts,[key]:Number(event.target.value)})}/></label>)}
-            <label className="text-sm">Content<select className={input+' mt-1'} value={counts.section||''}
+            <label className="text-sm">{localize("lectureWorkspace.content")}<select className={input+' mt-1'} value={counts.section||''}
               onChange={(event) => setCounts({...counts,section:event.target.value||null})}>
-              <option value="">Whole lecture</option>{lecture?.sections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
+              <option value="">{localize("lectureWorkspace.whole_lecture")}</option>{lecture?.sections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
             </select></label>
           </div>
-          <button className={button+' bg-secondary text-white'} disabled={!ready||busy||Boolean(pending)} onClick={generate}>Generate lecture questions</button>
-          {quizzes.length>0 && <label className="block text-sm">Saved question sets<select className={input+' mt-1'} value={quiz?.id||''} onChange={(event) => {if(event.target.value)openQuiz(event.target.value);}}>
-            <option value="">Choose a saved set</option>{quizzes.map((item) => <option key={item.id} value={item.id}>{new Date(item.created_at).toLocaleString()}</option>)}
+          <button className={button+' bg-secondary text-white'} disabled={!ready||busy||Boolean(pending)} onClick={generate}>{localize("lectureWorkspace.generate_lecture_questions")}</button>
+          {quizzes.length>0 && <label className="block text-sm">{localize("lectureToolsPanel.saved_question_sets")}<select className={input+' mt-1'} value={quiz?.id||''} onChange={(event) => {if(event.target.value)openQuiz(event.target.value);}}>
+            <option value="">{localize("lectureWorkspace.choose_a_saved_set")}</option>{quizzes.map((item) => <option key={item.id} value={item.id}>{new Date(item.created_at).toLocaleString(lang)}</option>)}
           </select></label>}
           {quiz && <form onSubmit={submit} className="space-y-5">
             {quiz.questions.map((item,index) => {
@@ -281,41 +286,41 @@ export default function LectureWorkspace({ lectureId, initialTab='summary', onCl
                 <legend dir="auto" className="font-semibold px-1">{index+1}. {item.prompt}</legend>
                 {item.type==='mcq' && item.choices.map((choice,index) => <label dir="auto" className="flex gap-2 mt-2" key={index}>
                   <input type="radio" disabled={Boolean(attempt)} name={item.id} checked={answers[item.id]===index} onChange={() => setAnswers({...answers,[item.id]:index})}/>{choice}</label>)}
-                {item.type==='tf' && [[true,'True'],[false,'False']].map(([value,label]) => <label className="flex gap-2 mt-2" key={label}>
-                  <input type="radio" disabled={Boolean(attempt)} name={item.id} checked={answers[item.id]===value} onChange={() => setAnswers({...answers,[item.id]:value})}/>{label}</label>)}
-                {item.type==='essay' && <textarea disabled={Boolean(attempt)} aria-label={'Essay answer '+(index+1)} dir="auto" maxLength={4000} className={input}
+                {item.type==='tf' && [[true,'True'],[false,'False']].map(([value,label]) => <label className="flex gap-2 mt-2" key={localize(label)}>
+                  <input type="radio" disabled={Boolean(attempt)} name={item.id} checked={answers[item.id]===value} onChange={() => setAnswers({...answers,[item.id]:value})}/>{localize(label)}</label>)}
+                {item.type==='essay' && <textarea disabled={Boolean(attempt)} aria-label={localize('lectureToolsPanel.essayAnswer', { number: index + 1 })} dir="auto" maxLength={4000} className={input}
                   value={answers[item.id]||''} onChange={(event) => setAnswers({...answers,[item.id]:event.target.value})}/>}
                 {feedback && <div className="mt-4 p-3 bg-secondary/10" dir="auto">
-                  <p className="font-bold">{feedback.correct===null?'Self-assessment':feedback.correct?'Correct':'Review this answer'}</p>
-                  <p>Answer: {feedback.type==='mcq'?feedback.choices[feedback.answer]:String(feedback.answer)}</p>
+                  <p className="font-bold">{feedback.correct===null?localize("lectureWorkspace.self_assessment"):feedback.correct?localize("lectureToolsPanel.correct"):localize("lectureToolsPanel.review_this_answer")}</p>
+                  <p>{localize("lectureWorkspace.answer")} {feedback.type==='mcq'?feedback.choices[feedback.answer]:String(feedback.answer)}</p>
                   <p className="mt-2">{feedback.explanation}</p>
                   {feedback.rubric?.length>0 && <ul className="list-disc pl-5">{feedback.rubric.map((point) => <li key={point}>{point}</li>)}</ul>}
                   {references(feedback.citations)}
                   <button type="button" disabled={false} className={button+' mt-2'} onClick={() => {
-                    setQuestion('Explain the answer to this lecture question: '+item.prompt);setTab('chat');
-                  }}>Explain this answer in lecture chat</button>
+                    setQuestion(localize('lectures.prompt.answer', { prompt: item.prompt }));setTab('chat');
+                  }}>{localize("lectureWorkspace.explain_this_answer_in_lecture_chat")}</button>
                 </div>}
               </fieldset>;
             })}
-            {!attempt && <button className={button+' bg-secondary text-white'} disabled={busy||quiz.questions.some((item) => answers[item.id]===undefined)}>Submit practice answers</button>}
-            {attempt && <div role="status" className="bg-green-50 p-4">Objective score: {attempt.score}/{attempt.total}. Essays use self-assessment.
-              <button type="button" className={button+' ml-2'} onClick={() => {setAttempt(null);setAnswers({});}}>Try again</button></div>}
+            {!attempt && <button className={button+' bg-secondary text-white'} disabled={busy||quiz.questions.some((item) => answers[item.id]===undefined)}>{localize("lectureWorkspace.submit_practice_answers")}</button>}
+            {attempt && <div role="status" className="bg-green-50 p-4">{localize("lectureWorkspace.objective_score")} {attempt.score}/{attempt.total}{localize("lectureWorkspace.essays_use_self_assessment")}
+              <button type="button" className={button+' ml-2'} onClick={() => {setAttempt(null);setAnswers({});}}>{localize("dashboardHome.try_again")}</button></div>}
           </form>}
-          {attempts.length>0 && <aside aria-label="Practice history"><h3 className="font-bold">Your previous attempts</h3>
-            {attempts.map((item) => <p key={item.id} className="text-sm mt-2">{new Date(item.created_at).toLocaleString()} · {item.score}/{item.total}</p>)}</aside>}
+          {attempts.length>0 && <aside aria-label={localize("lectureWorkspace.practice_history")}><h3 className="font-bold">{localize("lectureWorkspace.your_previous_attempts")}</h3>
+            {attempts.map((item) => <p key={item.id} className="text-sm mt-2">{new Date(item.created_at).toLocaleString(lang)} · {item.score}/{item.total}</p>)}</aside>}
         </>}
-        {tab==='transcript' && lecture && (!hasTranscript ? <p className="text-sm text-light-accent/60">The transcript appears here once the lecture has been transcribed.</p>
+        {tab==='transcript' && lecture && (!hasTranscript ? <p className="text-sm text-light-accent/60">{localize("lectureWorkspace.the_transcript_appears_here_once_the")}</p>
           : transcript.state==='ready' ? (transcript.cleaned || transcript.raw
             ? <TranscriptView cleaned={transcript.cleaned} raw={transcript.raw} title={lecture.title} language={lecture.language}/>
-            : <p className="text-sm text-light-accent/60">This lecture has no stored transcript.</p>)
-          : transcript.state==='error' ? <div role="alert" className="p-3 bg-red-50 text-red-700 text-sm">{transcript.error}
-            <button type="button" className={button+' ml-2'} onClick={() => setTranscript({state:'idle'})}><RotateCcw size={14}/>Try again</button></div>
-          : <p><Loader2 className="inline animate-spin" size={16}/> Loading the transcript...</p>)}
+            : <p className="text-sm text-light-accent/60">{localize("lectureWorkspace.this_lecture_has_no_stored_transcript")}</p>)
+          : transcript.state==='error' ? <div role="alert" className="p-3 bg-red-50 text-red-700 text-sm">{localize(transcript.error)}
+            <button type="button" className={button+' ml-2'} onClick={() => setTranscript({state:'idle'})}><RotateCcw size={14}/>{localize("dashboardHome.try_again")}</button></div>
+          : <p><Loader2 className="inline animate-spin" size={16}/> {localize("lectureWorkspace.loading_the_transcript")}</p>)}
         {tab==='sources' && <div className="space-y-3">
-          {lecture?.chunks.length>0 && <p className="text-xs text-light-accent/60">The passages that answers and questions cite. Neighbouring passages overlap; the Transcript tab has the full text.</p>}
+          {lecture?.chunks.length>0 && <p className="text-xs text-light-accent/60">{localize("lectureWorkspace.the_passages_that_answers_and_questions")}</p>}
           {lecture?.chunks.map((chunk) =>
           <article key={chunk.id} id={'source-'+chunk.id} dir={textDirection(chunk.text)} className={'border p-4 whitespace-pre-wrap leading-7 '+(sourceId===chunk.id?'border-accent bg-secondary/10':'border-border')}>
-            <p className="text-xs text-accent mb-2">Source {chunk.id}</p>{chunk.text}</article>)}</div>}
+            <p className="text-xs text-accent mb-2">{localize("lectureWorkspace.source")} {chunk.id}</p>{chunk.text}</article>)}</div>}
       </div>
     </section>
   </div>;

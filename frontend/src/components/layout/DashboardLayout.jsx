@@ -8,21 +8,21 @@ import ErrorBoundary from "../ui/ErrorBoundary";
 import { useAuth } from "../../context/AuthContext";
 import { LearnerTourProvider } from "../onboarding/LearnerTour";
 import {BetaProvider} from '../beta/BetaContext';
-import {useT,useLanguage} from '../../i18n';
+import { LanguageToggle, useT, useLanguage } from '../../i18n';
 
 const titles = {
-  "/dashboard": "Overview",
-  "/dashboard/chatbot": "Academic Chatbot",
-  "/dashboard/my-prediction": "EduPredict",
-  "/dashboard/ai-tool": "EduPredict",
-  "/dashboard/edupredict": "EduPredict",
-  "/dashboard/question-gen": "Quiz Generator",
-  "/dashboard/lecturescribe": "LectureScribe",
-  "/dashboard/oral-exam": "Oral Exam",
-  "/dashboard/account": "Account & security",
-  "/dashboard/admin/at-risk": "At-Risk Students",
-  "/dashboard/admin/clock": "Academic Clock",
-  "/dashboard/admin/chatbot-files": "Academic Chatbot",
+  "/dashboard": "nav.overview",
+  "/dashboard/chatbot": "nav.chatbot",
+  "/dashboard/my-prediction": "nav.predict",
+  "/dashboard/ai-tool": "nav.predict",
+  "/dashboard/edupredict": "nav.predict",
+  "/dashboard/question-gen": "nav.quiz",
+  "/dashboard/lecturescribe": "nav.lecture",
+  "/dashboard/oral-exam": "nav.oral",
+  "/dashboard/account": "nav.security",
+  "/dashboard/admin/at-risk": "nav.atRisk",
+  "/dashboard/admin/clock": "nav.clock",
+  "/dashboard/admin/chatbot-files": "nav.chatbot",
 };
 export default function DashboardLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -30,19 +30,19 @@ export default function DashboardLayout() {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const t=useT(),{lang,dir}=useLanguage();const isBeta=Boolean(user?.beta_participant_id);
-  const bt=(key,fallback)=>isBeta?t(key):fallback;
   const betaTitles={'/dashboard':'bc.account','/dashboard/beta':'bc.account','/dashboard/chatbot':'bc.general','/dashboard/question-gen':'bc.feature.document_generation','/dashboard/lecturescribe':'bc.scribe','/dashboard/oral-exam':'bc.oral','/dashboard/account':'bc.security'};
   const route = pathname.replace(/\/+$/, '');
   const title = route === '/dashboard/admin/beta' ? t('beta.admin')
     : route === '/dashboard/admin/beta-feedback' ? t('bfa.title')
-    : isBeta && betaTitles[route] ? t(betaTitles[route]) : titles[route] || 'Overview';
+    : route === '/dashboard/admin/beta-reports' ? t('nav.betaReports')
+    : t((isBeta && betaTitles[route]) || titles[route] || 'nav.overview');
   return (
     // The tour exists only for public learners; other roles never mount it.
     <LearnerTourProvider enabled={user?.role === "learner"&&!user?.beta_participant_id} user={user}>
     <BetaProvider key={user?.beta_participant_id||user?.role+':'+user?.id}>
-    <div className="workspace-shell flex h-dvh bg-primary" lang={isBeta?lang:undefined} dir={isBeta?dir:undefined}>
+    <div className="workspace-shell flex h-dvh bg-primary" lang={lang} dir={dir}>
       <a href="#workspace-content" className="skip-link">
-        {bt('bc.skip','Skip to content')}
+        {t('bc.skip')}
       </a>
       <Sidebar
         mobileOpen={mobileNavOpen}
@@ -54,7 +54,7 @@ export default function DashboardLayout() {
           type="button"
           className="fixed inset-0 z-40 bg-light-accent/25 md:hidden"
           onClick={() => setMobileNavOpen(false)}
-          aria-label={bt('bc.navClose','Close navigation')}
+          aria-label={t('bc.navClose')}
           tabIndex={-1}
         />
       )}
@@ -65,7 +65,7 @@ export default function DashboardLayout() {
             ref={menuRef}
             onClick={() => setMobileNavOpen(true)}
             className="p-2 md:hidden"
-            aria-label={bt('bc.navOpen','Open navigation')}
+            aria-label={t('bc.navOpen')}
             aria-expanded={mobileNavOpen}
             aria-controls="workspace-navigation"
             data-tour="menu"
@@ -75,20 +75,21 @@ export default function DashboardLayout() {
           <div className="md:hidden">
             <Brand compact />
           </div>
-          <nav aria-label="Breadcrumb" className="workspace-breadcrumb hidden min-w-0 items-center gap-3 text-sm md:flex">
+          <nav aria-label={t('nav.breadcrumb')} className="workspace-breadcrumb hidden min-w-0 items-center gap-3 text-sm md:flex">
             <Link to="/dashboard" className="text-light-accent/60">
-              {bt('bc.workspace','Workspace')}
+              {t('bc.workspace')}
             </Link>
-            <ChevronRight size={14} className="text-light-accent/35" />
+            <ChevronRight size={14} className="text-light-accent/35 rtl:rotate-180" aria-hidden="true" />
             <span className="truncate" aria-current="page">{title}</span>
           </nav>
-          <div className="ml-auto flex items-center gap-2 text-xs text-secondary">
+          <div className="ms-auto flex min-w-0 items-center gap-2 text-xs text-secondary">
             <ShieldCheck size={16} />
             <span className="capitalize">
               {["student", "learner"].includes(user?.role)
-                ? bt('bc.learning','My learning space')
-                : `${user?.role || "Staff"} workspace`}
+                ? t('bc.learning')
+                : t(user?.role === 'admin' ? 'nav.adminWorkspace' : 'nav.staffWorkspace')}
             </span>
+            <LanguageToggle className="shrink-0" />
           </div>
         </header>
         <main
@@ -99,7 +100,7 @@ export default function DashboardLayout() {
           {/* Lazy pages load inside the shell, so navigation never drops the
               sidebar and header for an unbranded screen. */}
           <ErrorBoundary key={pathname}>
-            <Suspense fallback={<BrandedLoader variant="panel" label={`Loading ${title}`} />}>
+            <Suspense fallback={<BrandedLoader variant="panel" label={t('shell.loadingPage', { page: title })} />}>
               <Outlet />
             </Suspense>
           </ErrorBoundary>

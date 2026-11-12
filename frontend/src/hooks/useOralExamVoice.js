@@ -1,3 +1,5 @@
+import { useT } from '../i18n';
+import { translate } from '../i18n/resources';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {socketUrl} from '../services/oralExam';
 import {oralLifecycle} from '../services/oralExamDiagnostics';
@@ -8,8 +10,25 @@ import {getSessionUser} from '../services/api';
 // or 20 s after its process stops. A busy lease is retried for longer than that.
 const LEASE_BUSY_WINDOW_MS=60000;
 
+const MICROPHONE_ERRORS = new Map([
+  ['NotAllowedError', 'useOralExamVoice.microphone_permission_was_denied_allow_access'],
+  ['SecurityError', 'useOralExamVoice.microphone_permission_was_denied_allow_access'],
+  ['NotFoundError', 'useOralExamVoice.no_microphone_was_found_connect_one'],
+  ['NotReadableError', 'useOralExamVoice.microphone_busy'],
+  ['OverconstrainedError', 'useOralExamVoice.unsupported_audio_format'],
+]);
+
+const CLOSE_ERRORS = new Map([
+  [4001, 'useOralExamVoice.another_connection_now_owns_this_exam'],
+  [4401, 'useOralExamVoice.your_sign_in_expired_sign_in'],
+  [4403, 'useOralExamVoice.connection_rejected'],
+  [4409, 'useOralExamVoice.another_connection_now_owns_this_exam'],
+  [4429, 'useOralExamVoice.this_exam_is_still_connected_in'],
+]);
+
 export function useOralExamVoice(onSession) {
-  const [state,setState]=useState('idle'),[error,setError]=useState(''),[mic,setMic]=useState(false),[muted,setMuted]=useState(false),[question,setQuestion]=useState(''),[remark,setRemark]=useState(null);
+  const localize = useT();
+  const [state,setState]=useState('idle'),[errorKey,setErrorKey]=useState(''),[mic,setMic]=useState(false),[muted,setMuted]=useState(false),[question,setQuestion]=useState(''),[remark,setRemark]=useState(null);
   const [audioUnavailable,setAudioUnavailable]=useState(false);
   const [errorCode,setErrorCode]=useState('');
   const runtime=useRef({}),onSessionRef=useRef(onSession);onSessionRef.current=onSession;
@@ -22,24 +41,36 @@ export function useOralExamVoice(onSession) {
   },[]);
   useEffect(()=>()=>{stop();resume.current.claim?.release();resume.current={};},[stop]);
   const checkMic=useCallback(async()=>{
-    stop();setError('');setErrorCode('');setAudioUnavailable(false);
+    stop();setErrorKey('');setErrorCode('');setAudioUnavailable(false);
     const r={stopped:false,muted:false};runtime.current=r;setMuted(false);
+    const fail = (key) => {
+      if (!r.stopped) { stop(); setErrorKey(key); }
+      return false;
+    };
+    if (!navigator.mediaDevices?.getUserMedia || typeof AudioContext === 'undefined' || typeof AudioWorkletNode === 'undefined') {
+      return fail('useOralExamVoice.unsupported_capture');
+    }
     try {
-      if(!navigator.mediaDevices?.getUserMedia)throw new Error('Use a supported browser over HTTPS to access your microphone.');
       r.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
-      if(r.stopped){r.stream.getTracks().forEach(t=>t.stop());return false;}
+    } catch(error) {
+      return fail(MICROPHONE_ERRORS.get(error?.name) ?? 'useOralExamVoice.unable_to_access_the_microphone');
+    }
+    if(r.stopped){r.stream.getTracks().forEach(t=>t.stop());return false;}
+    try {
       r.context=new AudioContext({sampleRate:16000});await r.context.resume();
-      if(r.context.sampleRate!==16000)throw new Error('This browser cannot capture the required audio format. Try Chrome or Edge.');
+      if(r.stopped)return false;
+      if(r.context.sampleRate!==16000)return fail('useOralExamVoice.unsupported_audio_format');
+      if(!r.context.audioWorklet)return fail('useOralExamVoice.unsupported_capture');
       await r.context.audioWorklet.addModule('/oral-exam-capture.js');
-      if(r.stopped){await r.context.close();return false;}
+      if(r.stopped)return false;
       r.input=r.context.createMediaStreamSource(r.stream);r.capture=new AudioWorkletNode(r.context,'oral-exam-capture');
       const gain=r.context.createGain();gain.gain.value=0;r.input.connect(r.capture);r.capture.connect(gain);gain.connect(r.context.destination);
       r.capture.port.onmessage=({data})=>{
         if(!r.stopped&&!r.muted&&r.phase==='listening'&&r.socket?.readyState===1&&r.socket.bufferedAmount<32000)r.socket.send(data);
       };
-      r.stream.getAudioTracks().forEach(t=>{t.onended=()=>{if(!r.stopped){r.deviceLost=true;setMic(false);setState('error');setError('The microphone disconnected. Check the device and reconnect.');r.socket?.close();}};});
+      r.stream.getAudioTracks().forEach(t=>{t.onended=()=>{if(!r.stopped){r.deviceLost=true;setMic(false);setState('error');setErrorKey('useOralExamVoice.the_microphone_disconnected_check_the_device');r.socket?.close();}};});
       setMic(true);return true;
-    }catch(e){stop();setError(e.name==='NotAllowedError'?'Microphone permission was denied. Allow access in your browser and try again.':e.name==='NotFoundError'?'No microphone was found. Connect one and try again.':e.message||'Unable to access the microphone.');return false;}
+    }catch{return fail('useOralExamVoice.audio_setup_failed');}
   },[stop]);
   const connect=useCallback(session=>{
     const r=runtime.current;if(!r.context||r.stopped)return;
@@ -49,13 +80,13 @@ export function useOralExamVoice(onSession) {
     const generation=r.connectionGeneration;
     const active=()=>runtime.current===r&&!r.stopped&&r.connectionGeneration===generation&&r.phase!=='ended';
     if(resume.current.sessionId!==session.id){resume.current.claim?.release();resume.current={sessionId:session.id,claim:claimResumeKey(session.id)};}
-    r.sessionId=session.id;r.attempts=0;r.busySince=null;setError('');
+    r.sessionId=session.id;r.attempts=0;r.busySince=null;setErrorKey('');
     function deadline(snapshot){
       clearTimeout(r.deadline);
       const remaining=Math.max(0,new Date(snapshot.expires_at)-new Date(snapshot.server_now));
       r.deadline=setTimeout(()=>{
         if(!active())return;r.timeExpired=true;r.phase='closing';setState('closing');clearTimeout(r.retry);clearTimeout(r.watchdog);r.source?.stop();r.stream?.getTracks().forEach(t=>t.stop());setMic(false);
-        setRemark({kind:'closing',text:session.language==='ar'?'انتهى وقت المقابلة. شكرًا إلك وبالتوفيق.':'The interview time has ended. Thank you, and best of luck.'});
+        setRemark({kind:'closing',text:translate(session.language, 'useOralExamVoice.the_interview_time_has_ended_thank')});
         // Capture stops at zero; a bounded grace period is only for closing
         // audio/report delivery, never for accepting another answer.
         r.closingDeadline=setTimeout(()=>{if(!active())return;r.phase='ended';setState('ended');onSessionRef.current({...snapshot,status:'timed_out'});stop();},8000);
@@ -83,7 +114,7 @@ export function useOralExamVoice(onSession) {
         if(code===4429&&r.busySince==null)r.busySince=Date.now();
         const waitingForLease=code===4429&&Date.now()-r.busySince<LEASE_BUSY_WINDOW_MS;
         if([4001,4401,4403,4409].includes(code)||(r.attempts>=6&&!waitingForLease)){
-          setError(code===4401?'Your sign-in expired. Sign in again to recover your exam.':[4001,4409].includes(code)?'Another connection now owns this exam. Close other exam tabs, then reconnect. The timer continues.':code===4429?'This exam is still connected in another tab or window. Close it, then reconnect. The timer continues.':'Connection lost. Reconnect to recover your exam. The timer continues.');setState('error');return;
+          setErrorKey(CLOSE_ERRORS.get(code) ?? 'useOralExamVoice.connection_lost_reconnect_to_recover_your');setState('error');return;
         }
         const delay=Math.max(Math.min(600000,Math.max(0,Number(retryAfterMs)||0)),Math.min(8000,750*2**r.attempts++))+Math.random()*300;
         log('reconnect',{attempt:r.attempts,delay_ms:Math.round(delay)});
@@ -105,7 +136,7 @@ export function useOralExamVoice(onSession) {
         try{
           const msg=JSON.parse(event.data);watch();
           if(r.timeExpired&&(msg.type==='question'||msg.type==='state'&&!['closing','ended'].includes(msg.state)||msg.type==='audio'&&msg.kind!=='closing'))return;
-          if(msg.type==='welcome'){r.busySince=null;setError('');log('welcome',{server_connection:msg.connectionId});onSessionRef.current(msg.session);deadline(msg.session);}
+          if(msg.type==='welcome'){r.busySince=null;setErrorKey('');log('welcome',{server_connection:msg.connectionId});onSessionRef.current(msg.session);deadline(msg.session);}
           if(msg.type==='clock'){onSessionRef.current({id:r.sessionId,...msg});}
           // The terminal snapshot follows the ended phase message. Keep this
           // socket eligible until that snapshot has actually been consumed.
@@ -115,7 +146,14 @@ export function useOralExamVoice(onSession) {
           if(msg.type==='question'){setQuestion(msg.question);setRemark(msg.transition?{kind:'transition',text:msg.transition}:msg.kind&&msg.kind!=='question'?{kind:msg.kind,text:msg.remark||''}:null);}
           if(msg.type==='audio_unavailable'){r.source?.stop();setAudioUnavailable(true);}
           if(msg.type==='closing'){r.phase='closing';setState('closing');clearTimeout(r.retry);clearTimeout(r.deadline);r.stream?.getTracks().forEach(t=>t.stop());setMic(false);setRemark({kind:'closing',text:msg.text});}
-          if(msg.type==='error'){setError(msg.message);setErrorCode(msg.code||'beta_voice_unavailable');r.phase='error';setState('error');r.source?.stop();if(getSessionUser()?.beta_participant_id){stop();setState('error');}else if(msg.retryable){disconnected(4500,'recoverable_exam_failure',msg.retry_after_ms);ws.close(4500,'Recoverable exam failure');}}
+          if(msg.type==='error'){
+            const isBeta = Boolean(getSessionUser()?.beta_participant_id);
+            const willRetry = !isBeta && msg.retryable;
+            setErrorKey(willRetry ? 'useOralExamVoice.reconnecting' : 'useOralExamVoice.connection_unavailable');
+            setErrorCode(msg.code||'beta_voice_unavailable');r.phase='error';setState('error');r.source?.stop();
+            if(isBeta){stop();setState('error');}
+            else if(willRetry){disconnected(4500,'recoverable_exam_failure',msg.retry_after_ms);ws.close(4500,'Recoverable exam failure');}
+          }
           if(msg.type==='ended'){r.phase='ended';forgetResumeKey(r.sessionId);setState('ended');onSessionRef.current(msg.session);stop();}
           if(msg.type==='audio'){
             const buffer=Uint8Array.from(atob(msg.audio),c=>c.charCodeAt(0)).buffer;
@@ -137,10 +175,11 @@ export function useOralExamVoice(onSession) {
         }}
       };
       ws.onerror=()=>{};
-      ws.onclose=event=>disconnected(event.code,event.reason);
+      ws.onclose=event=>disconnected(event.code);
     }
     dial();
   },[stop]);
   const toggleMute=()=>{const r=runtime.current;r.muted=!r.muted;setMuted(r.muted);r.stream?.getAudioTracks().forEach(t=>{t.enabled=!r.muted;});};
-  return {state,error,errorCode,mic,muted,question,remark,audioUnavailable,checkMic,connect,stop,toggleMute};
+  // Long-lived media and socket callbacks only write keys. Render messages in the current UI locale.
+  return {state,error:errorKey ? localize(errorKey) : '',errorCode,mic,muted,question,remark,audioUnavailable,checkMic,connect,stop,toggleMute};
 }

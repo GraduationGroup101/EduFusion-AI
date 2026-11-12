@@ -1,3 +1,4 @@
+import { useT } from '../../i18n';
 import { BrandMark } from '../Brand';
 
 /**
@@ -10,14 +11,16 @@ import { BrandMark } from '../Brand';
  * variant "screen" fills the viewport (outside the workspace shell);
  * variant "panel" sits inside the current content area.
  */
-export default function BrandedLoader({ label = 'Loading', variant = 'panel', className = '' }) {
+export default function BrandedLoader({ label, variant = 'panel', className = '' }) {
+  const t = useT();
+  const accessibleLabel = label ?? t('shell.loadingGeneric');
   return (
-    <div role="status" aria-live="polite" aria-label={label} className={`branded-loader branded-loader--${variant} ${className}`.trim()}>
+    <div role="status" aria-live="polite" aria-label={accessibleLabel} className={`branded-loader branded-loader--${variant} ${className}`.trim()}>
       <BrandMark className="branded-loader__mark" />
       <span className="branded-loader__dots" aria-hidden="true">
         <span /><span /><span />
       </span>
-      <span className="branded-loader__label">{label}</span>
+      <span className="branded-loader__label">{accessibleLabel}</span>
     </div>
   );
 }

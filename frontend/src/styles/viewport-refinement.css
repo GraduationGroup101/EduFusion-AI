@@ -140,6 +140,14 @@
   .landing-page .nav-inner .brand-wordmark { width: 112px; }
   .landing-page :is(#audience, #how, #about) { scroll-margin-top: 84px; }
 }
+@media (max-width: 420px) {
+  .landing-page .nav-inner { gap: 8px; }
+  .landing-page .nav-inner > a { flex-shrink: 0; }
+  .landing-page .nav-inner .brand-mark { width: 26px; }
+  .landing-page .nav-inner .brand-wordmark { width: 84px; }
+  .landing-page .nav-actions { gap: 6px; }
+  .landing-page .nav-signin { white-space: nowrap; }
+}
 @media (max-width: 767px) {
   .landing-page .audience-grid { gap: 20px; }
   .landing-page .audience-grid article { padding-bottom: 0; border-bottom: 0; }

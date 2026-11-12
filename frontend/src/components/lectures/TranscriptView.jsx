@@ -1,3 +1,4 @@
+import { useLanguage, useT } from '../../i18n';
 import { useId, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { AlignLeft, Copy, Download, Sparkles } from 'lucide-react';
@@ -183,8 +184,8 @@ const legacyCopy = (text) => {
   try { return document.execCommand('copy'); } catch { return false; } finally { area.remove(); }
 };
 
-const TABS = { formatted: { label: 'Formatted', icon: Sparkles, hint: 'Readable layout with headings and paragraphs, in the lecture’s own language.' },
-  original: { label: 'Original', icon: AlignLeft, hint: 'The transcript exactly as it was spoken, with paragraph breaks only.' } };
+const TABS = { formatted: { label: 'transcriptView.formatted', icon: Sparkles, hint: 'transcriptView.formattedHint' },
+  original: { label: 'transcriptView.original', icon: AlignLeft, hint: 'transcriptView.originalHint' } };
 const button = 'inline-flex items-center gap-2 rounded-lg border border-border bg-white px-3 py-2 text-sm text-light-accent/80 hover:border-secondary hover:text-secondary';
 
 /**
@@ -193,7 +194,9 @@ const button = 'inline-flex items-center gap-2 rounded-lg border border-border b
  * so Arabic, English and mixed lines each align naturally.
  */
 export default function TranscriptView({ cleaned, raw, title, language }) {
+  const localize = useT();
   const id = useId();
+  const { lang: locale } = useLanguage();
   const formatted = useMemo(() => stripModelWrapper(cleaned), [cleaned]);
   const original = useMemo(() => String(raw || '').trim(), [raw]);
   const tabs = ['formatted', 'original'].filter((key) => (key === 'formatted' ? formatted : original));
@@ -208,14 +211,14 @@ export default function TranscriptView({ cleaned, raw, title, language }) {
   const rtl = RTL_LANGUAGES.has(lang);
   const words = useMemo(() => countWords(text), [text]);
 
-  if (!tabs.length) return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-light-accent/60">This transcript is empty.</p>;
+  if (!tabs.length) return <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-light-accent/60">{localize("transcriptView.this_transcript_is_empty")}</p>;
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); }
     catch {
-      if (!legacyCopy(text)) { toast.error('Copy failed — select the text and copy it manually'); return; }
+      if (!legacyCopy(text)) { toast.error(localize("transcriptView.copy_failed_select_the_text_and")); return; }
     }
-    toast.success('Transcript copied');
+    toast.success(localize("transcriptView.transcript_copied"));
   };
   const download = () => {
     const extension = tab === 'formatted' ? 'md' : 'txt';
@@ -225,30 +228,30 @@ export default function TranscriptView({ cleaned, raw, title, language }) {
       link.href = url; link.download = fileName(title, tab, extension);
       document.body.appendChild(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch { toast.error('Download failed — copy the transcript instead'); }
+    } catch { toast.error(localize("transcriptView.download_failed_copy_the_transcript_instead")); }
   };
 
-  return <section aria-label="Transcript" className="space-y-3">
+  return <section aria-label={localize("transcriptView.transcript")} className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="tablist" aria-label="Transcript version" className="inline-flex rounded-xl border border-border bg-surface-2 p-1">
+      <div role="tablist" aria-label={localize("transcriptView.transcript_version")} className="inline-flex rounded-xl border border-border bg-surface-2 p-1">
         {tabs.map((key) => {
           const { label, icon: Icon } = TABS[key];
           return <button key={key} type="button" role="tab" id={`${id}-${key}`} aria-selected={tab === key} aria-controls={`${id}-panel`}
             onClick={() => setChoice(key)}
             className={`inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors ${tab === key ? 'bg-white text-secondary shadow-sm' : 'text-light-accent/60 hover:text-light-accent'}`}>
-            <Icon size={15} aria-hidden="true" />{label}
+            <Icon size={15} aria-hidden="true" />{localize(label)}
           </button>;
         })}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-light-accent/55 tabular-nums">{words.toLocaleString('en-US')} words</span>
-        <button type="button" onClick={copy} className={button}><Copy size={15} aria-hidden="true" />Copy</button>
-        <button type="button" onClick={download} className={button}><Download size={15} aria-hidden="true" />Download .{tab === 'formatted' ? 'md' : 'txt'}</button>
+        <span className="text-xs text-light-accent/55 tabular-nums">{words.toLocaleString(locale)} {localize("transcriptView.words")}</span>
+        <button type="button" onClick={copy} className={button}><Copy size={15} aria-hidden="true" />{localize("transcriptView.copy")}</button>
+        <button type="button" onClick={download} className={button}><Download size={15} aria-hidden="true" />{localize("transcriptView.download")}{tab === 'formatted' ? 'md' : 'txt'}</button>
       </div>
     </div>
-    <p className="text-xs text-light-accent/55">{TABS[tab].hint}</p>
+    <p className="text-xs text-light-accent/55">{localize(TABS[tab].hint)}</p>
     {preferOriginal && tab === 'original' && <p role="note" className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-      The formatted copy of this older transcript is not in Arabic, so the original-language transcript is shown first.
+      {localize("transcriptView.the_formatted_copy_of_this_older")}
     </p>}
     <article id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${tab}`} dir={rtl ? 'rtl' : 'ltr'} lang={lang || undefined}
       style={{ fontFamily: FONT_STACK }}

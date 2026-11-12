@@ -1,3 +1,5 @@
+import { interfaceErrorKey } from '../i18n/interfaceErrors';
+import { useLanguage, useT } from '../i18n';
 import PageHeader from '../components/ui/PageHeader';
 import StatusBadge from '../components/ui/StatusBadge';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -43,32 +45,32 @@ const LIST_REFRESH_MS = 15000;
 const HEALTH_RETRY_MS = [10000, 20000]; // health attempts at about 0 s, 10 s and 30 s
 const SLOW_HEALTH_MS = 4000;
 const JOBS_PER_PAGE = 8;
-const LOST_MESSAGE = 'The transcription service restarted before this lecture finished. Submit it again.';
+const LOST_MESSAGE = 'lectureScribe.interrupted';
 const EMPTY_TRANSCRIPT = { jobId: null, status: 'idle', cleaned: null, raw: null, error: '' };
 const CONNECTED = { state: 'ok', message: '' };
 const PREFERENCES_KEY = 'edufusion:lecturescribe:preferences';
 const SERVICE_BADGES = {
-  checking: ['checking', 'Checking service'],
-  waking: ['warning', 'Waking up'],
-  online: ['online', 'Service online'],
-  offline: ['offline', 'Service offline'],
+  checking: ['checking', 'lectureScribe.serviceChecking'],
+  waking: ['warning', 'lectureScribe.serviceWaking'],
+  online: ['online', 'lectureScribe.serviceOnline'],
+  offline: ['offline', 'lectureScribe.serviceOffline'],
 };
 
 const STUDY_CHECK_MS = 8000; // a deep link stops waiting for the study library's status after this
 const SUBMIT_RECOVERY_MS = 120000; // how long a reloaded page looks for a lecture whose submission was cut off
 const SUBMIT_RECOVERY_POLL_MS = 5000;
-const SUBMIT_WAKING = 'The transcription service is waking up or offline. Lectures already in the library still open instantly — try this one again in a minute.';
+const SUBMIT_WAKING = 'lectureScribe.warming';
 // Submissions still waiting for the server, per account. They outlive the page, so a
 // student who leaves while a cold service wakes up finds the lecture when coming back.
 const pendingSubmits = new Map(); // restoreKey -> { promise, request }
 
 const WAITING_NOTES = {
-  queued: 'Your lecture is in the queue. You can leave this page — it reopens here when you come back.',
-  checking_cache: 'Checking saved results first can skip the full transcription pipeline.',
-  downloading: 'The audio is being prepared. You can leave this page; the lecture keeps processing on the server.',
-  transcribing: 'Whisper is listening to the lecture in the language it was taught.',
-  formatting: 'Headings and paragraphs are being added without translating or changing the lecture.',
-  saving: 'The result is being saved so the same lecture opens instantly next time.',
+  queued: 'lectureScribe.waitQueued',
+  checking_cache: 'lectureScribe.waitCache',
+  downloading: 'lectureScribe.waitDownload',
+  transcribing: 'lectureScribe.waitTranscribe',
+  formatting: 'lectureScribe.waitFormat',
+  saving: 'lectureScribe.waitSave',
 };
 
 const isActiveJob = (job) => ACTIVE_STATUSES.includes(job?.status);
@@ -82,7 +84,7 @@ const jobMode = (job) => job?.mode || (job?.request?.clean === false ? 'fast' : 
 const producedMode = (job) => job?.produced_mode ?? job?.result?.produced_mode ?? null;
 const formattingFellBack = (job) => job?.status === 'completed' && jobMode(job) === 'formatted' && producedMode(job) === 'fast';
 const shownMode = (job) => (formattingFellBack(job) ? 'fast' : jobMode(job));
-const modeName = (job) => (formattingFellBack(job) ? 'Automatic paragraphs' : jobMode(job) === 'fast' ? 'Fast output' : 'Better formatting');
+const modeName = (job) => (formattingFellBack(job) ? 'lectureScribe.modeAutomatic' : jobMode(job) === 'fast' ? 'lectureScribe.modeFast' : 'lectureScribe.modeFormatted');
 const jobTime = (job) => {
   const value = job?.submitted_at ?? job?.saved_at ?? job?.created_at;
   const number = Number(value);
@@ -95,35 +97,27 @@ const ownsJob = (job, ownerKey) => !ownerKey || (Array.isArray(job?.saved_by) &&
 // Lectures still processing stay on top, then the newest first.
 const sortJobs = (list) => [...list].sort((a, b) => (isActiveJob(b) - isActiveJob(a)) || (jobTime(b) - jobTime(a)));
 
-const formatSeconds = (value) => {
+const formatSeconds = (value, t, lang) => {
   const seconds = Math.max(0, Math.round(value || 0));
-  if (seconds < 60) return `${seconds}s`;
-  return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+  if (seconds < 60) return t('lectureScribe.seconds', { seconds: seconds.toLocaleString(lang) });
+  return t('lectureScribe.minutesSeconds', {
+    minutes: Math.floor(seconds / 60).toLocaleString(lang),
+    seconds: (seconds % 60).toLocaleString(lang),
+  });
 };
 
-// Transcript requests use responseType 'text', so an error body arrives as a JSON string.
-const errorMessage = (error, fallback) => {
-  let data = error?.response?.data;
-  if (typeof data === 'string') {
-    try { data = JSON.parse(data); } catch {
-      const text = data.trim();
-      return text && text.length <= 300 && !text.startsWith('<') ? text : fallback;
-    }
-  }
-  if (typeof data?.detail === 'string') return data.detail;
-  if (typeof data?.error === 'string') return data.error;
-  return fallback;
-};
 const isCanceled = (error) => error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError' || error?.name === 'AbortError';
 const isTransient = (error) => [502, 503, 504].includes(error?.response?.status)
   || (!error?.response && (Boolean(error?.isAxiosError) || ['ERR_NETWORK', 'ECONNABORTED', 'ETIMEDOUT'].includes(error?.code)));
-const submitErrorText = (error) => (isTransient(error) ? SUBMIT_WAKING : errorMessage(error, 'Unable to submit this lecture. Check the link and try again.'));
+const submitErrorText = (error) => (isTransient(error) ? SUBMIT_WAKING : error?.response?.status === 429 ? 'lectureScribe.hourlyLimit' : interfaceErrorKey(error, 'lectureScribe.submitFailed'));
 // A queued lecture has not started, so it shows its place in the queue instead of a stage countdown.
-const queueText = (job) => {
+const queueText = (job, t, lang) => {
   const ahead = job?.jobs_ahead;
-  if (typeof ahead !== 'number' || !Number.isFinite(ahead) || ahead < 0) return '';
+  if (!Number.isFinite(ahead) || ahead < 0) return '';
   const count = Math.round(ahead);
-  return count > 0 ? `${count} ${count === 1 ? 'lecture is' : 'lectures are'} ahead of yours` : 'Next in line';
+  if (count === 0) return t('lectureScribe.queueNext');
+  if (count === 1) return t('lectureScribe.queueOne');
+  return t('lectureScribe.queueMany', { count: count.toLocaleString(lang) });
 };
 
 const restoreKeyFor = (user) => `edufusion:lecturescribe:active:${user?.role || 'guest'}:${user?.id ?? 'anonymous'}`;
@@ -154,13 +148,15 @@ const savedByText = (owners, count) => {
 
 // The countdown ticks on its own so the rest of the page does not re-render every second.
 const StageCountdown = memo(function StageCountdown({ startedAt, estimate }) {
+  const localize = useT();
+  const { lang } = useLanguage();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
   const remaining = Math.max(0, estimate - (now / 1000 - startedAt));
-  return <span className="font-medium text-light-accent tabular-nums">{remaining > 0 ? formatSeconds(remaining) : 'finishing up'}</span>;
+  return <span className="font-medium text-light-accent tabular-nums">{remaining > 0 ? formatSeconds(remaining, localize, lang) : localize("lectureScribe.finishing_up")}</span>;
 });
 
 const chip = 'inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-light-accent/75';
@@ -168,6 +164,8 @@ const toolButton = 'inline-flex items-center gap-2 rounded-lg border border-bord
 const rowAction = 'inline-flex items-center gap-1 rounded-lg border border-border bg-white px-2 py-1.5 text-xs hover:border-secondary disabled:opacity-40';
 
 export default function LectureScribePage() {
+  const localize = useT();
+  const { lang } = useLanguage();
   const { user } = useAuth();
   const isAdmin = user?.role === 'admin';
   const restoreKey = restoreKeyFor(user);
@@ -304,7 +302,7 @@ export default function LectureScribePage() {
       setJobsError('');
       return incoming;
     } catch (error) {
-      if (mounted.current && !quiet) setJobsError(errorMessage(error, 'Your lectures could not be loaded right now.'));
+      if (mounted.current && !quiet) setJobsError(interfaceErrorKey(error, 'lectureScribe.listFailed'));
       return null;
     } finally {
       if (mounted.current) { setLoadingJobs(false); setJobsLoaded(true); }
@@ -353,7 +351,7 @@ export default function LectureScribePage() {
     if (failures.some(isCanceled)) return;
     const failure = failures.find((error) => error?.response?.status !== 404) || failures[0];
     setTranscriptState(failure
-      ? { ...EMPTY_TRANSCRIPT, jobId, status: 'error', error: errorMessage(failure, 'The transcript could not be loaded.') }
+      ? { ...EMPTY_TRANSCRIPT, jobId, status: 'error', error: interfaceErrorKey(failure, failure?.response?.status === 404 ? 'lectureScribe.transcriptMissing' : 'lectureScribe.transcriptFailed') }
       : { ...EMPTY_TRANSCRIPT, jobId, status: 'empty' });
   }, [setTranscriptState]);
 
@@ -438,11 +436,11 @@ export default function LectureScribePage() {
         const lost = { ...current, status: 'failed', lost: true, error: LOST_MESSAGE };
         setActiveJob(lost); patchJob(lost); setConnection(CONNECTED);
       } else if (current) {
-        setConnection({ state: 'error', message: 'This lecture could not be refreshed. It may have been removed.' });
+        setConnection({ state: 'error', message: "lectureScribe.this_lecture_could_not_be_refreshed" });
       } else {
         writeSession(restoreKey, null);
         setActiveJob(null);
-        toast.error('That lecture could not be found.', { id: 'lecture-missing' });
+        toast.error(localize("lectureScribe.that_lecture_could_not_be_found"), { id: 'lecture-missing' });
         updateParams((next) => { next.delete('job'); next.delete('tool'); });
       }
     };
@@ -467,9 +465,9 @@ export default function LectureScribePage() {
         setConnection(CONNECTED);
         if (job.status === 'completed') {
           loadTranscripts(job);
-          if (sawActive) { toast.success('Transcript is ready', { id: `lecture-ready-${jobId}` }); loadJobs({ quiet: true }); }
+          if (sawActive) { toast.success(localize("lectureScribe.transcript_is_ready"), { id: `lecture-ready-${jobId}` }); loadJobs({ quiet: true }); }
         } else if (job.status === 'failed' && sawActive) {
-          toast.error(job.error || 'Transcription failed', { id: `lecture-failed-${jobId}` });
+          toast.error(localize(job.lost ? LOST_MESSAGE : "lectureScribe.transcription_failed"), { id: `lecture-failed-${jobId}` });
           loadJobs({ quiet: true });
         }
       } catch (error) {
@@ -480,10 +478,10 @@ export default function LectureScribePage() {
         if (status === 400 || status === 404 || status === 410) { finished = true; missing(); return; }
         if (status === 401 || status === 403) {
           finished = true;
-          setConnection({ state: 'error', message: errorMessage(error, 'You do not have access to this lecture.') });
+          setConnection({ state: 'error', message: interfaceErrorKey(error, 'lectureScribe.lectureDenied') });
           return;
         }
-        setConnection({ state: 'reconnecting', message: isTransient(error) ? '' : errorMessage(error, '') });
+        setConnection({ state: 'reconnecting', message: isTransient(error) ? '' : interfaceErrorKey(error, '') });
         backoff();
       } finally { inFlight = false; }
     }
@@ -504,7 +502,7 @@ export default function LectureScribePage() {
   const openStudyTool = useCallback(async (job, tab) => {
     if (!studyEnabled) {
       if (toolsStatus === 'enabled') { setToolsJob({ job, tab }); return; }
-      toast.error('Lecture study tools are awaiting server setup.');
+      toast.error(localize("lectureScribe.lecture_study_tools_are_awaiting_server"));
       return;
     }
     const signature = 'import:' + job.job_id;
@@ -514,7 +512,7 @@ export default function LectureScribePage() {
       const { data } = await lectureStudyService.import(job.job_id, key);
       studyRequests.current.delete(signature);
       setFocusLecture({ id: data.lecture.id, tab });
-    } catch (error) { toast.error(errorMessage(error, 'Unable to prepare lecture tools')); }
+    } catch (error) { toast.error(localize(interfaceErrorKey(error, 'lectureScribe.prepareFailed'))); }
   }, [studyEnabled, toolsStatus]);
   const closeTools = useCallback(() => setToolsJob(null), []);
   // A lecture opened before the saved list arrived shows its saved row while the server is asked.
@@ -549,9 +547,9 @@ export default function LectureScribePage() {
       mode: data.mode || (request.clean ? 'formatted' : 'fast'),
       request: data.request?.youtube_url ? data.request : request,
     };
-    if (job.cached && job.status === 'completed') toast.success('This lecture was already transcribed — loaded instantly');
-    else if (job.shared) toast.success('This lecture is already being transcribed — you will get the same transcript');
-    else { toast.success('Lecture submitted'); markOnline(); }
+    if (job.cached && job.status === 'completed') toast.success(localize("lectureScribe.this_lecture_was_already_transcribed_loaded"));
+    else if (job.shared) toast.success(localize("lectureScribe.this_lecture_is_already_being_transcribed"));
+    else { toast.success(localize("lectureScribe.lecture_submitted")); markOnline(); }
     setActiveJob(job);
     setJobs((list) => sortJobs([{ ...job, local: true }, ...list.filter((row) => row.job_id !== job.job_id)]));
     selectJob(job.job_id, { scroll });
@@ -635,7 +633,7 @@ export default function LectureScribePage() {
   const submitJob = async (event) => {
     event.preventDefault();
     const url = youtubeUrl.trim();
-    if (!url) { setSubmitError('Enter a YouTube lecture URL.'); return; }
+    if (!url) { setSubmitError("lectureScribe.enter_a_youtube_lecture_url"); return; }
     if (studyEnabled) {
       setSubmitting(true);
       setSubmitError('');
@@ -649,9 +647,9 @@ export default function LectureScribePage() {
         setFocusLecture({ id: data.lecture.id, tab: 'summary' });
         setStudyTitle('');
         setYoutubeUrl('');
-        toast.success('Lecture saved. Preparation continues in the background.');
+        toast.success(localize("lectureScribe.lecture_saved_preparation_continues_in_the"));
       } catch (error) {
-        setSubmitError(errorMessage(error, 'Unable to save this lecture.'));
+        setSubmitError(interfaceErrorKey(error, 'lectureScribe.saveFailed'));
       } finally { setSubmitting(false); }
       return;
     }
@@ -659,7 +657,7 @@ export default function LectureScribePage() {
   };
   const resubmit = async (job) => {
     const url = jobUrl(job);
-    if (!url) { toast.error('The lecture link is missing — paste it into the form to submit it again.'); return; }
+    if (!url) { toast.error(localize("lectureScribe.the_lecture_link_is_missing_paste")); return; }
     const lectureLanguage = ['auto', 'ar', 'en'].includes(requestedLanguage(job)) ? requestedLanguage(job) : 'auto';
     const lectureMode = jobMode(job);
     setYoutubeUrl(url); setLanguage(lectureLanguage); setMode(lectureMode);
@@ -690,37 +688,37 @@ export default function LectureScribePage() {
   const languageMismatch = activeJob?.status === 'completed' && ['ar', 'en'].includes(requested) && detected && detected !== requested;
   const viewedTranscript = transcript.jobId === activeJob?.job_id ? transcript : EMPTY_TRANSCRIPT;
   const [badgeTone, badgeLabel] = SERVICE_BADGES[serviceStatus];
-  const viewerHeading = !activeJob ? 'Opening lecture'
-    : activeJob.status === 'completed' ? 'Transcript ready'
-      : activeJob.lost ? 'Lecture interrupted'
-        : activeJob.status === 'failed' ? 'Job failed' : 'Processing lecture';
+  const viewerHeading = !activeJob ? 'lectureScribe.opening'
+    : activeJob.status === 'completed' ? 'lectureScribe.ready'
+      : activeJob.lost ? 'lectureScribe.viewerInterrupted'
+        : activeJob.status === 'failed' ? 'lectureScribe.viewerFailed' : 'lectureScribe.viewerProcessing';
 
   return (
     <div className="p-4 md:p-6 lg:p-8 space-y-6">
-      <PageHeader title="LectureScribe" icon={Youtube} tone="peach" description="Turn a YouTube lecture into readable notes in the language it was taught, ready to revisit at your own pace.">
+      <PageHeader title="LectureScribe" icon={Youtube} tone="peach" description={localize("lectureScribe.turn_a_youtube_lecture_into_readable")}>
         {processing.length > 0 && <button type="button" onClick={() => selectJob(processing[0].job_id)}
           className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 hover:bg-amber-100">
           <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-          {processing.length} lecture{processing.length === 1 ? '' : 's'} processing
+          {localize(processing.length === 1 ? 'lectureScribe.processingOne' : 'lectureScribe.processingMany', { count: processing.length.toLocaleString(lang) })}
         </button>}
-        <StatusBadge status={badgeTone}>{badgeLabel}</StatusBadge>
+        <StatusBadge status={badgeTone}>{localize(badgeLabel)}</StatusBadge>
       </PageHeader>
 
       {serviceStatus === 'waking' && <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <Loader2 size={18} className="mt-0.5 shrink-0 animate-spin" aria-hidden="true" />
         <div>
-          <p className="font-semibold">Waking up the transcription service…</p>
-          <p className="mt-0.5 text-amber-800">Free hosting can take up to a minute to start. Your saved lectures are below, and you can still submit a lecture.</p>
+          <p className="font-semibold">{localize("lectureScribe.waking_up_the_transcription_service")}</p>
+          <p className="mt-0.5 text-amber-800">{localize("lectureScribe.free_hosting_can_take_up_to")}</p>
         </div>
       </div>}
       {serviceStatus === 'offline' && <div role="status" className="flex flex-col gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:flex-row sm:items-center">
         <WifiOff size={18} className="shrink-0" aria-hidden="true" />
         <div className="flex-1">
-          <p className="font-semibold">The transcription service is offline — saved lectures are still available.</p>
-          <p className="mt-0.5 text-red-700">Lectures already in the library still open instantly. New transcriptions may fail until the service is back.</p>
+          <p className="font-semibold">{localize("lectureScribe.the_transcription_service_is_offline_saved")}</p>
+          <p className="mt-0.5 text-red-700">{localize("lectureScribe.lectures_already_in_the_library_still")}</p>
         </div>
         <button type="button" onClick={checkService} className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 font-semibold text-red-700 hover:bg-red-100">
-          <RefreshCw size={15} aria-hidden="true" />Retry
+          <RefreshCw size={15} aria-hidden="true" />{localize("lectureScribe.retry")}
         </button>
       </div>}
 
@@ -730,7 +728,7 @@ export default function LectureScribePage() {
         <form onSubmit={submitJob} className="glass glow-border p-5 md:p-6 space-y-6">
           <div>
             <label htmlFor="lecture-url" className="block text-sm font-semibold text-light-accent mb-2">
-              YouTube lecture URL
+              {localize("lectureScribe.youtube_lecture_url")}
             </label>
             <div className="relative">
               <Youtube className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-red-500" aria-hidden="true" />
@@ -747,39 +745,39 @@ export default function LectureScribePage() {
               />
             </div>
             {submitError && <p role="alert" className="mt-3 flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{submitError}
+              <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{localize(submitError)}
             </p>}
           </div>
 
           <div>
-            <label htmlFor="lecture-language" className="block text-sm font-semibold text-light-accent">Lecture language</label>
+            <label htmlFor="lecture-language" className="block text-sm font-semibold text-light-accent">{localize("lectureScribe.lecture_language")}</label>
             <select id="lecture-language" value={language} onChange={(event) => setLanguage(event.target.value)}
               className="mt-2 block h-11 w-full max-w-xs border border-border bg-white px-3 text-sm">
-              <option value="auto">Detect automatically</option>
-              <option value="ar">Arabic — العربية</option>
-              <option value="en">English</option>
+              <option value="auto">{localize("lectureScribe.detect_automatically")}</option>
+              <option value="ar">{localize("lectureScribe.arabic")}</option>
+              <option value="en">{localize("lectureScribe.english")}</option>
             </select>
-            <p className="mt-2 text-xs leading-relaxed text-light-accent/55">The transcript stays in the language that was spoken — nothing is translated.</p>
+            <p className="mt-2 text-xs leading-relaxed text-light-accent/55">{localize("lectureScribe.the_transcript_stays_in_the_language")}</p>
           </div>
           <LectureCourseSelect enabled={studyEnabled} value={studyEnrollment} onChange={setStudyEnrollment} />
-          {studyEnabled && <label className="block text-sm font-semibold">Lecture title (optional)<input maxLength={200} value={studyTitle} onChange={(event) => setStudyTitle(event.target.value)} className="w-full mt-2 border border-border p-3" placeholder="For example: Networks — Lecture 3" /></label>}
-          {studyEnabled ? <p className="text-sm text-light-accent/60">Saves a formatted transcript, a summary of every section, and lecture tools to your library. Processing continues when the worker is available.</p> : <fieldset>
-            <legend className="text-sm font-semibold text-light-accent mb-3">Processing mode</legend>
+          {studyEnabled && <label className="block text-sm font-semibold">{localize("lectureScribe.lecture_title_optional")}<input maxLength={200} value={studyTitle} onChange={(event) => setStudyTitle(event.target.value)} className="w-full mt-2 border border-border p-3" placeholder={localize("lectureScribe.for_example_networks_lecture_3")} /></label>}
+          {studyEnabled ? <p className="text-sm text-light-accent/60">{localize("lectureScribe.saves_a_formatted_transcript_a_summary")}</p> : <fieldset>
+            <legend className="text-sm font-semibold text-light-accent mb-3">{localize("lectureScribe.processing_mode")}</legend>
             <div className="grid grid-cols-1 md:grid-cols-2 border border-border">
               {[
-                ['fast', 'Fast output', 'Whisper transcript with automatic paragraphs (no AI rewriting).', Zap, 'bg-amber-100 text-amber-700'],
-                ['formatted', 'Better formatting', 'AI formatting with headings and paragraphs, kept in the lecture’s own language.', Sparkles, 'bg-teal-100 text-teal-700'],
+                ['fast', 'lectureScribe.modeFast', 'lectureScribe.fastDescription', Zap, 'bg-amber-100 text-amber-700'],
+                ['formatted', 'lectureScribe.modeFormatted', 'lectureScribe.formattedDescription', Sparkles, 'bg-teal-100 text-teal-700'],
               ].map(([value, label, description, Icon, tone], index) => <label key={value}
-                className={`relative cursor-pointer p-4 transition-colors ${index === 0 ? 'border-b md:border-b-0 md:border-r border-border' : ''} ${mode === value ? 'bg-secondary/15' : 'bg-white hover:bg-secondary/5'}`}>
+                className={`relative cursor-pointer p-4 transition-colors ${index === 0 ? 'border-b md:border-b-0 md:border-e border-border' : ''} ${mode === value ? 'bg-secondary/15' : 'bg-white hover:bg-secondary/5'}`}>
                 <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="sr-only peer" />
                 <span className="flex items-start gap-3 rounded-lg peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-secondary">
                   <span className={`w-9 h-9 ${tone} flex items-center justify-center flex-shrink-0`}><Icon className="w-4 h-4" /></span>
                   <span>
                     <span className="flex items-center gap-2 text-sm font-semibold text-light-accent">
-                      {label}
+                      {localize(label)}
                       {mode === value && <Check className="w-4 h-4 text-accent" />}
                     </span>
-                    <span className="block text-xs leading-relaxed text-light-accent/60 mt-1">{description}</span>
+                    <span className="block text-xs leading-relaxed text-light-accent/60 mt-1">{localize(description)}</span>
                   </span>
                 </span>
               </label>)}
@@ -792,23 +790,23 @@ export default function LectureScribePage() {
             className="h-12 w-full sm:w-auto px-6 bg-secondary text-white text-sm font-semibold inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            {submitting ? 'Submitting' : studyEnabled ? 'Save lecture' : 'Create transcript'}
+            {submitting ? localize("lectureScribe.submitting") : studyEnabled ? localize("lectureScribe.save_lecture") : localize("lectureScribe.create_transcript")}
           </button>
         </form>
 
         <aside className="glass glow-border flex min-w-0 flex-col p-5" aria-labelledby="lecture-jobs-heading">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="min-w-0">
-              <p className="text-xs font-mono uppercase text-light-accent/45">{isAdmin ? 'Across all accounts' : 'Your lectures'}</p>
-              <h2 id="lecture-jobs-heading" className="font-display text-lg font-semibold text-light-accent mt-1">{isAdmin ? 'All lecture transcriptions' : 'Saved lectures'}</h2>
+              <p className="text-xs font-mono uppercase text-light-accent/45">{isAdmin ? localize("lectureScribe.across_all_accounts") : localize("lectureScribe.your_lectures")}</p>
+              <h2 id="lecture-jobs-heading" className="font-display text-lg font-semibold text-light-accent mt-1">{isAdmin ? localize("lectureScribe.all_lecture_transcriptions") : localize("lectureScribe.saved_lectures")}</h2>
             </div>
             <button
               type="button"
               onClick={() => loadJobs()}
               disabled={loadingJobs}
               className="w-10 h-10 shrink-0 rounded-lg border border-border bg-white text-light-accent/60 hover:text-accent disabled:opacity-50 inline-flex items-center justify-center"
-              aria-label="Refresh previous jobs"
-              title="Refresh previous jobs"
+              aria-label={localize("lectureScribe.refresh_previous_jobs")}
+              title={localize("lectureScribe.refresh_previous_jobs")}
             >
               <RefreshCw className={`w-4 h-4 ${loadingJobs ? 'animate-spin' : ''}`} />
             </button>
@@ -816,32 +814,32 @@ export default function LectureScribePage() {
 
           {jobWarning && <p role="status" className="text-sm text-amber-700 mb-3">{jobWarning}</p>}
           {jobsError && <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            <span>{jobsError}</span>
-            <button type="button" onClick={() => loadJobs()} className="shrink-0 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold">Retry</button>
+            <span>{localize(jobsError)}</span>
+            <button type="button" onClick={() => loadJobs()} className="shrink-0 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold">{localize("lectureScribe.retry")}</button>
           </div>}
           <div className="grid grid-cols-1 gap-2 mb-3 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-1">
-            <input aria-label="Search lecture transcriptions" placeholder={isAdmin ? 'Search title, link or student' : 'Search title or link'} value={jobSearch}
+            <input aria-label={localize("lectureScribe.search_lecture_transcriptions")} placeholder={isAdmin ? localize("lectureScribe.search_title_link_or_student") : localize("lectureScribe.search_title_or_link")} value={jobSearch}
               onChange={(event) => { setJobSearch(event.target.value); setJobPage(0); }} className="w-full rounded-lg border border-border p-2 text-sm" />
-            <select aria-label="Transcription status" value={jobFilter} onChange={(event) => { setJobFilter(event.target.value); setJobPage(0); }}
+            <select aria-label={localize("lectureScribe.transcription_status")} value={jobFilter} onChange={(event) => { setJobFilter(event.target.value); setJobPage(0); }}
               className="w-full rounded-lg border border-border p-2 text-sm">
-              <option value="all">All statuses</option><option value="active">In progress</option>
-              <option value="completed">Completed</option><option value="failed">Failed</option>
+              <option value="all">{localize("lectureScribe.all_statuses")}</option><option value="active">{localize("lectureScribe.in_progress")}</option>
+              <option value="completed">{localize("lectureScribe.completed")}</option><option value="failed">{localize("lectureScribe.failed")}</option>
             </select>
           </div>
-          <ul className="space-y-2 max-h-[460px] overflow-y-auto pr-1" aria-label="Lecture transcriptions">
+          <ul className="space-y-2 max-h-[460px] overflow-y-auto pr-1" aria-label={localize("lectureScribe.lecture_transcriptions")}>
             {filteredJobs.slice(currentJobPage * JOBS_PER_PAGE, currentJobPage * JOBS_PER_PAGE + JOBS_PER_PAGE).map((job) => {
               const title = jobTitle(job);
               const url = jobUrl(job);
               const selected = job.job_id === jobParam;
               const owners = Array.isArray(job.saved_by) ? job.saved_by : [];
-              const languageLabel = languageText(requestedLanguage(job), detectedLanguage(job));
-              const when = formatWhen(jobTime(job) || null);
+              const languageLabel = languageText(requestedLanguage(job), detectedLanguage(job), localize);
+              const when = formatWhen(jobTime(job) || null, lang);
               return <li key={job.job_id}>
                 <article className={`rounded-xl border bg-white p-3 transition-colors ${selected ? 'border-secondary ring-1 ring-secondary/30' : 'border-border hover:border-secondary/60'}`}>
                   <button type="button" className="block w-full text-start" onClick={() => selectJob(job.job_id)} aria-current={selected ? 'true' : undefined}>
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-left text-sm font-semibold text-light-accent" dir="auto">{title || url || job.job_id}</span>
+                        <span className="block truncate text-start text-sm font-semibold text-light-accent" dir="auto">{title || url || job.job_id}</span>
                         {title && url && <span className="block truncate text-xs text-light-accent/50" dir="ltr">{url}</span>}
                       </span>
                       <StatusPill status={job.status} lost={job.lost} />
@@ -852,18 +850,18 @@ export default function LectureScribePage() {
                     </span>}
                     <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-light-accent/55">
                       {languageLabel && <span className="inline-flex items-center gap-1"><Languages size={12} aria-hidden="true" />{languageLabel}</span>}
-                      <span>{modeName(job)}</span>
+                      <span>{localize(modeName(job))}</span>
                       {when && <span>{when}</span>}
                     </span>
                     {isAdmin && owners.length > 0 && <span className="mt-1.5 flex items-center gap-1 text-xs text-light-accent/70" title={owners.map(ownerName).join(', ')}>
                       <Users size={12} aria-hidden="true" className="shrink-0" />
-                      <span className="truncate">Saved by {savedByText(owners, Number(job.saved_count) || owners.length)}</span>
+                      <span className="truncate">{localize("lectureScribe.saved_by")} {savedByText(owners, Number(job.saved_count) || owners.length)}</span>
                     </span>}
                   </button>
                   {job.status === 'completed' && lectureToolsReady && <div className="flex flex-wrap gap-2 mt-3">
-                    <button type="button" onClick={() => openStudyTool(job, 'chat')} className={rowAction}><MessageSquare size={14} />Ask this lecture</button>
-                    <button type="button" onClick={() => openStudyTool(job, 'quiz')} className={rowAction}><ListChecks size={14} />Generate questions</button>
-                    <Link to={`/dashboard/oral-exam?transcript=${encodeURIComponent(job.job_id)}`} className={rowAction}><Mic size={14} />Oral exam</Link>
+                    <button type="button" onClick={() => openStudyTool(job, 'chat')} className={rowAction}><MessageSquare size={14} />{localize("lectureScribe.ask_this_lecture")}</button>
+                    <button type="button" onClick={() => openStudyTool(job, 'quiz')} className={rowAction}><ListChecks size={14} />{localize("lectureScribe.generate_questions")}</button>
+                    <Link to={`/dashboard/oral-exam?transcript=${encodeURIComponent(job.job_id)}`} className={rowAction}><Mic size={14} />{localize("lectureScribe.oral_exam")}</Link>
                   </div>}
                 </article>
               </li>;
@@ -872,13 +870,13 @@ export default function LectureScribePage() {
           {filteredJobs.length === 0 && (
             <div className="border border-dashed border-border rounded-xl p-6 text-center">
               {jobsLoaded ? <History className="w-6 h-6 text-light-accent/30 mx-auto" /> : <Loader2 className="w-6 h-6 text-light-accent/30 mx-auto animate-spin" />}
-              <p className="text-sm text-light-accent/55 mt-2">{!jobsLoaded ? 'Loading your lectures…' : jobs.length ? 'No matching lectures' : 'No jobs yet'}</p>
+              <p className="text-sm text-light-accent/55 mt-2">{!jobsLoaded ? localize("lectureScribe.loading_your_lectures") : jobs.length ? localize("lectureScribe.no_matching_lectures") : localize("lectureScribe.no_jobs_yet")}</p>
             </div>
           )}
-          {filteredJobs.length > 0 && <nav aria-label="Transcription pages" className="flex justify-between items-center gap-2 mt-3 text-sm">
-            <button type="button" disabled={currentJobPage === 0} aria-label="Previous transcriptions" className="rounded-lg border border-border bg-white px-3 text-xs" onClick={() => setJobPage(currentJobPage - 1)}>Previous</button>
+          {filteredJobs.length > 0 && <nav aria-label={localize("lectureScribe.transcription_pages")} className="flex justify-between items-center gap-2 mt-3 text-sm">
+            <button type="button" disabled={currentJobPage === 0} aria-label={localize("lectureScribe.previous_transcriptions")} className="rounded-lg border border-border bg-white px-3 text-xs" onClick={() => setJobPage(currentJobPage - 1)}>{localize("lectureScribe.previous")}</button>
             <span className="tabular-nums">{currentJobPage + 1}/{jobPages}</span>
-            <button type="button" disabled={currentJobPage === jobPages - 1} aria-label="Next transcriptions" className="rounded-lg border border-border bg-white px-3 text-xs" onClick={() => setJobPage(currentJobPage + 1)}>Next</button>
+            <button type="button" disabled={currentJobPage === jobPages - 1} aria-label={localize("lectureScribe.next_transcriptions")} className="rounded-lg border border-border bg-white px-3 text-xs" onClick={() => setJobPage(currentJobPage + 1)}>{localize("lectureScribe.next")}</button>
           </nav>}
         </aside>
       </section>
@@ -892,9 +890,9 @@ export default function LectureScribePage() {
                   {!activeJob || isActive ? <Loader2 className="w-5 h-5 shrink-0 text-accent animate-spin" />
                     : activeJob.status === 'completed' ? <CheckCircle2 className="w-5 h-5 shrink-0 text-green-600" />
                       : <AlertCircle className="w-5 h-5 shrink-0 text-red-500" />}
-                  <h2 id="lecture-viewer-heading" className="font-display text-xl font-semibold text-light-accent">{viewerHeading}</h2>
+                  <h2 id="lecture-viewer-heading" className="font-display text-xl font-semibold text-light-accent">{localize(viewerHeading)}</h2>
                 </div>
-                {activeJob && (jobTitle(activeJob) || jobUrl(activeJob)) && <p className="mt-2 text-left text-base font-medium text-light-accent break-words" dir="auto">
+                {activeJob && (jobTitle(activeJob) || jobUrl(activeJob)) && <p className="mt-2 text-start text-base font-medium text-light-accent break-words" dir="auto">
                   {jobTitle(activeJob) || jobUrl(activeJob)}
                 </p>}
                 {activeJob && jobTitle(activeJob) && jobUrl(activeJob) && <a href={jobUrl(activeJob)} target="_blank" rel="noreferrer"
@@ -902,18 +900,18 @@ export default function LectureScribePage() {
                   <span className="truncate">{jobUrl(activeJob)}</span><ExternalLink size={12} aria-hidden="true" className="shrink-0" />
                 </a>}
                 {activeJob && <div className="mt-3 flex flex-wrap gap-2">
-                  {(requested || detected) && <span className={chip}><Languages size={13} aria-hidden="true" />{languageText(requested, detected)}</span>}
-                  <span className={chip}>{shownMode(activeJob) === 'fast' ? <Zap size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}{modeName(activeJob)}</span>
-                  {jobTime(activeJob) > 0 && <span className={chip}><Clock3 size={13} aria-hidden="true" />Saved {formatWhen(jobTime(activeJob))}</span>}
-                  {activeJob.cached && <span className={`${chip} bg-teal-50 text-teal-800`}>From the lecture library</span>}
-                  {activeJob.shared && <span className={`${chip} bg-teal-50 text-teal-800`}>Shared transcription</span>}
+                  {(requested || detected) && <span className={chip}><Languages size={13} aria-hidden="true" />{languageText(requested, detected, localize)}</span>}
+                  <span className={chip}>{shownMode(activeJob) === 'fast' ? <Zap size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}{localize(modeName(activeJob))}</span>
+                  {jobTime(activeJob) > 0 && <span className={chip}><Clock3 size={13} aria-hidden="true" />{localize("lectureScribe.saved")} {formatWhen(jobTime(activeJob), lang)}</span>}
+                  {activeJob.cached && <span className={`${chip} bg-teal-50 text-teal-800`}>{localize("lectureScribe.from_the_lecture_library")}</span>}
+                  {activeJob.shared && <span className={`${chip} bg-teal-50 text-teal-800`}>{localize("lectureScribe.shared_transcription")}</span>}
                 </div>}
                 {isAdmin && savedBy.length > 0 && <p className="mt-3 flex items-start gap-2 text-sm text-light-accent/75">
                   <Users size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-                  <span>Saved by {savedBy.map((owner) => `${ownerName(owner)}${owner.type === 'student' && owner.id != null ? ` (ID ${owner.id})` : ''}`).join(', ')}</span>
+                  <span>{localize("lectureScribe.saved_by")} {savedBy.map((owner) => `${ownerName(owner)}${owner.type === 'student' && owner.id != null ? ` (ID ${owner.id})` : ''}`).join(', ')}</span>
                 </p>}
               </div>
-              <button type="button" onClick={closeViewer} aria-label="Close lecture" title="Close lecture"
+              <button type="button" onClick={closeViewer} aria-label={localize("lectureScribe.close_lecture")} title={localize("lectureScribe.close_lecture")}
                 className="inline-flex w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-white text-light-accent/60 hover:text-accent">
                 <X size={18} />
               </button>
@@ -921,78 +919,78 @@ export default function LectureScribePage() {
 
             {isActive && <div className="mt-5">
               <div className="flex items-center justify-between text-xs text-light-accent/60 mb-2">
-                <span>{activeJob.total_steps ? `Step ${activeJob.current_step || 0} of ${activeJob.total_steps}` : 'Preparing'}</span>
+                <span>{activeJob.total_steps ? localize("lectureScribe.step_of", { arg1: activeJob.current_step || 0, arg2: activeJob.total_steps }) : localize("lectureScribe.preparing")}</span>
                 <span className="tabular-nums">{progress}%</span>
               </div>
-              <div className="h-2 rounded-full bg-surface-2 overflow-hidden" role="progressbar" aria-label="Lecture progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+              <div className="h-2 rounded-full bg-surface-2 overflow-hidden" role="progressbar" aria-label={localize("lectureScribe.lecture_progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
                 <motion.div className="h-full bg-accent" initial={false} animate={{ width: `${progress}%` }} transition={{ duration: 0.4 }} />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-                <p className="text-light-accent/70">{activeJob.stage_label || 'Waiting for an update.'}</p>
+                <p className="text-light-accent/70">{activeJob.stage_label || localize("lectureScribe.waiting_for_an_update")}</p>
                 {activeJob.status === 'queued'
-                  ? queueText(activeJob) && <p className="text-xs font-medium text-light-accent/70">{queueText(activeJob)}</p>
+                  ? queueText(activeJob, localize, lang) && <p className="text-xs font-medium text-light-accent/70">{queueText(activeJob, localize, lang)}</p>
                   : activeJob.stage_started_at > 0 && activeJob.estimated_stage_seconds > 0 && <p className="text-xs text-light-accent/55">
-                    Stage estimate: <StageCountdown startedAt={activeJob.stage_started_at} estimate={activeJob.estimated_stage_seconds} />
+                    {localize("lectureScribe.stage_estimate")} <StageCountdown startedAt={activeJob.stage_started_at} estimate={activeJob.estimated_stage_seconds} />
                   </p>}
               </div>
               <div className="mt-4 flex items-start gap-3 bg-secondary/10 border-l-2 border-secondary px-4 py-3">
                 <Gauge className="w-4 h-4 text-secondary flex-shrink-0 mt-0.5" />
                 <p className="text-xs leading-relaxed text-light-accent/70">
-                  {WAITING_NOTES[activeJob.stage] || 'The lecture keeps processing on the server. You can leave this page — it reopens here when you come back.'}
+                  {localize(WAITING_NOTES[activeJob.stage] || "lectureScribe.the_lecture_keeps_processing_on_the")}
                 </p>
               </div>
             </div>}
 
             {connection.state === 'reconnecting' && <p role="status" className="mt-4 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
               <Loader2 size={15} className="mt-0.5 shrink-0 animate-spin" aria-hidden="true" />
-              <span>Reconnecting to the transcription service…{isActive ? ' Your lecture keeps processing on the server.' : ''}{connection.message ? ` (${connection.message})` : ''}</span>
+              <span>{localize("lectureScribe.reconnecting_to_the_transcription_service")}{isActive ? localize("lectureScribe.your_lecture_keeps_processing_on_the") : ''}{connection.message ? localize("lectureScribe.message", { arg1: localize(connection.message) }) : ''}</span>
             </p>}
-            {connection.state === 'error' && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{connection.message}</p>}
-            {!activeJob && connection.state === 'ok' && <p role="status" className="mt-3 text-sm text-light-accent/60">Loading this lecture…</p>}
+            {connection.state === 'error' && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{localize(connection.message)}</p>}
+            {!activeJob && connection.state === 'ok' && <p role="status" className="mt-3 text-sm text-light-accent/60">{localize("lectureScribe.loading_this_lecture")}</p>}
 
             {activeJob?.status === 'failed' && <div className="mt-4 flex flex-col gap-3 rounded-lg border-l-2 border-red-500 bg-red-50 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
-              <p>{activeJob.error || 'The server could not complete this lecture.'}</p>
+              <p>{localize(activeJob.lost ? LOST_MESSAGE : "lectureScribe.the_server_could_not_complete_this")}</p>
               {jobUrl(activeJob) && <button type="button" onClick={() => resubmit(activeJob)} disabled={submitting}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 font-semibold text-red-700 hover:bg-red-100">
-                <RotateCcw size={15} aria-hidden="true" />Submit again
+                <RotateCcw size={15} aria-hidden="true" />{localize("lectureScribe.submit_again")}
               </button>}
             </div>}
           </div>
 
           {activeJob?.status === 'completed' && <div className="p-5 md:p-6 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={!lectureToolsReady} onClick={() => openStudyTool(activeJob, 'chat')} className={toolButton}><MessageSquare size={16} />Ask this lecture</button>
-              <button type="button" disabled={!lectureToolsReady} onClick={() => openStudyTool(activeJob, 'quiz')} className={toolButton}><ListChecks size={16} />Generate questions</button>
-              <Link to={`/dashboard/oral-exam?transcript=${encodeURIComponent(activeJob.job_id)}`} className={toolButton}><Mic size={16} />Oral exam on this lecture</Link>
+              <button type="button" disabled={!lectureToolsReady} onClick={() => openStudyTool(activeJob, 'chat')} className={toolButton}><MessageSquare size={16} />{localize("lectureScribe.ask_this_lecture")}</button>
+              <button type="button" disabled={!lectureToolsReady} onClick={() => openStudyTool(activeJob, 'quiz')} className={toolButton}><ListChecks size={16} />{localize("lectureScribe.generate_questions")}</button>
+              <Link to={`/dashboard/oral-exam?transcript=${encodeURIComponent(activeJob.job_id)}`} className={toolButton}><Mic size={16} />{localize("lectureScribe.oral_exam_on_this_lecture")}</Link>
             </div>
             {languageMismatch && <div role="note" className="flex flex-col gap-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-              <p>This transcript is in {languageName(detected)}, but {languageName(requested)} was requested.</p>
+              <p>{localize("lectureScribe.this_transcript_is_in")} {languageName(detected, localize)}{localize("lectureScribe.but")} {languageName(requested, localize)} {localize("lectureScribe.was_requested")}</p>
               <button type="button" onClick={() => resubmit(activeJob)} disabled={submitting}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-200 bg-white px-3 font-semibold hover:bg-amber-100">
-                <RotateCcw size={15} aria-hidden="true" />Transcribe again in {languageName(requested)}
+                <RotateCcw size={15} aria-hidden="true" />{localize("lectureScribe.transcribe_again_in")} {languageName(requested, localize)}
               </button>
             </div>}
             {formattingFellBack(activeJob) && <div role="note" className="flex flex-col gap-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between">
-              <p>AI formatting was unavailable for this lecture, so it is shown with automatic paragraphs.</p>
+              <p>{localize("lectureScribe.ai_formatting_was_unavailable_for_this")}</p>
               <button type="button" onClick={() => resubmit(activeJob)} disabled={submitting}
                 className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-200 bg-white px-3 font-semibold hover:bg-amber-100">
-                <Sparkles size={15} aria-hidden="true" />Format again
+                <Sparkles size={15} aria-hidden="true" />{localize("lectureScribe.format_again")}
               </button>
             </div>}
             {viewedTranscript.status === 'ready' ? <TranscriptView cleaned={viewedTranscript.cleaned} raw={viewedTranscript.raw}
               title={jobTitle(activeJob) || jobUrl(activeJob)} language={detected || requested} />
               : viewedTranscript.status === 'error' ? <div role="alert" className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
-                <div><p className="font-semibold">This transcript could not be loaded.</p><p className="mt-1">{viewedTranscript.error}</p></div>
+                <div><p className="font-semibold">{localize("lectureScribe.this_transcript_could_not_be_loaded")}</p><p className="mt-1">{localize(viewedTranscript.error)}</p></div>
                 <button type="button" onClick={() => loadTranscripts(activeJob, { force: true })}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 font-semibold hover:bg-red-100">
-                  <RefreshCw size={15} aria-hidden="true" />Try again
+                  <RefreshCw size={15} aria-hidden="true" />{localize("dashboardHome.try_again")}
                 </button>
               </div>
                 : viewedTranscript.status === 'empty' ? <div className="flex flex-col gap-3 rounded-xl border border-dashed border-border p-5 text-sm text-light-accent/70 sm:flex-row sm:items-center sm:justify-between">
-                  <p>This transcript is empty. The lecture may have no speech the service could recognise.</p>
-                  {jobUrl(activeJob) && <button type="button" onClick={() => resubmit(activeJob)} disabled={submitting} className={toolButton}><RotateCcw size={15} />Submit again</button>}
+                  <p>{localize("lectureScribe.this_transcript_is_empty_the_lecture")}</p>
+                  {jobUrl(activeJob) && <button type="button" onClick={() => resubmit(activeJob)} disabled={submitting} className={toolButton}><RotateCcw size={15} />{localize("lectureScribe.submit_again")}</button>}
                 </div>
-                  : <p role="status" className="flex items-center gap-2 py-4 text-sm text-light-accent/60"><Loader2 size={16} className="animate-spin" aria-hidden="true" />Loading transcript…</p>}
+                  : <p role="status" className="flex items-center gap-2 py-4 text-sm text-light-accent/60"><Loader2 size={16} className="animate-spin" aria-hidden="true" />{localize("lectureScribe.loading_transcript")}</p>}
           </div>}
         </motion.section>
       )}

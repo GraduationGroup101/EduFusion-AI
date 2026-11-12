@@ -1,3 +1,4 @@
+import { interfaceErrorKey } from '../i18n/interfaceErrors';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
@@ -16,12 +17,13 @@ import {
 import { adminService, questionGeneratorService } from '../services/api';
 import PageHeader from '../components/ui/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
-import StatusBadge from '../components/ui/StatusBadge';
+import StatusBadge, { statusLabel } from '../components/ui/StatusBadge';
 import MarkdownText from '../components/ui/MarkdownText';
 import PracticeQuiz from '../components/quiz/PracticeQuiz';
 import { useLanguage, useT } from '../i18n';
 
 export function AIToolPage() {
+  const localize = useT();
   const [studentId, setStudentId] = useState('');
   const [codeModule, setCodeModule] = useState('');
   const [codePresentation, setCodePresentation] = useState('');
@@ -32,7 +34,7 @@ export function AIToolPage() {
   const searchStudent = async (e) => {
     e.preventDefault();
     if (!studentId.trim()) {
-      toast.error('Enter a student ID');
+      toast.error(localize("placeholders.enter_a_student_id"));
       return;
     }
 
@@ -45,8 +47,8 @@ export function AIToolPage() {
       const { data } = await adminService.getStudentPrediction(studentId.trim(), params);
       setPrediction(data);
     } catch (err) {
-      setSearchError('We could not load this prediction. Check the student ID and course details, then try again.');
-      toast.error(err.response?.data?.detail || err.response?.data?.error || 'Failed to fetch student prediction');
+      setSearchError(localize("placeholders.we_could_not_load_this_prediction"));
+      toast.error(localize(interfaceErrorKey(err, "placeholders.failed_to_fetch_student_prediction")));
       setPrediction(null);
     } finally {
       setLoading(false);
@@ -55,74 +57,74 @@ export function AIToolPage() {
 
   return (
     <div className="p-6 space-y-6">
-      <PageHeader title="EduPredict" icon={TrendingUp} description="Find a student’s academic risk outlook using the current academic day." />
+      <PageHeader title="EduPredict" icon={TrendingUp} description={localize("placeholders.find_a_student_s_academic_risk")} />
 
       <form onSubmit={searchStudent} className="glass rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 items-end gap-4">
-        <label className="field-label">Student ID
+        <label className="field-label">{localize("placeholders.student_id")}
         <input
           id="student-search"
           value={studentId}
           onChange={(e) => setStudentId(e.target.value)}
-          placeholder="Student ID"
+          placeholder={localize("placeholders.student_id")}
           className="bg-surface border border-border rounded-xl px-4 py-3 text-sm text-light-accent focus:outline-none focus:border-secondary"
         />
         </label>
-        <label className="field-label">Course module (optional)
+        <label className="field-label">{localize("placeholders.course_module_optional")}
         <input
           value={codeModule}
           onChange={(e) => setCodeModule(e.target.value)}
-          placeholder="Course module (optional)"
+          placeholder={localize("placeholders.course_module_optional")}
           className="bg-surface border border-border rounded-xl px-4 py-3 text-sm text-light-accent focus:outline-none focus:border-secondary"
         />
         </label>
-        <label className="field-label">Presentation (optional)
+        <label className="field-label">{localize("placeholders.presentation_optional")}
         <input
           value={codePresentation}
           onChange={(e) => setCodePresentation(e.target.value)}
-          placeholder="Presentation (optional)"
+          placeholder={localize("placeholders.presentation_optional")}
           className="bg-surface border border-border rounded-xl px-4 py-3 text-sm text-light-accent focus:outline-none focus:border-secondary"
         />
         </label>
         <button disabled={loading} className="flex items-center justify-center gap-2 rounded-xl bg-secondary px-4 py-3 text-sm font-medium text-white disabled:opacity-60">
           <Search className="w-4 h-4" />
-          {loading ? 'Searching...' : 'Search'}
+          {loading ? localize("placeholders.searching") : localize("placeholders.search")}
         </button>
       </form>
 
       {searchError && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{searchError}</p>}
-      {!prediction && !loading && !searchError && <EmptyState icon={Search} title="A clearer path starts with a student" description="Enter a student ID above. Add a course module and presentation to narrow the search to a specific enrollment.">
-        <button className="text-secondary text-sm font-semibold underline" onClick={() => document.getElementById('student-search')?.focus()}>Find a student</button>
+      {!prediction && !loading && !searchError && <EmptyState icon={Search} title={localize("placeholders.a_clearer_path_starts_with_a")} description={localize("placeholders.enter_a_student_id_above_add")}>
+        <button className="text-secondary text-sm font-semibold underline" onClick={() => document.getElementById('student-search')?.focus()}>{localize("placeholders.find_a_student")}</button>
       </EmptyState>}
-      {loading && <div role="status" className="empty-state"><Loader2 className="animate-spin text-secondary" /><p>Finding the latest academic outlook…</p></div>}
+      {loading && <div role="status" className="empty-state"><Loader2 className="animate-spin text-secondary" /><p>{localize("placeholders.finding_the_latest_academic_outlook")}</p></div>}
 
       {prediction && (
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-6 glow-border space-y-5">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-              <p className="text-xs font-mono uppercase text-light-accent/45">Risk Level</p>
-              <p className="text-2xl font-display font-bold text-light-accent">{prediction.risk_level}</p>
+              <p className="text-xs font-mono uppercase text-light-accent/45">{localize("dashboardHome.risk_level")}</p>
+              <p className="text-2xl font-display font-bold text-light-accent">{statusLabel(prediction.risk_level, localize)}</p>
             </div>
             <div>
-              <p className="text-xs font-mono uppercase text-light-accent/45">Probability</p>
+              <p className="text-xs font-mono uppercase text-light-accent/45">{localize("dashboardHome.probability")}</p>
               <p className="text-2xl font-display font-bold text-light-accent">{(prediction.risk_probability * 100).toFixed(1)}%</p>
             </div>
             <div>
-              <p className="text-xs font-mono uppercase text-light-accent/45">At Risk</p>
-              <p className="text-2xl font-display font-bold text-light-accent">{prediction.at_risk ? 'Yes' : 'No'}</p>
+              <p className="text-xs font-mono uppercase text-light-accent/45">{localize("placeholders.at_risk")}</p>
+              <p className="text-2xl font-display font-bold text-light-accent">{prediction.at_risk ? localize("placeholders.yes") : localize("placeholders.no")}</p>
             </div>
             <div>
-              <p className="text-xs font-mono uppercase text-light-accent/45">Day</p>
+              <p className="text-xs font-mono uppercase text-light-accent/45">{localize("dashboardHome.day")}</p>
               <p className="text-2xl font-display font-bold text-light-accent">{prediction.model_confidence?.day_of_course}</p>
             </div>
           </div>
 
           <div>
-            <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">Recommended Action</p>
+            <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">{localize("placeholders.recommended_action")}</p>
             <p className="text-sm text-light-accent">{prediction.recommended_action}</p>
           </div>
 
           <div>
-            <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">Reasons</p>
+            <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">{localize("placeholders.reasons")}</p>
             <ul className="space-y-2">
               {(prediction.explanation || []).map((item, index) => (
                 <li key={index} className="rounded-xl border border-border bg-surface/70 px-4 py-3 text-sm text-light-accent/75">
@@ -330,11 +332,7 @@ export function QuestionGeneratorPage() {
       // The questions render below the form: bring them into view.
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      const validationMessage = Array.isArray(detail)
-        ? detail.map((item) => item.msg).join(', ')
-        : detail;
-      toast.error(validationMessage || err.response?.data?.error || t('quiz.error.generic'));
+      toast.error(t(interfaceErrorKey(err, err.response?.status === 422 ? 'quiz.error.validation' : 'quiz.error.generic')));
     } finally {
       setLoading(false);
     }

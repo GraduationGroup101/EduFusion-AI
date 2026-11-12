@@ -1,3 +1,7 @@
+import { translate } from '../i18n/resources';
+
+const english = (key, vars) => translate('en', key, vars);
+
 // Pure helpers that translate between what a student sees ("study a little
 // more", "submit on time") and the what-if payload the gateway validates.
 // The model semantics are unchanged: extra interactions are added on top of
@@ -117,11 +121,12 @@ export const missingAssessment = (row, type) => {
 
 export const missingAssessmentTypes = (row) => ['TMA', 'CMA'].filter((type) => missingAssessment(row, type));
 
-export const describeLateness = (lateDays) => {
-  if (lateDays === null || lateDays === undefined) return 'timing unknown';
-  if (lateDays === 0) return 'on time';
-  if (lateDays < 0) return `${-lateDays} day${lateDays === -1 ? '' : 's'} early`;
-  return `${lateDays} day${lateDays === 1 ? '' : 's'} late`;
+export const describeLateness = (lateDays, t = english) => {
+  if (lateDays == null) return t('scenario.time.unknown');
+  if (lateDays === 0) return t('scenario.time.onTime');
+  const count = Math.abs(lateDays);
+  const key = (lateDays < 0 ? 'early' : 'late') + (count === 1 ? 'One' : 'Many');
+  return t('scenario.time.' + key, { count });
 };
 
 const assessmentDefaults = (row, type) => {
@@ -191,58 +196,60 @@ const list = (parts) => parts.filter(Boolean).join(' · ');
 
 // Short sentences for the summary strip. Every sentence names the current
 // value and the scenario value where there is one.
-export const describeChanges = (payload, row) => {
+export const describeChanges = (payload, row, t = english) => {
   const changes = [];
   const extra = totalExtraClicks(payload);
   if (extra > 0) {
-    const breakdown = list(['quiz_clicks', 'forum_clicks', 'resource_clicks'].map((key) => payload[key] > 0 ? `${ACTIVITY_NAMES[key]} +${payload[key]}` : ''));
+    const breakdown = list(['quiz_clicks', 'forum_clicks', 'resource_clicks'].map((key) => payload[key] > 0 ? `${t('scenario.activityType.' + key)} +${payload[key]}` : ''));
     const days = payload.activity_days || 1;
-    changes.push(`+${extra} interactions over the last ${days} day${days === 1 ? '' : 's'} (${breakdown}); now ${toNumber(row?.total_clicks)} in total.`);
+    changes.push(t(days === 1 ? 'scenario.change.activityOne' : 'scenario.change.activityMany', { extra, days, breakdown, total: toNumber(row?.total_clicks) }));
   }
   for (const type of ASSESSMENT_TYPES) {
     const latest = latestAssessment(row, type);
     if (!latest) continue;
     const label = type.toUpperCase();
     const score = payload[`latest_${type}_score`];
-    if (score !== undefined) changes.push(`Latest ${label} score ${latest.score} → ${score}.`);
+    if (score !== undefined) changes.push(t('scenario.change.score', { type: label, before: latest.score, after: score }));
     const delay = payload[`${type}_delay_days`];
-    if (delay !== undefined) changes.push(`Latest ${label} submitted ${describeLateness(latest.lateDays)} → ${describeLateness(delay)}.`);
+    if (delay !== undefined) changes.push(t('scenario.change.timing', { type: label, before: describeLateness(latest.lateDays, t), after: describeLateness(delay, t) }));
   }
   if (payload.new_submission_score !== undefined) {
     const type = payload.new_submission_type || 'TMA';
     const missing = missingAssessment(row, type);
-    changes.push(`Missed ${type}${missing ? ` (due day ${missing.due})` : ''}: unsubmitted → submitted ${describeLateness(payload.new_submission_delay_days ?? 0)} with a score of ${payload.new_submission_score}.`);
+    changes.push(t(missing ? 'scenario.change.missedDue' : 'scenario.change.missed', {
+      type, due: missing?.due, timing: describeLateness(payload.new_submission_delay_days ?? 0, t), score: payload.new_submission_score,
+    }));
   }
   return changes;
 };
 
 // Forward-looking targets derived from a saved scenario; nothing here writes
 // to academic records.
-export const planSteps = (inputs = {}, row) => {
+export const planSteps = (inputs = {}, row, t = english) => {
   const steps = [];
   const extra = totalExtraClicks(inputs);
   if (extra > 0) {
     const days = toNumber(inputs.activity_days, 1) || 1;
     const perDay = Math.max(1, Math.round(extra / days));
-    const breakdown = list(['quiz_clicks', 'forum_clicks', 'resource_clicks'].map((key) => inputs[key] > 0 ? `${ACTIVITY_NAMES[key]} ${inputs[key]}` : ''));
-    steps.push(`Add about ${extra} interactions over the next ${days} day${days === 1 ? '' : 's'}, roughly ${perDay} a day (${breakdown}).`);
+    const breakdown = list(['quiz_clicks', 'forum_clicks', 'resource_clicks'].map((key) => inputs[key] > 0 ? `${t('scenario.activityType.' + key)} ${inputs[key]}` : ''));
+    steps.push(t(days === 1 ? 'scenario.plan.activityOne' : 'scenario.plan.activityMany', { extra, days, perDay, breakdown }));
   }
   for (const type of ASSESSMENT_TYPES) {
     const label = type.toUpperCase();
     const score = inputs[`latest_${type}_score`];
     const latest = latestAssessment(row, type);
-    if (score !== undefined && score !== null && (!latest || score > latest.score)) steps.push(`Aim for ${score} or more on your next ${label}.`);
+    if (score !== undefined && score !== null && (!latest || score > latest.score)) steps.push(t('scenario.plan.score', { type: label, score }));
     const delay = inputs[`${type}_delay_days`];
-    if (delay !== undefined && delay !== null) steps.push(delay === 0 ? `Submit your next ${label} on time.` : `Submit your next ${label} within ${delay} day${delay === 1 ? '' : 's'} of the due date.`);
+    if (delay !== undefined && delay !== null) steps.push(t(delay === 0 ? 'scenario.plan.onTime' : delay === 1 ? 'scenario.plan.lateOne' : 'scenario.plan.lateMany', { type: label, days: delay }));
   }
   if (inputs.new_submission_score !== undefined && inputs.new_submission_score !== null) {
     const type = inputs.new_submission_type || 'TMA';
-    steps.push(`Submit the missed ${type} as soon as you can, aiming for ${inputs.new_submission_score}.`);
+    steps.push(t('scenario.plan.missed', { type, score: inputs.new_submission_score }));
   }
   return steps;
 };
 
-export const formatPercent = (probability) => `${(toNumber(probability) * 100).toFixed(1)}%`;
+export const formatPercent = (probability, lang = 'en') => new Intl.NumberFormat(lang, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(toNumber(probability));
 
 export const compareRisk = (actual, scenario) => {
   if (actual == null || scenario == null) return null;

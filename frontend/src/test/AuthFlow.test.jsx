@@ -108,7 +108,7 @@ it('explains disabled accounts, service outages and unreachable servers in the f
 it('switches the sign-in page to Arabic, right to left, and remembers the choice', async () => {
   respond = (config) => (config.url === '/auth/me' ? { status: 401 } : {});
   const { container } = page('/login', <Auth mode="login" />);
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to Arabic' }));
+  fireEvent.click(screen.getByRole('button', { name: 'العربية · Switch to Arabic' }));
   expect(await screen.findByRole('heading', { name: 'أهلاً بعودتك' })).toBeInTheDocument();
   expect(container.querySelector('.auth-page')).toHaveAttribute('dir', 'rtl');
   expect(container.querySelector('.auth-page')).toHaveAttribute('lang', 'ar');

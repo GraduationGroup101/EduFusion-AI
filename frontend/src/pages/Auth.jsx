@@ -15,10 +15,10 @@ import GoogleButton from '../components/auth/GoogleButton';
 import { authErrorKey } from '../services/authErrors';
 
 const BRAND_POINTS = [
-  { icon: TrendingUp, label: 'EduPredict', key: 'brand.edupredict' },
-  { icon: Youtube, label: 'LectureScribe', key: 'brand.lecturescribe' },
-  { icon: MessageSquare, label: 'Academic Chatbot', key: 'brand.chatbot' },
-  { icon: FileQuestion, label: 'Quiz Generator', key: 'brand.quiz' },
+  { icon: TrendingUp, label: 'nav.predict', key: 'brand.edupredict' },
+  { icon: Youtube, label: 'nav.lecture', key: 'brand.lecturescribe' },
+  { icon: MessageSquare, label: 'nav.chatbot', key: 'brand.chatbot' },
+  { icon: FileQuestion, label: 'nav.quiz', key: 'brand.quiz' },
 ];
 
 const SLOW_SIGN_IN_MS = 8000;
@@ -398,7 +398,7 @@ export default function Auth({ mode = 'login' }) {
                   <point.icon className="h-4 w-4 text-white/85" aria-hidden="true" />
                 </span>
                 <div>
-                  <p className="text-sm font-semibold text-white">{point.label}</p>
+                  <p className="text-sm font-semibold text-white">{t(point.label)}</p>
                   <p className="mt-0.5 text-sm leading-relaxed text-white/55">{t(point.key)}</p>
                 </div>
               </li>

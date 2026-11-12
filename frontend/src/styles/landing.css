@@ -50,7 +50,7 @@
 .landing-page .hero .peach .orbit-icon { color: #c15f46; }
 .landing-page .hero .cream .orbit-icon { color: #865a0b; }
 .landing-page .hero .orbit-icon svg { width: 16px; height: 16px; }
-.landing-page .hero .orbit-label { display: flex; flex-direction: column; gap: 3px; text-align: left; }
+.landing-page .hero .orbit-label { display: flex; flex-direction: column; gap: 3px; text-align: start; }
 .landing-page .hero .orbit-number { font-size: 8px; line-height: 1; letter-spacing: 1.2px; color: #56746a; font-weight: 500; }
 .landing-page .hero .orbit-card:focus-visible { outline-offset: 5px; box-shadow: 0 12px 28px -10px #087f7533; }
 @media (hover: hover) and (pointer: fine) {
