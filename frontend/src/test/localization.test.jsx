@@ -6,7 +6,43 @@ import { catalogs, translate } from '../i18n/resources';
 import { interfaceErrorKey } from '../i18n/interfaceErrors';
 
 const placeholders = (message) => [...new Set(message.match(/\{\w+\}/g) ?? [])].sort();
-const auditedScreens = ['Landing', 'DashboardHome', 'AdminPages'];
+const auditedScreens = [
+  'src/App.jsx',
+  'src/components/Brand.jsx',
+  'src/components/SharedKnowledge.jsx',
+  'src/components/edupredict/ScenarioBuilder.jsx',
+  'src/components/edupredict/ScenarioResults.jsx',
+  'src/components/layout/DashboardLayout.jsx',
+  'src/components/layout/Sidebar.jsx',
+  'src/components/lectures/AdminLectureSaves.jsx',
+  'src/components/lectures/AdminLectureViewer.jsx',
+  'src/components/lectures/LectureLibrary.jsx',
+  'src/components/lectures/LectureToolsPanel.jsx',
+  'src/components/lectures/LectureWorkspace.jsx',
+  'src/components/lectures/TranscriptView.jsx',
+  'src/components/lectures/VisualNotesSection.jsx',
+  'src/components/oralExam/ExamReport.jsx',
+  'src/components/oralExam/MaterialUpload.jsx',
+  'src/components/ui/BrandedLoader.jsx',
+  'src/components/ui/ConfirmDialog.jsx',
+  'src/components/ui/ErrorBoundary.jsx',
+  'src/components/ui/StatusBadge.jsx',
+  'src/i18n/index.jsx',
+  'src/pages/AdminPages.jsx',
+  'src/pages/Auth.jsx',
+  'src/pages/ChatbotPage.jsx',
+  'src/pages/DashboardHome.jsx',
+  'src/pages/GoogleComplete.jsx',
+  'src/pages/Landing.jsx',
+  'src/pages/LectureScribePage.jsx',
+  'src/pages/OralExamPage.jsx',
+  'src/pages/Placeholders.jsx',
+  'src/pages/StudentPredictionPage.jsx',
+];
+
+const untranslatedLiterals = new Set([
+  'EduFusion', 'EduPredict', 'LectureScribe', 'العربية', 'https://www.youtube.com/watch?v=...',
+]);
 
 describe('translation catalogs', () => {
   it('has matching keys, no duplicates and compatible interpolation', () => {
@@ -40,13 +76,14 @@ describe('translation catalogs', () => {
   });
 
   it.each(auditedScreens)('keeps visible JSX copy in the catalogs for %s', (file) => {
-    const source = readFileSync(resolve('src/pages', file + '.jsx'), 'utf8');
+    const source = readFileSync(resolve(file), 'utf8');
     const attributes = new Set(['alt', 'aria-label', 'title', 'placeholder', 'description']);
     const lint = new Linter().verify(source, {
+      linterOptions: { reportUnusedDisableDirectives: 'off' },
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
       plugins: { copy: { rules: { localized: { create(context) {
         const check = (node, value) => {
-          if (/\p{L}/u.test(value) && !['EduPredict', 'LectureScribe'].includes(value.trim())) {
+          if (/\p{L}/u.test(value) && !untranslatedLiterals.has(value.trim())) {
             context.report({ node, message: 'Move visible copy to the locale catalogs.' });
           }
         };
@@ -57,7 +94,7 @@ describe('translation catalogs', () => {
           },
           CallExpression: (node) => {
             const key = node.arguments[0]?.value;
-            if (node.callee.name === 'localize' && typeof key === 'string' && translate('en', key) === key) {
+            if (['localize', 't'].includes(node.callee.name) && typeof key === 'string' && translate('en', key) === key) {
               context.report({ node, message: 'Unknown translation key ' + key });
             }
           },

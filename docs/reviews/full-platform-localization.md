@@ -30,7 +30,7 @@ The table uses the routes in `frontend/src/App.jsx`. Browser checks run against 
 - `LanguageProvider` continues to read and write `edufusion:lang`. It synchronizes the document language and direction before paint after a language change. `useT` resolves feature keys from the same catalogs and falls back to English. Interpolation substitutes named values without rendering HTML.
 - The shell and selected tool layouts use logical spacing and direction-aware navigation. Mixed-direction user input and technical identifiers use their own direction where applicable. Transcripts and stored academic records keep their content and language.
 - Educational tools retain the same request paths and payload structures. The Oral Exam setup starts with the interface language when the student has not chosen a content language. Lecture transcription keeps its independent language control. Chat and lecture study examples follow the selected interface locale.
-- Known error codes and HTTP statuses map to translated feedback. The tests check catalog parity, interpolation, duplicate keys and visible JSX copy on representative changed screens.
+- Known error codes and HTTP statuses map to translated feedback. The tests check catalog parity, interpolation, duplicate keys and visible JSX copy in the changed components.
 
 ## Terminology
 
