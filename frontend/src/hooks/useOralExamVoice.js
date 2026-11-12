@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {socketUrl} from '../services/oralExam';
 import {oralLifecycle} from '../services/oralExamDiagnostics';
@@ -9,6 +10,7 @@ import {getSessionUser} from '../services/api';
 const LEASE_BUSY_WINDOW_MS=60000;
 
 export function useOralExamVoice(onSession) {
+  const localize = useT();
   const [state,setState]=useState('idle'),[error,setError]=useState(''),[mic,setMic]=useState(false),[muted,setMuted]=useState(false),[question,setQuestion]=useState(''),[remark,setRemark]=useState(null);
   const [audioUnavailable,setAudioUnavailable]=useState(false);
   const [errorCode,setErrorCode]=useState('');
@@ -37,9 +39,9 @@ export function useOralExamVoice(onSession) {
       r.capture.port.onmessage=({data})=>{
         if(!r.stopped&&!r.muted&&r.phase==='listening'&&r.socket?.readyState===1&&r.socket.bufferedAmount<32000)r.socket.send(data);
       };
-      r.stream.getAudioTracks().forEach(t=>{t.onended=()=>{if(!r.stopped){r.deviceLost=true;setMic(false);setState('error');setError('The microphone disconnected. Check the device and reconnect.');r.socket?.close();}};});
+      r.stream.getAudioTracks().forEach(t=>{t.onended=()=>{if(!r.stopped){r.deviceLost=true;setMic(false);setState('error');setError(localize("useOralExamVoice.the_microphone_disconnected_check_the_device"));r.socket?.close();}};});
       setMic(true);return true;
-    }catch(e){stop();setError(e.name==='NotAllowedError'?'Microphone permission was denied. Allow access in your browser and try again.':e.name==='NotFoundError'?'No microphone was found. Connect one and try again.':e.message||'Unable to access the microphone.');return false;}
+    }catch(e){stop();setError(e.name==='NotAllowedError'?localize("useOralExamVoice.microphone_permission_was_denied_allow_access"):e.name==='NotFoundError'?localize("useOralExamVoice.no_microphone_was_found_connect_one"):e.message||localize("useOralExamVoice.unable_to_access_the_microphone"));return false;}
   },[stop]);
   const connect=useCallback(session=>{
     const r=runtime.current;if(!r.context||r.stopped)return;
@@ -55,7 +57,7 @@ export function useOralExamVoice(onSession) {
       const remaining=Math.max(0,new Date(snapshot.expires_at)-new Date(snapshot.server_now));
       r.deadline=setTimeout(()=>{
         if(!active())return;r.timeExpired=true;r.phase='closing';setState('closing');clearTimeout(r.retry);clearTimeout(r.watchdog);r.source?.stop();r.stream?.getTracks().forEach(t=>t.stop());setMic(false);
-        setRemark({kind:'closing',text:session.language==='ar'?'انتهى وقت المقابلة. شكرًا إلك وبالتوفيق.':'The interview time has ended. Thank you, and best of luck.'});
+        setRemark({kind:'closing',text:session.language==='ar'?'انتهى وقت المقابلة. شكرًا إلك وبالتوفيق.':localize("useOralExamVoice.the_interview_time_has_ended_thank")});
         // Capture stops at zero; a bounded grace period is only for closing
         // audio/report delivery, never for accepting another answer.
         r.closingDeadline=setTimeout(()=>{if(!active())return;r.phase='ended';setState('ended');onSessionRef.current({...snapshot,status:'timed_out'});stop();},8000);
@@ -83,7 +85,7 @@ export function useOralExamVoice(onSession) {
         if(code===4429&&r.busySince==null)r.busySince=Date.now();
         const waitingForLease=code===4429&&Date.now()-r.busySince<LEASE_BUSY_WINDOW_MS;
         if([4001,4401,4403,4409].includes(code)||(r.attempts>=6&&!waitingForLease)){
-          setError(code===4401?'Your sign-in expired. Sign in again to recover your exam.':[4001,4409].includes(code)?'Another connection now owns this exam. Close other exam tabs, then reconnect. The timer continues.':code===4429?'This exam is still connected in another tab or window. Close it, then reconnect. The timer continues.':'Connection lost. Reconnect to recover your exam. The timer continues.');setState('error');return;
+          setError(code===4401?localize("useOralExamVoice.your_sign_in_expired_sign_in"):[4001,4409].includes(code)?localize("useOralExamVoice.another_connection_now_owns_this_exam"):code===4429?localize("useOralExamVoice.this_exam_is_still_connected_in"):localize("useOralExamVoice.connection_lost_reconnect_to_recover_your"));setState('error');return;
         }
         const delay=Math.max(Math.min(600000,Math.max(0,Number(retryAfterMs)||0)),Math.min(8000,750*2**r.attempts++))+Math.random()*300;
         log('reconnect',{attempt:r.attempts,delay_ms:Math.round(delay)});

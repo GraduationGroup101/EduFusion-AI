@@ -1,3 +1,5 @@
+import { interfaceErrorKey } from '../i18n/interfaceErrors';
+import { useT } from '../i18n';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bot, Paperclip, Send, Trash2, Upload, User, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +12,7 @@ import useChatbotConnection from '../hooks/useChatbotConnection';
 import { chatbotFailure, isChatCancellation } from '../services/chatbotErrors';
 
 function FailedQuestion({ failure, retry, disabled }) {
+  const localize = useT();
   const [waiting, setWaiting] = useState(() => failure.retryAt > Date.now());
   useEffect(() => {
     const delay = failure.retryAt - Date.now();
@@ -22,8 +25,8 @@ function FailedQuestion({ failure, retry, disabled }) {
     <p>{failure.text}</p>
     {failure.retryable && <button type="button" onClick={retry} disabled={disabled || waiting}
       className="underline underline-offset-4 disabled:opacity-60">
-      {waiting ? (failure.arabic ? 'انتظر قليلًا قبل المحاولة' : 'Please wait before retrying')
-        : (failure.arabic ? 'إعادة محاولة السؤال' : 'Retry question')}
+      {waiting ? (failure.arabic ? 'انتظر قليلًا قبل المحاولة' : localize("chatbot.please_wait_before_retrying"))
+        : (failure.arabic ? 'إعادة محاولة السؤال' : localize("chatbot.retry_question"))}
     </button>}
   </div>;
 }
@@ -47,6 +50,7 @@ export default function ChatbotPage() {
 }
 
 function ChatbotWorkspace({ identity, learner = false }) {
+  const localize = useT();
   const [sessionId] = useState(() => sessionFor(identity));
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
@@ -74,7 +78,7 @@ function ChatbotWorkspace({ identity, learner = false }) {
     let active = true;
     chatbotService.getHistory(sessionId).then(({ data }) => {
       if (active) setMessages((data.messages || []).map((m, i) => ({ ...m, id: `history-${i}` })));
-    }).catch(() => { if (active) toast.error('Unable to load conversation history'); })
+    }).catch(() => { if (active) toast.error(localize("chatbot.unable_to_load_conversation_history")); })
       .finally(() => { if (active) setHistoryLoading(false); });
     chatbotService.documents().then(({ data }) => { if (active) setDocuments(data.documents || []); }).catch(() => {});
     chatbotService.sharedDocuments().then(({ data }) => { if (active) setSharedDocuments(data.documents || []); }).catch(() => {});
@@ -152,8 +156,8 @@ function ChatbotWorkspace({ identity, learner = false }) {
   async function clearChat() {
     if (busy.current || historyLoading) return;
     busy.current = true; setLoading(true);
-    try { await chatbotService.clearHistory(sessionId); setMessages([]); toast.success('Chat cleared'); }
-    catch { toast.error('Unable to clear saved history'); }
+    try { await chatbotService.clearHistory(sessionId); setMessages([]); toast.success(localize("chatbot.chat_cleared")); }
+    catch { toast.error(localize("chatbot.unable_to_clear_saved_history")); }
     finally { busy.current = false; setLoading(false); }
   }
 
@@ -165,7 +169,7 @@ function ChatbotWorkspace({ identity, learner = false }) {
       const { data } = await chatbotService.documents();
       setDocuments(data.documents || []);
       setSelected(ids => ids.filter(id => (data.documents || []).some(doc => doc.id === id)));
-    } catch (error) { toast.error(error.response?.data?.error || 'Document operation failed'); }
+    } catch (error) { toast.error(localize(interfaceErrorKey(error, "chatbot.document_operation_failed"))); }
     finally { busy.current = false; setUploading(false); }
   }
 
@@ -185,24 +189,24 @@ function ChatbotWorkspace({ identity, learner = false }) {
   return <div className="chat-workspace">
     <header className="chat-header">
       <div className="flex min-w-0 items-center gap-3"><Bot className="shrink-0 text-secondary" aria-hidden="true" /><div className="min-w-0">
-        <h1 className="font-display font-semibold text-light-accent">Academic Chatbot</h1>
-        <p className="text-xs text-accent/60">Learn in Arabic or English</p>
+        <h1 className="font-display font-semibold text-light-accent">{localize("chatbot.academic_chatbot")}</h1>
+        <p className="text-xs text-accent/60">{localize("chatbot.learn_in_arabic_or_english")}</p>
       </div></div>
-      <div className="flex items-center gap-3"><StatusBadge status={serviceStatus}>{{ checking: 'Checking service', online: 'Online', offline: 'Offline', restricted: 'Access unavailable' }[serviceStatus]}</StatusBadge>
-        <button type="button" onClick={clearChat} disabled={loading || uploading || historyLoading} className="chat-tool"><Trash2 size={16} aria-hidden="true" />Clear</button>
+      <div className="flex items-center gap-3"><StatusBadge status={serviceStatus}>{localize(serviceStatus === 'restricted' ? 'chatbot.accessUnavailable' : 'statusBadge.' + serviceStatus)}</StatusBadge>
+        <button type="button" onClick={clearChat} disabled={loading || uploading || historyLoading} className="chat-tool"><Trash2 size={16} aria-hidden="true" />{localize("chatbot.clear")}</button>
       </div>
     </header>
     {serviceStatus === 'offline' && <div role="status" className="chat-notice">
-      <p>The connection is unavailable. Your questions stay here.</p>
-      <button type="button" className="underline" onClick={connection.check}>Check connection</button>
+      <p>{localize("chatbot.the_connection_is_unavailable_your_questions")}</p>
+      <button type="button" className="underline" onClick={connection.check}>{localize("dashboardHome.check_connection")}</button>
     </div>}
     <div ref={messagesRef} className="chat-messages" aria-live="polite">
-      {historyLoading && <p role="status">Loading your conversation…</p>}
+      {historyLoading && <p role="status">{localize("chatbot.loading_your_conversation")}</p>}
       {!historyLoading && messages.length === 0 && <div className="chat-empty text-center">
-        <BrandMark className="w-16 h-16 mx-auto mb-4" /><h2 className="font-display text-xl">What would you like to know?</h2>
-        <p className="text-sm mt-2">{learner ? 'Ask an educational question, or attach your notes and saved lectures to ask about them.'
-          : 'Ask an educational question, use your documents, or check your own academic progress.'}</p>
-        <div className="prompt-grid">{prompts.map(prompt => <button type="button" key={prompt} dir="auto" onClick={() => { setInput(prompt); inputRef.current?.focus(); }}>{prompt}</button>)}</div>
+        <BrandMark className="w-16 h-16 mx-auto mb-4" /><h2 className="font-display text-xl">{localize("chatbot.what_would_you_like_to_know")}</h2>
+        <p className="text-sm mt-2">{learner ? localize("chatbot.ask_an_educational_question_or_attach")
+          : localize("chatbot.ask_an_educational_question_use_your")}</p>
+        <div className="prompt-grid">{prompts.map(prompt => <button type="button" key={prompt} dir="auto" onClick={() => { setInput(localize("chatbot.prompt." + prompt)); inputRef.current?.focus(); }}>{localize("chatbot.prompt." + prompt)}</button>)}</div>
       </div>}
       {messages.map(message => <div key={message.id} className={`flex gap-3 ${message.role === 'user' ? 'flex-row-reverse' : ''}`}>
         {message.role === 'user' ? <User className="shrink-0" /> : <Bot className="shrink-0 text-secondary" />}
@@ -210,11 +214,11 @@ function ChatbotWorkspace({ identity, learner = false }) {
           {message.role === 'user' ? <p className="whitespace-pre-wrap">{message.content}</p> : <MarkdownText text={message.content} compact />}
           {message.failure && <FailedQuestion failure={message.failure} retry={() => submitTurn(message)}
             disabled={loading || uploading || historyLoading} />}
-          {message.source === 'edufusion_records' && <p className="mt-2 text-xs text-secondary"><ShieldCheck className="inline w-4 h-4" /> From EduFusion academic records</p>}
-          {!!message.sources?.length && <div className="mt-2 border-t border-border pt-2 text-xs"><p>Sources referenced</p><ul>{message.sources.map((source, i) => <li key={i}>{source.title || source.document_title || [...documents, ...sharedDocuments].find(doc => doc.id === source)?.title || `Document ${i + 1}`}{source.page ? ` · page ${source.page}` : ''}</li>)}</ul></div>}
+          {message.source === 'edufusion_records' && <p className="mt-2 text-xs text-secondary"><ShieldCheck className="inline w-4 h-4" /> {localize("chatbot.from_edufusion_academic_records")}</p>}
+          {!!message.sources?.length && <div className="mt-2 border-t border-border pt-2 text-xs"><p>{localize("chatbot.sources_referenced")}</p><ul>{message.sources.map((source, i) => <li key={i}>{source.title || source.document_title || [...documents, ...sharedDocuments].find(doc => doc.id === source)?.title || localize("chatbot.document", { arg1: i + 1 })}{source.page ? localize("chatbot.page", { arg1: source.page }) : ''}</li>)}</ul></div>}
         </div>
       </div>)}
-      {loading && <p role="status">The assistant is preparing your answer…</p>}
+      {loading && <p role="status">{localize("chatbot.the_assistant_is_preparing_your_answer")}</p>}
     </div>
     <form onSubmit={sendMessage} className="chat-composer">
       {panelOpen && mode === 'documents' && <DocumentPanel documents={documents} selected={selected} setSelected={setSelected} focusOnOpen={panelFocus}
@@ -224,38 +228,39 @@ function ChatbotWorkspace({ identity, learner = false }) {
         onDelete={doc => documentOperation(() => chatbotService.deleteDocument(doc.id))}
         onImport={id => documentOperation(() => chatbotService.importLecture(id))} />}
       <div className="chat-toolbar">
-        <select aria-label="Conversation mode" disabled={loading || uploading} value={mode} onChange={e => changeMode(e.target.value)} className="chat-mode">
-          <option value="general">General tutoring and shared knowledge</option><option value="documents">My documents</option>
+        <select aria-label={localize("chatbot.conversation_mode")} disabled={loading || uploading} value={mode} onChange={e => changeMode(e.target.value)} className="chat-mode">
+          <option value="general">{localize("chatbot.general_tutoring_and_shared_knowledge")}</option><option value="documents">{localize("chatbot.my_documents")}</option>
         </select>
         {mode === 'documents' && <button type="button" ref={panelButtonRef} className={`chat-tool ${panelOpen ? 'is-open' : ''}`}
           aria-expanded={panelOpen} aria-controls="chat-documents" onClick={() => { setPanelFocus(true); setPanelOpen(open => !open); }}>
-          <Paperclip size={16} aria-hidden="true" />Documents{selected.length > 0 && <span className="chat-count">{selected.length}</span>}
+          <Paperclip size={16} aria-hidden="true" />{localize("chatbot.documents")}{selected.length > 0 && <span className="chat-count">{selected.length}</span>}
         </button>}
-        {mode === 'documents' && selectedDocuments.length > 0 && <ul className="chat-chips" aria-label="Selected documents">
+        {mode === 'documents' && selectedDocuments.length > 0 && <ul className="chat-chips" aria-label={localize("chatbot.selected_documents")}>
           {selectedDocuments.map(doc => <li key={doc.id} className="chat-chip"><span dir="auto" className="truncate">{doc.title}</span>
-            <button type="button" aria-label={`Remove ${doc.title}`} disabled={loading || uploading}
+            <button type="button" aria-label={localize("chatbot.remove", { arg1: doc.title })} disabled={loading || uploading}
               onClick={() => setSelected(ids => ids.filter(id => id !== doc.id))}><X size={13} aria-hidden="true" /></button></li>)}
         </ul>}
-        {mode === 'documents' && !selectedDocuments.length && !panelOpen && <span className="chat-scope">Searching your whole library</span>}
-        {uploading && !panelOpen && <span role="status" className="chat-scope">Processing document…</span>}
+        {mode === 'documents' && !selectedDocuments.length && !panelOpen && <span className="chat-scope">{localize("chatbot.searching_your_whole_library")}</span>}
+        {uploading && !panelOpen && <span role="status" className="chat-scope">{localize("chatbot.processing_document")}</span>}
       </div>
       <div className="chat-input-row">
-        <textarea aria-label="Your question" dir="auto" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={2000} rows={1}
-          placeholder="Type your question..." className="chat-input"
+        <textarea aria-label={localize("chatbot.your_question")} dir="auto" ref={inputRef} value={input} onChange={e => setInput(e.target.value)} maxLength={2000} rows={1}
+          placeholder={localize("chatbot.type_your_question")} className="chat-input"
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); sendMessage(); } }} />
-        <button aria-label="Send question" type="submit" disabled={!input.trim() || loading || uploading || historyLoading} className="chat-send"><Send size={19} aria-hidden="true" /></button>
+        <button aria-label={localize("chatbot.send_question")} type="submit" disabled={!input.trim() || loading || uploading || historyLoading} className="chat-send"><Send size={19} aria-hidden="true" /></button>
       </div>
     </form>
   </div>;
 }
 
-const STUDENT_PROMPTS = ['Am I at risk in any of my courses?', 'Explain Newton’s second law.', 'اشرح لي مفهوم الاشتقاق'];
+const STUDENT_PROMPTS = ['risk', 'newton', 'time'];
 // Public learners have no academic record, so their suggestions stay on learning.
-const LEARNER_PROMPTS = ['Explain Newton’s second law.', 'Summarise how photosynthesis works.', 'اشرح لي مفهوم الاشتقاق'];
+const LEARNER_PROMPTS = ['newton', 'photosynthesis', 'time'];
 
 // The personal document library, opened from the composer. It floats above the
 // composer so choosing documents never pushes the conversation out of view.
 function DocumentPanel({ documents, selected, setSelected, focusOnOpen, lectureId, setLectureId, disabled, uploading, onClose, toggleRef, onUpload, onDelete, onImport }) {
+  const localize = useT();
   const panel = useRef(null);
   const [room, setRoom] = useState(null);
   useEffect(() => { if (focusOnOpen) panel.current?.focus(); }, [focusOnOpen]);
@@ -279,40 +284,40 @@ function DocumentPanel({ documents, selected, setSelected, focusOnOpen, lectureI
     document.addEventListener('mousedown', outside);
     return () => document.removeEventListener('mousedown', outside);
   }, [onClose, toggleRef]);
-  return <div id="chat-documents" ref={panel} role="dialog" aria-label="Your documents" tabIndex={-1} className="chat-panel" style={room ? { maxHeight: `min(${room}px, 460px)` } : undefined}
+  return <div id="chat-documents" ref={panel} role="dialog" aria-label={localize("chatbot.your_documents")} tabIndex={-1} className="chat-panel" style={room ? { maxHeight: `min(${room}px, 460px)` } : undefined}
     onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } }}>
     <div className="chat-panel-head">
-      <div><p className="font-semibold text-light-accent">Your documents</p>
-        <p className="text-xs text-light-accent/60">Select up to 20, or leave all unselected to search your whole library.</p></div>
-      <button type="button" className="icon-button" aria-label="Close documents" onClick={() => onClose()}><X size={17} aria-hidden="true" /></button>
+      <div><p className="font-semibold text-light-accent">{localize("chatbot.your_documents")}</p>
+        <p className="text-xs text-light-accent/60">{localize("chatbot.select_up_to_20_or_leave")}</p></div>
+      <button type="button" className="icon-button" aria-label={localize("chatbot.close_documents")} onClick={() => onClose()}><X size={17} aria-hidden="true" /></button>
     </div>
     <ul className="chat-panel-list">
-      {!documents.length && <li className="text-sm text-light-accent/60">No documents yet. Upload a text PDF, TXT, MD or JSON file.</li>}
+      {!documents.length && <li className="text-sm text-light-accent/60">{localize("chatbot.no_documents_yet_upload_a_text")}</li>}
       {documents.map(doc => <li key={doc.id} className="chat-doc">
         <label dir="auto"><input type="checkbox" disabled={disabled || (!selected.includes(doc.id) && selected.length >= 20)} checked={selected.includes(doc.id)}
           onChange={e => setSelected(ids => e.target.checked ? [...ids, doc.id] : ids.filter(id => id !== doc.id))} /> {doc.title}</label>
-        <button type="button" className="icon-button" aria-label={`Delete ${doc.title}`} disabled={disabled} onClick={() => onDelete(doc)}><Trash2 size={15} aria-hidden="true" /></button>
+        <button type="button" className="icon-button" aria-label={localize("chatbot.delete", { arg1: doc.title })} disabled={disabled} onClick={() => onDelete(doc)}><Trash2 size={15} aria-hidden="true" /></button>
       </li>)}
     </ul>
     <div className="chat-panel-foot">
-      <label className={`chat-upload ${disabled ? 'is-disabled' : ''}`}><Upload size={16} aria-hidden="true" />Upload a document
-        <input aria-label="Upload document" type="file" accept=".pdf,.txt,.md,.json" disabled={disabled} className="sr-only" onChange={e => {
+      <label className={`chat-upload ${disabled ? 'is-disabled' : ''}`}><Upload size={16} aria-hidden="true" />{localize("chatbot.upload_a_document")}
+        <input aria-label={localize("chatbot.upload_document")} type="file" accept=".pdf,.txt,.md,.json" disabled={disabled} className="sr-only" onChange={e => {
           const file = e.target.files?.[0]; e.target.value = '';
           if (!file) return;
-          if (file.size > 2 * 1024 * 1024) return toast.error('Maximum file size is 2 MB');
+          if (file.size > 2 * 1024 * 1024) return toast.error(localize("chatbot.maximum_file_size_is_2_mb"));
           onUpload(file);
         }} />
       </label>
-      <span className="text-xs text-light-accent/55">Text PDF, TXT, MD or JSON, up to 2 MB.</span>
+      <span className="text-xs text-light-accent/55">{localize("chatbot.text_pdf_txt_md_or_json")}</span>
       <details className="chat-import">
-        <summary>Import a saved lecture transcript</summary>
+        <summary>{localize("chatbot.import_a_saved_lecture_transcript")}</summary>
         <div className="mt-2 flex flex-wrap gap-2">
-          <input aria-label="Saved lecture job ID" value={lectureId} onChange={e => setLectureId(e.target.value)} placeholder="Saved lecture job ID" className="chat-field"
+          <input dir="ltr" aria-label={localize("chatbot.saved_lecture_job_id")} value={lectureId} onChange={e => setLectureId(e.target.value)} placeholder={localize("chatbot.saved_lecture_job_id")} className="chat-field"
             onKeyDown={e => { if (e.key !== 'Enter') return; e.preventDefault(); if (!disabled && lectureId.trim()) onImport(lectureId.trim()); }} />
-          <button type="button" className="chat-tool" disabled={disabled || !lectureId.trim()} onClick={() => onImport(lectureId.trim())}>Import my saved transcript</button>
+          <button type="button" className="chat-tool" disabled={disabled || !lectureId.trim()} onClick={() => onImport(lectureId.trim())}>{localize("chatbot.import_my_saved_transcript")}</button>
         </div>
       </details>
-      {uploading && <p role="status" className="text-xs">Processing document…</p>}
+      {uploading && <p role="status" className="text-xs">{localize("chatbot.processing_document")}</p>}
     </div>
   </div>;
 }

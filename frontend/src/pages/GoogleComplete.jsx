@@ -10,7 +10,10 @@ import { authErrorKey } from '../services/authErrors';
 import EmailVerification from '../components/auth/EmailVerification';
 import { LanguageToggle, useLanguage, useT } from '../i18n';
 
-const EDUCATION = ['No Formal quals', 'Lower Than A Level', 'A Level or Equivalent', 'HE Qualification', 'Post Graduate Qualification'];
+const EDUCATION = [
+  ['No Formal quals', 'noFormal'], ['Lower Than A Level', 'belowA'], ['A Level or Equivalent', 'aLevel'],
+  ['HE Qualification', 'higher'], ['Post Graduate Qualification', 'postgrad'],
+];
 const IMD = ['0-10%', '10-20%', '20-30%', '30-40%', '40-50%', '50-60%', '60-70%', '70-80%', '80-90%', '90-100%'];
 const AGES = ['0-35', '35-55', '55<='];
 
@@ -143,7 +146,7 @@ export default function GoogleComplete() {
       } else if (code === 'email_taken') {
         setFormError(t('verify.error.email_taken'));
       } else {
-        setFormError(err.response?.status === 400 ? err.response.data.error : t(authErrorKey(err)));
+        setFormError(err.response?.status === 400 ? t('google.error.invalidDetails') : t(authErrorKey(err)));
       }
     } finally {
       setSaving(false);
@@ -242,7 +245,7 @@ export default function GoogleComplete() {
               {select('gender', t('profile.gender'), ['M', 'F'].map((value) => ({ value, label: t(`profile.gender.${value}`) })))}
               {select('age_band', t('profile.age'), AGES.map((value) => ({ value, label: t(`profile.age.${value}`) })))}
               {select('disability', t('profile.disability'), [{ value: 'N', label: t('profile.no') }, { value: 'Y', label: t('profile.yes') }], t('profile.disability.hint'))}
-              {select('highest_education', t('profile.education'), EDUCATION.map((value) => ({ value, label: value })))}
+              {select('highest_education', t('profile.education'), EDUCATION.map(([value, key]) => ({ value, label: t("profile.education." + key) })))}
               {select('imd_band', t('profile.imd'), IMD.map((value) => ({ value, label: value })), t('profile.imd.hint'))}
               {field('num_of_prev_attempts', t('profile.attempts'), { hint: t('profile.attempts.hint'), type: 'number', ltr: true, inputMode: 'numeric' })}
               {field('studied_credits', t('profile.credits'), { hint: t('profile.credits.hint'), type: 'number', ltr: true, inputMode: 'numeric' })}

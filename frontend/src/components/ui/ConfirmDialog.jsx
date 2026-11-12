@@ -1,10 +1,12 @@
+import { useT } from '../../i18n';
 import { useEffect, useRef } from 'react';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 // Small accessible confirmation: focus moves in, Tab stays inside, Escape and
 // the backdrop cancel, and focus returns to the opener when it closes.
-export default function ConfirmDialog({ open, title, description, confirmLabel = 'Confirm', cancelLabel = 'Cancel', busy = false, onConfirm, onCancel, children }) {
+export default function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel, busy = false, onConfirm, onCancel, children }) {
+  const localize = useT();
   const panel = useRef(null);
   const cancelButton = useRef(null);
   const cancel = useRef(onCancel);
@@ -36,8 +38,8 @@ export default function ConfirmDialog({ open, title, description, confirmLabel =
         <p id="confirm-dialog-description">{description}</p>
         {children}
         <div className="dialog-actions">
-          <button ref={cancelButton} type="button" onClick={onCancel} disabled={busy} className="button-outline">{cancelLabel}</button>
-          <button type="button" onClick={onConfirm} disabled={busy} className="button-danger">{busy ? 'Working…' : confirmLabel}</button>
+          <button ref={cancelButton} type="button" onClick={onCancel} disabled={busy} className="button-outline">{cancelLabel ?? localize('common.cancel')}</button>
+          <button type="button" onClick={onConfirm} disabled={busy} className="button-danger">{busy ? localize("confirmDialog.working") : (confirmLabel ?? localize('common.confirm'))}</button>
         </div>
       </div>
     </div>

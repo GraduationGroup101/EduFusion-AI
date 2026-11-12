@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { LanguageProvider } from './i18n';
+import { LanguageProvider, useLanguage, useT } from './i18n';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import DashboardLayout from './components/layout/DashboardLayout';
 import BrandedLoader from './components/ui/BrandedLoader';
@@ -40,14 +40,15 @@ export function LegacyLectureScribeRedirect() {
   return <Navigate replace to={{ pathname: '/dashboard/lecturescribe', search, hash }} />;
 }
 
-export default function App() {
+function AppContent() {
+  const { dir } = useLanguage();
+  const t = useT();
   return (
-    <LanguageProvider>
     <AuthProvider>
       <BrowserRouter>
         {/* Public and shell chunks: a full-screen branded loader. Pages inside the
             workspace have their own Suspense in DashboardLayout so the shell stays. */}
-        <Suspense fallback={<BrandedLoader variant="screen" label="Loading EduFusion" />}>
+        <Suspense fallback={<BrandedLoader variant="screen" label={t('shell.loading')} />}>
         <Routes>
           {/* Public */}
           <Route path="/" element={<Landing />} />
@@ -95,7 +96,7 @@ export default function App() {
         </Suspense>
       </BrowserRouter>
       <Toaster
-        position="top-right"
+        position={dir === 'rtl' ? 'top-left' : 'top-right'}
         toastOptions={{
           style: {
             background: '#FFFFFF',
@@ -103,12 +104,16 @@ export default function App() {
             border: '1px solid rgba(8,127,117,0.35)',
             fontFamily: 'DM Sans, IBM Plex Sans Arabic, sans-serif',
             fontSize: '14px',
+            direction: dir,
           },
           success: { iconTheme: { primary: '#087F75', secondary: '#FFFFFF' } },
           error: { iconTheme: { primary: '#ef4444', secondary: '#FFFFFF' } },
         }}
       />
     </AuthProvider>
-    </LanguageProvider>
   );
+}
+
+export default function App() {
+  return <LanguageProvider><AppContent /></LanguageProvider>;
 }

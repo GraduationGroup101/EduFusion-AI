@@ -19,7 +19,7 @@ it('publishes a privacy policy that names the data kept, its retention and a con
 
 it('shows the terms in Arabic, right to left', () => {
   const { container } = page('terms');
-  fireEvent.click(screen.getByRole('button', { name: 'Switch to Arabic' }));
+  fireEvent.click(screen.getByRole('button', { name: 'العربية · Switch to Arabic' }));
   expect(screen.getByRole('heading', { level: 1, name: 'شروط الاستخدام' })).toBeInTheDocument();
   expect(container.firstChild).toHaveAttribute('dir', 'rtl');
   expect(screen.getByRole('link', { name: 'سياسة الخصوصية' })).toHaveAttribute('href', '/privacy');

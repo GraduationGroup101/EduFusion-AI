@@ -1,5 +1,7 @@
+import { interfaceErrorKey } from '../i18n/interfaceErrors';
+import { useLanguage, useT } from '../i18n';
 import PageHeader from '../components/ui/PageHeader';
-import StatusBadge from '../components/ui/StatusBadge';
+import StatusBadge, { statusLabel } from '../components/ui/StatusBadge';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ScenarioBuilder from '../components/edupredict/ScenarioBuilder';
 import ScenarioResults from '../components/edupredict/ScenarioResults';
@@ -19,6 +21,8 @@ const reasonList = (value) => (Array.isArray(value) ? value : [])
   .map((item) => String(item).trim()).filter(Boolean);
 
 export default function StudentPredictionPage() {
+  const localize = useT();
+  const { lang } = useLanguage();
   const [enrollments, setEnrollments] = useState([]);
   const [selectedId, setSelectedId] = useState('');
   const [form, setForm] = useState(null);
@@ -57,7 +61,7 @@ export default function StudentPredictionPage() {
       setEnrollments(rows);
       if (rows[0]) setSelectedId(rows[0].enrollment_id);
     } catch (err) {
-      if (!signal.aborted) toast.error(err.response?.data?.error || 'Failed to load your data');
+      if (!signal.aborted) toast.error(localize(interfaceErrorKey(err, "studentPrediction.failed_to_load_your_data")));
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -77,9 +81,9 @@ export default function StudentPredictionPage() {
       }, { signal: controller.signal });
       if (controller.signal.aborted) return;
       setPrediction(data);
-      toast.success(data.cached ? 'Current prediction loaded' : 'Prediction updated');
+      toast.success(data.cached ? localize("studentPrediction.current_prediction_loaded") : localize("studentPrediction.prediction_updated"));
     } catch (err) {
-      if (!controller.signal.aborted) toast.error(err.response?.data?.error || 'Failed to run prediction');
+      if (!controller.signal.aborted) toast.error(localize(interfaceErrorKey(err, "studentPrediction.failed_to_run_prediction")));
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -101,7 +105,7 @@ export default function StudentPredictionPage() {
       const body = err.response?.data;
       // A stale or invalid scenario is a state, not an outage: show it as such.
       if (body?.status?.state) setStatus(body.status);
-      else setScenarioError(body?.error || 'Hypothetical risk could not be evaluated. Try again.');
+      else setScenarioError(localize("studentPrediction.hypothetical_risk_could_not_be_evaluated"));
     }
   };
 
@@ -119,10 +123,10 @@ export default function StudentPredictionPage() {
       setScenario(data.scenario);
       setStatus({ state: 'current', reasons: [], based_on_day: data.scenario.based_on_day, current_day: data.scenario.based_on_day });
       setForm(formFromInputs(selected, data.scenario.inputs));
-      toast.success(reevaluating ? 'Scenario updated. Your academic records are unchanged.' : 'Scenario saved. Your academic records are unchanged.');
+      toast.success(reevaluating ? localize("studentPrediction.scenario_updated_your_academic_records_are") : localize("studentPrediction.scenario_saved_your_academic_records_are"));
       await evaluateScenario(enrollmentId);
     } catch (err) {
-      const message = err.response?.data?.error || err.response?.data?.detail || err.message || 'Failed to save your scenario';
+      const message = localize(interfaceErrorKey(err, 'studentPrediction.errors.save'));
       if (reevaluating && err.response?.status === 400) {
         setStatus((previous) => ({ ...(previous || {}), state: 'invalid', reasons: [message] }));
       } else {
@@ -153,14 +157,14 @@ export default function StudentPredictionPage() {
       await studentService.deleteScenario(selected.enrollment_id);
       clearScenarioState();
       setConfirmDelete(false);
-      toast.success('Scenario deleted. Your actual prediction is unchanged.');
+      toast.success(localize("studentPrediction.scenario_deleted_your_actual_prediction_is"));
     } catch (err) {
       if (err.response?.status === 404) {
         clearScenarioState();
         setConfirmDelete(false);
-        toast.success('Scenario already removed. Your actual prediction is unchanged.');
+        toast.success(localize("studentPrediction.scenario_already_removed_your_actual_prediction"));
       } else {
-        toast.error(err.response?.data?.error || 'Failed to delete the scenario');
+        toast.error(localize(interfaceErrorKey(err, "studentPrediction.failed_to_delete_the_scenario")));
       }
     } finally {
       setDeleting(false);
@@ -174,9 +178,9 @@ export default function StudentPredictionPage() {
     try {
       const { data } = await studentService.setScenarioPlan(selected.enrollment_id, adopting);
       setScenario(data.scenario);
-      toast.success(adopting ? 'Scenario selected as your current prediction. Your academic records are unchanged.' : 'Original prediction selected. Your saved scenario is unchanged.');
+      toast.success(adopting ? localize("studentPrediction.scenario_selected_as_your_current_prediction") : localize("studentPrediction.original_prediction_selected_your_saved_scenario"));
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to update the learning plan');
+      toast.error(localize(interfaceErrorKey(err, "studentPrediction.failed_to_update_the_learning_plan")));
     } finally {
       setSelecting(false);
     }
@@ -210,34 +214,34 @@ export default function StudentPredictionPage() {
           else if (!saved.applied_at&&(!data.status || USABLE_STATES.includes(data.status.state))) evaluateScenario(selected.enrollment_id);
         }
       }).catch((error) => {
-        if (!controller.signal.aborted) toast.error(error.response?.data?.error || 'Saved scenario could not be loaded');
+        if (!controller.signal.aborted) toast.error(localize(interfaceErrorKey(error, "studentPrediction.saved_scenario_could_not_be_loaded")));
       });
     }
     return () => { controller.abort(); predictionRequest.current?.abort(); scenarioPredictionRequest.current?.abort(); };
   }, [selected]);
 
   const evidence = selected ? [
-    ['Course day', selected.current_day],
-    ['Interactions', selected.total_clicks],
-    ['Active days', selected.active_days],
-    ['Days since last activity', selected.days_since_last_click ?? '—'],
-    ['Average score', Number(selected.avg_score || 0).toFixed(1)],
-    ['Submitted', selected.num_submitted],
-    ['Submission rate', `${Math.round(Number(selected.submission_rate || 0) * 100)}%`],
-    ['Average days late', Number(selected.avg_days_late || 0).toFixed(1)],
+    [localize('studentPrediction.evidence.day'), selected.current_day],
+    [localize('studentPrediction.evidence.interactions'), selected.total_clicks],
+    [localize('studentPrediction.evidence.active'), selected.active_days],
+    [localize('studentPrediction.evidence.since'), selected.days_since_last_click ?? '—'],
+    [localize('studentPrediction.evidence.score'), Number(selected.avg_score || 0).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })],
+    [localize('studentPrediction.evidence.submitted'), selected.num_submitted],
+    [localize('studentPrediction.evidence.rate'), Number(selected.submission_rate || 0).toLocaleString(lang, { style: 'percent' })],
+    [localize('studentPrediction.evidence.late'), Number(selected.avg_days_late || 0).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })],
   ] : [];
-  const pendingChanges = payload ? describeChanges(payload, selected) : [];
+  const pendingChanges = payload ? describeChanges(payload, selected, localize) : [];
 
   return (
     <div className="p-6 space-y-6">
-      <PageHeader title="EduPredict" icon={BookOpen} description="Choose your current prediction from your original result or a saved what-if scenario. Your academic records stay unchanged.">
-        <button onClick={() => runPrediction(selected, true)} disabled={loading || !selected} className="flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm text-light-accent disabled:opacity-60"><RefreshCw className={loading ? 'animate-spin' : ''} size={16} />Rerun actual prediction</button>
+      <PageHeader title="EduPredict" icon={BookOpen} description={localize("studentPrediction.choose_your_current_prediction_from_your")}>
+        <button onClick={() => runPrediction(selected, true)} disabled={loading || !selected} className="flex items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm text-light-accent disabled:opacity-60"><RefreshCw className={loading ? 'animate-spin' : ''} size={16} />{localize("studentPrediction.rerun_actual_prediction")}</button>
       </PageHeader>
 
       <div className="glass rounded-2xl p-5 glow-border space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label className="space-y-2 md:col-span-1">
-            <span className="text-xs font-mono uppercase text-light-accent/50">Course</span>
+            <span className="text-xs font-mono uppercase text-light-accent/50">{localize("dashboardHome.course")}</span>
             <select
               value={selectedId}
               disabled={busy}
@@ -256,7 +260,7 @@ export default function StudentPredictionPage() {
         {selected ? (
           <>
             <div>
-              <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">Your records today</p>
+              <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">{localize("studentPrediction.your_records_today")}</p>
               <div className="evidence-grid">
                 {evidence.map(([label, value]) => (
                   <div key={label} className="evidence-cell"><p>{label}</p><p>{value}</p></div>
@@ -265,39 +269,39 @@ export default function StudentPredictionPage() {
             </div>
 
             {scenario?.plan && !scenarioActive && (
-              <p role="status" className="text-sm text-light-accent/65">Your selected scenario is {scenarioError || !USABLE_STATES.includes(status?.state) ? 'unavailable or needs updating' : 'loading'}. Showing your original prediction until it is ready.</p>
+              <p role="status" className="text-sm text-light-accent/65">{localize("studentPrediction.your_selected_scenario_is")} {scenarioError || !USABLE_STATES.includes(status?.state) ? localize("studentPrediction.unavailable_or_needs_updating") : localize("studentPrediction.loading")}{localize("studentPrediction.showing_your_original_prediction_until_it")}</p>
             )}
             {displayedPrediction ? (
-              <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border bg-surface/40 p-5 space-y-4" aria-label={scenarioActive ? 'Active scenario prediction' : 'Actual academic prediction'}>
+              <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-border bg-surface/40 p-5 space-y-4" aria-label={scenarioActive ? localize("studentPrediction.active_scenario_prediction") : localize("studentPrediction.actual_academic_prediction")}>
                 <div className="flex flex-wrap items-center gap-3">
                   <Sparkles className="w-5 h-5 text-accent" aria-hidden="true" />
-                  <h2 className="font-display font-semibold text-light-accent">{scenarioActive ? 'Current prediction — saved scenario' : 'Actual academic prediction'}</h2>
-                  <StatusBadge status={scenarioActive ? 'warning' : 'success'}>{scenarioActive ? 'Active · hypothetical' : 'From real records'}</StatusBadge>
-                  {scenarioActive && <button type="button" className="button-outline" onClick={togglePlan} disabled={busy}>Use original prediction</button>}
-                  {!scenario?.plan && scenarioPrediction && USABLE_STATES.includes(status?.state) && <button type="button" className="button-outline" onClick={togglePlan} disabled={busy}>Use saved scenario as current prediction</button>}
+                  <h2 className="font-display font-semibold text-light-accent">{scenarioActive ? localize("studentPrediction.current_prediction_saved_scenario") : localize("studentPrediction.actual_academic_prediction")}</h2>
+                  <StatusBadge status={scenarioActive ? 'warning' : 'success'}>{scenarioActive ? localize("studentPrediction.active_hypothetical") : localize("studentPrediction.from_real_records")}</StatusBadge>
+                  {scenarioActive && <button type="button" className="button-outline" onClick={togglePlan} disabled={busy}>{localize("studentPrediction.use_original_prediction")}</button>}
+                  {!scenario?.plan && scenarioPrediction && USABLE_STATES.includes(status?.state) && <button type="button" className="button-outline" onClick={togglePlan} disabled={busy}>{localize("studentPrediction.use_saved_scenario_as_current_prediction")}</button>}
                 </div>
-                {scenarioActive && <p className="text-sm text-light-accent/65">This saved what-if estimate is your selected view. Your original prediction, academic records and history are preserved.</p>}
+                {scenarioActive && <p className="text-sm text-light-accent/65">{localize("studentPrediction.this_saved_what_if_estimate_is")}</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                   <div>
-                    <p className="text-xs font-mono uppercase text-light-accent/45">Risk level</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.risk_level}</p>
+                    <p className="text-xs font-mono uppercase text-light-accent/45">{localize("adminPages.risk_level")}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{statusLabel(displayedPrediction.risk_level, localize)}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-mono uppercase text-light-accent/45">Probability</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{formatPercent(displayedPrediction.risk_probability)}</p>
+                    <p className="text-xs font-mono uppercase text-light-accent/45">{localize("dashboardHome.probability")}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{formatPercent(displayedPrediction.risk_probability, lang)}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-mono uppercase text-light-accent/45">At risk</p>
-                    <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.at_risk ? 'Yes' : 'No'}</p>
+                    <p className="text-xs font-mono uppercase text-light-accent/45">{localize("studentPrediction.at_risk")}</p>
+                    <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.at_risk ? localize("placeholders.yes") : localize("placeholders.no")}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-mono uppercase text-light-accent/45">Day</p>
+                    <p className="text-xs font-mono uppercase text-light-accent/45">{localize("dashboardHome.day")}</p>
                     <p className="text-2xl font-display font-bold text-light-accent">{displayedPrediction.based_on_day ?? displayedPrediction.day_of_course ?? displayedPrediction.model_confidence?.day_of_course ?? selected.current_day}</p>
                   </div>
                 </div>
                 {reasonList(displayedPrediction.explanation).length > 0 && (
                   <div>
-                    <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">Reasons</p>
+                    <p className="text-xs font-mono uppercase text-light-accent/45 mb-2">{localize("placeholders.reasons")}</p>
                     <ul className="space-y-2">
                       {reasonList(displayedPrediction.explanation).map((item, index) => (
                         <li key={index} className="rounded-xl border border-border bg-surface/70 px-4 py-3 text-sm text-light-accent/75">{item}</li>
@@ -307,12 +311,12 @@ export default function StudentPredictionPage() {
                 )}
               </motion.section>
             ) : (
-              <p className="text-sm text-light-accent/50">{loading ? 'Loading your actual prediction…' : 'Your actual prediction is not available right now.'}</p>
+              <p className="text-sm text-light-accent/50">{loading ? localize("studentPrediction.loading_your_actual_prediction") : localize("studentPrediction.your_actual_prediction_is_not_available")}</p>
             )}
           </>
         ) : (
           <div className="h-24 flex items-center justify-center text-light-accent/40">
-            {loading ? 'Loading...' : 'No enrollments found'}
+            {loading ? localize("dashboardHome.loading") : localize("dashboardHome.no_enrollments_found")}
           </div>
         )}
       </div>
@@ -320,22 +324,22 @@ export default function StudentPredictionPage() {
       {selected && form && (
         <div className="glass rounded-2xl p-5 glow-border space-y-5">
           <div>
-            <h2 className="font-display font-semibold text-light-accent">What would you like to explore?</h2>
-            <p className="text-sm text-light-accent/65 mt-1">Build a what-if scenario in a minute. It is stored separately and never changes your grades, activity or actual prediction.</p>
+            <h2 className="font-display font-semibold text-light-accent">{localize("studentPrediction.what_would_you_like_to_explore")}</h2>
+            <p className="text-sm text-light-accent/65 mt-1">{localize("studentPrediction.build_a_what_if_scenario_in")}</p>
           </div>
 
           <ScenarioBuilder row={selected} form={form} onChange={setForm} disabled={busy} />
 
           <div className="scenario-actions">
-            <button type="button" onClick={saveData} disabled={busy || !canSave} className="button-primary-sm" title={canSave ? undefined : 'Choose at least one change first'}>
+            <button type="button" onClick={saveData} disabled={busy || !canSave} className="button-primary-sm" title={canSave ? undefined : localize("studentPrediction.choose_at_least_one_change_first")}>
               <Save size={14} aria-hidden="true" />
-              {saving ? 'Saving...' : 'Save & evaluate scenario'}
+              {saving ? localize("studentPrediction.saving") : localize("studentPrediction.save_evaluate_scenario")}
             </button>
             <button type="button" onClick={clearControls} disabled={busy} className="button-outline">
-              <Eraser size={14} aria-hidden="true" />Clear controls
+              <Eraser size={14} aria-hidden="true" />{localize("studentPrediction.clear_controls")}
             </button>
-            {!canSave && <span className="text-xs text-light-accent/50">Choose at least one change to evaluate a scenario.</span>}
-            {canSave && scenario && pendingChanges.length > 0 && <span className="text-xs text-light-accent/50">Saving replaces your current saved scenario.</span>}
+            {!canSave && <span className="text-xs text-light-accent/50">{localize("studentPrediction.choose_at_least_one_change_to")}</span>}
+            {canSave && scenario && pendingChanges.length > 0 && <span className="text-xs text-light-accent/50">{localize("studentPrediction.saving_replaces_your_current_saved_scenario")}</span>}
           </div>
         </div>
       )}
@@ -357,15 +361,15 @@ export default function StudentPredictionPage() {
 
       <ConfirmDialog
         open={confirmDelete}
-        title="Delete this what-if scenario?"
-        description="Only the saved scenario is removed. Your grades, activity and actual academic prediction stay exactly as they are."
-        confirmLabel="Delete scenario"
+        title={localize("studentPrediction.delete_this_what_if_scenario")}
+        description={localize("studentPrediction.only_the_saved_scenario_is_removed")}
+        confirmLabel={localize("studentPrediction.delete_scenario")}
         busy={deleting}
         onConfirm={deleteSaved}
         onCancel={() => setConfirmDelete(false)}
       >
-        {scenario && describeChanges(scenario.inputs || {}, selected).length > 0 && (
-          <ul>{describeChanges(scenario.inputs || {}, selected).map((change) => <li key={change}>{change}</li>)}</ul>
+        {scenario && describeChanges(scenario.inputs || {}, selected, localize).length > 0 && (
+          <ul>{describeChanges(scenario.inputs || {}, selected, localize).map((change) => <li key={change}>{change}</li>)}</ul>
         )}
       </ConfirmDialog>
     </div>

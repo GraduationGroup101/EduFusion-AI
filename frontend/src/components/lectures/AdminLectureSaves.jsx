@@ -1,31 +1,36 @@
+import { useLanguage, useT } from '../../i18n';
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Loader2, RefreshCw, Search, Users } from 'lucide-react';
 import { lectureScribeService } from '../../services/api';
 
 const PAGE_SIZE = 15;
-const LANGUAGES = { auto: 'Auto-detect', ar: 'Arabic', en: 'English' };
-export const languageName = (code) => LANGUAGES[code] || (code ? String(code).toUpperCase() : '');
+const LANGUAGES = { auto: 'lectureLanguage.auto', ar: 'lectureScribe.arabic', en: 'lectureScribe.english' };
+export const languageName = (code, t) => Object.hasOwn(LANGUAGES, code) ? t(LANGUAGES[code]) : (code ? String(code).toUpperCase() : '');
 
-/** "Arabic", "Auto · Arabic" or "Arabic · detected English" from the requested and detected codes. */
-export const languageText = (requested, detected) => {
-  if (!requested) return detected ? languageName(detected) : '';
-  if (requested === 'auto') return detected ? `Auto · ${languageName(detected)}` : languageName('auto');
-  if (detected && detected !== requested) return `${languageName(requested)} · detected ${languageName(detected)}`;
-  return languageName(requested);
+export const languageText = (requested, detected, t) => {
+  if (!requested) return languageName(detected, t);
+  if (requested === 'auto' && detected) return t('lectureLanguage.detectedAuto', { detected: languageName(detected, t) });
+  if (detected && detected !== requested) return t('lectureLanguage.detectedDifferent', {
+    requested: languageName(requested, t), detected: languageName(detected, t),
+  });
+  return languageName(requested, t);
 };
 
 // Accepts epoch seconds, epoch milliseconds or an ISO string.
-export const formatWhen = (value) => {
+export const formatWhen = (value, lang) => {
   if (value === null || value === undefined || value === '') return '';
   const number = Number(value);
   const date = Number.isFinite(number) ? new Date(number > 1e12 ? number : number * 1000) : new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-const STATUS = { completed: ['success', 'Completed'], failed: ['danger', 'Failed'], queued: ['warning', 'Queued'], running: ['warning', 'Running'] };
+const STATUS_TONES = { completed: 'success', failed: 'danger', queued: 'warning', running: 'warning' };
 export function StatusPill({ status, lost = false }) {
-  const [tone, label] = lost ? ['danger', 'Interrupted'] : STATUS[status] || ['neutral', status || 'Unknown'];
-  return <span className={`status-badge status-${tone} shrink-0 capitalize`}><span className="status-dot" aria-hidden="true" />{label}</span>;
+  const t = useT();
+  const known = Object.hasOwn(STATUS_TONES, status);
+  const tone = lost ? 'danger' : known ? STATUS_TONES[status] : 'neutral';
+  const label = t('lectureStatus.' + (lost ? 'interrupted' : known ? status : 'unknown'));
+  return <span className={'status-badge status-' + tone + ' shrink-0'}><span className="status-dot" aria-hidden="true" />{label}</span>;
 }
 
 export const ownerName = (owner) => owner?.name || (owner?.type === 'student' ? `Student ${owner.id}` : owner?.id ? `User ${owner.id}` : 'Unknown account');
@@ -35,17 +40,18 @@ const ownerDetail = (owner) => {
   return [owner.role ? owner.role[0].toUpperCase() + owner.role.slice(1) : 'Staff', owner.email].filter(Boolean).join(' · ');
 };
 
-const errorText = (error) => {
+const errorKey = (error) => {
   const status = error?.response?.status;
-  if (status === 403) return 'Only administrators can see every student’s saved lectures.';
-  if (status === 404) return 'This server does not provide the saved-lectures report yet.';
-  const data = error?.response?.data;
-  return (typeof data?.error === 'string' && data.error) || 'Saved lectures could not be loaded. Try again.';
+  if (status === 403) return 'adminLectureSaves.permission';
+  if (status === 404) return 'adminLectureSaves.unavailable';
+  return 'adminLectureSaves.load';
 };
 const pager = 'inline-flex items-center gap-1 rounded-lg border border-border bg-white px-3 text-sm disabled:opacity-40';
 
 /** Admin report: every lecture each student saved, newest first, with who saved it. */
 export default function AdminLectureSaves({ onOpen }) {
+  const localize = useT();
+  const { lang } = useLanguage();
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -70,7 +76,7 @@ export default function AdminLectureSaves({ onOpen }) {
         setState('ready'); setError('');
       } catch (requestError) {
         if (controller.signal.aborted || requestError?.code === 'ERR_CANCELED') return;
-        setState('error'); setError(errorText(requestError));
+        setState('error'); setError(errorKey(requestError));
       }
     })();
     return () => controller.abort();
@@ -84,35 +90,35 @@ export default function AdminLectureSaves({ onOpen }) {
   return <section aria-labelledby="admin-lecture-saves" className="glass glow-border p-5 md:p-6 space-y-4">
     <header className="flex items-start justify-between gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-xs font-mono uppercase text-light-accent/45">Every student save</p>
+        <p className="text-xs font-mono uppercase text-light-accent/45">{localize("adminLectureSaves.every_student_save")}</p>
         <h2 id="admin-lecture-saves" className="mt-1 flex items-center gap-2 font-display text-lg font-semibold text-light-accent">
-          <Users size={18} className="text-secondary" aria-hidden="true" />Saved lectures by student
+          <Users size={18} className="text-secondary" aria-hidden="true" />{localize("adminLectureSaves.saved_lectures_by_student")}
         </h2>
-        <p className="mt-1 text-sm text-light-accent/60">Who saved which lecture, in which language, and when.</p>
+        <p className="mt-1 text-sm text-light-accent/60">{localize("adminLectureSaves.who_saved_which_lecture_in_which")}</p>
       </div>
-      <button type="button" onClick={() => setReload((value) => value + 1)} disabled={state === 'loading'} aria-label="Refresh saved lectures by student"
+      <button type="button" onClick={() => setReload((value) => value + 1)} disabled={state === 'loading'} aria-label={localize("adminLectureSaves.refresh_saved_lectures_by_student")}
         className="inline-flex w-10 items-center justify-center rounded-lg border border-border bg-white text-light-accent/60 hover:text-accent disabled:opacity-50">
         <RefreshCw size={16} className={state === 'loading' ? 'animate-spin' : ''} />
       </button>
     </header>
 
     <label className="relative block">
-      <span className="sr-only">Search saved lectures by student</span>
+      <span className="sr-only">{localize("adminLectureSaves.search_saved_lectures_by_student")}</span>
       <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-light-accent/40" aria-hidden="true" />
-      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by student name or ID, lecture title or URL"
+      <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={localize("adminLectureSaves.search_by_student_name_or_id")}
         className="h-11 w-full rounded-lg border border-border bg-white pl-9 pr-3 text-sm outline-none focus:border-secondary" />
     </label>
 
     {state === 'error' && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-      <span>{error}</span>
-      <button type="button" className={pager} onClick={() => setReload((value) => value + 1)}>Try again</button>
+      <span>{localize(error)}</span>
+      <button type="button" className={pager} onClick={() => setReload((value) => value + 1)}>{localize("dashboardHome.try_again")}</button>
     </div>}
 
     {state !== 'error' && <>
       <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_minmax(0,0.9fr)_auto_minmax(0,0.9fr)_auto] gap-4 border-b border-border px-3 pb-2 text-[11px] font-semibold uppercase tracking-wide text-light-accent/50 lg:grid" aria-hidden="true">
-        <span>Student</span><span>Lecture</span><span>Language</span><span>Status</span><span>Saved</span><span className="w-[72px]" />
+        <span>{localize("adminLectureSaves.student")}</span><span>{localize("adminLectureSaves.lecture")}</span><span>{localize("adminLectureSaves.language")}</span><span>{localize("adminLectureSaves.status")}</span><span>{localize("lectureScribe.saved")}</span><span className="w-[72px]" />
       </div>
-      <ul className="space-y-2 lg:space-y-0 lg:divide-y lg:divide-border" aria-label="Saved lectures by student" aria-busy={state === 'loading'}>
+      <ul className="space-y-2 lg:space-y-0 lg:divide-y lg:divide-border" aria-label={localize("adminLectureSaves.saved_lectures_by_student")} aria-busy={state === 'loading'}>
         {saves.map((save) => {
           const lecture = save.title || save.youtube_url || save.job_id;
           return <li key={`${save.owner?.owner_key || ownerName(save.owner)}:${save.job_id}`}
@@ -126,24 +132,24 @@ export default function AdminLectureSaves({ onOpen }) {
               {save.title && save.youtube_url && <a href={save.youtube_url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-xs text-secondary hover:underline">
                 <span className="truncate">{save.youtube_url}</span><ExternalLink size={11} aria-hidden="true" /></a>}
             </div>
-            <p className="text-xs text-light-accent/70"><span className="lg:hidden font-semibold">Language: </span>{languageText(save.language, save.detected_language) || '—'}{save.mode ? ` · ${save.mode === 'fast' ? 'Fast' : 'Formatted'}` : ''}</p>
+            <p className="text-xs text-light-accent/70"><span className="lg:hidden font-semibold">{localize("adminLectureSaves.language_2")} </span>{languageText(save.language, save.detected_language, localize) || '—'}{save.mode ? ` · ${localize(save.mode === 'fast' ? 'lectureScribe.modeFast' : 'transcriptView.formatted')}` : ''}</p>
             <div className="flex items-center gap-2"><StatusPill status={save.status} lost={save.lost} />
-              {save.has_transcript === false && save.status === 'completed' && <span className="text-xs text-amber-700">No stored copy</span>}</div>
-            <p className="text-xs text-light-accent/60"><span className="lg:hidden font-semibold">Saved: </span>{formatWhen(save.saved_at) || '—'}</p>
-            <button type="button" onClick={() => onOpen?.(save.job_id)} aria-label={`Open ${lecture} saved by ${ownerName(save.owner)}`}
-              className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-white px-3 text-sm font-medium hover:border-secondary hover:text-secondary lg:w-[72px]">Open</button>
+              {save.has_transcript === false && save.status === 'completed' && <span className="text-xs text-amber-700">{localize("adminLectureSaves.no_stored_copy")}</span>}</div>
+            <p className="text-xs text-light-accent/60"><span className="lg:hidden font-semibold">{localize("adminLectureSaves.saved")} </span>{formatWhen(save.saved_at, lang) || '—'}</p>
+            <button type="button" onClick={() => onOpen?.(save.job_id)} aria-label={localize("adminLectureSaves.open_saved_by", { arg1: lecture, arg2: ownerName(save.owner) })}
+              className="inline-flex w-full items-center justify-center rounded-lg border border-border bg-white px-3 text-sm font-medium hover:border-secondary hover:text-secondary lg:w-[72px]">{localize("adminLectureSaves.open")}</button>
           </li>;
         })}
       </ul>
-      {state === 'loading' && !saves.length && <p role="status" className="flex items-center gap-2 text-sm text-light-accent/60"><Loader2 size={15} className="animate-spin" />Loading saved lectures…</p>}
+      {state === 'loading' && !saves.length && <p role="status" className="flex items-center gap-2 text-sm text-light-accent/60"><Loader2 size={15} className="animate-spin" />{localize("adminLectureSaves.loading_saved_lectures")}</p>}
       {state === 'ready' && !saves.length && <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-light-accent/60">
-        {search ? `No saved lectures match “${search}”.` : 'No student has saved a lecture yet.'}</p>}
-      {total > 0 && <nav aria-label="Saved lecture pages" className="flex flex-wrap items-center justify-between gap-3 text-sm text-light-accent/70">
-        <span>Showing {first}–{last} of {total.toLocaleString('en-US')}</span>
+        {search ? localize("adminLectureSaves.no_saved_lectures_match", { arg1: search }) : localize("adminLectureSaves.no_student_has_saved_a_lecture")}</p>}
+      {total > 0 && <nav aria-label={localize("adminLectureSaves.saved_lecture_pages")} className="flex flex-wrap items-center justify-between gap-3 text-sm text-light-accent/70">
+        <span>{localize("adminLectureSaves.showing")} {first}–{last} {localize("adminPages.of")} {total.toLocaleString(lang)}</span>
         <span className="flex items-center gap-2">
-          <button type="button" className={pager} disabled={page === 0 || state === 'loading'} onClick={() => setPage(page - 1)} aria-label="Previous saved lectures"><ChevronLeft size={16} />Previous</button>
+          <button type="button" className={pager} disabled={page === 0 || state === 'loading'} onClick={() => setPage(page - 1)} aria-label={localize("adminLectureSaves.previous_saved_lectures")}><ChevronLeft size={16} />{localize("lectureScribe.previous")}</button>
           <span className="tabular-nums">{page + 1}/{pages}</span>
-          <button type="button" className={pager} disabled={page >= pages - 1 || state === 'loading'} onClick={() => setPage(page + 1)} aria-label="Next saved lectures">Next<ChevronRight size={16} /></button>
+          <button type="button" className={pager} disabled={page >= pages - 1 || state === 'loading'} onClick={() => setPage(page + 1)} aria-label={localize("adminLectureSaves.next_saved_lectures")}>{localize("lectureScribe.next")}<ChevronRight size={16} /></button>
         </span>
       </nav>}
     </>}

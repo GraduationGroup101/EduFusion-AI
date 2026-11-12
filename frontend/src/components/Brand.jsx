@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 /** Transparent crops of the approved artwork; never recreate its typography in CSS. */
 export function BrandMark({ className = "" }) {
   return (
@@ -12,11 +13,12 @@ export function BrandMark({ className = "" }) {
 }
 
 export default function Brand({ compact = false, full = false }) {
+  const localize = useT();
   return (
     <span
       className={`brand ${full ? "brand-full" : ""}`}
       role="img"
-      aria-label={full ? "EduFusion — All Your Learning, In One Place" : "EduFusion"}
+      aria-label={full ? localize("brand.edufusion_all_your_learning_in_one") : "EduFusion"}
     >
       {full ? (
         <img src="/brand/edufusion-full-alpha.png" width="973" height="716" alt="" />

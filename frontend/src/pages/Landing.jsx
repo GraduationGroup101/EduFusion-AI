@@ -1,3 +1,4 @@
+import { useT } from '../i18n';
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -18,79 +19,11 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Brand, { BrandMark } from "../components/Brand";
+import { LanguageToggle } from "../i18n";
 import useLandingMotion from "../hooks/useLandingMotion";
 import useHeroOrbit from "../hooks/useHeroOrbit";
 import "../styles/landing.css";
 
-const tools = [
-  {
-    name: "EduPredict",
-    label: "A clearer path forward",
-    icon: TrendingUp,
-    className: "mint",
-    description:
-      "Understand academic risk early, follow your progress, and see where a little support could make a difference.",
-    points: [
-      "Personal academic risk indicators",
-      "Course progress at a glance",
-    ],
-    route: "my-prediction",
-  },
-  {
-    name: "LectureScribe",
-    label: "Every lecture, within reach",
-    icon: Youtube,
-    className: "peach",
-    description:
-      "Turn recorded lectures into readable transcripts. Revisit the explanation you need, at your own pace.",
-    points: [
-      "Transcribe a YouTube lecture",
-      "Read, copy and revisit your notes",
-    ],
-    route: "lecturescribe",
-  },
-  {
-    name: "Academic Chatbot",
-    label: "Good questions. Clear answers.",
-    icon: MessageSquare,
-    className: "sage",
-    description:
-      "Ask about university life, programmes and student services in natural language, including Arabic.",
-    points: ["Grounded in university knowledge", "Conversations in one place"],
-    route: "chatbot",
-  },
-  {
-    name: "Quiz Generator",
-    label: "Turn your notes into know-how",
-    icon: FileQuestion,
-    className: "cream",
-    description:
-      "Upload your course material and create practice questions that help you prepare for what comes next.",
-    points: [
-      "Multiple choice, true/false and essay",
-      "Generate and copy question sets",
-    ],
-    route: "question-gen",
-  },
-  {
-    name: "Oral Exam",
-    label: "Find confidence in your own voice",
-    icon: Mic,
-    className: "oral",
-    description:
-      "Practise answering aloud with an AI examiner, using your course material. Get feedback to understand what you know and where to focus next.",
-    points: [
-      "Voice practice grounded in your material",
-      "Personal feedback after your exam",
-    ],
-    route: "oral-exam",
-  },
-];
-const nav = [
-  ["#tools", "Your toolkit"],
-  ["#how", "How it works"],
-  ["#about", "Our story"],
-];
 const team = [
   "Abdullah Mohammed Shehdada",
   "Basem Hamdi Daqarem",
@@ -100,6 +33,7 @@ const SHOWCASE_VIDEO = "/edufusion-showcase.mp4";
 const SHOWCASE_POSTER = "/edufusion-showcase-poster.jpg";
 /** Pause the showcase when it is out of view to avoid unnecessary playback. */
 const PreviewFilm = () => {
+  const localize = useT();
   const containerRef = useRef(null);
   const videoRef = useRef(null);
   const [failed, setFailed] = useState(false);
@@ -119,22 +53,92 @@ const PreviewFilm = () => {
     <div className="story-preview" ref={containerRef}>
       <div className="film-frame">
         {!failed ? <video ref={videoRef} src={SHOWCASE_VIDEO} muted playsInline autoPlay={!window.IntersectionObserver} loop controls preload="metadata"
-          aria-label="EduFusion product showcase" poster={SHOWCASE_POSTER}
+          aria-label={localize("landing.edufusion_product_showcase")} poster={SHOWCASE_POSTER}
           onError={() => setFailed(true)}
-        /> : <img src={SHOWCASE_POSTER} width="1920" height="1080" loading="lazy" alt="EduFusion product showcase poster" />}
+        /> : <img src={SHOWCASE_POSTER} width="1920" height="1080" loading="lazy" alt={localize("landing.edufusion_product_showcase_poster")} />}
       </div>
     </div>
   );
 };
 
 export default function Landing() {
+  const localize = useT();
+  const tools = [
+    {
+      name: "EduPredict",
+      label: localize("landing.a_clearer_path_forward"),
+      icon: TrendingUp,
+      className: "mint",
+      description:
+        localize("landing.understand_academic_risk_early_follow_your"),
+      points: [
+        localize("landing.riskIndicators"),
+        localize("landing.courseProgress"),
+      ],
+      route: "my-prediction",
+    },
+    {
+      name: "LectureScribe",
+      label: localize("landing.every_lecture_within_reach"),
+      icon: Youtube,
+      className: "peach",
+      description:
+        localize("landing.turn_recorded_lectures_into_readable_transcripts"),
+      points: [
+        localize("landing.transcribe"),
+        localize("landing.notes"),
+      ],
+      route: "lecturescribe",
+    },
+    {
+      name: localize("nav.chatbot"),
+      label: localize("landing.good_questions_clear_answers"),
+      icon: MessageSquare,
+      className: "sage",
+      description:
+        localize("landing.ask_about_university_life_programmes_and"),
+      points: [localize("landing.knowledge"), localize("landing.conversations")],
+      route: "chatbot",
+    },
+    {
+      name: localize("nav.quiz"),
+      label: localize("landing.turn_your_notes_into_know_how"),
+      icon: FileQuestion,
+      className: "cream",
+      description:
+        localize("landing.upload_your_course_material_and_create"),
+      points: [
+        localize("landing.questionTypes"),
+        localize("landing.questionSets"),
+      ],
+      route: "question-gen",
+    },
+    {
+      name: localize("nav.oral"),
+      label: localize("landing.find_confidence_in_your_own_voice"),
+      icon: Mic,
+      className: "oral",
+      description:
+        localize("landing.practise_answering_aloud_with_an_ai"),
+      points: [
+        localize("landing.voicePractice"),
+        localize("landing.examFeedback"),
+      ],
+      route: "oral-exam",
+    },
+  ];
+  const nav = [
+    ["#tools", localize("landing.toolkit")],
+    ["#how", localize("landing.how")],
+    ["#about", localize("landing.story")],
+  ];
   const { isAuthenticated, user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const rootRef = useRef(null);
   const heroRef = useRef(null);
   useHeroOrbit(heroRef);
   const menuButtonRef = useRef(null);
-  useLandingMotion(rootRef);
+  useLandingMotion(rootRef, localize);
   useEffect(() => {
     if (!menuOpen) return;
     const dismiss = event => {
@@ -151,14 +155,14 @@ export default function Landing() {
   return (
     <div className="landing-page" ref={rootRef}>
       <a href="#main" className="skip-link">
-        Skip to content
+        {localize("landing.skip_to_content")}
       </a>
       <header className="landing-nav">
         <div className="site-container nav-inner">
-          <Link to="/" aria-label="EduFusion home">
+          <Link to="/" aria-label={localize("landing.edufusion_home")}>
             <Brand />
           </Link>
-          <nav aria-label="Main navigation" className="desktop-nav">
+          <nav aria-label={localize("landing.main_navigation")} className="desktop-nav">
             {nav.map(([href, label]) => (
               <a href={href} key={href}>
                 {label}
@@ -166,14 +170,15 @@ export default function Landing() {
             ))}
           </nav>
           <div className="nav-actions">
+            <LanguageToggle />
             <Link
               to={isAuthenticated ? "/dashboard" : "/login"}
               className="nav-signin"
             >
-              {isAuthenticated ? "Dashboard" : "Sign in"}
+              {isAuthenticated ? localize("landing.dashboard") : localize("landing.sign_in")}
             </Link>
             <Link to={cta} className="button-primary nav-cta">
-              {isAuthenticated ? "Open workspace" : "Get Early Access"} <ArrowUpRight size={16} />
+              {isAuthenticated ? localize("landing.open_workspace") : localize("landing.get_early_access")} <ArrowUpRight size={16} />
             </Link>
             <button
               ref={menuButtonRef}
@@ -181,14 +186,14 @@ export default function Landing() {
               className="mobile-menu"
               aria-expanded={menuOpen}
               aria-controls={menuOpen ? 'landing-mobile-nav' : undefined}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-label={menuOpen ? localize("landing.close_menu") : localize("landing.open_menu")}
             >
               {menuOpen ? <X /> : <Menu />}
             </button>
           </div>
         </div>
         {menuOpen && (
-          <nav id="landing-mobile-nav" className="mobile-nav" aria-label="Mobile navigation">
+          <nav id="landing-mobile-nav" className="mobile-nav" aria-label={localize("landing.mobile_navigation")}>
             {nav.map(([href, label]) => (
               <a href={href} key={href} onClick={() => setMenuOpen(false)}>
                 {label}
@@ -201,67 +206,65 @@ export default function Landing() {
         <section className="site-container hero">
           <div className="hero-copy">
             <p className="eyebrow">
-              <span className="brand-dot" /> A LITTLE MORE CONNECTED
+              <span className="brand-dot" /> {localize("landing.a_little_more_connected")}
             </p>
             <h1>
-              All your learning.
-              <br />A world of
+              {localize("landing.all_your_learning")}
+              <br />{localize("landing.a_world_of")}
               <br />
-              <em>possibility.</em>
+              <em>{localize("landing.possibility")}</em>
             </h1>
             <p className="hero-description">
-              From the first question to your next breakthrough. Bring your
-              lectures, practice, and academic progress together in one
-              thoughtful space.
+              {localize("landing.from_the_first_question_to_your")}
             </p>
             <div className="hero-actions">
               <Link to={cta} className="button-primary">
                 {isAuthenticated
-                  ? "Open your workspace"
-                  : "Get Early Access"}
+                  ? localize("landing.open_your_workspace")
+                  : localize("landing.get_early_access")}
                 <ArrowUpRight size={18} />
               </Link>
               <a href="#preview" className="text-link">
-                Meet EduFusion <ArrowRight size={17} />
+                {localize("landing.meet_edufusion")} <ArrowRight size={17} />
               </a>
             </div>
             <p className="hero-note">
-              Five connected tools. One account. Your own pace.
+              {localize("landing.five_connected_tools_one_account_your")}
             </p>
           </div>
           <div
             ref={heroRef}
             className="hero-art"
-            aria-label="Five learning tools connected through EduFusion"
+            aria-label={localize("landing.five_learning_tools_connected_through_edufusion")}
           >
             <div className="art-core">
               <BrandMark />
               <span>
-                Built around
+                {localize("landing.built_around")}
                 <br />
-                <strong>your learning.</strong>
+                <strong>{localize("landing.your_learning")}</strong>
               </span>
             </div>
             {tools.map((tool, i) => (
               <a
                 href="#tools"
                 className={`orbit-card orbit-card-${i} ${tool.className}`}
-                key={tool.name}
+                key={tool.route}
               >
                 <span className="orbit-icon"><tool.icon size={21} aria-hidden="true" /></span>
                 <span className="orbit-label"><span className="orbit-number" aria-hidden="true">0{i + 1}</span>{tool.name}</span>
               </a>
             ))}
             <div className="art-caption">
-              <span className="brand-dot" /> A fresh perspective on education
+              <span className="brand-dot" /> {localize("landing.a_fresh_perspective_on_education")}
             </div>
           </div>
         </section>
         <div className="platform-strip">
           <div className="site-container">
-            <span>ONE SPACE. FIVE POSSIBILITIES.</span>
+            <span>{localize("landing.one_space_five_possibilities")}</span>
             {tools.map((t) => (
-              <a key={t.name} href="#tools">
+              <a key={t.route} href="#tools">
                 <t.icon size={18} />
                 {t.name}
               </a>
@@ -272,28 +275,28 @@ export default function Landing() {
          <div className="toolkit-stage">
           <div className="section-heading toolkit-context">
             <div>
-              <p className="eyebrow">YOUR EVERYDAY TOOLKIT</p>
+              <p className="eyebrow">{localize("landing.your_everyday_toolkit")}</p>
               <h2 id="toolkit-title">
-                Make room for
+                {localize("landing.make_room_for")}
                 <br />
-                <em>the way you learn.</em>
+                <em>{localize("landing.the_way_you_learn")}</em>
               </h2>
             </div>
             <p>
-              One learning journey. Five connected tools.
+              {localize("landing.one_learning_journey_five_connected_tools")}
             </p>
-            <ol className="toolkit-steps" aria-label="Your toolkit sequence">
-              {tools.map((tool, i) => <li key={tool.name} className="toolkit-step">
+            <ol className="toolkit-steps" aria-label={localize("landing.your_toolkit_sequence")}>
+              {tools.map((tool, i) => <li key={tool.route} className="toolkit-step">
                 <a href={`#tool-${tool.route}`} data-tool-index={i} aria-controls={`tool-${tool.route}`}>
                   <span className="toolkit-step-number">0{i + 1}</span>{" "}<span className="toolkit-step-name">{tool.name}</span>
                 </a>
               </li>)}
             </ol>
-            <p className="toolkit-current">One learning journey. Five connected tools.</p>
+            <p className="toolkit-current">{localize("landing.one_learning_journey_five_connected_tools")}</p>
           </div>
           <div className="tool-grid">
             {tools.map((t, i) => (
-              <article key={t.name} id={`tool-${t.route}`} className={`tool-card ${t.className}`} data-tool-name={t.name} aria-labelledby={`tool-title-${t.route}`}>
+              <article key={t.route} id={`tool-${t.route}`} className={`tool-card ${t.className}`} data-tool-name={t.name} aria-labelledby={`tool-title-${t.route}`}>
                 <div className="tool-top">
                   <span className="tool-icon">
                     <t.icon size={25} />
@@ -314,7 +317,7 @@ export default function Landing() {
                   ))}
                 </ul>
                 <Link to={toolLink(t.route)} className="tool-link">
-                  Explore {t.name}
+                  {localize("landing.explore")} {t.name}
                   <ArrowRight size={17} />
                 </Link>
               </article>
@@ -325,11 +328,11 @@ export default function Landing() {
         <section id="preview" className="film-section scroll-story" aria-labelledby="story-title">
           <div className="story-stage">
             <div className="story-heading">
-              <h2 id="story-title">See it all <em>come together.</em></h2>
-              <p>From your next question to your next breakthrough. One connected learning space.</p>
+              <h2 id="story-title">{localize("landing.see_it_all")} <em>{localize("landing.come_together")}</em></h2>
+              <p>{localize("landing.from_your_next_question_to_your")}</p>
             </div>
-            <div className="story-tools" aria-label="Explore the connected tools">
-              {tools.map(tool => <Link key={tool.name} to={toolLink(tool.route)} className={`story-tool ${tool.className}`}>
+            <div className="story-tools" aria-label={localize("landing.explore_the_connected_tools")}>
+              {tools.map(tool => <Link key={tool.route} to={toolLink(tool.route)} className={`story-tool ${tool.className}`}>
                 <tool.icon size={18} aria-hidden="true" /><span>{tool.name}</span><ArrowUpRight size={14} aria-hidden="true" />
               </Link>)}
             </div>
@@ -337,28 +340,28 @@ export default function Landing() {
           </div>
         </section>
         <section id="audience" className="site-container section-space">
-          <p className="eyebrow">A SHARED PURPOSE</p>
+          <p className="eyebrow">{localize("landing.a_shared_purpose")}</p>
           <h2>
-            For the people
+            {localize("landing.for_the_people")}
             <br />
-            <em>behind the progress.</em>
+            <em>{localize("landing.behind_the_progress")}</em>
           </h2>
           <div className="audience-grid">
             {[
               {
                 icon: GraduationCap,
-                title: "Students",
-                text: "Find clarity in your courses. Study from transcripts, practise with your notes and understand your own progress.",
+                title: localize("landing.students"),
+                text: localize("landing.find_clarity_in_your_courses_study"),
               },
               {
                 icon: Users,
-                title: "Instructors",
-                text: "Give your material a second life. Turn lectures into readable notes and course documents into practice questions.",
+                title: localize("landing.instructors"),
+                text: localize("landing.give_your_material_a_second_life"),
               },
               {
                 icon: LineChart,
-                title: "Academic advisors",
-                text: "See the signals sooner. Follow academic risk across courses and identify students who may need support.",
+                title: localize("landing.academic_advisors"),
+                text: localize("landing.see_the_signals_sooner_follow_academic"),
               },
             ].map((a, i) => (
               <article key={a.title}>
@@ -373,30 +376,30 @@ export default function Landing() {
         <section id="how" className="site-container section-space">
           <div className="how-panel">
             <div>
-              <p className="eyebrow">SMALL STEPS, NEW POSSIBILITIES</p>
+              <p className="eyebrow">{localize("landing.small_steps_new_possibilities")}</p>
               <h2>
-                Your next chapter
+                {localize("landing.your_next_chapter")}
                 <br />
-                starts <em>right here.</em>
+                {localize("landing.starts")} <em>{localize("landing.right_here")}</em>
               </h2>
               <Link to={cta} className="button-primary">
-                {isAuthenticated ? "Open your workspace" : "Get Early Access"}
+                {isAuthenticated ? localize("landing.open_your_workspace") : localize("landing.get_early_access")}
                 <ArrowUpRight size={18} />
               </Link>
             </div>
             <ol>
               {[
                 {
-                  title: "Make yourself at home",
-                  text: "Request early access or sign in with your existing account.",
+                  title: localize("landing.make_yourself_at_home"),
+                  text: localize("landing.request_early_access_or_sign_in"),
                 },
                 {
-                  title: "Choose what you need",
-                  text: "A lecture to revisit, a question to answer, or progress to understand.",
+                  title: localize("landing.choose_what_you_need"),
+                  text: localize("landing.a_lecture_to_revisit_a_question"),
                 },
                 {
-                  title: "Take your next step",
-                  text: "Use your results to revise, practise, and make informed decisions.",
+                  title: localize("landing.take_your_next_step"),
+                  text: localize("landing.use_your_results_to_revise_practise"),
                 },
               ].map((step, i) => (
                 <li key={step.title}>
@@ -415,26 +418,24 @@ export default function Landing() {
           className="site-container about-section section-space"
         >
           <div>
-            <p className="eyebrow">THE EDUFUSION AI PLATFORM</p>
+            <p className="eyebrow">{localize("landing.the_edufusion_ai_platform")}</p>
             <h2>
-              Better connected.
+              {localize("landing.better_connected")}
               <br />
-              <em>Better together.</em>
+              <em>{localize("landing.better_together")}</em>
             </h2>
             <p>
-              EduFusion AI brings five education tools into one workspace for
-              students and educators.
+              {localize("landing.edufusion_ai_brings_five_education_tools")}
             </p>
             <div className="privacy-note">
               <ShieldCheck size={20} />
               <span>
-                Access follows your role. Your student records remain private to
-                you.
+                {localize("landing.access_follows_your_role_your_student")}
               </span>
             </div>
           </div>
           <div className="team-panel">
-            <p className="eyebrow">THE PEOPLE BEHIND EDUFUSION</p>
+            <p className="eyebrow">{localize("landing.the_people_behind_edufusion")}</p>
             {team.map((name, i) => (
               <div key={name}>
                 <span>0{i + 1}</span>
@@ -445,15 +446,15 @@ export default function Landing() {
         </section>
       </main>
       <footer className="site-container site-footer">
-        <Link to="/" aria-label="EduFusion home">
+        <Link to="/" aria-label={localize("landing.edufusion_home")}>
           <Brand />
         </Link>
-        <p>All Your Learning, In One Place.</p>
-        <nav aria-label="Legal" className="flex gap-4 text-sm">
-          <Link to="/privacy">Privacy</Link>
-          <Link to="/terms">Terms</Link>
+        <p>{localize("landing.all_your_learning_in_one_place")}</p>
+        <nav aria-label={localize("landing.legal")} className="flex gap-4 text-sm">
+          <Link to="/privacy">{localize("landing.privacy")}</Link>
+          <Link to="/terms">{localize("landing.terms")}</Link>
         </nav>
-        <a href="#main">Back to top ↑</a>
+        <a href="#main">{localize("landing.back_to_top")}</a>
       </footer>
     </div>
   );

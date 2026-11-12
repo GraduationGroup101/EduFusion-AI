@@ -4,7 +4,7 @@ const clamp = value => Math.max(0, Math.min(1, value));
 const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
 
 /** Native scroll drives one reading surface. No wheel interception or timed slides. */
-export default function useLandingMotion(rootRef) {
+export default function useLandingMotion(rootRef, localize) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root || !window.ResizeObserver) return;
@@ -120,5 +120,5 @@ export default function useLandingMotion(rootRef) {
         card.style.removeProperty('--card-face'); card.style.removeProperty('--card-emphasis');
       });
     };
-  }, [rootRef]);
+  }, [rootRef, localize]);
 }
