@@ -24,11 +24,6 @@ import useLandingMotion from "../hooks/useLandingMotion";
 import useHeroOrbit from "../hooks/useHeroOrbit";
 import "../styles/landing.css";
 
-const team = [
-  "Abdullah Mohammed Shehdada",
-  "Basem Hamdi Daqarem",
-  "Nizar Yousef Alqerem",
-];
 const SHOWCASE_VIDEO = "/edufusion-showcase.mp4";
 const SHOWCASE_POSTER = "/edufusion-showcase-poster.jpg";
 /** Pause the showcase when it is out of view to avoid unnecessary playback. */
@@ -433,15 +428,6 @@ export default function Landing() {
                 {localize("landing.access_follows_your_role_your_student")}
               </span>
             </div>
-          </div>
-          <div className="team-panel">
-            <p className="eyebrow">{localize("landing.the_people_behind_edufusion")}</p>
-            {team.map((name, i) => (
-              <div key={name}>
-                <span>0{i + 1}</span>
-                {name}
-              </div>
-            ))}
           </div>
         </section>
       </main>

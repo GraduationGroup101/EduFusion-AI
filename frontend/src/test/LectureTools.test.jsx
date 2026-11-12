@@ -35,7 +35,7 @@ it('opens grounded lecture chat for a completed transcript without the local stu
   await within(dialog).findByText('A router selects the path.');
   expect(tools.ask).toHaveBeenCalledWith('job-1','What does a router do?');
   expect(within(dialog).getByText('“A router selects the best path”')).toBeInTheDocument();
-  expect(within(dialog).getByRole('link',{name:/Oral exam on this lecture/})).toHaveAttribute('href','/dashboard/oral-exam?transcript=job-1');
+  expect(within(dialog).getByRole('link',{name:/Oral Exam on this lecture/})).toHaveAttribute('href','/dashboard/oral-exam?transcript=job-1');
   expect(study.import).not.toHaveBeenCalled();
 });
 it('generates and self-checks practice questions from the transcript',async()=>{

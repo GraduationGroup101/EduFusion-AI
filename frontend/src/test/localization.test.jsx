@@ -45,6 +45,18 @@ const untranslatedLiterals = new Set([
 ]);
 
 describe('translation catalogs', () => {
+  it.each([
+    ['EduPredict', ['nav.predict']],
+    ['LectureScribe', ['nav.lecture', 'learner.tool.lecturescribe', 'learner.home.lecturescribe.title', 'bc.scribe', 'bf.feature.lecture_scribe']],
+    ['Academic Chatbot', ['nav.chatbot', 'learner.tool.chatbot', 'learner.home.chatbot.title', 'chatbot.academic_chatbot', 'bf.feature.general_chat']],
+    ['Quiz Generator', ['nav.quiz', 'learner.tool.quiz', 'learner.home.quiz.title', 'quiz.title', 'bc.feature.document_generation', 'bf.feature.question_generator']],
+    ['Oral Exam', ['nav.oral', 'learner.tool.oral', 'learner.home.oral.title', 'oralExam.oral_exam', 'lectureScribe.oral_exam', 'bc.oral', 'bf.feature.oral_exam']],
+  ])('keeps the product name %s in both locales', (name, keys) => {
+    for (const lang of ['en', 'ar']) {
+      for (const key of keys) expect(translate(lang, key), key).toBe(name);
+    }
+  });
+
   it('has matching keys, no duplicates and compatible interpolation', () => {
     const keys = (lang) => catalogs[lang].flatMap(Object.keys).sort();
     const en = keys('en');
