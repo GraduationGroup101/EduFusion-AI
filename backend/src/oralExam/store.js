@@ -163,6 +163,9 @@ async function commit(id,token,expectedSequence,transcript,decision) {
   });
 }
 async function finish(user,id,reason='student_ended',token=null) {
+  // A socket timer can fire before PostgreSQL reaches the stored deadline.
+  // The expiry update in get() is the authority for timeout transitions.
+  if(reason==='time_limit')return get(user,id);
   await expire();
   await db.query(`UPDATE ${TABLE} SET status=CASE WHEN status='ready' THEN 'aborted' ELSE 'completed' END,ended_at=CASE WHEN expires_at IS NULL THEN clock_timestamp() ELSE LEAST(clock_timestamp(),expires_at) END,termination_reason=$3,lease_token=NULL,lease_until=NULL,lease_client_id=NULL,lease_client_attempt=NULL,updated_at=clock_timestamp() WHERE id=$1 AND owner_key=$2 AND status IN ('ready','active') AND ($4::uuid IS NULL OR lease_token=$4)`,[id,ownerKey(user),reason,token]);
   return get(user,id);

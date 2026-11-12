@@ -96,13 +96,28 @@ function attachRealtime(server,dependencies={}) {
       log('expired_session',{status:saved.status});
       await finish(saved.termination_reason||'time_limit');
     }
+    function scheduleExpiry(remaining) {
+      expiry=setTimeout(()=>{finish('time_limit').catch(err=>closeFailure('finalization',err,'Exam ended'));},Math.max(1,remaining));
+    }
     async function finish(reason='exam_completed') {
       if(closingWork)return closingWork;
       if(closed||phase==='ended')return;
+      if(reason==='time_limit'){
+        const saved=await store.finish(user,session.id,reason,token);
+        if(closingWork)return closingWork;
+        if(closed||phase==='ended')return;
+        if(saved.status==='active'){
+          if(saved.lease_token===token)scheduleExpiry(new Date(saved.expires_at)-new Date(saved.server_now));
+          else ws.close(4001,'Connection resumed');
+          return;
+        }
+      }
       closingWork=(async()=>{
         stopAudio();abort.abort();clearTimeout(expiry);clearInterval(heartbeat);
-        const saved=await store.finish(user,session.id,reason,token);
-        if(saved.status==='active'){ws.close(4001,'Connection resumed');return;}
+        if(reason!=='time_limit'){
+          const saved=await store.finish(user,session.id,reason,token);
+          if(saved.status==='active'){ws.close(4001,'Connection resumed');return;}
+        }
         const completed=await store.ensureCore(user,session.id);
         state('closing');const text=conversation.closing(session.language);send({type:'closing',text});
         log('closing',{reason:completed.termination_reason});
@@ -304,7 +319,7 @@ function attachRealtime(server,dependencies={}) {
           if(closed)return;
           clearTimeout(helloTimer);
           const remaining=Math.max(0,new Date(session.expires_at)-new Date(session.server_now));
-          expiry=setTimeout(()=>{finish('time_limit').catch(err=>closeFailure('finalization',err,'Exam ended'));},remaining);
+          scheduleExpiry(remaining);
           if(Number.isFinite(identity.expires))authExpiry=setTimeout(()=>ws.close(4401,'Sign in again'),Math.max(0,identity.expires-Date.now()));
           let renewing=false;
           heartbeat=setInterval(async()=>{

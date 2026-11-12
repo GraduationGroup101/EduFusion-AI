@@ -12,10 +12,23 @@ async function attach(ws,user,initial,hello,{model,audio}){
   const problem=error=>{stopStream();if(token)store.interruption(session.id,token,'beta_paid_work_held').catch(()=>{});send({type:'error',message:'Paid work is paused. Saved progress and the original timer are preserved.',retryable:false,code:error.code||'beta_oral_uncertain'});};
   const live=()=>oral.admission(session.id,token,true);
   function stopStream(){clearTimeout(streamTimer);const current=stream;stream=null;current?.close();}
+  function scheduleDeadline(row){
+    const remaining=new Date(row.expires_at)-new Date(row.server_now);
+    deadline=setTimeout(()=>finish('time_limit').catch(problem),Math.max(1,remaining));
+  }
   ws.on('close',()=>{closed=true;stopStream();abort.abort();clearInterval(heartbeat);clearTimeout(deadline);if(token)store.release(session.id,token).catch(()=>{});});
   async function finish(reason='student_ended'){
+    if(reason==='time_limit'){
+      const saved=await store.finish(user,session.id,reason,token);
+      if(closed)return;
+      if(saved.status==='active'){
+        if(saved.lease_token===token)scheduleDeadline(saved);
+        else ws.close(4001,'Connection resumed');
+        return;
+      }
+    }
     stopStream();abort.abort();clearInterval(heartbeat);clearTimeout(deadline);
-    await store.finish(user,session.id,reason,token);
+    if(reason!=='time_limit')await store.finish(user,session.id,reason,token);
     session=await store.ensureCore(user,session.id);
     send({type:'closing',text:conversation.closing(session.language)});
     send({type:'ended',session:store.publicView(session)});ws.close(1000,'Exam ended');
@@ -95,7 +108,7 @@ async function attach(ws,user,initial,hello,{model,audio}){
     session=await store.get(user,session.id);
     if(closed||ws.readyState!==1)return;
     send({type:'welcome',session:store.publicView(session)});
-    deadline=setTimeout(()=>finish('time_limit').catch(problem),Math.max(0,new Date(session.expires_at)-new Date(session.server_now)));
+    scheduleDeadline(session);
     heartbeat=setInterval(async()=>{try{await live();const value=await store.renew(session.id,token);if(!value)throw new Error('Lease lost');send({type:'clock',expires_at:value.expires_at,server_now:value.server_now});}catch(error){stopStream();abort.abort();problem(error);ws.close(4500,'Paid admission closed');}},5000);
     ws.on('message',(raw,binary)=>{(async()=>{
       if(closed||abort.signal.aborted)return;
