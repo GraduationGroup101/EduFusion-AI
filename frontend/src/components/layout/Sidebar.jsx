@@ -1,10 +1,9 @@
 import Brand from '../Brand';
 import {FeedbackAdminEntry} from '../../pages/BetaFeedbackAdmin';
-import BetaEntry from '../beta/BetaEntry';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X, ShieldCheck, Compass } from 'lucide-react';
+import { Mic, MessageSquare, FileQuestion, Youtube, LayoutDashboard, LogOut, ChevronLeft, ChevronRight, TrendingUp, User, AlertTriangle, Clock, X, ShieldCheck, Compass, ClipboardList } from 'lucide-react';
 import { useLearnerTour } from '../onboarding/LearnerTour';
 import toast from 'react-hot-toast';
 import {useT} from '../../i18n';
@@ -114,7 +113,17 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       <button type="button" onClick={onMobileClose} className="icon-button md:hidden" aria-label={bt('bc.navClose','Close navigation')}><X size={20} /></button>
     </div>
     <nav aria-label={bt('bc.nav','Main navigation')} className="sidebar-links">
-      {user?.role === 'admin' && <><BetaEntry admin /><FeedbackAdminEntry/></>}
+      {user?.role === 'admin' && (
+        <>
+          <NavLink to="/dashboard/admin/beta" end onClick={onMobileClose} title={t('beta.admin')}
+            aria-label={compact ? t('beta.admin') : undefined}
+            className={({ isActive }) => `sidebar-link ${isActive ? 'sidebar-item-active' : ''}`}>
+            <ClipboardList size={19} aria-hidden="true" />
+            {!compact && <span>{t('beta.admin')}</span>}
+          </NavLink>
+          <FeedbackAdminEntry />
+        </>
+      )}
       {groups.map(group => <div key={group.title} className={`nav-group${group.path ? ' nav-path' : ''}${group.institutional ? ' nav-institutional' : ''}`}
         role={group.path || group.institutional ? 'group' : undefined} aria-label={group.path || group.institutional ? group.title : undefined}>
         {!compact && <p className="nav-section">{group.title}</p>}

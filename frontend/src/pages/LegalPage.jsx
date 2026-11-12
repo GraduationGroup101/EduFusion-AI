@@ -13,7 +13,7 @@ const CONTENT = {
   privacy: {
     en: {
       title: 'Privacy Policy',
-      intro: 'EduFusion is a graduation project of the Computer Engineering Department at the Islamic University of Gaza. This policy explains what we collect when you use it and why.',
+      intro: 'This policy explains what EduFusion AI collects when you use the platform and why.',
       sections: [
         ['What we collect', [
           'Account details: your student ID or username, your name, and optionally an email address. PINs and passwords are stored only as salted hashes, never in readable form.',
@@ -29,13 +29,13 @@ const CONTENT = {
         ]],
         ['Who processes it', [
           'Some tools send the content you submit to AI services that answer on our behalf (language, speech and transcription models). They receive only what is needed for that request.',
-          'Access inside EduFusion follows your role: students see only their own records; administrators manage academic data for the project.',
+          'Access inside EduFusion follows your role: students see only their own records; administrators manage academic data for the platform.',
         ]],
         ['How long we keep it', [
           'General chatbot conversations become unavailable 24 hours after their last message; each new message restarts that period. Expired records are deleted during periodic cleanup.',
           'Conversations, questions and notes saved with a lecture are kept until you clear them or remove the lecture from your library.',
           'Sign-in sessions end after inactivity and at most 30 days after sign-in; records of ended sessions are deleted during periodic cleanup, about a week after they end.',
-          'Account and academic data are kept for the duration of the project unless you ask us to delete them.',
+          'Account and academic data are kept while EduFusion AI operates unless you ask us to delete them.',
         ]],
         ['Your choices', [
           'You can sign out of any device and unlink Google from Account & security.',
@@ -45,7 +45,7 @@ const CONTENT = {
     },
     ar: {
       title: 'سياسة الخصوصية',
-      intro: 'EduFusion مشروع تخرّج من قسم هندسة الحاسوب في الجامعة الإسلامية بغزة. توضّح هذه السياسة ما نجمعه عند استخدامك له ولماذا.',
+      intro: 'توضح هذه السياسة البيانات التي تجمعها منصة EduFusion AI عند استخدامها وأسباب جمعها.',
       sections: [
         ['ما الذي نجمعه', [
           'بيانات الحساب: رقمك الجامعي أو اسم المستخدم، واسمك، وبريد إلكتروني اختياري. الرموز السرية وكلمات المرور تُخزَّن مشفّرة بشكل لا يمكن قراءته.',
@@ -61,13 +61,13 @@ const CONTENT = {
         ]],
         ['من يعالجها', [
           'بعض الأدوات ترسل ما تكتبه إلى خدمات ذكاء اصطناعي تجيب نيابةً عنّا (نماذج اللغة والصوت والتفريغ النصي)، وتستلم فقط ما يلزم لذلك الطلب.',
-          'الوصول داخل EduFusion حسب دورك: الطالب يرى سجلاته فقط، والمسؤولون يديرون البيانات الأكاديمية للمشروع.',
+          'الوصول داخل EduFusion حسب دورك: الطالب يرى سجلاته فقط، والمسؤولون يديرون البيانات الأكاديمية على المنصة.',
         ]],
         ['مدة الاحتفاظ', [
           'محادثات المساعد العامة تصبح غير متاحة بعد 24 ساعة من آخر رسالة فيها، وكل رسالة جديدة تبدأ هذه المدة من جديد. وتُحذف السجلات المنتهية أثناء التنظيف الدوري.',
           'المحادثات والأسئلة والملاحظات المحفوظة مع محاضرة تبقى حتى تمسحها أو تحذف المحاضرة من مكتبتك.',
           'جلسات الدخول تنتهي بعد عدم النشاط، وبحد أقصى 30 يوماً من الدخول، وتُحذف سجلات الجلسات المنتهية أثناء التنظيف الدوري بعد نحو أسبوع من انتهائها.',
-          'بيانات الحساب والبيانات الأكاديمية تُحفظ طوال مدة المشروع ما لم تطلب حذفها.',
+          'بيانات الحساب والبيانات الأكاديمية تُحفظ طوال مدة تشغيل المنصة ما لم تطلب حذفها.',
         ]],
         ['خياراتك', [
           'يمكنك الخروج من أي جهاز وإلغاء ربط Google من صفحة الحساب والأمان.',
@@ -79,7 +79,7 @@ const CONTENT = {
   terms: {
     en: {
       title: 'Terms of Service',
-      intro: 'By using EduFusion you agree to these terms. EduFusion is an academic graduation project, provided to support learning.',
+      intro: 'By using EduFusion AI you agree to these terms.',
       sections: [
         ['Your account', [
           'Keep your PIN or password private and sign out on shared devices. You are responsible for activity on your account.',
@@ -94,7 +94,7 @@ const CONTENT = {
           'Check important information with your instructors or the university.',
         ]],
         ['Availability', [
-          'The service is provided as is, as part of a student project, without guarantees of availability. Features may change or be removed.',
+          'The service is provided as is without guarantees of availability. Features may change or be removed.',
           'We may suspend accounts that misuse the service.',
         ]],
         ['Contact', [
@@ -104,7 +104,7 @@ const CONTENT = {
     },
     ar: {
       title: 'شروط الاستخدام',
-      intro: 'باستخدامك EduFusion فأنت توافق على هذه الشروط. EduFusion مشروع تخرّج أكاديمي هدفه دعم التعلّم.',
+      intro: 'باستخدامك منصة EduFusion AI فإنك توافق على هذه الشروط.',
       sections: [
         ['حسابك', [
           'حافظ على سرية رمزك أو كلمة مرورك، وسجّل الخروج على الأجهزة المشتركة. أنت مسؤول عن النشاط الذي يتم من حسابك.',
@@ -119,7 +119,7 @@ const CONTENT = {
           'تحقّق من المعلومات المهمة مع مدرّسيك أو الجامعة.',
         ]],
         ['توفّر الخدمة', [
-          'تُقدَّم الخدمة كما هي ضمن مشروع طلابي، بدون ضمان لتوفّرها الدائم، وقد تتغير الميزات أو تُزال.',
+          'تُقدَّم الخدمة كما هي دون ضمانات بشأن توفرها. قد تتغير الميزات أو تُزال.',
           'قد نوقف الحسابات التي تسيء استخدام الخدمة.',
         ]],
         ['التواصل', [

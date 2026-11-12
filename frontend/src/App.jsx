@@ -25,7 +25,6 @@ const AtRiskStudentsPage = namedPage(() => import('./pages/AdminPages'), 'AtRisk
 const ChatbotFilesPage = namedPage(() => import('./pages/AdminPages'), 'ChatbotFilesPage');
 const AIToolPage = namedPage(() => import('./pages/Placeholders'), 'AIToolPage');
 const QuestionGeneratorPage = namedPage(() => import('./pages/Placeholders'), 'QuestionGeneratorPage');
-const BetaRequest = namedPage(() => import('./pages/BetaPages'), 'BetaRequest');
 const BetaActivate = namedPage(() => import('./pages/BetaPages'), 'BetaActivate');
 const BetaAccount = namedPage(() => import('./pages/BetaPages'), 'BetaAccount');
 const AdminBeta = namedPage(() => import('./pages/BetaPages'), 'AdminBeta');
@@ -54,7 +53,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
-          <Route path="/beta/request" element={<BetaRequest />} />
+          <Route path="/beta/request" element={<Auth mode="early-access" />} />
           <Route path="/beta/activate" element={<BetaActivate />} />
           <Route path="/auth/google/complete" element={<LearnerSignup />} />
           <Route path="/register/student" element={<GoogleComplete />} />

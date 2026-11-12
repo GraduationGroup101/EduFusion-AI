@@ -87,10 +87,11 @@ it('keeps the student navigation exactly as before, with no tour entry', () => {
   expect(screen.queryByRole('group', { name: 'For institutions' })).not.toBeInTheDocument();
 });
 
-it('keeps the admin navigation exactly as before', () => {
+it('adds Early Access Applications to the existing Admin navigation', () => {
   state.user = admin;
   sidebar();
   expect(navLinks()).toEqual([
+    ['Early Access Applications', '/dashboard/admin/beta'],
     ['Dashboard', '/dashboard'],
     ['At-Risk Students', '/dashboard/admin/at-risk'],
     ['Academic Clock', '/dashboard/admin/clock'],
