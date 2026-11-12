@@ -44,20 +44,20 @@ it('opening an unscored historical exam does not automatically request modern fe
 it('prepares owned material with a stable request key and shows the pre-exam microphone controls',async()=>{
   open();await screen.findByLabelText('Saved lecture');fireEvent.change(screen.getByLabelText('Saved lecture'),{target:{value:'lecture:lecture-1'}});
   fireEvent.click(screen.getByRole('button',{name:/Prepare exam/}));
-  await screen.findByRole('button',{name:/Start oral exam/});expect(screen.getByText('Microphone not checked')).toBeInTheDocument();
+  await screen.findByRole('button',{name:/Start Oral Exam/});expect(screen.getByText('Microphone not checked')).toBeInTheDocument();
   expect(api.create).toHaveBeenCalledWith({source:{kind:'lecture',id:'lecture-1'},language:'en'},expect.any(String));
   fireEvent.click(screen.getByRole('button',{name:'Check microphone'}));await waitFor(()=>expect(voice.checkMic).toHaveBeenCalledOnce());
 });
 it('does not start or consume examination time when microphone permission is denied',async()=>{
   voice.checkMic.mockResolvedValue(false);open('/dashboard/oral-exam?session=exam-1');
-  fireEvent.click(await screen.findByRole('button',{name:/Start oral exam/}));
+  fireEvent.click(await screen.findByRole('button',{name:/Start Oral Exam/}));
   await waitFor(()=>expect(voice.checkMic).toHaveBeenCalledOnce());expect(api.start).not.toHaveBeenCalled();
 });
 it('starts with authoritative time and ends into a persisted results view',async()=>{
   const active={...session,status:'active',expires_at:new Date(Date.now()+600000).toISOString(),server_now:new Date().toISOString()};
   const completed={...active,status:'completed',evaluation_status:'ready',evaluation:{score:82,understanding:86,accuracy:80,completeness:78,communication:80,strengths:['Path selection'],areasForImprovement:['Explain packets'],topicsCovered:['Routing'],summary:'Good understanding of routing.'}};
   api.start.mockResolvedValue({data:{session:active}});api.end.mockResolvedValue({data:{session:completed}});
-  open('/dashboard/oral-exam?session=exam-1');fireEvent.click(await screen.findByRole('button',{name:/Start oral exam/}));
+  open('/dashboard/oral-exam?session=exam-1');fireEvent.click(await screen.findByRole('button',{name:/Start Oral Exam/}));
   await screen.findByRole('button',{name:'End exam'});expect(voice.connect).toHaveBeenCalledWith(active);
   expect(screen.getByLabelText('Time remaining')).toHaveTextContent('10:00');
   fireEvent.click(screen.getByRole('button',{name:'End exam'}));await screen.findByText('Good understanding of routing.');expect(screen.getByText('82')).toBeInTheDocument();expect(voice.stop).toHaveBeenCalled();
@@ -208,7 +208,7 @@ it('deleting a previous exam requires confirmation, preserves it on failure and 
 });
 it('deleting the displayed exam returns to setup and removes the stale URL selection',async()=>{
  api.remove.mockResolvedValue({status:204});open('/dashboard/oral-exam?session=exam-1');fireEvent.click(await screen.findByRole('button',{name:'Delete exam'}));
- fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Delete exam'}));await screen.findByLabelText('Saved lecture');expect(screen.queryByRole('button',{name:/Start oral exam/})).toBeNull();expect(voice.stop).toHaveBeenCalled();
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Delete exam'}));await screen.findByLabelText('Saved lecture');expect(screen.queryByRole('button',{name:/Start Oral Exam/})).toBeNull();expect(voice.stop).toHaveBeenCalled();
 });
 it('the spoken closing panel calls it an exam, not an interview',async()=>{
  Object.assign(voice,{state:'closing',remark:{text:'That brings us to the end of the exam.'}});open();await screen.findByRole('heading',{name:'Closing the exam'});expect(screen.queryByText(/interview/i)).toBeNull();

@@ -43,5 +43,5 @@ it('says when the first question is ready before the timer starts',async()=>{
   open('/dashboard/oral-exam?session=exam-1');
   await screen.findByText('Preparing your first question…');
   await waitFor(()=>expect(screen.getByText('First question ready')).toBeInTheDocument(),{timeout:4000});
-  fireEvent.click(screen.getByRole('button',{name:/Start oral exam/}));
+  fireEvent.click(screen.getByRole('button',{name:/Start Oral Exam/}));
 });

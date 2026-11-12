@@ -70,7 +70,12 @@ for (const lang of ['en', 'ar']) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto('/');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(page.getByRole('link', { name: t(lang, 'nav.chatbot'), exact: true }).first()).toBeVisible();
+      for (const name of ['EduPredict', 'LectureScribe', 'Academic Chatbot', 'Quiz Generator', 'Oral Exam']) {
+        await expect(page.getByRole('link', { name, exact: true }).first()).toBeVisible();
+      }
+      await expect(page.locator('.team-panel')).toHaveCount(0);
+      await expect(page.getByText(/THE PEOPLE BEHIND EDUFUSION/i)).toHaveCount(0);
+      await expect(page.locator('#about h2')).toBeVisible();
       await expectLayout(page, lang);
       const brand = await page.locator('.landing-nav .brand').boundingBox();
       const button = await switcher(page, lang).boundingBox();

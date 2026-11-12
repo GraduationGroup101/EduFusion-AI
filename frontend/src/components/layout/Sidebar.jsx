@@ -53,7 +53,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
   const tour = useLearnerTour();
   const compact = collapsed && !isMobile;
   const groups = user?.beta_participant_id ? [{title:'bc.title',items:[{path:'/dashboard/beta',icon:ShieldCheck,label:'bc.account'},
-    {path:'/dashboard/lecturescribe',icon:Youtube,label:'bc.scribe'},{path:'/dashboard/chatbot',icon:MessageSquare,label:'bc.general'},
+    {path:'/dashboard/lecturescribe',icon:Youtube,label:'bc.scribe'},{path:'/dashboard/chatbot',icon:MessageSquare,label:'nav.chatbot'},
     {path:'/dashboard/question-gen',icon:FileQuestion,label:'bc.feature.document_generation'},{path:'/dashboard/oral-exam',icon:Mic,label:'bc.oral'}]}] : user?.role === 'learner' ? learnerGroups : [
     { title: 'nav.overview', items: [overview] },
     ...(user?.role === 'admin' ? [{ title: 'nav.insights', items: insights }] : []),

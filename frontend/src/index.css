@@ -653,7 +653,7 @@ html {
 .landing-page .mobile-menu svg { margin-inline: auto; }
 .landing-page :is(h1, h2, h3) { text-wrap: balance; }
 .landing-page :is(.hero-description, .tool-card > p, .audience-grid p) { text-wrap: pretty; }
-.landing-page :is(.hero-note, .section-heading > p, .audience-grid p, .how-panel li p, .site-footer p, .site-footer > a:last-child, .art-caption, .art-core > span, .team-panel > div span, .audience-index),
+.landing-page :is(.hero-note, .section-heading > p, .audience-grid p, .how-panel li p, .site-footer p, .site-footer > a:last-child, .art-caption, .art-core > span, .audience-index),
 .landing-page .about-section > div > p:not(.eyebrow) { color: #52685c; }
 .landing-page :is(.button-primary, .text-link, .tool-link, .story-tool) svg { transition: transform 160ms ease-out; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -755,16 +755,14 @@ html {
   color: #6c7f72;
 }
 .about-section {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 100px;
+  text-align: center;
 }
 .about-section > div > p:not(.eyebrow) {
   font-size: 13px;
   color: #6a7d71;
   line-height: 1.85;
   max-width: 440px;
-  margin-top: 25px;
+  margin: 25px auto 0;
 }
 .privacy-note {
   display: flex;
@@ -772,33 +770,13 @@ html {
   gap: 11px;
   font-size: 10px;
   color: #4b7766;
-  margin-top: 22px;
+  margin: 22px auto 0;
+  width: fit-content;
   max-width: 370px;
+  text-align: start;
 }
 .privacy-note svg {
   flex-shrink: 0;
-}
-.team-panel {
-  align-self: center;
-  padding: 30px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: #fffdf9;
-}
-.team-panel > div {
-  display: flex;
-  align-items: baseline;
-  padding: 20px 0;
-  border-bottom: 1px solid #edf0e9;
-  font-size: 13px;
-}
-.team-panel > div:last-child {
-  border: 0;
-}
-.team-panel > div span {
-  font-size: 9px;
-  color: #92a498;
-  margin-inline-end: 24px;
 }
 .site-footer {
   padding-block: 29px;
@@ -873,9 +851,6 @@ html {
   .how-panel {
     gap: 35px;
     padding: 38px;
-  }
-  .about-section {
-    gap: 40px;
   }
 }
 @media (max-width: 900px) {
@@ -1005,10 +980,6 @@ html {
     grid-template-columns: 1fr;
     padding: 27px;
     gap: 37px;
-  }
-  .about-section {
-    grid-template-columns: 1fr;
-    gap: 30px;
   }
   .site-footer {
     flex-wrap: wrap;
