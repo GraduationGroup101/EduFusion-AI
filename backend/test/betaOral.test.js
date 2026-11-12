@@ -282,6 +282,20 @@ for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(proce
         const owner=await fixture(),session=await start(owner),key=randomUUID();const a=await store.claim(owner.user,owner.id,key,1);await store.claim(owner.user,owner.id,key,2);
         await assert.rejects(oral.action(session,'stale',{},()=>Promise.resolve('no'),{token:a.token}),{code:'beta_oral_fenced'});
       });
+      await t.test('deadline notification waits for database expiry and preserves the timeout reason',async()=>{
+        const owner=await fixture(),session=await start(owner);
+        const {token}=await store.claim(owner.user,owner.id,randomUUID(),1);
+        const early=await store.finish(owner.user,owner.id,'time_limit',token);
+        assert.equal(early.status,'active');
+        assert.equal(early.lease_token,token);
+        assert.equal(+new Date(early.expires_at),+new Date(session.expires_at));
+        await db.query("UPDATE edufusion_oral_exam_sessions SET started_at=statement_timestamp()-interval '11 minutes',expires_at=statement_timestamp()-interval '1 minute' WHERE id=$1",[owner.id]);
+        const expired=await store.finish(owner.user,owner.id,'time_limit',token);
+        assert.equal(expired.status,'timed_out');
+        assert.equal(expired.termination_reason,'time_limit');
+        assert.equal(+new Date(expired.ended_at),+new Date(expired.expires_at));
+        assert.equal(expired.lease_token,null);
+      });
       await t.test('foreign WebSocket, expired reconnect and exhausted audio budget cannot open more paid work',async()=>{
         const owner=await fixture(),stranger=await fixture();await start(owner);stranger.id=owner.id;const before=modelCalls+sttCalls+speechCalls;
         const foreign=await connect(stranger);await wait(()=>foreign.messages.find(m=>m.type==='error'));await close(foreign);
