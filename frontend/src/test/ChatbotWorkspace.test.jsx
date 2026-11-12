@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import ChatbotPage from '../pages/ChatbotPage';
+import { LanguageProvider, LanguageToggle } from '../i18n';
+import { translate } from '../i18n/resources';
 const state = vi.hoisted(() => ({ user: { id: 1 }, api: { health: vi.fn(), getHistory: vi.fn(), documents: vi.fn(), sharedDocuments: vi.fn(), sendMessage: vi.fn(), clearHistory: vi.fn() } }));
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: state.user }) }));
 vi.mock('../services/api', () => ({ chatbotService: state.api }));
@@ -168,6 +170,39 @@ it('keeps busy and rate-limit failures online and honors the retry wait without 
   expect(screen.getByText('Retry question')).toBeEnabled();
   expect(state.api.sendMessage).toHaveBeenCalledTimes(1);
   view.unmount();
+});
+
+it('updates waiting and retry labels with the interface language while preserving mixed-language messages', async () => {
+  vi.useFakeTimers();
+  const question = '\u0627\u0634\u0631\u062d \u062f\u0648\u0631\u0629 \u0627\u0644\u0645\u0627\u0621';
+  const previousAnswer = 'A previous answer in English.';
+  state.api.getHistory.mockResolvedValue({data:{messages:[{role:'assistant',content:previousAnswer}]}});
+  state.api.sendMessage.mockRejectedValueOnce(errorFor('chatbot_busy',429,{retry_after_seconds:5}));
+  localStorage.setItem('edufusion:lang','en');
+  render(<LanguageProvider><LanguageToggle/><ChatbotPage/></LanguageProvider>);
+  await flush();
+  send(question);
+  await flush();
+
+  expect(screen.getByRole('button',{name:'Please wait before retrying'})).toBeDisabled();
+  fireEvent.click(screen.getByRole('button',{name:/Switch to Arabic/}));
+  const waiting = screen.getByRole('button',{name:translate('ar','chatbot.please_wait_before_retrying')});
+  expect(waiting).toBeDisabled();
+  expect(waiting).toHaveAttribute('dir','rtl');
+  await act(async()=>{vi.advanceTimersByTime(5000);});
+  expect(screen.getByRole('button',{name:translate('ar','chatbot.retry_question')})).toBeEnabled();
+
+  fireEvent.click(screen.getByRole('button',{name:new RegExp(translate('ar','lang.switchLabel'))}));
+  const retry = screen.getByRole('button',{name:'Retry question'});
+  expect(retry).toBeEnabled();
+  expect(retry).toHaveAttribute('dir','ltr');
+  expect(screen.getByText(question)).toBeInTheDocument();
+  expect(screen.getByText(previousAnswer)).toBeInTheDocument();
+  expect(state.api.sendMessage).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(retry);
+  await flush();
+  expect(state.api.sendMessage.mock.calls.map(([text])=>text)).toEqual([question,question]);
 });
 
 it('a genuine lost connection recovers health while retaining the failed question', async () => {

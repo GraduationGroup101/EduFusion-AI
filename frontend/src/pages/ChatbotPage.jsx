@@ -1,5 +1,5 @@
 import { interfaceErrorKey } from '../i18n/interfaceErrors';
-import { useT } from '../i18n';
+import { useLanguage, useT } from '../i18n';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bot, Paperclip, Send, Trash2, Upload, User, ShieldCheck, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -13,6 +13,7 @@ import { chatbotFailure, isChatCancellation } from '../services/chatbotErrors';
 
 function FailedQuestion({ failure, retry, disabled }) {
   const localize = useT();
+  const { lang, dir } = useLanguage();
   const [waiting, setWaiting] = useState(() => failure.retryAt > Date.now());
   useEffect(() => {
     const delay = failure.retryAt - Date.now();
@@ -21,12 +22,11 @@ function FailedQuestion({ failure, retry, disabled }) {
     const timer = setTimeout(() => setWaiting(false), delay);
     return () => clearTimeout(timer);
   }, [failure.retryAt]);
-  return <div role="alert" dir="auto" className="mt-3 border-t border-white/30 pt-2 space-y-2">
-    <p>{failure.text}</p>
-    {failure.retryable && <button type="button" onClick={retry} disabled={disabled || waiting}
+  return <div role="alert" className="mt-3 border-t border-white/30 pt-2 space-y-2">
+    <p dir="auto">{failure.text}</p>
+    {failure.retryable && <button type="button" lang={lang} dir={dir} onClick={retry} disabled={disabled || waiting}
       className="underline underline-offset-4 disabled:opacity-60">
-      {waiting ? (failure.arabic ? 'انتظر قليلًا قبل المحاولة' : localize("chatbot.please_wait_before_retrying"))
-        : (failure.arabic ? 'إعادة محاولة السؤال' : localize("chatbot.retry_question"))}
+      {localize(waiting ? 'chatbot.please_wait_before_retrying' : 'chatbot.retry_question')}
     </button>}
   </div>;
 }

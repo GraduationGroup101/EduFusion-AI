@@ -54,6 +54,6 @@ EduFusion AI, EduPredict and LectureScribe retain their product names.
 ## Review boundaries
 
 - Backend-generated prediction explanations, recommendations, and previously stored study material are displayed as supplied. Provider-generated text can appear in its original language.
-- The separate Visual Notes reader and its PDF are served by the LectureScribe upstream. The EduFusion status and controls are localized here. The upstream reader, PDF labels and Arabic typography require their own review.
+- EduFusion localizes the Visual Notes launch controls and status. The separate reader and PDF are supplied by LectureScribe upstream through the [visual notes proxy](../../backend/src/routes/lectureVisual.js). Their interface strings, PDF headings, RTL layout and Arabic font rendering remain outside PR #88 and need upstream implementation and verification.
 - Legal content and bilingual email templates keep their existing wording. Live Google sign-in, email delivery and paid providers require an authorized environment for end-to-end verification.
 - The localization browser suite saves paired captures of the landing page, student home, chatbot, learner home, and Admin review to `output/playwright/localization/`.

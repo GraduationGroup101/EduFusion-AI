@@ -2,6 +2,8 @@ import {act,render,screen,fireEvent,waitFor,within} from '@testing-library/react
 import {beforeEach,expect,it,vi} from 'vitest';
 import {MemoryRouter} from 'react-router-dom';
 import OralExamPage from '../pages/OralExamPage';
+import { LanguageProvider, LanguageToggle } from '../i18n';
+import { translate } from '../i18n/resources';
 import {oralExamService as api} from '../services/oralExam';
 const voice=vi.hoisted(()=>({state:'idle',error:'',mic:false,muted:false,question:'',remark:null,checkMic:vi.fn(),connect:vi.fn(),stop:vi.fn(),toggleMute:vi.fn()}));
 vi.mock('../hooks/useOralExamVoice',()=>({useOralExamVoice:update=>{voice.update=update;return voice;}}));
@@ -19,6 +21,20 @@ it('shows the localized audio fallback alongside the question and an available m
   open('/dashboard/oral-exam?session=exam-1');
   await screen.findByText('Audio is temporarily unavailable. You can continue with the question shown on screen.');
   expect(screen.getByRole('heading',{name:'Explain routing.'})).toBeInTheDocument();expect(screen.getByRole('button',{name:'Mute'})).toBeEnabled();expect(screen.queryByRole('button',{name:'Reconnect'})).toBeNull();
+});
+it('switches the audio fallback with the interface while retaining the original exam question',async()=>{
+  localStorage.setItem('edufusion:lang','en');
+  Object.assign(voice,{state:'listening',mic:true,audioUnavailable:true,question:'Explain routing.'});
+  api.get.mockResolvedValue({data:{session:{...session,status:'active',expires_at:new Date(Date.now()+600000).toISOString(),server_now:new Date().toISOString()}}});
+  render(<LanguageProvider><LanguageToggle/><MemoryRouter initialEntries={['/dashboard/oral-exam?session=exam-1']}><OralExamPage/></MemoryRouter></LanguageProvider>);
+  const key='oralExam.audio_is_temporarily_unavailable_you_can';
+  await screen.findByText(translate('en',key));
+  fireEvent.click(screen.getByRole('button',{name:/Switch to Arabic/}));
+  expect(screen.getByText(translate('ar',key))).toBeInTheDocument();
+  expect(screen.queryByText(translate('en',key))).toBeNull();
+  expect(screen.getByRole('heading',{name:'Explain routing.'})).toBeInTheDocument();
+  expect(voice.connect).not.toHaveBeenCalled();
+  localStorage.removeItem('edufusion:lang');
 });
 it('opening an unscored historical exam does not automatically request modern feedback',async()=>{
   api.get.mockResolvedValue({data:{session:{...session,status:'completed',evaluation_status:'unavailable',evaluation:{version:0,legacy:true,unscored:true,score:null,summary:'No complete evaluation was saved for this historical exam.'}}}});

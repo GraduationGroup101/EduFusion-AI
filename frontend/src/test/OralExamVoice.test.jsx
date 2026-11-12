@@ -1,6 +1,8 @@
 import {act,renderHook} from '@testing-library/react';
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import {useOralExamVoice} from '../hooks/useOralExamVoice';
+import { LanguageProvider, useLanguage } from '../i18n';
+import { translate } from '../i18n/resources';
 import {setSessionUser} from '../services/api';
 vi.mock('../services/oralExam',()=>({socketUrl:()=> 'ws://fixture/api/oral-exam/realtime'}));
 let sockets,track;
@@ -28,13 +30,23 @@ beforeEach(()=>{
   vi.stubGlobal('AudioWorkletNode',class {port={};connect(){}disconnect(){}});
   Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async()=>({getTracks:()=>[track],getAudioTracks:()=>[track]})}});
   localStorage.setItem('token','fixture-auth');
+  localStorage.setItem('edufusion:lang','en');
 });
 afterEach(()=>{setSessionUser(null);vi.useRealTimers();vi.unstubAllGlobals();localStorage.clear();});
+function renderVoice() {
+  const onSession = vi.fn();
+  const hook = renderHook(() => {
+    const { setLang } = useLanguage();
+    return { ...useOralExamVoice(onSession), setLang };
+  }, { wrapper: LanguageProvider });
+  return { ...hook, onSession };
+}
+
 async function ready(){
-  const onSession=vi.fn();const hook=renderHook(()=>useOralExamVoice(onSession));
+  const hook=renderVoice();
   await act(async()=>{expect(await hook.result.current.checkMic()).toBe(true);});
   act(()=>hook.result.current.connect(snapshot()));
-  return {...hook,onSession};
+  return hook;
 }
 function welcome(socket){
   act(()=>{socket.open();socket.message({type:'welcome',session:snapshot(Date.now())});socket.message({type:'state',state:'listening'});});
@@ -103,6 +115,66 @@ it('a real ownership conflict and expired authentication stop automatic reconnec
     act(()=>sockets.at(-1).closed(code));act(()=>vi.advanceTimersByTime(10000));
     expect(sockets).toHaveLength(count);expect(hook.result.current.state).toBe('error');hook.unmount();
   }
+});
+
+it.each([
+  ['NotAllowedError','microphone_permission_was_denied_allow_access'],
+  ['NotFoundError','no_microphone_was_found_connect_one'],
+  ['NotReadableError','microphone_busy'],
+  ['OverconstrainedError','unsupported_audio_format'],
+  ['UnknownError','unable_to_access_the_microphone'],
+])('shows safe microphone guidance for %s and translates an existing error on switch',async(name,key)=>{
+  navigator.mediaDevices.getUserMedia=vi.fn().mockRejectedValue(new DOMException('PRIVATE DEVICE DETAILS',name));
+  const hook=renderVoice();
+  await act(async()=>{expect(await hook.result.current.checkMic()).toBe(false);});
+  expect(hook.result.current.error).toBe(translate('en','useOralExamVoice.'+key));
+  act(()=>hook.result.current.setLang('ar'));
+  expect(hook.result.current.error).toBe(translate('ar','useOralExamVoice.'+key));
+  expect(hook.result.current.error).not.toContain('PRIVATE DEVICE DETAILS');
+  expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+});
+
+it('reports audio setup failure without exposing browser diagnostics',async()=>{
+  vi.stubGlobal('AudioContext',class extends Context {
+    audioWorklet={addModule:async()=>{throw new DOMException('PRIVATE WORKLET LOCATION','SecurityError');}};
+  });
+  const hook=renderVoice();
+  act(()=>hook.result.current.setLang('ar'));
+  await act(async()=>{expect(await hook.result.current.checkMic()).toBe(false);});
+  expect(hook.result.current.error).toBe(translate('ar','useOralExamVoice.audio_setup_failed'));
+  expect(hook.result.current.error).not.toContain('PRIVATE WORKLET LOCATION');
+  expect(track.stop).toHaveBeenCalled();
+});
+
+it('localizes a disconnect from an already connected socket without restarting it on switch',async()=>{
+  const hook=await ready();const socket=sockets[0];welcome(socket);
+  act(()=>hook.result.current.setLang('ar'));
+  expect(hook.result.current.state).toBe('listening');
+  expect(track.stop).not.toHaveBeenCalled();
+  act(()=>socket.closed(4401,'PRIVATE CONNECTION DETAILS'));
+  const key='useOralExamVoice.your_sign_in_expired_sign_in';
+  expect(hook.result.current.error).toBe(translate('ar',key));
+  act(()=>hook.result.current.setLang('en'));
+  expect(hook.result.current.error).toBe(translate('en',key));
+  expect(sockets).toHaveLength(1);
+});
+
+it('localizes device loss from an existing microphone after switching languages',async()=>{
+  const hook=await ready();welcome(sockets[0]);
+  act(()=>hook.result.current.setLang('ar'));
+  act(()=>track.onended());
+  expect(hook.result.current.error).toBe(translate('ar','useOralExamVoice.the_microphone_disconnected_check_the_device'));
+  expect(hook.result.current.mic).toBe(false);
+  expect(sockets).toHaveLength(1);
+});
+
+it('shows a localized fallback for a server voice error without exposing its message',async()=>{
+  const hook=await ready();welcome(sockets[0]);
+  act(()=>sockets[0].message({type:'error',message:'PRIVATE SERVER DETAILS'}));
+  expect(hook.result.current.error).toBe(translate('en','useOralExamVoice.connection_unavailable'));
+  act(()=>hook.result.current.setLang('ar'));
+  expect(hook.result.current.error).toBe(translate('ar','useOralExamVoice.connection_unavailable'));
+  expect(hook.result.current.error).not.toContain('PRIVATE SERVER DETAILS');
 });
 
 // A minimal Web Locks implementation: exclusive named locks, ifAvailable and abort signals.
