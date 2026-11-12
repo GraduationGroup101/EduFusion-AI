@@ -143,7 +143,7 @@ export default function Landing() {
     window.addEventListener('keydown', dismiss);
     return () => window.removeEventListener('keydown', dismiss);
   }, [menuOpen]);
-  const cta = isAuthenticated ? "/dashboard" : "/register";
+  const cta = isAuthenticated ? "/dashboard" : "/beta/request";
   const toolLink = (route) =>
     isAuthenticated
       ? `/dashboard/${route === "my-prediction" && user?.role !== "student" ? (user?.role === "learner" ? "edupredict" : "ai-tool") : route}`
@@ -173,7 +173,7 @@ export default function Landing() {
               {isAuthenticated ? "Dashboard" : "Sign in"}
             </Link>
             <Link to={cta} className="button-primary nav-cta">
-              Get started <ArrowUpRight size={16} />
+              {isAuthenticated ? "Open workspace" : "Get Early Access"} <ArrowUpRight size={16} />
             </Link>
             <button
               ref={menuButtonRef}
@@ -218,7 +218,7 @@ export default function Landing() {
               <Link to={cta} className="button-primary">
                 {isAuthenticated
                   ? "Open your workspace"
-                  : "Find your starting point"}
+                  : "Get Early Access"}
                 <ArrowUpRight size={18} />
               </Link>
               <a href="#preview" className="text-link">
@@ -380,7 +380,7 @@ export default function Landing() {
                 starts <em>right here.</em>
               </h2>
               <Link to={cta} className="button-primary">
-                Step inside
+                {isAuthenticated ? "Open your workspace" : "Get Early Access"}
                 <ArrowUpRight size={18} />
               </Link>
             </div>
@@ -388,7 +388,7 @@ export default function Landing() {
               {[
                 {
                   title: "Make yourself at home",
-                  text: "Create a demo student profile, or sign in with your assigned account.",
+                  text: "Request early access or sign in with your existing account.",
                 },
                 {
                   title: "Choose what you need",
@@ -415,16 +415,15 @@ export default function Landing() {
           className="site-container about-section section-space"
         >
           <div>
-            <p className="eyebrow">BUILT WITH PURPOSE, IN GAZA</p>
+            <p className="eyebrow">THE EDUFUSION AI PLATFORM</p>
             <h2>
               Better connected.
               <br />
               <em>Better together.</em>
             </h2>
             <p>
-              EduFusion is a graduation project at the Islamic University of
-              Gaza, bringing five education tools into one connected experience
-              for students and educators.
+              EduFusion AI brings five education tools into one workspace for
+              students and educators.
             </p>
             <div className="privacy-note">
               <ShieldCheck size={20} />

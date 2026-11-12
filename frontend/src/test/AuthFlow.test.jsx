@@ -37,6 +37,7 @@ const page = (path, element, extra = null) => render(
           <Route path="/dashboard" element={<p>Dashboard home</p>} />
           <Route path="/dashboard/oral-exam" element={<p>Oral exam</p>} />
           <Route path="/register" element={<p>Register page</p>} />
+          <Route path="/beta/request" element={<Auth mode="early-access" />} />
           {extra}
         </Routes>
       </MemoryRouter>
@@ -323,7 +324,7 @@ it('creates a student-ID account only after the emailed code is confirmed', asyn
   expect(body).not.toHaveProperty('pin_confirm');
 });
 
-it('offers the student-ID sign-up on the register tab only when enabled', async () => {
+it('offers the student-ID sign-up at the legacy registration URL only when enabled', async () => {
   respond = (config) => {
     if (config.url === '/auth/me') return { status: 401 };
     if (config.url === '/auth/providers') return { google: false, google_signup: false, pin_signup: true };

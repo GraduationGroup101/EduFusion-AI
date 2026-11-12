@@ -1,8 +1,8 @@
 import Brand from '../components/Brand';
-import BetaEntry from '../components/beta/BetaEntry';
+import EarlyAccessForm from '../components/beta/EarlyAccessForm';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import {
@@ -42,8 +42,8 @@ const Field = ({ id, label, hint, error, children }) => (
 
 const describedBy = (id, error, hint) => (error ? `${id}-error` : hint ? `${id}-hint` : undefined);
 
-export default function Auth({ mode: initialMode = 'login' }) {
-  const [mode, setMode] = useState(initialMode);
+export default function Auth({ mode = 'login' }) {
+  const reduceMotion = useReducedMotion();
   const [form, setForm] = useState({ username: '', password: '', remember: false });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -65,8 +65,6 @@ export default function Auth({ mode: initialMode = 'login' }) {
   const redirectTo = useRef(null);
   if (redirectTo.current === null) redirectTo.current = location.state?.from || peekReturnTo() || '/dashboard';
   const navigated = useRef(false);
-
-  useEffect(() => { setMode(initialMode); }, [initialMode]);
 
   // The only navigation after sign-in: whichever way the session was
   // established (this form, Google, another tab), land where the visitor was going.
@@ -107,9 +105,20 @@ export default function Auth({ mode: initialMode = 'login' }) {
     return () => clearTimeout(timer);
   }, [loading]);
 
-  const switchMode = (next) => {
-    setMode(next);
-    navigate(next === 'login' ? '/login' : '/register', { replace: true, state: location.state });
+  const legacyRegistration = mode === 'register';
+  const tabs = [
+    { key: 'login', path: '/login', label: t('auth.tab.login') },
+    { key: 'early-access', path: '/beta/request', label: t('beta.request') },
+  ];
+  const switchMode = (tab) => {
+    if (tab.key !== mode) navigate(tab.path, { state: location.state });
+  };
+  const onTabKeyDown = (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? tabs[0] : event.key === 'End' ? tabs[1] : tabs.find(tab => tab.key !== mode);
+    document.getElementById('auth-tab-' + next.key)?.focus();
+    switchMode(next);
   };
 
   const update = (field) => (event) => {
@@ -161,40 +170,39 @@ export default function Auth({ mode: initialMode = 'login' }) {
         </div>
 
         <div className={`auth-form-content mx-auto w-full py-10 ${mode === 'register' ? 'max-w-lg' : 'max-w-md'}`}>
-          {/* Mode switch */}
-          <div role="tablist" aria-label={t('auth.tabs')} className="mb-8 inline-flex rounded-xl border border-border bg-surface p-1">
-            {[
-              { key: 'login', label: t('auth.tab.login') },
-              { key: 'register', label: t('auth.tab.register') },
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                id={`auth-tab-${tab.key}`}
-                type="button"
-                role="tab"
-                aria-selected={mode === tab.key}
-                aria-controls="auth-panel"
-                onClick={() => switchMode(tab.key)}
-                className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
-                  mode === tab.key ? 'bg-secondary text-white shadow-sm' : 'text-light-accent/55 hover:text-light-accent'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          {!legacyRegistration && (
+            <div role="tablist" aria-label={t('auth.tabs')} className="mb-8 inline-flex max-w-full rounded-xl border border-border bg-surface p-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  id={`auth-tab-${tab.key}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === tab.key}
+                  aria-controls="auth-panel"
+                  tabIndex={mode === tab.key ? 0 : -1}
+                  onClick={() => switchMode(tab)}
+                  onKeyDown={onTabKeyDown}
+                  className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-secondary ${
+                    mode === tab.key ? 'bg-secondary text-white shadow-sm' : 'text-muted hover:text-light-accent'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
 
-          <BetaEntry />
-          <AnimatePresence mode="wait">
+          <div
+            id={legacyRegistration ? undefined : 'auth-panel'}
+            role={legacyRegistration ? undefined : 'tabpanel'}
+            aria-labelledby={legacyRegistration ? undefined : `auth-tab-${mode}`}
+          >
             <motion.div
               key={mode}
-              id="auth-panel"
-              role="tabpanel"
-              aria-labelledby={`auth-tab-${mode}`}
-              initial={{ opacity: 0, y: 12 }}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
             >
               {mode === 'login' ? (
                 /* ---------------- Sign in ---------------- */
@@ -304,13 +312,14 @@ export default function Auth({ mode: initialMode = 'login' }) {
                     <p className="mt-2 text-xs leading-relaxed text-light-accent/55">{t('auth.forgot.body')}</p>
                   </details>
 
-                  <p className="text-center text-sm text-light-accent/50">
-                    {t('auth.noAccount')}{' '}
-                    <button type="button" onClick={() => switchMode('register')} className="font-semibold text-secondary hover:underline">
-                      {t('auth.createOne')}
-                    </button>
-                  </p>
+                  {providers.pin_signup && (
+                    <Link to="/register/student" className="block text-center text-sm font-semibold text-secondary hover:underline">
+                      {t('auth.register.pin')}
+                    </Link>
+                  )}
                 </form>
+              ) : mode === 'early-access' ? (
+                <EarlyAccessForm />
               ) : providers.google_signup || providers.pin_signup ? (
                 /* ---------------- Register (Google and/or student ID) ---------------- */
                 <section className="space-y-6">
@@ -348,7 +357,7 @@ export default function Auth({ mode: initialMode = 'login' }) {
                     </Link>
                   )}
                   <p className="text-center text-sm text-light-accent/50">
-                    <button type="button" onClick={() => switchMode('login')} className="font-semibold text-secondary hover:underline">{t('auth.tab.login')}</button>
+                    <Link to="/login" state={location.state} className="font-semibold text-secondary hover:underline">{t('auth.tab.login')}</Link>
                   </p>
                 </section>
               ) : (
@@ -360,11 +369,13 @@ export default function Auth({ mode: initialMode = 'login' }) {
                     <Building2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-secondary" aria-hidden="true" />
                     <p className="text-xs leading-relaxed text-light-accent/55">{t('auth.access')}</p>
                   </div>
-                  <button type="button" className="button-outline" onClick={() => switchMode('login')}>{t('auth.tab.login')}</button>
+                  {formError && <p role="alert" className="text-accent">{formError}</p>}
+                  <Link to="/beta/request" state={location.state} className="button-outline">{t('beta.request')}</Link>
+                  <Link to="/login" state={location.state} className="ms-3 font-semibold text-secondary hover:underline">{t('auth.tab.login')}</Link>
                 </section>
               )}
             </motion.div>
-          </AnimatePresence>
+          </div>
         </div>
       </main>
 
@@ -395,13 +406,10 @@ export default function Auth({ mode: initialMode = 'login' }) {
           </ul>
         </div>
 
-        <p className="auth-project-note relative text-xs leading-relaxed text-white/40">
-          {t('brand.note')}
-          <span className="mt-1 flex gap-3">
-            <Link to="/privacy" className="hover:text-white">{t('legal.privacy')}</Link>
-            <Link to="/terms" className="hover:text-white">{t('legal.terms')}</Link>
-          </span>
-        </p>
+        <footer className="auth-legal-links relative flex flex-wrap gap-3 text-xs text-white/90">
+          <Link to="/privacy" className="hover:text-white hover:underline">{t('legal.privacy')}</Link>
+          <Link to="/terms" className="hover:text-white hover:underline">{t('legal.terms')}</Link>
+        </footer>
       </aside>
     </div>
   );

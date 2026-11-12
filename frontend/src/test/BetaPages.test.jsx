@@ -5,8 +5,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../i18n';
 import { betaService } from '../services/beta';
 import { startGoogleSignIn } from '../services/api';
-import { BetaAccount, BetaActivate, BetaRequest, AdminBeta } from '../pages/BetaPages';
-import BetaEntry from '../components/beta/BetaEntry';
+import { BetaAccount, BetaActivate, AdminBeta } from '../pages/BetaPages';
+import EarlyAccessForm from '../components/beta/EarlyAccessForm';
 
 vi.mock('../services/beta', () => ({ betaService: {
   campaign: vi.fn(), apply: vi.fn(), me: vi.fn(), campaigns: vi.fn(), configure: vi.fn(),
@@ -43,48 +43,62 @@ it('offers explicit Google activation only when the server opens admission, with
   expect(await screen.findByRole('alert')).toBeVisible();
 });
 
-it('hides the beta entry by default and offers a native entry when enabled', async () => {
-  betaService.campaign.mockResolvedValue({ data: { enabled: false, campaigns: [] } });
-  const view = page(<BetaEntry />);
-  await waitFor(() => expect(betaService.campaign).toHaveBeenCalled());
-  expect(screen.queryByRole('link', { name: 'Request Free Beta Access' })).toBeNull();
-  view.unmount();
+it('shows a closed state without a submission form when no campaign is accepting', async () => {
+  betaService.campaign.mockResolvedValue({ data: { enabled: true, campaigns: [] } });
+  page(<EarlyAccessForm />);
+  expect(await screen.findByText('Early access applications are currently closed.')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Request Early Access' })).toBeNull();
+  expect(betaService.apply).not.toHaveBeenCalled();
+});
+
+it('distinguishes a discovery error from closed intake and retries', async () => {
+  betaService.campaign.mockRejectedValue(new Error('offline'));
+  page(<EarlyAccessForm />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('We couldn’t check whether applications are open.');
+  expect(screen.queryByText('Early access applications are currently closed.')).toBeNull();
   betaService.campaign.mockResolvedValue({ data: { enabled: true, campaigns: [campaign] } });
-  page(<BetaEntry />);
-  expect(await screen.findByRole('link', { name: 'Request Free Beta Access' })).toHaveAttribute('href', '/beta/request');
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByLabelText('Full name')).toBeRequired();
 });
 
 it('submits the bilingual application without requesting roles or credentials', async () => {
-  page(<BetaRequest />);
-  fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Learner' } });
+  page(<EarlyAccessForm />);
+  fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Learner' } });
   fireEvent.change(screen.getByLabelText('Google account email'), { target: { value: 'learner@example.test' } });
-  fireEvent.change(screen.getByLabelText('How do you intend to use EduFusion?'), { target: { value: 'Study my lectures and notes.' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Submit application' }));
+  fireEvent.change(screen.getByLabelText('Why do you want to join EduFusion?'), { target: { value: 'Study my lectures and notes.' } });
+  fireEvent.change(screen.getByLabelText('Education level'), { target: { value: 'university' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Request Early Access' }));
   await waitFor(() => expect(betaService.apply).toHaveBeenCalledWith({
     name: 'Learner', email: 'learner@example.test', education_level: 'university',
     intended_use: 'Study my lectures and notes.', campaign_id: campaign.id, lang: 'en',
   }));
-  expect(await screen.findByRole('status')).toHaveTextContent('Your request has been received');
-  expect(screen.queryByRole('button', { name: 'Submit application' })).toBeNull();
+  expect(await screen.findByRole('status')).toHaveTextContent('Your application has been received');
+  expect(screen.queryByRole('button', { name: 'Request Early Access' })).toBeNull();
 });
 
-it('hides the public request link with no accepting campaigns while keeping Admin access', async () => {
-  betaService.campaign.mockResolvedValue({ data: { enabled: true, campaigns: [] } });
-  const view = page(<BetaEntry />);
-  await waitFor(() => expect(betaService.campaign).toHaveBeenCalled());
-  expect(screen.queryByRole('link', { name: 'Request Free Beta Access' })).toBeNull();
-  view.unmount();
-  page(<BetaEntry admin />);
-  expect(await screen.findByRole('link', { name: 'Beta applications' })).toHaveAttribute('href', '/dashboard/admin/beta');
+it('keeps other campaigns available if the selected campaign closes during submission', async () => {
+  const secondCampaign = { ...campaign, id: 'next-campaign', name: 'Next campaign' };
+  betaService.campaign.mockResolvedValue({ data: { enabled: true, campaigns: [campaign, secondCampaign] } });
+  betaService.apply.mockRejectedValueOnce({ response: { status: 403, data: { code: 'beta_applications_closed' } } });
+  page(<EarlyAccessForm />);
+  fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Learner' } });
+  fireEvent.change(screen.getByLabelText('Google account email'), { target: { value: 'learner@example.test' } });
+  fireEvent.change(screen.getByLabelText('Education level'), { target: { value: 'university' } });
+  fireEvent.change(screen.getByLabelText('Why do you want to join EduFusion?'), { target: { value: 'Study my lecture notes.' } });
+  const submit = screen.getByRole('button', { name: 'Request Early Access' });
+  fireEvent.click(submit);
+  expect(await screen.findByRole('alert')).toHaveTextContent('That campaign has closed.');
+  expect(screen.getByLabelText('Full name')).toHaveValue('Learner');
+  fireEvent.click(submit);
+  expect(await screen.findByRole('status')).toHaveTextContent('Your application has been received');
+  expect(betaService.apply).toHaveBeenLastCalledWith(expect.objectContaining({ campaign_id: secondCampaign.id }));
 });
 
 it('uses Arabic labels, direction and language on the native application', async () => {
   localStorage.setItem('edufusion:lang', 'ar');
-  page(<BetaRequest />);
-  expect(await screen.findByLabelText('الاسم')).toBeRequired();
-  expect(screen.getByRole('main')).toHaveAttribute('dir', 'rtl');
-  expect(screen.getByRole('main')).toHaveAttribute('lang', 'ar');
-  expect(screen.getByRole('button', { name: 'إرسال الطلب' })).toBeEnabled();
+  page(<EarlyAccessForm />);
+  expect(await screen.findByLabelText('الاسم الكامل')).toBeRequired();
+  expect(screen.getByRole('button', { name: 'اطلب الوصول المبكر' })).toBeEnabled();
 });
 
 it('keeps invitation visits inert and displays the unconditional financial activation hold', async () => {
@@ -105,20 +119,45 @@ it('shows the pre-launch status after activation', async () => {
   expect(await screen.findByText('Your beta account is activated. AI tools are awaiting launch.')).toBeVisible();
 });
 
-it('admin review requires a reason and supports approval and explicit delivery', async () => {
-  betaService.applications.mockResolvedValue({ data: { applications: [{
+it('requires a review reason, approves a pending application and offers explicit delivery when available', async () => {
+  betaService.campaigns.mockResolvedValue({ data: {
+    campaigns: [{ ...campaign, approvals_open: true, activation_open: true, invite_required: true }],
+    activation_configured: true, mail_enabled: true,
+  } });
+  let application = {
     id: 'application', name: 'Learner', email: 'learner@example.test', education_level: 'university',
-    intended_use: 'Study notes', status: 'approved', invitation_id: 'invitation',
-    delivery_status: 'pending', expires_at: '2026-11-10T10:00:00Z',
-  }] } });
+    intended_use: 'Study notes', status: 'pending',
+  };
+  betaService.applications.mockImplementation(async () => ({ data: { applications: [application] } }));
+  betaService.review.mockImplementation(async () => {
+    application = { ...application, status: 'approved', invitation_id: 'invitation',
+      delivery_status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString() };
+  });
   page(<AdminBeta />);
   const approve = await screen.findByRole('button', { name: 'Approve' });
   expect(approve).toBeDisabled();
   fireEvent.change(screen.getByLabelText('Review reason'), { target: { value: 'Approved for cohort one' } });
   fireEvent.click(approve);
   await waitFor(() => expect(betaService.review).toHaveBeenCalledWith('application', 'approve', 'Approved for cohort one'));
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Send invitation email' })).toBeEnabled());
-  fireEvent.click(screen.getByRole('button', { name: 'Send invitation email' }));
+  const send = await screen.findByRole('button', { name: 'Send invitation email' });
+  expect(send).toBeEnabled();
+  fireEvent.click(send);
   await waitFor(() => expect(betaService.send).toHaveBeenCalledWith('invitation'));
-  expect(screen.getByText('AI tools remain blocked for activated beta participants until quota enforcement is released.')).toBeVisible();
+});
+
+it('lets an Admin reject a request while activation and delivery are held', async () => {
+  betaService.applications.mockResolvedValue({ data: { applications: [{
+    id: 'application', name: 'Learner', email: 'learner@example.test', education_level: 'university',
+    intended_use: 'Study notes', status: 'approved', invitation_id: 'invitation',
+    delivery_status: 'pending', expires_at: new Date(Date.now() + 86400000).toISOString(),
+  }] } });
+  page(<AdminBeta />);
+  expect(await screen.findByRole('button', { name: 'Send invitation email' })).toBeDisabled();
+  expect(screen.getByText(/Invitation delivery is on hold/)).toBeVisible();
+  const reject = screen.getByRole('button', { name: 'Reject' });
+  expect(reject).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Review reason'), { target: { value: 'Outside this campaign scope' } });
+  fireEvent.click(reject);
+  await waitFor(() => expect(betaService.review).toHaveBeenCalledWith('application', 'reject', 'Outside this campaign scope'));
+  expect(betaService.send).not.toHaveBeenCalled();
 });

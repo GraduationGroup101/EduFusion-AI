@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, it } from 'vitest';
 import api from '../services/api';
 import { AuthProvider } from '../context/AuthContext';
@@ -23,15 +23,23 @@ beforeEach(() => {
   };
 });
 
-it('public signup offers no academic enrollment form or registration request', async () => {
+it('closed Early Access offers no registration form and lets an existing user sign in', async () => {
   const calls = [];
-  respond = config => { calls.push(config.url); return {}; };
-  render(<MemoryRouter initialEntries={['/register']}><AuthProvider><Auth mode="register" /></AuthProvider></MemoryRouter>);
-  expect(await screen.findByText('Registration is unavailable')).toBeInTheDocument();
+  respond = config => {
+    calls.push(config.url);
+    if (config.url === '/auth/me') return { status: 401 };
+    if (config.url === '/beta/campaign') return { enabled: false, campaigns: [] };
+    return {};
+  };
+  render(<MemoryRouter initialEntries={['/beta/request']}><AuthProvider><Routes>
+    <Route path="/beta/request" element={<Auth mode="early-access" />} />
+    <Route path="/login" element={<Auth />} />
+  </Routes></AuthProvider></MemoryRouter>);
+  expect(await screen.findByText('Early access applications are currently closed.')).toBeInTheDocument();
   expect(screen.queryByPlaceholderText('e.g. 120210627')).toBeNull();
   expect(screen.queryByRole('combobox')).toBeNull();
   expect(calls.some(url => /register-student|registration-courses/.test(url))).toBe(false);
-  fireEvent.click(within(screen.getByRole('tabpanel')).getByRole('button', {name:'Sign in'}));
+  fireEvent.click(screen.getByRole('tab', { name: 'Sign in' }));
   expect(await screen.findByPlaceholderText('e.g. 120210627')).toBeInTheDocument();
 });
 

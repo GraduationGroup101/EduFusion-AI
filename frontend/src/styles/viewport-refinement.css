@@ -6,7 +6,7 @@
 .auth-page .auth-brand-panel ul > li { margin-top: 0; padding-block: clamp(7px, 1.3svh, 14px); }
 .auth-page .auth-brand-panel h2 { font-size: clamp(28px, 4.2svh, 44px); line-height: 1.15; letter-spacing: -1.2px; }
 .auth-page .auth-marketing > p { margin-top: 14px; font-size: 14px; line-height: 1.6; }
-.auth-page .auth-project-note { flex-shrink: 0; max-width: 48ch; font-size: 11px; }
+.auth-page .auth-legal-links { flex-shrink: 0; max-width: 48ch; font-size: 11px; }
 .auth-page .auth-logo-full .brand-full { width: clamp(220px, 28svh, 300px); }
 .auth-page .auth-form-content { padding-block: 20px; }
 @media (min-width: 1024px) {

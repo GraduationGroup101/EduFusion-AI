@@ -4,6 +4,7 @@ const { authenticate, requireRole } = require('../middleware/auth');
 const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
 const db = require('../db');
 const invitations = require('../beta/invitations');
+const activation = require('../beta/spend/activation');
 const { findParticipant } = require('../beta/store');
 const betaGenerator = require('../beta/questionGenerator');
 const betaChatbot = require('../beta/chatbot');
@@ -36,7 +37,7 @@ const limiter = (prefix, limit, keyGenerator) => rateLimit({
 publicRouter.get('/campaign', wrap(async (_req, res) => {
   if (!invitations.available()) return res.json({ enabled: false, campaigns: [] });
   const result = await db.readQuery('SELECT id,name FROM beta_campaigns WHERE applications_open ORDER BY created_at DESC');
-  res.json({ enabled: true, campaigns: result.rows, ...(require('../beta/spend/activation').configured()?{activation_available:true}:{}) });
+  res.json({ enabled: true, campaigns: result.rows, ...(activation.configured()?{activation_available:true}:{}) });
 }));
 publicRouter.post('/applications', available, ajax, limiter('beta-application-ip', 10),
   limiter('beta-application-email', 3, req => String(req.body?.email || '').trim().toLowerCase().slice(0, 254)),
@@ -98,7 +99,15 @@ publicRouter.get('/operations/:id', authenticate, async (req, res) => {
 
 adminRouter.use(authenticate, requireRole(['admin']), available);
 adminRouter.get('/campaigns', wrap(async (_req, res) => {
-  res.json({ campaigns: (await db.readQuery(`SELECT id,name,capacity,applications_open,approvals_open,activation_open,invite_required FROM beta_campaigns ORDER BY created_at DESC`)).rows });
+  const { rows } = await db.readQuery(
+    'SELECT id,name,capacity,applications_open,approvals_open,activation_open,invite_required FROM beta_campaigns ORDER BY created_at DESC',
+  );
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    campaigns: rows,
+    activation_configured: activation.configured(),
+    mail_enabled: process.env.PRIVATE_BETA_MAIL_ENABLED === 'true',
+  });
 }));
 adminRouter.post('/campaigns', wrap(async (req, res) => {
   res.status(201).json({ id: await invitations.configure(req.user.id, null, req.body) });
@@ -116,6 +125,7 @@ adminRouter.get('/applications', wrap(async (req, res) => {
     LEFT JOIN LATERAL (SELECT * FROM beta_invitations WHERE application_id=a.id ORDER BY issued_at DESC LIMIT 1) i ON true
     LEFT JOIN beta_invitation_mail m ON m.invitation_id=i.id
     WHERE a.campaign_id=$1 ORDER BY a.created_at DESC,a.id LIMIT 50 OFFSET $2`, [id(req.query.campaign_id), offset]);
+  res.set('Cache-Control', 'no-store');
   res.json({ applications: result.rows, offset });
 }));
 for (const action of ['approve', 'reject', 'resend']) {
