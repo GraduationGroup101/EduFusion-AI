@@ -1,5 +1,7 @@
 # Staging Early Access intake and Admin review
 
+This checklist describes the release before migration 036. After the guarded controller accepts a release containing that migration, follow the [account-only onboarding procedure](EARLY_ACCESS_ACCOUNT_ONBOARDING.md) for separate approval and setup. Approval on that release reserves a seat without issuing an invitation.
+
 This checklist requires an authorized Staging release and campaign owner. The public tab is available in the frontend and displays a closed state until the Staging backend exposes an open campaign. On 12 November 2026 the public Staging discovery endpoint returned `{"enabled":false,"campaigns":[]}`. Operators should verify the running settings before making changes.
 
 1. Confirm the accepted Staging frontend and backend image revisions and database readiness. The backend needs its reviewed migration bundle, including application tables and grants (023) and the fund snapshot used by approval (031). Follow the [Backend staging migration procedure](BACKEND_STAGING_MIGRATIONS.md) and the [guarded controller policy](../../deploy/staging-cicd/README.md). Resolve any pending migration or configuration-baseline review through that process. Keep ordinary Dokploy Auto Deploy disabled.
