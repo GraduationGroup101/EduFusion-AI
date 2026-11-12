@@ -71,7 +71,8 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         const values = { ...body(campaignId), ...overrides };
         await invitations.apply(values);
         const row = (await db.query('SELECT * FROM beta_applications WHERE campaign_id=$1 AND email=$2', [campaignId, values.email])).rows[0];
-        const id = await invitations.review(admin, row.id, 'approve', 'Synthetic approval');
+        await invitations.review(admin, row.id, 'approve', 'Synthetic approval');
+        const id = await invitations.review(admin, row.id, 'resend', 'Explicit paid invitation fixture');
         return { row, id };
       };
       const deliverToken = async invitation => {
@@ -135,7 +136,11 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
         const row = (await db.query("SELECT * FROM beta_applications WHERE campaign_id=$1 AND status='approved'", [campaignId])).rows[0];
         const replies = await Promise.all(Array.from({ length: 10 }, () => invitations.review(admin, row.id, 'approve', 'Replay')));
-        assert.equal(new Set(replies).size, 1);
+        assert.deepEqual(new Set(replies), new Set([null]));
+        assert.equal((await db.query('SELECT * FROM beta_invitations WHERE application_id=$1', [row.id])).rowCount, 0);
+        const invitationsIssued = await Promise.allSettled(Array.from({ length: 4 }, () =>
+          invitations.review(admin, row.id, 'resend', 'Explicit paid invitation')));
+        assert.equal(invitationsIssued.filter(reply => reply.status === 'fulfilled').length, 1);
         assert.equal((await db.query('SELECT * FROM beta_invitations WHERE application_id=$1', [row.id])).rowCount, 1);
         await assert.rejects(invitations.review(admin, row.id, 'resend', 'Rotate'), { code: 'beta_resend_too_soon' });
       });

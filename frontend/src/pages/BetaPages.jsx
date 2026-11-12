@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Brand from '../components/Brand';
-import { LanguageToggle, useLanguage, useT } from '../i18n';
+import { googleErrorKey, LanguageToggle, useLanguage, useT } from '../i18n';
+import { earlyAccessErrorKey } from '../i18n/earlyAccess';
 import { betaErrorKey } from '../i18n/beta';
 import { betaService } from '../services/beta';
 import { startGoogleSignIn } from '../services/api';
@@ -54,6 +55,73 @@ export function BetaActivate() {
   </Frame>;
 }
 
+export function EarlyAccessOnboard() {
+  const t = useT();
+  const [params] = useSearchParams();
+  const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') || '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useLayoutEffect(() => {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    const tag = document.createElement('meta');
+    tag.name = 'referrer';
+    tag.content = 'no-referrer';
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, []);
+  const continueWithGoogle = async () => {
+    setBusy(true);
+    setError('');
+    try { await startGoogleSignIn('early_access', undefined, token); }
+    catch (failure) {
+      setError(earlyAccessErrorKey(failure.response?.data?.code) || googleErrorKey(failure.response?.data?.code));
+      setBusy(false);
+    }
+  };
+  const code = params.get('google_error');
+  return <Frame title={t('ea.onboard')}>
+    <p>{t('ea.onboardIntro')}</p>
+    {(error || code) && <p role="alert">{t(error || earlyAccessErrorKey(code) || googleErrorKey(code))}</p>}
+    {/^[A-Za-z0-9_-]{43}$/.test(token)
+      ? <button type="button" className="button-primary" onClick={continueWithGoogle} disabled={busy}>{t(busy ? 'beta.busy' : 'ea.continueGoogle')}</button>
+      : <p role="status">{t('ea.reopenLink')}</p>}
+    <Link className="text-secondary underline" to="/beta/account">{t('ea.openAccount')}</Link>
+  </Frame>;
+}
+
+export function EarlyAccessAccount() {
+  const t = useT();
+  const [state, setState] = useState({ loading: true });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    betaService.earlyAccessAccount().then(({ data }) => {
+      if (active) setState({ account: data.account });
+    }).catch(failure => {
+      if (active) setState({ error: failure.response?.status === 401 ? 'ea.signInAgain' : 'ea.unavailable' });
+    });
+    return () => { active = false; };
+  }, []);
+  const signOut = async () => {
+    setBusy(true);
+    setError('');
+    try { await betaService.earlyAccessLogout(); setState({ error: 'ea.signedOut' }); }
+    catch { setError('ea.unavailable'); }
+    finally { setBusy(false); }
+  };
+  return <Frame title={t('ea.account')}>
+    {state.loading && <p role="status">{t('beta.busy')}</p>}
+    {state.error && <p role="status">{t(state.error)}</p>}
+    {state.account && <section className="space-y-4 rounded-xl border border-border p-4">
+      <h2 className="font-semibold" dir="auto">{state.account.display_name}</h2>
+      <p>{t('ea.accountOnly')}</p>
+      {error && <p role="alert">{t(error)}</p>}
+      <button type="button" className="button-outline" onClick={signOut} disabled={busy}>{t('ea.signOut')}</button>
+    </section>}
+  </Frame>;
+}
+
 export function BetaAccount() {
   const t = useT();
   const beta=useBeta();
@@ -74,13 +142,21 @@ const statusStyle = {
   active: 'bg-emerald-50 text-emerald-900',
 };
 
-function ApplicationReview({ application, approvalsOpen, deliveryAvailable, busy, mutate }) {
+function ApplicationReview({ application, approvalsOpen, deliveryAvailable, accountConfigured, paidConfigured, busy, mutate, showLink }) {
   const t = useT();
   const { lang } = useLanguage();
   const [reason, setReason] = useState('');
   const { id, name, email, education_level, intended_use, status, invitation_id, delivery_status, expires_at } = application;
+  const accountStatus = application.account_status || 'none';
+  const invitationStatus = !invitation_id ? 'none' : application.consumed_at ? 'used'
+    : application.revoked_at ? 'revoked' : Date.parse(expires_at) <= Date.now() ? 'expired' : 'issued';
   const review = (action) => mutate(async () => {
     await betaService.review(id, action, reason.trim());
+    setReason('');
+  });
+  const authorize = () => mutate(async () => {
+    const { data } = await betaService.authorizeAccount(id, reason.trim(), application.onboarding_expires_at);
+    showLink(data);
     setReason('');
   });
   return <article className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -90,12 +166,15 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, busy
         <p className="break-all text-sm text-muted"><bdi>{email}</bdi></p>
       </div>
       <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle[status]}`}>
-        {t(status === 'pending' ? 'beta.pendingStatus' : 'beta.' + status)}
+        {t(status === 'pending' ? 'beta.pendingStatus' : status === 'active' ? 'beta.approved' : 'beta.' + status)}
       </span>
     </div>
     <dl className="space-y-2 text-sm">
       <div><dt className="font-semibold">{t('beta.education')}</dt><dd>{t('beta.education.' + education_level)}</dd></div>
       <div><dt className="font-semibold">{t('beta.intended')}</dt><dd className="whitespace-pre-wrap break-words" dir="auto">{intended_use}</dd></div>
+      <div><dt className="font-semibold">{t('ea.onboardingStatus')}</dt><dd>{t('ea.state.' + accountStatus)}</dd></div>
+      <div><dt className="font-semibold">{t('ea.invitationStatus')}</dt><dd>{t('ea.invitation.' + invitationStatus)}</dd></div>
+      <div><dt className="font-semibold">{t('ea.paidStatus')}</dt><dd>{t(status === 'active' && accountStatus !== 'activated' ? 'ea.paidParticipant' : 'ea.noPaidAccess')}</dd></div>
       {invitation_id && <div className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-2">
         <div><dt className="font-semibold">{t('beta.delivery')}</dt><dd>{t('beta.delivery.' + delivery_status)}</dd></div>
         <div><dt className="font-semibold">{t('beta.expires')}</dt><dd><time dateTime={expires_at}>{new Date(expires_at).toLocaleString(lang)}</time></dd></div>
@@ -111,8 +190,12 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, busy
             onClick={() => review('approve')}>{t('beta.approve')}</button>}
           {status !== 'rejected' && <button type="button" className="button-outline" disabled={busy || !reason.trim()}
             onClick={() => review('reject')}>{t('beta.reject')}</button>}
-          {status === 'approved' && <button type="button" className="button-outline" disabled={busy || !reason.trim() || !approvalsOpen}
-            onClick={() => review('resend')}>{t('beta.resend')}</button>}
+          {application.can_authorize_account && <button type="button" className="button-outline"
+            disabled={busy || !reason.trim() || !approvalsOpen || !accountConfigured} onClick={authorize}>
+            {t(accountStatus === 'none' ? 'ea.authorize' : 'ea.replace')}</button>}
+          {status === 'approved' && accountStatus === 'none' && (invitation_id || paidConfigured) && <button type="button" className="button-outline"
+            disabled={busy || !reason.trim() || !approvalsOpen || !paidConfigured} onClick={() => review('resend')}>
+            {t(invitation_id ? 'beta.resend' : 'ea.issuePaid')}</button>}
           {delivery_status === 'pending' && <button type="button" className="button-outline"
             disabled={busy || !deliveryAvailable || Boolean(application.revoked_at || application.consumed_at) || !(Date.parse(expires_at) > Date.now())}
             onClick={() => mutate(() => betaService.send(invitation_id))}>{t('beta.send')}</button>}
@@ -124,6 +207,7 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, busy
 
 export function AdminBeta() {
   const t = useT();
+  const { lang } = useLanguage();
   const [catalog, setCatalog] = useState(null);
   const [selected, setSelected] = useState('');
   const [results, setResults] = useState(null);
@@ -132,6 +216,7 @@ export function AdminBeta() {
   const [catalogError, setCatalogError] = useState('');
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [issued, setIssued] = useState(null);
 
   const campaigns = catalog?.campaigns ?? [];
   const campaign = campaigns.find(item => item.id === selected) ?? campaigns[0];
@@ -164,11 +249,12 @@ export function AdminBeta() {
   const mutate = async (operation) => {
     setBusy(true);
     setNotice(null);
+    setIssued(null);
     try {
       await operation();
       setNotice({ key: 'beta.saved' });
     } catch (error) {
-      setNotice({ key: betaErrorKey(error.response?.data?.code), error: true });
+      setNotice({ key: earlyAccessErrorKey(error.response?.data?.code) || betaErrorKey(error.response?.data?.code), error: true });
     } finally {
       reload();
       setBusy(false);
@@ -181,6 +267,15 @@ export function AdminBeta() {
       <p className="text-sm text-muted">{t('beta.adminIntro')}</p>
       <Link className="text-sm font-semibold text-secondary underline" to="/dashboard/admin/beta-reports">{t('bc.admin')}</Link>
       {notice && <p role={notice.error ? 'alert' : 'status'} className="rounded-xl border border-border bg-surface p-3 text-sm">{t(notice.key)}</p>}
+      {issued && <section className="space-y-3 rounded-xl border border-border p-4">
+        <p role="status">{t('ea.linkCreated')}</p>
+        <Field label={t('ea.link')}>
+          <input className={fieldClass} dir="ltr" readOnly onFocus={event => event.target.select()}
+            value={window.location.origin + '/beta/onboard#token=' + encodeURIComponent(issued.token)} />
+        </Field>
+        <p>{t('beta.expires')} <time dateTime={issued.expires_at}>{new Date(issued.expires_at).toLocaleString(lang)}</time></p>
+        <button type="button" className="button-outline" onClick={() => setIssued(null)}>{t('ea.closeLink')}</button>
+      </section>}
     </div>
     {catalogError ? (
       <div className="space-y-3 rounded-2xl border border-border bg-surface p-4">
@@ -197,6 +292,7 @@ export function AdminBeta() {
                 setSelected(event.target.value);
                 setOffset(0);
                 setNotice(null);
+                setIssued(null);
               }}>
                 {campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
@@ -248,6 +344,7 @@ export function AdminBeta() {
         {campaign && <section aria-labelledby="beta-review-heading" className="space-y-4">
           <div>
             <h2 id="beta-review-heading" className="font-display text-lg font-bold">{t('beta.reviewQueue')}</h2>
+            <p className="mt-1 text-sm text-muted">{t('ea.reviewHint')}</p>
             {!deliveryAvailable && <p className="mt-1 text-sm text-muted">{t(activationConfigured ? 'beta.error.beta_mail_disabled' : 'beta.deliveryHeld')}</p>}
           </div>
           {current?.error ? (
@@ -256,7 +353,8 @@ export function AdminBeta() {
             : current.applications.length === 0 ? <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">{t('beta.noApplications')}</p>
             : current.applications.map(application => (
               <ApplicationReview key={application.id} application={application} approvalsOpen={campaign.approvals_open}
-                deliveryAvailable={deliveryAvailable} busy={busy} mutate={mutate} />
+                deliveryAvailable={deliveryAvailable} accountConfigured={catalog.account_onboarding_configured === true}
+                paidConfigured={activationConfigured} busy={busy} mutate={mutate} showLink={setIssued} />
             ))}
           {current?.applications && (offset > 0 || current.applications.length === 50) && <div className="flex flex-wrap gap-3">
             <button type="button" className="button-outline" disabled={offset === 0 || busy} onClick={() => setOffset(offset - 50)}>{t('beta.previous')}</button>

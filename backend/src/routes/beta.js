@@ -4,6 +4,8 @@ const { authenticate, requireRole } = require('../middleware/auth');
 const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
 const db = require('../db');
 const invitations = require('../beta/invitations');
+const earlyAccess = require('../beta/earlyAccess');
+const { resolveSession, revokeSession, clearSessionCookie } = require('../lib/session');
 const activation = require('../beta/spend/activation');
 const { findParticipant } = require('../beta/store');
 const betaGenerator = require('../beta/questionGenerator');
@@ -46,6 +48,17 @@ publicRouter.post('/applications', available, ajax, limiter('beta-application-ip
     await invitations.apply(req.body);
     res.status(202).json({ accepted: true });
   }));
+publicRouter.get('/onboarding/account', wrap(async (req, res) => {
+  const session = await resolveSession(req, res, { scope: 'early_access' });
+  if (!session) return res.status(401).json({ code: 'unauthenticated' });
+  res.json({ account: { display_name: session.user.display_name, access: 'account_only' } });
+}));
+publicRouter.post('/onboarding/logout', ajax, wrap(async (req, res) => {
+  const session = await resolveSession(req, res, { scope: 'early_access', touch: false });
+  if (session) await revokeSession(session.session.id);
+  clearSessionCookie(res, 'early_access');
+  res.sendStatus(204);
+}));
 publicRouter.get('/me', authenticate, wrap(async (req, res) => {
   const participant = await findParticipant(req.user);
   res.set('Cache-Control','no-store');
@@ -107,6 +120,7 @@ adminRouter.get('/campaigns', wrap(async (_req, res) => {
     campaigns: rows,
     activation_configured: activation.configured(),
     mail_enabled: process.env.PRIVATE_BETA_MAIL_ENABLED === 'true',
+    account_onboarding_configured: earlyAccess.configured(),
   });
 }));
 adminRouter.post('/campaigns', wrap(async (req, res) => {
@@ -120,8 +134,14 @@ adminRouter.get('/applications', wrap(async (req, res) => {
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000) {
     return res.status(400).json({ code: 'beta_invalid_input' });
   }
-  const result = await db.readQuery(`SELECT a.*, i.id AS invitation_id, i.expires_at, i.revoked_at,
-    i.consumed_at, m.status AS delivery_status FROM beta_applications a
+  const result = await db.readQuery(`SELECT a.id,a.campaign_id,a.name,a.email,a.education_level,a.intended_use,a.lang,a.status,a.created_at,
+    i.id AS invitation_id,i.expires_at,i.revoked_at,i.consumed_at,m.status AS delivery_status,
+    CASE WHEN a.account_user_id IS NOT NULL THEN 'activated'
+      WHEN a.onboarding_hash IS NOT NULL AND a.onboarding_expires_at > clock_timestamp() THEN 'authorized'
+      WHEN a.onboarding_hash IS NOT NULL THEN 'expired' ELSE 'none' END AS account_status,
+    a.onboarding_expires_at,
+    (a.decision_reserved AND i.id IS NULL AND a.status='approved') AS can_authorize_account
+    FROM beta_applications a
     LEFT JOIN LATERAL (SELECT * FROM beta_invitations WHERE application_id=a.id ORDER BY issued_at DESC LIMIT 1) i ON true
     LEFT JOIN beta_invitation_mail m ON m.invitation_id=i.id
     WHERE a.campaign_id=$1 ORDER BY a.created_at DESC,a.id LIMIT 50 OFFSET $2`, [id(req.query.campaign_id), offset]);
@@ -133,6 +153,9 @@ for (const action of ['approve', 'reject', 'resend']) {
     res.json({ invitation_id: await invitations.review(req.user.id, id(req.params.id), action, req.body?.reason) });
   }));
 }
+adminRouter.post('/applications/:id/authorize-account', ajax, wrap(async (req, res) => {
+  res.status(201).json(await earlyAccess.authorize(req.user.id, id(req.params.id), req.body?.reason, req.body?.previous_expiry));
+}));
 adminRouter.post('/invitations/:id/send', wrap(async (req, res) => {
   await invitations.deliver(req.user.id, id(req.params.id));
   res.json({ sent: true });

@@ -15,7 +15,7 @@ const sameHost = (origin, host) => {
 // block forged requests. Requests without a session cookie (server-to-server
 // callbacks, the login form itself) are not affected.
 const requireSameOrigin = (req, res, next) => {
-  if (SAFE_METHODS.has(req.method) || !readSessionToken(req)) return next();
+  if (SAFE_METHODS.has(req.method) || !(readSessionToken(req) || readSessionToken(req, 'early_access'))) return next();
   const origin = req.get('origin');
   const originAllowed = !origin || sameHost(origin, req.get('host')) || getAllowedOrigins().has(origin);
   if (!originAllowed || !req.get('x-requested-with')) {

@@ -1,6 +1,7 @@
 const { query, readQuery, transaction } = require('./index');
 const { hashPin } = require('../lib/studentPin');
 const { badRequest, integer, learnerProfile, registration } = require('../lib/validation');
+const { checkRestrictedEmail } = require('./registrationEmail');
 
 const findUserByUsername = async (username) => {
   const result = await readQuery('SELECT id, username, password_hash, role, is_active FROM app_users WHERE username = $1',
@@ -46,6 +47,7 @@ const registerStudentWithEnrollment = async (values, { afterInsert } = {}) => {
   const pinFormat = pinHash.startsWith('bcrypt-sha256$') ? 'bcrypt-sha256' : 'bcrypt';
   try {
     return await transaction(async (client) => {
+      await checkRestrictedEmail(client, values.email);
       const existing = await client.query('SELECT id_student FROM students WHERE id_student = $1', [idStudent]);
       if (existing.rowCount) throw Object.assign(new Error('Student ID already exists. Please sign in instead.'), { statusCode: 409, code: 'student_exists' });
       const course = await client.query(
@@ -84,6 +86,7 @@ const registerLearner = async (values, email, { afterInsert } = {}) => {
   values = learnerProfile(values);
   try {
     return await transaction(async (client) => {
+      await checkRestrictedEmail(client, email);
       const created = await client.query('SELECT public.edufusion_register_learner($1, $2, $3, $4, $5) AS id',
         [values.display_name, email, values.education_level, values.age_band, values.gender]);
       const learnerId = created.rows[0].id;
@@ -98,7 +101,7 @@ const registerLearner = async (values, email, { afterInsert } = {}) => {
 
 const getUserById = async (id) => {
   const result = await readQuery(
-    `SELECT u.id, u.username, u.role, u.is_active, u.created_at, lp.display_name
+    `SELECT u.id, u.username, u.role, u.is_active, u.created_at, lp.display_name, u.early_access_only
        FROM app_users u LEFT JOIN learner_profiles lp ON lp.app_user_id = u.id
       WHERE u.id = $1`,
     [id]

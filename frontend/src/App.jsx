@@ -26,6 +26,8 @@ const ChatbotFilesPage = namedPage(() => import('./pages/AdminPages'), 'ChatbotF
 const AIToolPage = namedPage(() => import('./pages/Placeholders'), 'AIToolPage');
 const QuestionGeneratorPage = namedPage(() => import('./pages/Placeholders'), 'QuestionGeneratorPage');
 const BetaActivate = namedPage(() => import('./pages/BetaPages'), 'BetaActivate');
+const EarlyAccessOnboard = namedPage(() => import('./pages/BetaPages'), 'EarlyAccessOnboard');
+const EarlyAccessAccount = namedPage(() => import('./pages/BetaPages'), 'EarlyAccessAccount');
 const BetaAccount = namedPage(() => import('./pages/BetaPages'), 'BetaAccount');
 const AdminBeta = namedPage(() => import('./pages/BetaPages'), 'AdminBeta');
 const BetaAdminReports = lazy(()=>import('./pages/BetaAdminReports'));
@@ -56,6 +58,8 @@ function AppContent() {
           <Route path="/register" element={<Auth mode="register" />} />
           <Route path="/beta/request" element={<Auth mode="early-access" />} />
           <Route path="/beta/activate" element={<BetaActivate />} />
+          <Route path="/beta/onboard" element={<EarlyAccessOnboard />} />
+          <Route path="/beta/account" element={<EarlyAccessAccount />} />
           <Route path="/auth/google/complete" element={<LearnerSignup />} />
           <Route path="/register/student" element={<GoogleComplete />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />
