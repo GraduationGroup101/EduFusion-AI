@@ -65,7 +65,7 @@ publicRouter.get('/me', authenticate, wrap(async (req, res) => {
   const participant = await findParticipant(req.user);
   res.set('Cache-Control','no-store');
   res.json({ participant: participant || null, ai_access: participant ? 'awaiting_launch' : 'existing_account',
-    ...(participant?{client:await require('../beta/client').snapshot(participant, { accountTrial: req.user.early_access_trial === true })}:{}) });
+    ...(participant?{client:await require('../beta/client').snapshot(participant, { accountTrial: req.user.early_access_trial === true, user:req.user })}:{}) });
 }));
 for(const route of ['client/operations','client/requests/:key'])publicRouter.get('/'+route,authenticate,wrap(async(req,res)=>{
   res.set('Cache-Control','no-store');

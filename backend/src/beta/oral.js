@@ -18,9 +18,17 @@ const profile=()=>fingerprint({version:1,model:require('../oralExam/modelProvide
 const spendEnabled = () => enabled() && process.env.PRIVATE_BETA_ORAL_SPEND_ENABLED === 'true'
   && require('../oralExam/config').configured() && process.env.PRIVATE_BETA_ORAL_PRICING_APPROVED === 'true'
   && process.env.PRIVATE_BETA_ORAL_PRICING_PROFILE_SHA256===profile();
+function trialTransportReady() {
+  const credentials = require('./spend/credentials');
+  credentials.key('BETA_ORAL_EXAM_API_KEY','ORAL_EXAM_API_KEY');
+  credentials.key('BETA_ELEVENLABS_API_KEY','ELEVENLABS_API_KEY');
+  require('./spend/witness').producerConfig();
+}
 async function bound(id, client) {
   const query = client ? client.query.bind(client) : db.readQuery;
-  const row = (await query(`SELECT b.*,p.app_user_id FROM beta_oral_sessions b JOIN beta_participants p ON p.id=b.participant_id WHERE session_id=$1`, [id])).rows[0];
+  const row = (await query(`SELECT b.*,p.app_user_id,a.account_user_id IS NOT NULL AS account_trial
+    FROM beta_oral_sessions b JOIN beta_participants p ON p.id=b.participant_id
+    LEFT JOIN beta_applications a ON a.id=p.application_id AND a.account_user_id=p.app_user_id WHERE session_id=$1`, [id])).rows[0];
   if (row) return row;
   if ((await query(`SELECT 1 FROM edufusion_oral_exam_sessions s JOIN beta_participants p ON p.app_user_id=s.user_id WHERE s.id=$1`, [id])).rowCount) fail('beta_oral_binding_required');
   return null;
@@ -43,7 +51,7 @@ async function admission(id, token, paid = true, client) {
   const query = client ? client.query.bind(client) : db.readQuery;
   const b = await bound(id, client);
   if (!b) fail('beta_oral_binding_required');
-  const row = (await query(`SELECT s.*,p.expires_at AS trial_end,p.revoked_at,c.work_enabled,u.is_active,u.role AS account_role,
+  const row = (await query(`SELECT s.*,p.expires_at AS trial_end,p.revoked_at,c.work_enabled,u.is_active,u.early_access_only,u.role AS account_role,
     EXISTS(SELECT 1 FROM beta_operations o JOIN beta_operation_results r ON r.operation_id=o.id AND r.participant_id=o.participant_id
       WHERE o.id=$3 AND o.participant_id=p.id AND o.feature='oral_session' AND o.status='committed'
       AND r.http_status=200 AND r.body->>'session_id'=s.id::text) AS ledger_committed
@@ -60,7 +68,12 @@ async function admission(id, token, paid = true, client) {
     const timing=(await query(`SELECT clock_timestamp() AS server_now,
       $1::timestamptz>clock_timestamp() AND $2::timestamptz>clock_timestamp() AS live`,[row.trial_end,row.expires_at])).rows[0];
     row.server_now=timing.server_now;
-    if (!row.ledger_committed || !row.is_active || row.account_role!=='learner' || row.revoked_at || !row.work_enabled || !timing.live) fail('beta_oral_expired');
+    const trial = require('./earlyAccessTrial');
+    const eligible = b.account_trial
+      ? row.early_access_only && !row.is_active && trial.allowsBoundary('oral_session')
+        && (await trial.participantFor(b.app_user_id, client))?.id === b.participant_id
+      : row.is_active && !row.early_access_only;
+    if (!row.ledger_committed || !eligible || row.account_role!=='learner' || row.revoked_at || !row.work_enabled || !timing.live) fail('beta_oral_expired');
     if (token && (row.lease_token !== token || !(await query('SELECT $1::timestamptz>clock_timestamp() AS live',[row.lease_until])).rows[0].live)) fail('beta_oral_fenced');
     if (row.source.kind !== 'text') {
       const req={user:{id:b.app_user_id,role:'learner'},betaParticipant:{id:b.participant_id}};
@@ -165,14 +178,18 @@ async function transport(kind,cost,run) {
   if(ctx.poisoned)fail('beta_oral_uncertain');
   const id=randomUUID();
   const callKey=fingerprint([ctx.actionKey,ctx.actionHash,kind,++ctx.callIndex]);
-  await db.transaction(async client=>{
+  const permit = await db.transaction(async client=>{
     const admitted = await admission(ctx.sessionId,ctx.token,true,client);
     const result=await client.query('UPDATE beta_oral_sessions SET reserved_micro_usd=reserved_micro_usd+$2 WHERE session_id=$1 AND reserved_micro_usd+$2<=ceiling_micro_usd',[ctx.sessionId,cost]);
     if(!result.rowCount)fail('beta_oral_spend_limit');
-    await require('./spend').meter(client, admitted.b.participant_id, ctx.sessionId, id, kind, callKey);
+    const grant = await require('./spend').meter(client, admitted.b.participant_id, ctx.sessionId, id, kind, callKey, admitted.b.account_trial, cost);
     await client.query('INSERT INTO beta_oral_calls(id,action_id,kind,liability_micro_usd) VALUES ($1,$2,$3,$4)',[id,ctx.actionId,kind,cost]);
+    return admitted.b.account_trial ? grant : null;
   });
-  try{const result=await run();await db.query("UPDATE beta_oral_calls SET state='done' WHERE id=$1",[id]);ctx.lastCall=id;return result;}
+  try{
+    if (permit) await require('./spend/witness').consume(permit);
+    const result=await run();await db.query("UPDATE beta_oral_calls SET state='done' WHERE id=$1",[id]);ctx.lastCall=id;return result;
+  }
   catch(error){ctx.poisoned=true;await db.query("UPDATE beta_oral_calls SET state='uncertain' WHERE id=$1",[id]);throw error;}
 }
 function modelBody(body,provider) {
@@ -198,4 +215,4 @@ async function invoke(session,key,input,run) {
   if(!session.user_id)return run();
   return action(session,key,input,run);
 }
-module.exports={enabled,spendEnabled,profile,bound,admission,create,start,action,transport,modelBody,current,invoke,reportedCost};
+module.exports={enabled,spendEnabled,trialTransportReady,profile,bound,admission,create,start,action,transport,modelBody,current,invoke,reportedCost};

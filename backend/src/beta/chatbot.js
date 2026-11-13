@@ -73,7 +73,7 @@ async function execute(req, { feature, payload, run, providerPayload }) {
   }
   let receipt;
   try {
-    const pilot=require('./spend/pilot').enabled();
+    const pilot=require('./spend/pilot').enabled() || req.user.early_access_trial;
     const work=detached(req,operation.id);
     const permit=await require('./spend').take(participantId, operation.id, pilot ? {
       producerPermit:true,context:{subject:identity.claims(req.user).sub,

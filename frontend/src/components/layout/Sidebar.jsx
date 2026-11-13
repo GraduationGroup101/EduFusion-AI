@@ -52,9 +52,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
   const navigate = useNavigate();
   const tour = useLearnerTour();
   const compact = collapsed && !isMobile;
-  const trialItems = [{path:'/dashboard/beta',icon:ShieldCheck,label:'bc.account'},
-    {path:'/dashboard/chatbot',icon:MessageSquare,label:'nav.chatbot'}];
-  const groups = user?.early_access_trial ? [{title:'bc.title',items:trialItems}]
+  const groups = user?.early_access_trial ? learnerGroups.filter(group => !group.institutional)
     : user?.beta_participant_id ? [{title:'bc.title',items:[{path:'/dashboard/beta',icon:ShieldCheck,label:'bc.account'},
     {path:'/dashboard/lecturescribe',icon:Youtube,label:'bc.scribe'},{path:'/dashboard/chatbot',icon:MessageSquare,label:'nav.chatbot'},
     {path:'/dashboard/question-gen',icon:FileQuestion,label:'bc.feature.document_generation'},{path:'/dashboard/oral-exam',icon:Mic,label:'bc.oral'}]}] : user?.role === 'learner' ? learnerGroups : [

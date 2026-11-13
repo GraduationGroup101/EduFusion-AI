@@ -17,9 +17,12 @@ const {createSession}=require('../src/lib/session');
 const {setGoogleClientFactory}=require('../src/lib/googleOAuth');
 process.env.NODE_ENV='test';
 process.env.CHATBOT_API_URL='https://chatbot.synthetic.invalid';
+process.env.QUESTION_GENERATOR_API_URL='https://quiz.synthetic.invalid';
+process.env.LECTURESCRIBE_API_URL='https://scribe.synthetic.invalid';
 const app=require('../src/app');
 for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])
-for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invitation')+' activation evidence '+(real?'PostgreSQL':'PGlite'),async t=>{
+for(const scenario of ['invitation','account','learner'])test(scenario+' activation evidence '+(real?'PostgreSQL':'PGlite'),async t=>{
+ const accountTrial=scenario!=='invitation', fourTools=scenario==='learner';
  const saved={...process.env},original=witness.request,database=await openBetaDatabase(real,{spendFixtures:false});
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilot-activation-'));
  let w;
@@ -29,6 +32,15 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
   Object.assign(process.env,{CHATBOT_SIGNING_KEY_FILE:rsaFile,CHATBOT_IDENTITY_MODE:'rs256',CHATBOT_JWT_ISSUER:'https://issuer.synthetic.invalid'});
   await assert.rejects(spend.assertActivation(),{code:'beta_spend_external_guarantee_unverified'});
   for(const k of ['PRIVATE_BETA_ENABLED','PRIVATE_BETA_CHATBOT_PILOT_ONLY','PRIVATE_BETA_SPEND_ENABLED','PRIVATE_BETA_AI_ENABLED','PRIVATE_BETA_CHATBOT_ENABLED','PRIVATE_BETA_CLIENT_ENABLED','PRIVATE_BETA_ACTIVATION_LAUNCH_ENABLED','PRIVATE_BETA_SPEND_LAUNCH_APPROVED'])process.env[k]='true';
+  const oral=require('../src/beta/oral');
+  if(fourTools){
+   delete process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY;
+   for(const key of ['QUESTION_GENERATOR_ENABLED','VIDEO_ENABLED','CANONICAL_ADMISSION_REQUIRED','ORAL_ENABLED','ORAL_SPEND_ENABLED','ORAL_PRICING_APPROVED'])process.env['PRIVATE_BETA_'+key]='true';
+   Object.assign(process.env,{PRIVATE_BETA_VIDEO_SIGNING_KEY:'v'.repeat(32),LECTURESCRIBE_GATEWAY_KEY:'l'.repeat(32),ORAL_EXAM_ENABLED:'true',EDUFUSION_SOURCE_REVISION:'f'.repeat(40),
+    ORAL_EXAM_API_KEY:'synthetic-legacy-model',ELEVENLABS_API_KEY:'synthetic-legacy-voice',ELEVENLABS_EN_VOICE_ID:'synthetic-en',ELEVENLABS_AR_VOICE_ID:'synthetic-ar',
+    BETA_ORAL_EXAM_API_KEY:'synthetic-trial-model',BETA_ELEVENLABS_API_KEY:'synthetic-trial-voice',BETA_SPEND_WITNESS_PRODUCER_TOKEN:'p'.repeat(32)});
+   process.env.PRIVATE_BETA_ORAL_PRICING_PROFILE_SHA256=oral.profile();
+  }
   const epoch=(await db.query('SELECT epoch FROM beta_spend_fund')).rows[0].epoch;process.env.BETA_SPEND_EPOCH=epoch;
   const campaign=randomUUID();
   await db.query("INSERT INTO beta_campaigns(id,name,capacity,activation_open,invite_required,work_enabled) VALUES($1,'SYNTHETIC ONLY',5,true,true,true)",[campaign]);
@@ -36,6 +48,19 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
   const pricing={chatbot:profile.transport},id=digest(pricing),evidence={synthetic:true};
   await db.query("INSERT INTO beta_spend_profiles(id,boundary,manifest,amount,provider,provider_ceiling,feature_ceiling,profile,evidence,expires_at,actor_id) VALUES($1,'general_chat',$2,$3,'openrouter',1600000,1600000,$4,$5,clock_timestamp()+interval '1 hour',$6)",[id,manifest('general_chat'),profile.amount,JSON.stringify(pricing),JSON.stringify(evidence),admin]);
   await db.query('UPDATE beta_spend_fund SET paused=false,ceiling=1600000,participant_ceiling=320000');
+  const extraProfiles={};
+  if(fourTools){
+   await db.query('UPDATE beta_spend_fund SET ceiling=50000000,participant_ceiling=5000000');
+   for(const [boundary,amount] of [['question_generator',50000],['scribe_video',60000],['oral_session',2000000]]){
+    const producer_revision='f'.repeat(40),meters=boundary==='oral_session'?{model:150000,tts:1200000,stt:100000}:undefined;
+    const data={producer_revision,boundary,...(meters?{meters}:{})}, profileId=digest(data);
+    const descriptor={profile_id:profileId,manifest:manifest(boundary),approval_evidence_digest:digest(evidence),producer_revision,
+     amount,feature_ceiling:15000000,allocations:[{provider:boundary,amount,ceiling:15000000}],...(meters?{meters}:{})};
+    extraProfiles[boundary]=descriptor;
+    await db.query('INSERT INTO beta_spend_profiles(id,boundary,manifest,amount,provider,provider_ceiling,feature_ceiling,profile,evidence,expires_at,actor_id) VALUES($1,$2,$3,$4,$2,15000000,15000000,$5,$6,clock_timestamp()+interval \'1 hour\',$7)',
+     [profileId,boundary,descriptor.manifest,amount,JSON.stringify(data),JSON.stringify(evidence),admin]);
+   }
+  }
   const signer=generateKeyPairSync('ed25519'),approver=generateKeyPairSync('ed25519');
   const policy={v:1,kid:'synthetic',epoch,campaign_id:campaign,profile_id:id,manifest:manifest('general_chat'),approval_evidence_digest:digest(evidence),boundary:'general_chat',amount:21101,
    participant_limit:5,participant_ceiling:320000,ceiling:1600000,expires_at:new Date(Date.now()+3600000).toISOString(),
@@ -48,7 +73,16 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
   const originalFetch=global.fetch;
   const keyFile=path.join(dir,'public.json');fs.writeFileSync(keyFile,JSON.stringify({synthetic:signer.publicKey.export({type:'spki',format:'pem'})}));
   Object.assign(process.env,{BETA_SPEND_WITNESS_URL:'https://synthetic.invalid/grant',BETA_SPEND_WITNESS_TOKEN:'x'.repeat(32),BETA_SPEND_WITNESS_KEYS_FILE:keyFile});
-  global.fetch=async(_url,options)=>{lastInput=JSON.parse(options.body);return new Response(JSON.stringify(w.grant(lastInput)));};
+  const quote=boundary=>({protocol:1,boundary,profile_id:extraProfiles[boundary].profile_id,revision:extraProfiles[boundary].producer_revision,witness_consume:true});
+  const json=value=>new Response(JSON.stringify(value));
+  const witnessFetch=async(input,options)=>{
+   const url=new URL(input);
+   if(fourTools&&url.pathname.endsWith('/ready'))return json(quote(url.hostname.startsWith('quiz')?'question_generator':'scribe_video'));
+   assert.equal(url.origin,'https://synthetic.invalid');
+   if(url.pathname==='/consume')return json(w.consume(JSON.parse(options.body)));
+   lastInput=JSON.parse(options.body);return json(w.grant(lastInput));
+  };
+  global.fetch=witnessFetch;
   const activate=()=>db.transaction(async c=>{await c.query('SET LOCAL ROLE edufusion_backend_runtime');return spend.assertActivation(c,campaign);});
   try{
    if (!accountTrial) await t.test('restricted runtime verifies signed independent approval without fund UPDATE privilege',async()=>{
@@ -87,7 +121,9 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
     assert.equal(accountOnly.headers.location,'/beta/account');
     assert.equal(await trial.participantFor(owner),null);
     const legacy=w;
-    const claim={...policy,activation:{...policy.activation,admission:'account_trial'}};
+    const claim={...policy,activation:{...policy.activation,admission:'account_trial',...(fourTools?{external_maximum_micro_usd:50000000}:{})},
+     ...(fourTools?{ceiling:50000000,participant_ceiling:5000000,learner_profiles:extraProfiles,
+      learner_chat_allocations:[{provider:'openrouter',amount:policy.amount,ceiling:1600000}]}:{})};
     const trialDir=path.join(dir,'account-trial');fs.mkdirSync(trialDir);
     w=new Witness({...config,directory:trialDir,initialize:true,policy:{claim,
       signature:sign(null,Buffer.from(digest(claim)),approver.privateKey).toString('base64url')}});
@@ -97,8 +133,8 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
      assert.equal(await trial.participantFor(owner),null);
      await db.query('UPDATE beta_spend_fund SET paused=false');
      const [signedIn,parallel]=await Promise.all([login(email),login(email)]);
-     assert.equal(signedIn.headers.location,'/dashboard/beta');
-     assert.equal(parallel.headers.location,'/dashboard/beta');
+     assert.equal(signedIn.headers.location,'/dashboard');
+     assert.equal(parallel.headers.location,'/dashboard');
      const first=(await trial.participantFor(owner)).id;
      const allowanceRows=(await db.query('SELECT feature,base_units FROM beta_allowances WHERE participant_id=$1',[first])).rows;
      assert.deepEqual(Object.fromEntries(allowanceRows.map(row=>[row.feature,row.base_units])),
@@ -123,7 +159,7 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
      const setup=await manage('authorize-account');
      assert.equal(setup.status,201);
      const newSignIn=await login(newEmail,{googleSubject:newSubject,onboardingToken:setup.body.token});
-     assert.equal(newSignIn.headers.location,'/dashboard/beta');
+     assert.equal(newSignIn.headers.location,'/dashboard');
      const newParticipant=(await request(app).get('/api/auth/me').set('Cookie',sessionCookie(newSignIn))).body.beta_participant;
      assert.equal(newParticipant.account_trial,true);
      assert.notEqual(newParticipant.id,first);
@@ -139,17 +175,44 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
      for(const target of ['/api/admin/beta/campaigns','/api/chatbot/documents','/api/auth/sessions','/api/student/prediction']) {
       assert.equal((await get(target,trialCookie)).status,403,target);
      }
-     for(const target of ['/api/question-generator/generate','/api/lecture-scribe/jobs','/api/oral-exam/sessions']) {
+     for(const target of fourTools?[]:['/api/question-generator/generate','/api/lecture-scribe/jobs','/api/oral-exam/sessions']) {
       assert.equal((await request(app).post(target).set('Cookie',trialCookie).set('X-Requested-With','test').send({})).status,403,target);
      }
-     await assert.rejects(require('../src/oralExam/realtime').authenticate({headers:{cookie:trialCookie}}),{code:'beta_launch_pending'});
+     const realtime=require('../src/oralExam/realtime');
+     if(fourTools)assert.equal(String((await realtime.authenticate({headers:{cookie:trialCookie}})).user.id),String(owner));
+     else await assert.rejects(realtime.authenticate({headers:{cookie:trialCookie}}),{code:'beta_launch_pending'});
      // Use real provider identity signing, witness grant/consume and SQL ledger.
      // Only transport is synthetic. A missed route cannot make a real request.
      let sends=0, turn;
+     const dispatched=new Map();
      const reply=(value)=>new Response(JSON.stringify(value));
      global.fetch=async(input,options)=>{
       const url=new URL(input);
-      if(url.origin==='https://synthetic.invalid') return reply(w.grant(JSON.parse(options.body)));
+      if(url.origin==='https://synthetic.invalid' || fourTools&&url.pathname.endsWith('/ready')) return witnessFetch(input,options);
+      if(fourTools&&url.hostname==='quiz.synthetic.invalid'){
+       assert.equal(url.pathname,'/internal/beta/generate');
+       const envelope=JSON.parse(Buffer.from(options.headers['X-EduFusion-Financial-Permit'],'base64url'));
+       assert.equal(envelope.claim.boundary,'question_generator');
+       assert.equal(w.consume(envelope).consumed,true);
+       dispatched.set('quiz',(dispatched.get('quiz')||0)+1);
+       return reply({success:true,questions:'[ Multiple Choice Questions ]\nQ1: What selects routes?\nA) Router\nB) Cable\nC) Screen\nD) Keyboard\nAnswer: A'});
+      }
+      if(fourTools&&url.hostname==='scribe.synthetic.invalid'){
+       const [token]=options.headers['X-EduFusion-Video-Admission'].split('.');
+       const claim=JSON.parse(Buffer.from(token,'base64url'));
+       const result={protocol:1,authority:'youtube-extractor-v1',live_status:'not_live',video_id:claim.video_id,duration_seconds:600};
+       if(url.pathname.endsWith('/inspect'))return reply(result);
+       if(url.pathname.endsWith('/trial/operations')){
+        const envelope=JSON.parse(Buffer.from(options.headers['X-EduFusion-Financial-Permit'],'base64url'));
+        assert.equal(envelope.claim.boundary,'scribe_video');
+        assert.equal(envelope.claim.target_id,claim.operation_id);
+        assert.equal(w.consume(envelope).consumed,true);
+        dispatched.set('lecture',(dispatched.get('lecture')||0)+1);
+       }
+       if(url.pathname.endsWith('/transcript'))return new Response('Synthetic owned transcript about routers.');
+       return reply({...result,operation_id:claim.operation_id,feature:claim.feature,status:'done',
+        job:{video_id:claim.video_id,status:'completed',mode:'formatted',title:'Synthetic lecture'}});
+      }
       assert.equal(url.origin,new URL(process.env.CHATBOT_API_URL).origin);
       const identity=jwt.verify(options.headers.Authorization.slice(7),rsa.publicKey,{algorithms:['RS256']});
       assert.equal(identity.beta_participant,first);
@@ -168,7 +231,8 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
       assert.equal(me.body.client.tools.general_chat.new_work_enabled,true);
       const remaining=client=>client.allowances.find(allowance=>allowance.feature==='general_message').remaining;
       assert.equal(remaining(me.body.client),allowancePolicy.general_message.units);
-      assert.ok(Object.entries(me.body.client.tools).every(([tool,value])=>tool==='general_chat'||value.new_work_enabled===false));
+      const tools=fourTools?['general_chat','question_generator','lecture_source','oral_session']:['general_chat'];
+      assert.deepEqual(Object.entries(me.body.client.tools).filter(([,value])=>value.new_work_enabled).map(([tool])=>tool).sort(),tools.sort());
       const key=randomUUID();
       const chat=(id=key,mode='general')=>request(app).post('/api/chatbot/chat').set('Cookie',trialCookie)
        .set('X-Requested-With','test').set('Idempotency-Key',id).send({question:'Explain a router',mode,session_id:'private-beta'});
@@ -177,6 +241,34 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
       assert.equal((await chat()).body.answer,'Synthetic answer');
       assert.ok((await get('/api/chatbot/history/private-beta',trialCookie)).body.messages.some(message=>message.content==='Synthetic answer'));
       assert.equal(sends,1);
+      if(fourTools){
+       const consumeCount=w.consumed.size;
+       const write=(path,key=randomUUID())=>request(app).post(path).set('Cookie',trialCookie).set('X-Requested-With','test').set('Idempotency-Key',key);
+       const quizKey=randomUUID(), quiz=()=>write('/api/question-generator/generate',quizKey)
+        .field('num_mcq','1').field('num_tf','0').field('num_essay','0').attach('file',Buffer.from('Synthetic notes on routers.'),'notes.txt');
+       const generated=await quiz();assert.equal(generated.status,200,JSON.stringify(generated.body));
+       assert.equal((await quiz()).status,200);
+       assert.equal(dispatched.get('quiz'),1);
+       const lecture=await write('/api/lecture-scribe/jobs').send({youtube_url:'https://youtu.be/01234567890',language:'en',clean:true});
+       assert.equal(lecture.status,200,JSON.stringify(lecture.body));
+       assert.equal(dispatched.get('lecture'),1);
+       assert.match((await get('/api/lecture-scribe/jobs/'+lecture.body.job_id+'/transcript',trialCookie)).text,/owned transcript/);
+       const exam=await write('/api/oral-exam/sessions').send({language:'en',source:{kind:'text',title:'Routing',text:'Routers select routes across networks. '.repeat(10)}});
+       assert.equal(exam.status,201,JSON.stringify(exam.body));
+       const sessionId=exam.body.session.id;
+       assert.equal((await write('/api/oral-exam/sessions/'+sessionId+'/start').send({})).status,200);
+       const session=await require('../src/oralExam/store').get({id:owner,role:'learner'},sessionId);
+       const action=()=>oral.action(session,'synthetic-exam-action',{},async()=>{
+        for(const [kind,cost] of [['model',150000],['tts',1000],['stt',100000]]) await oral.transport(kind,cost,async()=>{
+         assert.equal(w.consumed.size,consumeCount+3+['model','tts','stt'].indexOf(kind));
+         dispatched.set(kind,(dispatched.get(kind)||0)+1);
+        });
+        return {ok:true};
+       });
+       assert.deepEqual(await action(),{ok:true});
+       assert.deepEqual(await action(),{ok:true});
+       assert.deepEqual([...dispatched.values()],[1,1,1,1,1]);
+      }
       assert.equal(remaining((await get('/api/beta/me',trialCookie)).body.client),allowancePolicy.general_message.units-1);
       await db.query("UPDATE beta_allowances SET committed_units=base_units WHERE participant_id=$1 AND feature='general_message'",[first]);
       assert.equal((await chat(randomUUID())).body.code,'beta_quota_exhausted');
@@ -195,7 +287,7 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
       assert.equal((await get('/api/auth/me',trialCookie)).status,401);
       process.env.PRIVATE_BETA_ACCOUNT_TRIAL_ENABLED='true';
      } finally {
-      global.fetch=async(_url,options)=>new Response(JSON.stringify(w.grant(JSON.parse(options.body))));
+      global.fetch=witnessFetch;
      }
     } finally {
      w.close();w=legacy;

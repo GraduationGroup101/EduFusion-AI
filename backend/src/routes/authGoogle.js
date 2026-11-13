@@ -132,7 +132,7 @@ const finishEarlyAccessSignIn = async (req, res, owner, profile) => {
   await earlyAccess.ownerForLogin(owner, profile.email);
   if (await earlyAccessTrial.participantFor(owner.id) || await earlyAccessTrial.enrollVerified(owner.id, profile)) {
     await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access_trial' });
-    return res.redirect(303, '/dashboard/beta');
+    return res.redirect(303, '/dashboard');
   }
   await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access' });
   return res.redirect(303, '/beta/account');

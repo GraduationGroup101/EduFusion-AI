@@ -5,13 +5,14 @@ import {earlyAccessEn,earlyAccessAr} from '../src/i18n/earlyAccess.js';
 const tools={question_generator:'document_generation',general_chat:'general_message',document_chat:'document_message',document_ingest:'document_ingest',lecture_source:'lecture_source',visual_source:'visual_source',lecture_chat:'lecture_message',lecture_quiz:'lecture_quiz',study_prepare:'lecture_source',study_chat:'lecture_message',study_quiz:'lecture_quiz',oral_session:'oral_session'};
 const units={document_generation:2,general_message:15,document_message:6,document_ingest:1,lecture_source:1,visual_source:1,lecture_message:6,lecture_quiz:1,oral_session:1};
 const operation={id:'77777777-7777-4777-8777-777777777777',feature:'general_message',kind:'general_message',status:'pending',created_at:'2026-11-09T10:00:00Z'};
-async function mock(context,{lang='en',blocked=false,source=false,admin=false,accountTrial=false}={}){
+async function mock(context,{lang='en',blocked=false,source=false,admin=false,accountTrial=false,fourTools=false}={}){
  const state={posts:[],requests:[],record:null,identity:{id:7,participant:'participant-7'},client:{ui_enabled:true,server_now:new Date().toISOString(),expires_at:new Date(Date.now()+86400000).toISOString(),revoked:false,expired:false,financial_state:blocked?'budget_exhausted':'checks_required',admission_state:blocked?'budget_exhausted':'checks_required',activation_held:true,launch_ready:false,
   allowances:Object.entries(units).map(([feature,base_units])=>({feature,base_units,extra_units:0,reserved_units:0,committed_units:0,remaining:base_units})),
   tools:Object.fromEntries(Object.entries(tools).map(([name,feature])=>[name,{feature,new_work_enabled:!blocked}])),
   lecture_source:source?{operation_id:'88888888-8888-4888-8888-888888888888',job_id:'beta-88888888-8888-4888-8888-888888888888',status:'committed'}:null,study:source?{id:'99999999-9999-4999-8999-999999999999'}:null,oral:null}};
  if(accountTrial){
-  for(const [tool,setting] of Object.entries(state.client.tools)) if(tool!=='general_chat') setting.new_work_enabled=false;
+  const allowed=fourTools?['general_chat','lecture_source','question_generator','oral_session']:['general_chat'];
+  for(const [tool,setting] of Object.entries(state.client.tools)) if(!allowed.includes(tool)) setting.new_work_enabled=false;
  }
  await context.addInitScript(lang=>localStorage.setItem('edufusion:lang',lang),lang);
  await context.route('**/*',async route=>{
@@ -50,18 +51,24 @@ test('refresh and concurrent tabs recover the same intent without a second POST'
  const saved=await page.evaluate(async()=>{const {journal}=await import('/src/services/betaClient.js');return journal.list();});expect(JSON.stringify(saved)).not.toContain('question');expect(JSON.stringify(saved)).not.toContain('Saved owned answer');
 });
 
-for(const lang of ['en','ar']) test('restricted account trial keeps all allowances and opens general Chatbot in '+lang,async({context,page})=>{
+for(const lang of ['en','ar']) test('Early Access uses the learner dashboard and four tool routes in '+lang,async({context,page})=>{
  const dict=lang==='ar'?clientAr:clientEn;
  const earlyAccess=lang==='ar'?earlyAccessAr:earlyAccessEn;
- const state=await mock(context,{lang,accountTrial:true});
+ const state=await mock(context,{lang,accountTrial:true,fourTools:true});
  await page.setViewportSize({width:360,height:850});
- await page.goto('/dashboard/lecturescribe');
- await expect(page).toHaveURL(/\/dashboard\/beta$/);
+ await page.goto('/dashboard/edupredict');
+ await expect(page).toHaveURL(/\/dashboard$/);
+ const dashboard=page.getByRole('main');
+ for(const path of ['/dashboard/chatbot','/dashboard/lecturescribe','/dashboard/question-gen','/dashboard/oral-exam']) {
+   await expect(dashboard.locator(`a[href="${path}"]`)).toBeVisible();
+ }
+ await expect(page.getByRole('link',{name:/EduPredict/i})).toHaveCount(0);
+ await page.goto('/dashboard/beta');
  const workspace=page.locator('.beta-workspace');
  await expect(workspace).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
  await expect(workspace.getByRole('heading',{name:dict['bc.feature.general_message']})).toBeVisible();
  await expect(workspace.getByRole('heading',{name:dict['bc.feature.document_generation']})).toBeVisible();
- await expect(workspace.getByText(earlyAccess['ea.allowanceUnavailable'],{exact:true})).toHaveCount(Object.keys(units).length-1);
+ await expect(workspace.getByText(earlyAccess['ea.trialUnavailable'],{exact:true})).toHaveCount(Object.keys(units).length-4);
  await page.goto('/dashboard/chatbot');
  await expect(page.getByLabel(dict['bc.question'],{exact:true})).toBeVisible();
  await expect(page.getByRole('combobox')).toHaveCount(0);
@@ -71,6 +78,13 @@ for(const lang of ['en','ar']) test('restricted account trial keeps all allowanc
  await expect.poll(()=>state.posts.length).toBe(1);
  expect(JSON.parse(state.posts[0].body).mode).toBe('general');
  expect(state.requests).not.toContain('/chatbot/documents');
+ await page.goto('/dashboard/lecturescribe');
+ await expect(page.getByLabel(dict['bc.youtube'],{exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:dict['bc.visual'],exact:true})).toHaveCount(0);
+ await page.goto('/dashboard/question-gen');
+ await expect(page.getByLabel(dict['bc.file'],{exact:true})).toBeVisible();
+ await page.goto('/dashboard/oral-exam');
+ await expect(page.getByLabel(dict['bc.material'],{exact:true})).toBeVisible();
 });
 
 const gate=()=>{let release;const promise=new Promise(resolve=>{release=resolve;});return {promise,release};};

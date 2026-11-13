@@ -67,6 +67,37 @@ test('witness never trusts larger application ceilings, unknown profiles, insuff
     assert.throws(()=>new Witness(f.config),/journal_torn/);
   }finally{f.close();}
 });
+
+test('four-tool policy binds each producer, shares provider caps and limits Oral meter delegation',()=>{
+ const pricing=Object.fromEntries(['question_generator','scribe_video','oral_session'].map(boundary=>[boundary,{
+  boundary,producer_revision:'f'.repeat(40),...(boundary==='oral_session'?{meters:{model:70,tts:20,stt:10}}:{})}]));
+ const profiles=Object.fromEntries(Object.entries(pricing).map(([name,p])=>[name,{
+  profile_id:digest(p),manifest:'a'.repeat(64),approval_evidence_digest:'b'.repeat(64),producer_revision:p.producer_revision,
+  amount:100,feature_ceiling:1000,allocations:[{provider:name==='oral_session'?'voice':'shared',amount:100,ceiling:200}],
+  ...(p.meters?{meters:p.meters}:{})}]));
+ const f=fixture({learner_profiles:profiles,learner_chat_allocations:[{provider:'chat',amount:profile.amount,ceiling:100000}],
+  activation:{admission:'account_trial',authorized:true,expires_at:new Date(Date.now()+30000).toISOString(),
+   external_evidence_sha256:'a'.repeat(64),operator_acceptance_sha256:'b'.repeat(64),external_maximum_micro_usd:1600000}});
+ try{
+  const reserve=(name,overrides={})=>f.reserve('learner',{boundary:name,profile_id:profiles[name].profile_id,pricing:pricing[name],
+   amount:100,admission:'account_trial',...overrides});
+  assert.throws(()=>f.w.grant(reserve('question_generator',{pricing:{...pricing.question_generator,producer_revision:'e'.repeat(40)}})),/reserve_binding/);
+  const quiz=reserve('question_generator');f.w.grant(quiz);
+  f.w.grant(reserve('scribe_video'));
+  assert.throws(()=>f.w.grant(reserve('question_generator')),/provider_limit/);
+  const exam=reserve('oral_session');f.w.grant(exam);
+  const child=(kind,amount,key)=>({v:1,command:'spend',epoch:f.p.epoch,sequence:f.w.sequence,previous_head:f.w.head,
+   reservation_id:exam.reservation_id,target_id:exam.target_id,profile_id:exam.profile_id,call_id:randomUUID(),
+   call_key:key.repeat(64),call_kind:kind,amount,admission:'account_trial'});
+  assert.throws(()=>f.w.grant(child('model',69,'a')),/meter_binding/);
+  const grant=f.w.grant(child('model',70,'a'));assert.equal(f.w.consume(grant).consumed,true);
+  assert.throws(()=>f.w.consume(grant),/permit_unavailable/);
+  assert.throws(()=>f.w.grant(child('model',70,'a')),/spend_binding/);
+  assert.throws(()=>f.w.grant(child('model',70,'b')),/meter_binding/);
+  f.w.grant(child('tts',20,'c'));f.w.grant(child('stt',10,'d'));
+  assert.throws(()=>f.w.grant(child('stt',10,'e')),/meter_binding/);
+ }finally{f.close();}
+});
 test('proposed prices produce conservative configurable 32-cent student / 160-cent campaign ceilings',()=>{
   assert.equal(profile.amount,21101);assert.equal(profile.participantCeiling,320000);assert.equal(profile.campaignCeiling,1600000);
   const pilot=require('../src/beta/spend/pilot');const saved=process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY;

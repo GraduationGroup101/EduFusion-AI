@@ -8,6 +8,8 @@ const { requestUpstream, readJson } = require('../lib/upstream');
 const appStore = require('../db/appStore');
 const cache = require('../db/lectureCache');
 const { sendError } = require('./questionGenerator');
+const spend = require('./spend');
+const producer = require('./spend/producer');
 const features = ['lecture_source', 'visual_source'];
 const nativeJob = operation => 'beta-' + operation.id;
 function fail(code) { throw Object.assign(new Error(code), { code }); }
@@ -27,7 +29,7 @@ function legacyHeaders(req, feature) {
 }
 async function contact(req, feature, purpose, path, extra, options = {}) {
   const response = await requestUpstream(null, BASE + '/internal/beta/video' + path, {
-    ...options, redirect: 'error', headers: { 'Content-Type': 'application/json', ...admission(req, feature, purpose, extra) },
+    ...options, redirect: 'error', headers: { 'Content-Type': 'application/json', ...admission(req, feature, purpose, extra), ...options.headers },
   }, { timeoutMs: 60000, retries: 0, maxBytes: 256 * 1024 });
   const data = await readJson(response);
   if (!response.ok) fail(response.status === 422 ? 'beta_invalid_source' : 'beta_provider_unavailable');
@@ -107,6 +109,10 @@ async function recover(req, operation) {
 
 async function submit(req, feature, videoId, options) {
   if (!videoEnabled()) fail('beta_launch_pending');
+  if (req.user.early_access_trial) {
+    const pricing = await spend.profile({query: db.readQuery}, 'scribe_video');
+    await producer.assertReady('scribe_video', pricing, req.user);
+  }
   // Inspect before quota reservation or any paid provider/worker operation.
   const metadata = await contact(req, feature, 'inspect', '/inspect', { video_id: videoId,
     max_seconds: policy[feature].maxSeconds, trial_expires_at: new Date(req.betaParticipant.expires_at).getTime() / 1000 }, { method: 'POST', body: '{}' });
@@ -127,8 +133,13 @@ async function submit(req, feature, videoId, options) {
   if (!dispatch.changed) return recover(req, dispatch.operation);
   try {
     if (!videoEnabled()) return pending(operation);
-    await require('./spend').take(req.betaParticipant.id, operation.id);
-    await contact(req, feature, 'admit', '/operations', claimFor(operation, req.betaParticipant), { method: 'POST', body: JSON.stringify(options) });
+    const claim = claimFor(operation, req.betaParticipant);
+    const trial = req.user.early_access_trial;
+    const grant = await spend.take(req.betaParticipant.id, operation.id, trial
+      ? producer.dispatch(req.betaParticipant.id, require('../lectureStudy/validation').fingerprint({claim,options})) : {});
+    await contact(req, feature, 'admit', trial ? '/trial/operations' : '/operations',
+      trial ? { ...claim, participant_id:req.betaParticipant.id, account_trial:true } : claim,
+      { method: 'POST', body: JSON.stringify(options), ...(trial ? {headers: producer.header(grant)} : {}) });
   } catch {
     try { await ledger.transition({ participantId: req.betaParticipant.id, operationId: operation.id, action: 'uncertain' }); }
     catch { /* A durable dispatch remains fenced even if acknowledgement is lost. */ }

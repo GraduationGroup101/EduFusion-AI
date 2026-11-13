@@ -8,19 +8,21 @@ const { policy, TRIAL_SECONDS } = require('./policy');
 const campaignId = () => process.env.PRIVATE_BETA_ACCOUNT_TRIAL_CAMPAIGN_ID;
 const enabled = () => process.env.PRIVATE_BETA_ACCOUNT_TRIAL_ENABLED === 'true'
   && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(campaignId() || '');
-const configured = () => enabled() && onboarding.configured() && activation.configured()
+const configured = () => enabled() && onboarding.configured() && activation.configured({ accountTrial: true })
   && process.env.PRIVATE_BETA_MAIL_ENABLED !== 'true';
+const allowsBoundary = boundary => configured() && activation.boundaries().includes(boundary);
 
 // Bind the original PR #90 account and its verified identity to the participant.
 // Keep expired/revoked participants identifiable for owned receipts and quotas.
-async function participantFor(ownerId) {
+async function participantFor(ownerId, client) {
   if (!enabled()) return null;
-  const { rows } = await db.readQuery(`SELECT p.id, p.campaign_id, p.expires_at, p.revoked_at
+  const query = client ? client.query.bind(client) : db.readQuery;
+  const { rows } = await query(`SELECT p.id, p.campaign_id, p.expires_at, p.revoked_at
     FROM beta_participants p JOIN beta_applications a ON a.id=p.application_id
     JOIN auth_identities i ON i.app_user_id=p.app_user_id AND i.provider='google'
       AND i.provider_subject=p.google_subject AND i.email_verified AND i.email=a.email
     WHERE p.app_user_id=$1 AND a.account_user_id=p.app_user_id AND a.campaign_id=p.campaign_id
-      AND p.campaign_id=$2 AND a.status='active' AND a.decision_reserved`, [ownerId, campaignId()]);
+      AND p.campaign_id=$2 AND a.status='active' AND a.decision_reserved AND a.onboarding_authorized_by IS NOT NULL`, [ownerId, campaignId()]);
   return rows[0] || null;
 }
 
@@ -49,6 +51,14 @@ async function enrollVerified(ownerId, profile) {
     if (await invitations.occupied(client, config.id, row.id) >= config.capacity) return null;
     if ((await client.query('SELECT 1 FROM beta_invitations WHERE application_id=$1 LIMIT 1', [row.id])).rowCount) return null;
     try {
+      if (allowsBoundary('question_generator')) {
+        const spend = require('./spend');
+        const producer = require('./spend/producer');
+        const user = { id:owner.id,role:'learner' };
+        for (const boundary of ['question_generator','scribe_video']) {
+          await producer.assertReady(boundary, await spend.profile(client,boundary), user);
+        }
+      }
       await activation.assertActivation(client, config.id, { accountTrial: { application: row.id, owner: String(owner.id) } });
     } catch {
       // An unavailable spending gate leaves the verified account at account-only scope.
@@ -68,16 +78,25 @@ async function enrollVerified(ownerId, profile) {
   });
 }
 
-// Exact method/path pairs for dashboard bootstrap, account logout and the
-// general-chat client. Unknown or newly added routes require explicit review.
+// These routes always go through the existing participant-owned adapters.
+const lecture = '/api/lecture-scribe/jobs/beta-[a-f0-9-]{36}';
+const oral = '/api/oral-exam/sessions/[a-f0-9-]{36}';
+const lectureRead = new RegExp(`^(?:/api/lecture-scribe/jobs|${lecture}(?:/transcript)?)$`);
+const oralRead = new RegExp(`^(?:/api/oral-exam/(?:sessions|status|materials)|${oral})$`);
+const oralWrite = new RegExp(`^${oral}/(?:start|end|evaluation)$`);
 function allowsRequest(req) {
   const path = req.originalUrl.split('?')[0].replace(/\/$/, '');
-  if (req.method === 'POST') return path === '/api/auth/logout' || path === '/api/chatbot/chat';
+  if (req.method === 'POST') return path === '/api/auth/logout' || path === '/api/chatbot/chat'
+    || (allowsBoundary('question_generator') && path === '/api/question-generator/generate')
+    || (allowsBoundary('scribe_video') && path === '/api/lecture-scribe/jobs')
+    || (oralWrite.test(path) && path.endsWith('/end'))
+    || (allowsBoundary('oral_session') && (path === '/api/oral-exam/sessions' || oralWrite.test(path)));
   if (req.method !== 'GET' && req.method !== 'HEAD') return false;
   return ['/api/auth/me', '/api/beta/me', '/api/beta/client/operations'].includes(path)
     || /^\/api\/beta\/operations\/[a-f0-9-]{36}$/.test(path)
     || /^\/api\/beta\/client\/requests\/[A-Za-z0-9_-]{8,100}$/.test(path)
-    || /^\/api\/chatbot\/history\/[A-Za-z0-9_-]{1,100}$/.test(path);
+    || /^\/api\/chatbot\/history\/[A-Za-z0-9_-]{1,100}$/.test(path)
+    || lectureRead.test(path) || oralRead.test(path);
 }
 
-module.exports = { campaignId, enabled, configured, participantFor, enrollVerified, allowsRequest };
+module.exports = { campaignId, enabled, configured, participantFor, enrollVerified, allowsRequest, allowsBoundary };

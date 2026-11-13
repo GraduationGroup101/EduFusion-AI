@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {useT,useLanguage} from '../../i18n';
 import {betaRead,betaAttempt} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
+import {useAuth} from '../../context/AuthContext';
 import {BetaFrame} from './BetaSummary';
 import {Panel,Field,Counts,LanguageField,Result,Submit,isResume,fieldClass,validCounts,useBetaAction,BetaOperations,messageKey} from './BetaOperations';
 function VideoForm({visual=false}) {
@@ -78,10 +79,11 @@ function StudyPanel({jobId}) {
 }
 export default function BetaLecturePage() {
   const beta=useBeta(),t=useT();const [text,setText]=useState(''),[error,setError]=useState('');
+  const trial=useAuth()?.user?.early_access_trial;
   const source=beta.data?.lecture_source,jobId=source?.status==='committed'?source.job_id:null;
   const transcript=async()=>{setError('');setText('');try{setText(String((await betaRead.transcript(jobId)).data));}catch(e){setError(messageKey(e));}};
-  return <BetaFrame title={t('bc.scribe')}><div className="grid gap-5 lg:grid-cols-2"><VideoForm/><VideoForm visual/></div>
-    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={transcript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{text&&<pre dir="auto" className="whitespace-pre-wrap break-words max-h-96 overflow-auto">{text}</pre>}</Panel><LectureTools key={jobId} jobId={jobId}/><StudyPanel jobId={jobId}/></>:<p>{t('bc.noSource')}</p>}
+  return <BetaFrame title={t('bc.scribe')}><div className={trial ? undefined : 'grid gap-5 lg:grid-cols-2'}><VideoForm/>{!trial&&<VideoForm visual/>}</div>
+    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={transcript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{text&&<pre dir="auto" className="whitespace-pre-wrap break-words max-h-96 overflow-auto">{text}</pre>}</Panel>{!trial&&<><LectureTools key={jobId} jobId={jobId}/><StudyPanel jobId={jobId}/></>}</>:<p>{t('bc.noSource')}</p>}
     <BetaOperations/>
   </BetaFrame>;
 }

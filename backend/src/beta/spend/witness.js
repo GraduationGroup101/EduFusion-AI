@@ -41,4 +41,35 @@ async function grant(input) {
       || Date.parse(claim.expires_at) <= Date.now() || Date.parse(claim.expires_at) > Date.now() + 60000) fail('beta_spend_witness_mismatch');
   return claim;
 }
-module.exports = { request, grant };
+// Oral Exam sends provider requests from this process. Consume the grant in
+// the same independent journal used by remote producers before the transport.
+function producerConfig() {
+  let url;
+  try { url = new URL(process.env.BETA_SPEND_WITNESS_URL || ''); }
+  catch { fail('beta_spend_configuration'); }
+  const token = process.env.BETA_SPEND_WITNESS_PRODUCER_TOKEN;
+  if (url.protocol !== 'https:' || url.pathname !== '/grant' || url.username || url.password || url.search || url.hash
+    || !token || token.length < 32 || token === process.env.BETA_SPEND_WITNESS_TOKEN) fail('beta_spend_configuration');
+  url.pathname = '/consume';
+  return {url,token};
+}
+async function consume(envelope) {
+  const {url,token} = producerConfig();
+  const response = await fetch(url, { method:'POST', redirect:'error', signal:AbortSignal.timeout(5000),
+    headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token }, body:JSON.stringify(envelope) });
+  if (!response.ok) fail('beta_spend_witness_unavailable');
+  const reader = response.body?.getReader();
+  if (!reader) fail('beta_spend_witness_invalid');
+  let body = '';
+  try {
+    for (;;) {
+      const part = await reader.read();
+      if (part.done) break;
+      body += Buffer.from(part.value).toString('utf8');
+      if (body.length > 1024) fail('beta_spend_witness_invalid');
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  const result = JSON.parse(body);
+  if (result.consumed !== true || result.call_id !== envelope.claim.call_id) fail('beta_spend_witness_mismatch');
+}
+module.exports = { request, grant, consume, producerConfig };

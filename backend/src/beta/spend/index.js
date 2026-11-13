@@ -26,12 +26,15 @@ async function profile(client, boundary) {
     AND expires_at>clock_timestamp() ORDER BY created_at DESC,id DESC LIMIT 1`, [boundary, manifest(boundary)]);
   if (!result.rows[0]) fail('beta_spend_pricing');
   const p=result.rows[0];
-  if(require('./pilot').enabled() && boundary==='general_chat') {
+  if(boundary==='general_chat' && (require('./pilot').enabled() || require('../earlyAccessTrial').configured())) {
     const expected=require('./chatbotProfile');
     const {fingerprint}=require('../../lectureStudy/validation');
     if(Number(p.amount)!==expected.amount || !p.profile?.chatbot
       || fingerprint(p.profile.chatbot)!==fingerprint(expected.transport))fail('beta_spend_pricing');
   }
+  if (boundary==='oral_session' && require('../earlyAccessTrial').allowsBoundary(boundary)
+    && (!/^[a-f0-9]{40}$/.test(process.env.EDUFUSION_SOURCE_REVISION || '')
+      || p.profile?.producer_revision!==process.env.EDUFUSION_SOURCE_REVISION)) fail('beta_spend_pricing');
   return p;
 }
 async function admit(client, { participantId, operationId, feature, boundary = boundaries[feature], kind = 'operation' }) {
@@ -50,7 +53,7 @@ async function admit(client, { participantId, operationId, feature, boundary = b
     boundary, profile_id: pricing.id, manifest: pricing.manifest, amount: Number(r.amount),
     pricing: pricing.profile, approval_evidence_digest: require('../../lectureStudy/validation').fingerprint(pricing.evidence),
     pilot_ceiling: Number(fund.ceiling), participant_ceiling: Number(fund.participant_ceiling), cohort_limit: fund.cohort_limit,
-    ...(await trialAdmission(client, participantId)) });
+    ...(await trialAdmission(client, participantId, boundary)) });
   const changed = (await client.query('SELECT beta_spend_dispatch($1,$2,$3,$4::jsonb) AS changed',
     [r.id, fund.witness_sequence, fund.witness_head, JSON.stringify(receipt)])).rows[0].changed;
   if (!changed) fail('beta_spend_already_admitted');
@@ -72,7 +75,7 @@ async function observe(targetId, state, client) {
   const query = client ? client.query.bind(client) : db.query;
   await query('SELECT beta_spend_observe($1,$2)', [targetId, state]);
 }
-async function take(participantId,targetId,{key='dispatch',kind='dispatch',callId=randomUUID(),context={},producerPermit=false}={},client) {
+async function take(participantId,targetId,{key='dispatch',kind='dispatch',callId=randomUUID(),context={},producerPermit=false,liability=0}={},client) {
   const run = async c => {
     const fund=(await c.query('SELECT beta_spend_runtime_fund() AS data')).rows[0].data;
     const id=await assertLive(participantId,targetId,c);
@@ -83,31 +86,34 @@ async function take(participantId,targetId,{key='dispatch',kind='dispatch',callI
       || kind==='dispatch' && (key!=='dispatch'||parent.boundary==='oral_session'||parent.boundary.startsWith('study_')))fail('beta_spend_binding');
     if((await c.query('SELECT 1 FROM beta_spend_dispatches WHERE reservation_id=$1 AND call_key=$2',[id,key])).rowCount)fail('beta_spend_already_admitted');
     const amount=['model','tts','stt'].includes(kind)?parent.profile.meters?.[kind]:0;
-    if(!Number.isSafeInteger(amount)||amount<0)fail('beta_spend_pricing');
+    if(!Number.isSafeInteger(amount)||amount<liability)fail('beta_spend_pricing');
     const used=Number((await c.query("SELECT COALESCE(sum(amount),0) AS n FROM beta_spend_dispatches WHERE reservation_id=$1 AND kind IN ('model','tts','stt')",[id])).rows[0].n);
     if(used+amount>Number(parent.amount))fail('beta_spend_session_limit');
     const receipt=await witness.grant({v:1,command:'spend',epoch:fund.epoch,sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,
       reservation_id:id,call_id:callId,call_key:key,call_kind:kind,amount,target_id:targetId,profile_id:parent.profile_id,context,
-      ...(await trialAdmission(c, participantId))});
+      ...(await trialAdmission(c, participantId, parent.boundary))});
     await c.query('SELECT beta_spend_child($1,$2,$3,$4,$5,$6::jsonb)',[id,callId,key,kind,amount,JSON.stringify(receipt)]);
     if (producerPermit) {
-      if(parent.boundary!=='general_chat' || !receipt.envelope)fail('beta_spend_witness_mismatch');
+      if (!receipt.envelope || (parent.boundary!=='general_chat'
+        && (receipt.boundary!==parent.boundary || receipt.profile_id!==parent.profile_id
+          || receipt.producer_revision!==parent.profile.producer_revision)))fail('beta_spend_witness_mismatch');
       return receipt.envelope;
     }
     return callId;
   };
   return client?run(client):db.transaction(run);
 }
-async function trialAdmission(client, participantId) {
+async function trialAdmission(client, participantId, boundary) {
   const row = (await client.query(`SELECT 1 FROM beta_participants p JOIN beta_applications a ON a.id=p.application_id
     WHERE p.id=$1 AND a.account_user_id=p.app_user_id`, [participantId])).rows[0];
   if (!row) return {};
-  if (!require('../earlyAccessTrial').configured()) fail('beta_spend_disabled');
+  if (!require('../earlyAccessTrial').allowsBoundary(boundary)) fail('beta_spend_disabled');
   return { admission: 'account_trial' };
 }
-async function meter(client, participantId, sessionId, callId, kind, key=callId) {
-  await take(participantId,sessionId,{key,kind,callId},client);
+async function meter(client, participantId, sessionId, callId, kind, key=callId, producerPermit=false, liability=0) {
+  const permit = await take(participantId,sessionId,{key,kind,callId,producerPermit,liability:producerPermit?liability:0},client);
   await client.query('SELECT beta_spend_meter($1,$2,$3)', [sessionId, callId, kind]);
+  return permit;
 }
 async function assertActivation(client,campaignId) {
   return require('./activation').assertActivation(client,campaignId);
