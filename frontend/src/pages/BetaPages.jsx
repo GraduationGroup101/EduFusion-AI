@@ -143,7 +143,7 @@ const statusStyle = {
   active: 'bg-emerald-50 text-emerald-900',
 };
 
-function ApplicationReview({ application, approvalsOpen, deliveryAvailable, accountConfigured, trialConfigured, paidConfigured, busy, mutate, showLink }) {
+function ApplicationReview({ application, approvalsOpen, deliveryAvailable, accountConfigured, paidConfigured, busy, mutate, showLink }) {
   const t = useT();
   const { lang } = useLanguage();
   const [reason, setReason] = useState('');
@@ -158,10 +158,6 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, acco
   const authorize = () => mutate(async () => {
     const { data } = await betaService.authorizeAccount(id, reason.trim(), application.onboarding_expires_at);
     showLink(data);
-    setReason('');
-  });
-  const enroll = () => mutate(async () => {
-    await betaService.enrollAccountTrial(id, reason.trim());
     setReason('');
   });
   return <article className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -185,14 +181,6 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, acco
         <div><dt className="font-semibold">{t('beta.expires')}</dt><dd><time dateTime={expires_at}>{new Date(expires_at).toLocaleString(lang)}</time></dd></div>
       </div>}
     </dl>
-    {trialConfigured && approvalsOpen && accountStatus === 'activated' && !application.trial_status && (
-      <div className="space-y-3 border-t border-border pt-4">
-        <Field label={t('beta.reason')}>
-          <input className={fieldClass} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />
-        </Field>
-        <button type="button" className="button-outline" disabled={busy || !reason.trim()} onClick={enroll}>{t('ea.enrollTrial')}</button>
-      </div>
-    )}
     {status !== 'active' && (
       <div className="space-y-3 border-t border-border pt-4">
         <Field label={t('beta.reason')}>
@@ -367,7 +355,6 @@ export function AdminBeta() {
             : current.applications.map(application => (
               <ApplicationReview key={application.id} application={application} approvalsOpen={campaign.approvals_open}
                 deliveryAvailable={deliveryAvailable} accountConfigured={catalog.account_onboarding_configured === true}
-                trialConfigured={catalog?.account_trial_campaign === campaignId}
                 paidConfigured={activationConfigured} busy={busy} mutate={mutate} showLink={setIssued} />
             ))}
           {current?.applications && (offset > 0 || current.applications.length === 50) && <div className="flex flex-wrap gap-3">

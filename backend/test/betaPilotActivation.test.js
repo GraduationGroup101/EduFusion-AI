@@ -12,6 +12,7 @@ const spend=require('../src/beta/spend');
 const profile=require('../src/beta/spend/chatbotProfile');
 const witness=require('../src/beta/spend/witness');
 const {manifest}=require('../src/beta/spend/contracts');
+const {policy:allowancePolicy,TRIAL_SECONDS}=require('../src/beta/policy');
 const {createSession}=require('../src/lib/session');
 const {setGoogleClientFactory}=require('../src/lib/googleOAuth');
 process.env.NODE_ENV='test';
@@ -55,20 +56,35 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
     assert.throws(()=>w.grant(lastInput),/activation_binding/);
     assert.equal(w.sequence,0);
    });
-   if (accountTrial) await t.test('existing account enrollment requires a separately signed admission policy',async()=>{
+   if (accountTrial) await t.test('verified Google sign-in enrolls the same account only under signed trial admission',async()=>{
     Object.assign(process.env,{PRIVATE_BETA_APPLICATIONS_ENABLED:'true',PRIVATE_BETA_ACCOUNT_ONBOARDING_ENABLED:'true',
       PRIVATE_BETA_ACCOUNT_TRIAL_ENABLED:'true',PRIVATE_BETA_ACCOUNT_TRIAL_CAMPAIGN_ID:campaign,
       GOOGLE_CLIENT_ID:'synthetic.apps.googleusercontent.com',GOOGLE_CLIENT_SECRET:'synthetic-only'});
-    await db.query('UPDATE beta_campaigns SET activation_open=false,invite_required=false,approvals_open=true WHERE id=$1',[campaign]);
+    await db.query('UPDATE beta_campaigns SET activation_open=false,invite_required=false,approvals_open=true,applications_open=true WHERE id=$1',[campaign]);
     const application=randomUUID(), email='account-trial@synthetic.invalid', subject='account-trial-synthetic';
     const owner=(await db.query("SELECT edufusion_register_early_access_learner('Synthetic',$1,'university') AS id",[email])).rows[0].id;
     await db.query("INSERT INTO auth_identities(provider,provider_subject,email,email_verified,app_user_id) VALUES('google',$1,$2,true,$3)",[subject,email,owner]);
     await db.query(`INSERT INTO beta_applications(id,campaign_id,name,email,education_level,intended_use,lang,status,decision_reserved,onboarding_authorized_by,account_user_id)
       VALUES($1,$2,'Synthetic',$3,'university','Synthetic test only','en','active',true,$4,$5)`,[application,campaign,email,admin,owner]);
     const trial=require('../src/beta/earlyAccessTrial');
-    const enroll=()=>trial.enroll(admin,application,'Synthetic account trial authorization');
+    const google=new Map();
+    setGoogleClientFactory(()=>({getToken:async({code})=>({tokens:{id_token:code}}),
+      verifyIdToken:async({idToken})=>({getPayload:()=>google.get(idToken)})}));
+    const login=async (emailClaim, { googleSubject=subject, onboardingToken, verified=true }={})=>{
+     const start=await request(app).post('/api/auth/google/start').set('X-Requested-With','test')
+      .send(onboardingToken?{intent:'early_access',onboardingToken}:{intent:'login'});
+     assert.equal(start.status,200);
+     const url=new URL(start.body.url), code=randomUUID();
+     google.set(code,{sub:googleSubject,email:emailClaim,email_verified:verified,nonce:url.searchParams.get('nonce')});
+     return request(app).get('/api/auth/google/callback').set('Cookie',start.headers['set-cookie'][0].split(';')[0])
+      .query({code,state:url.searchParams.get('state')});
+    };
+    const sessionCookie=(res,name='ef_session')=>res.headers['set-cookie'].find(value=>value.startsWith(name+'=')).split(';')[0];
     assert.equal((await request(app).get('/api/beta/campaign')).body.activation_available,undefined);
-    await assert.rejects(enroll(),{code:'ea_trial_financial_hold'});
+    assert.match((await login('different@synthetic.invalid')).headers.location,/ea_email_mismatch/);
+    assert.match((await login(email,{verified:false})).headers.location,/email_unverified/);
+    const accountOnly=await login(email);
+    assert.equal(accountOnly.headers.location,'/beta/account');
     assert.equal(await trial.participantFor(owner),null);
     const legacy=w;
     const claim={...policy,activation:{...policy.activation,admission:'account_trial'}};
@@ -77,46 +93,49 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
       signature:sign(null,Buffer.from(digest(claim)),approver.privateKey).toString('base64url')}});
     try {
      await db.query('UPDATE beta_spend_fund SET paused=true');
-     await assert.rejects(enroll(),{code:'ea_trial_financial_hold'});
+     assert.equal((await login(email)).headers.location,'/beta/account');
+     assert.equal(await trial.participantFor(owner),null);
      await db.query('UPDATE beta_spend_fund SET paused=false');
-     const [first,second]=await Promise.all([enroll(),enroll()]);
-     assert.equal(first,second);
-     assert.equal((await trial.participantFor(owner)).id,first);
-     assert.deepEqual((await db.query('SELECT feature,base_units FROM beta_allowances WHERE participant_id=$1',[first])).rows,
-       [{feature:'general_message',base_units:15}]);
+     const [signedIn,parallel]=await Promise.all([login(email),login(email)]);
+     assert.equal(signedIn.headers.location,'/dashboard/beta');
+     assert.equal(parallel.headers.location,'/dashboard/beta');
+     const first=(await trial.participantFor(owner)).id;
+     const allowanceRows=(await db.query('SELECT feature,base_units FROM beta_allowances WHERE participant_id=$1',[first])).rows;
+     assert.deepEqual(Object.fromEntries(allowanceRows.map(row=>[row.feature,row.base_units])),
+       Object.fromEntries(Object.entries(allowancePolicy).map(([feature,allowance])=>[feature,allowance.units])));
+     assert.equal((await db.query('SELECT extract(epoch FROM expires_at-activated_at)::int AS seconds FROM beta_participants WHERE id=$1',[first])).rows[0].seconds,TRIAL_SECONDS);
      assert.equal((await db.query("SELECT count(*)::int n FROM beta_review_events WHERE application_id=$1 AND action='activate_account_trial'",[application])).rows[0].n,1);
      assert.equal((await db.query('SELECT count(*)::int n FROM beta_spend_reservations')).rows[0].n,0);
      assert.deepEqual((await db.query('SELECT early_access_only,is_active FROM app_users WHERE id=$1',[owner])).rows[0],
        {early_access_only:true,is_active:false});
-     const cookie=(role,scope,id=owner)=>{
-      let result;
-      return createSession({headers:{},get:()=>null},{cookie(name,value){result=name+'='+value;}},
-       {role,id,early_access_only:scope==='early_access',is_active:scope!=='early_access'},
-       {scope,authMethod:scope?'google':'password'}).then(()=>result);
-     };
-     const scoped=await cookie('learner','early_access');
-     const adminCookie=await cookie('admin',undefined,admin);
-     const route='/api/admin/beta/applications/'+application+'/enroll-account-trial';
-     assert.equal((await request(app).post(route).set('Cookie',adminCookie).send({reason:'Missing CSRF header'})).status,403);
-     assert.equal((await request(app).post(route).set('Cookie',scoped).set('X-Requested-With','test').send({reason:'Wrong session'})).status,401);
+     const newEmail='new-account-trial@synthetic.invalid', newSubject='new-account-trial-synthetic';
+     assert.equal((await request(app).post('/api/beta/applications').set('X-Requested-With','test').send({
+      campaign_id:campaign,email:newEmail,name:'Synthetic Applicant',education_level:'university',
+      intended_use:'Verify account setup and trial admission.',lang:'ar',
+     })).status,202);
+     const newApplication=(await db.query('SELECT id FROM beta_applications WHERE campaign_id=$1 AND email=$2',[campaign,newEmail])).rows[0].id;
+     assert.match((await login(newEmail,{googleSubject:newSubject})).headers.location,/google_not_linked/);
+     let adminCookie;
+     await createSession({headers:{},get:()=>null},{cookie(name,value){adminCookie=name+'='+value;}},{role:'admin',id:admin});
+     const manage=action=>request(app).post('/api/admin/beta/applications/'+newApplication+'/'+action)
+      .set('Cookie',adminCookie).set('X-Requested-With','test').send({reason:'Synthetic approval integration test'});
+     assert.equal((await manage('approve')).status,200);
+     const setup=await manage('authorize-account');
+     assert.equal(setup.status,201);
+     const newSignIn=await login(newEmail,{googleSubject:newSubject,onboardingToken:setup.body.token});
+     assert.equal(newSignIn.headers.location,'/dashboard/beta');
+     const newParticipant=(await request(app).get('/api/auth/me').set('Cookie',sessionCookie(newSignIn))).body.beta_participant;
+     assert.equal(newParticipant.account_trial,true);
+     assert.notEqual(newParticipant.id,first);
+     assert.deepEqual((await db.query('SELECT action FROM beta_review_events WHERE application_id=$1 ORDER BY action',[newApplication])).rows.map(row=>row.action),
+       ['activate_account','activate_account_trial','approve','authorize_account']);
+     const scoped=sessionCookie(accountOnly,'ef_early_access');
      const get=(path,cookie)=>request(app).get(path).set('Cookie',cookie);
      assert.equal((await get('/api/auth/me',scoped)).status,401);
      assert.equal((await get('/api/beta/onboarding/account',scoped)).body.account.trial_enrolled,true);
-     let google;
-     setGoogleClientFactory(()=>({getToken:async()=>({tokens:{id_token:'synthetic'}}),verifyIdToken:async()=>({getPayload:()=>google})}));
-     const login=async emailClaim=>{
-      const start=await request(app).post('/api/auth/google/start').set('X-Requested-With','test').send({intent:'login'});
-      assert.equal(start.status,200);
-      const url=new URL(start.body.url);
-      google={sub:subject,email:emailClaim,email_verified:true,nonce:url.searchParams.get('nonce')};
-      return request(app).get('/api/auth/google/callback').set('Cookie',start.headers['set-cookie'][0].split(';')[0])
-       .query({code:'synthetic',state:url.searchParams.get('state')});
-     };
-     assert.match((await login('different@synthetic.invalid')).headers.location,/ea_email_mismatch/);
-     const signedIn=await login(email);
-     assert.equal(signedIn.headers.location,'/dashboard/beta');
-     const trialCookie=signedIn.headers['set-cookie'].find(value=>value.startsWith('ef_session=')).split(';')[0];
+     const trialCookie=sessionCookie(signedIn);
      assert.deepEqual((await get('/api/auth/me',trialCookie)).body.beta_participant,{id:first,account_trial:true});
+     assert.deepEqual((await get('/api/auth/me',sessionCookie(parallel))).body.beta_participant,{id:first,account_trial:true});
      for(const target of ['/api/admin/beta/campaigns','/api/chatbot/documents','/api/auth/sessions','/api/student/prediction']) {
       assert.equal((await get(target,trialCookie)).status,403,target);
      }
@@ -147,7 +166,9 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
      try {
       const me=await get('/api/beta/me',trialCookie);
       assert.equal(me.body.client.tools.general_chat.new_work_enabled,true);
-      assert.equal(me.body.client.allowances[0].remaining,15);
+      const remaining=client=>client.allowances.find(allowance=>allowance.feature==='general_message').remaining;
+      assert.equal(remaining(me.body.client),allowancePolicy.general_message.units);
+      assert.ok(Object.entries(me.body.client.tools).every(([tool,value])=>tool==='general_chat'||value.new_work_enabled===false));
       const key=randomUUID();
       const chat=(id=key,mode='general')=>request(app).post('/api/chatbot/chat').set('Cookie',trialCookie)
        .set('X-Requested-With','test').set('Idempotency-Key',id).send({question:'Explain a router',mode,session_id:'private-beta'});
@@ -156,12 +177,20 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
       assert.equal((await chat()).body.answer,'Synthetic answer');
       assert.ok((await get('/api/chatbot/history/private-beta',trialCookie)).body.messages.some(message=>message.content==='Synthetic answer'));
       assert.equal(sends,1);
-      assert.equal((await get('/api/beta/me',trialCookie)).body.client.allowances[0].remaining,14);
+      assert.equal(remaining((await get('/api/beta/me',trialCookie)).body.client),allowancePolicy.general_message.units-1);
+      await db.query("UPDATE beta_allowances SET committed_units=base_units WHERE participant_id=$1 AND feature='general_message'",[first]);
+      assert.equal((await chat(randomUUID())).body.code,'beta_quota_exhausted');
+      assert.equal(sends,1);
+      await db.query("UPDATE beta_allowances SET committed_units=1 WHERE participant_id=$1 AND feature='general_message'",[first]);
       await db.query('UPDATE beta_spend_fund SET paused=true');
       assert.equal((await get('/api/beta/me',trialCookie)).body.client.tools.general_chat.new_work_enabled,false);
       assert.notEqual((await chat(randomUUID())).status,200);
       assert.equal(sends,1);
       await db.query('UPDATE beta_spend_fund SET paused=false');
+      await db.query("UPDATE beta_participants SET activated_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE id=$1",[first]);
+      assert.equal((await get('/api/beta/me',trialCookie)).body.client.expired,true);
+      assert.equal((await chat(randomUUID())).body.code,'beta_trial_expired');
+      assert.equal(sends,1);
       delete process.env.PRIVATE_BETA_ACCOUNT_TRIAL_ENABLED;
       assert.equal((await get('/api/auth/me',trialCookie)).status,401);
       process.env.PRIVATE_BETA_ACCOUNT_TRIAL_ENABLED='true';

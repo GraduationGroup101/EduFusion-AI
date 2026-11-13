@@ -123,7 +123,6 @@ adminRouter.get('/campaigns', wrap(async (_req, res) => {
     activation_configured: activation.legacyConfigured(),
     mail_enabled: process.env.PRIVATE_BETA_MAIL_ENABLED === 'true',
     account_onboarding_configured: earlyAccess.configured(),
-    ...(earlyAccessTrial.configured() ? { account_trial_campaign: earlyAccessTrial.campaignId() } : {}),
   });
 }));
 adminRouter.post('/campaigns', wrap(async (req, res) => {
@@ -162,9 +161,6 @@ for (const action of ['approve', 'reject', 'resend']) {
 }
 adminRouter.post('/applications/:id/authorize-account', ajax, wrap(async (req, res) => {
   res.status(201).json(await earlyAccess.authorize(req.user.id, id(req.params.id), req.body?.reason, req.body?.previous_expiry));
-}));
-adminRouter.post('/applications/:id/enroll-account-trial', ajax, wrap(async (req, res) => {
-  res.json({ participant_id: await earlyAccessTrial.enroll(req.user.id, id(req.params.id), req.body?.reason) });
 }));
 adminRouter.post('/invitations/:id/send', wrap(async (req, res) => {
   await invitations.deliver(req.user.id, id(req.params.id));

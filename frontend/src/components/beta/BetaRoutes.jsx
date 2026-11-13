@@ -28,7 +28,7 @@ export function BetaAccountView() {
         ? <Link className="button-primary" to="/dashboard/chatbot">{t('ea.openChat')}</Link>
         : <p role="status">{t('ea.trialUnavailable')}</p>}
     </section> : <FeedbackEntry />}
-    <BetaAllowances /><BetaOperations />
+    <BetaAllowances restrictedTrial={trial} /><BetaOperations />
     {!trial && <p className="text-sm">{t('bc.activationHeld')}</p>}
     <p className="text-sm">{t('bc.guarantee')}</p>
   </BetaFrame>;

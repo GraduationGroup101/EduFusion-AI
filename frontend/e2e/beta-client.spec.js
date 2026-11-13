@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {clientEn,clientAr} from '../src/i18n/betaClient.js';
+import {earlyAccessEn,earlyAccessAr} from '../src/i18n/earlyAccess.js';
 const tools={question_generator:'document_generation',general_chat:'general_message',document_chat:'document_message',document_ingest:'document_ingest',lecture_source:'lecture_source',visual_source:'visual_source',lecture_chat:'lecture_message',lecture_quiz:'lecture_quiz',study_prepare:'lecture_source',study_chat:'lecture_message',study_quiz:'lecture_quiz',oral_session:'oral_session'};
 const units={document_generation:2,general_message:15,document_message:6,document_ingest:1,lecture_source:1,visual_source:1,lecture_message:6,lecture_quiz:1,oral_session:1};
 const operation={id:'77777777-7777-4777-8777-777777777777',feature:'general_message',kind:'general_message',status:'pending',created_at:'2026-11-09T10:00:00Z'};
@@ -10,7 +11,6 @@ async function mock(context,{lang='en',blocked=false,source=false,admin=false,ac
   tools:Object.fromEntries(Object.entries(tools).map(([name,feature])=>[name,{feature,new_work_enabled:!blocked}])),
   lecture_source:source?{operation_id:'88888888-8888-4888-8888-888888888888',job_id:'beta-88888888-8888-4888-8888-888888888888',status:'committed'}:null,study:source?{id:'99999999-9999-4999-8999-999999999999'}:null,oral:null}};
  if(accountTrial){
-  state.client.allowances=state.client.allowances.filter(a=>a.feature==='general_message');
   for(const [tool,setting] of Object.entries(state.client.tools)) if(tool!=='general_chat') setting.new_work_enabled=false;
  }
  await context.addInitScript(lang=>localStorage.setItem('edufusion:lang',lang),lang);
@@ -50,8 +50,9 @@ test('refresh and concurrent tabs recover the same intent without a second POST'
  const saved=await page.evaluate(async()=>{const {journal}=await import('/src/services/betaClient.js');return journal.list();});expect(JSON.stringify(saved)).not.toContain('question');expect(JSON.stringify(saved)).not.toContain('Saved owned answer');
 });
 
-for(const lang of ['en','ar']) test('restricted account trial shows only general Chatbot and its quota in '+lang,async({context,page})=>{
+for(const lang of ['en','ar']) test('restricted account trial keeps all allowances and opens general Chatbot in '+lang,async({context,page})=>{
  const dict=lang==='ar'?clientAr:clientEn;
+ const earlyAccess=lang==='ar'?earlyAccessAr:earlyAccessEn;
  const state=await mock(context,{lang,accountTrial:true});
  await page.setViewportSize({width:360,height:850});
  await page.goto('/dashboard/lecturescribe');
@@ -59,7 +60,8 @@ for(const lang of ['en','ar']) test('restricted account trial shows only general
  const workspace=page.locator('.beta-workspace');
  await expect(workspace).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
  await expect(workspace.getByRole('heading',{name:dict['bc.feature.general_message']})).toBeVisible();
- await expect(workspace.getByRole('heading',{name:dict['bc.feature.document_generation']})).toHaveCount(0);
+ await expect(workspace.getByRole('heading',{name:dict['bc.feature.document_generation']})).toBeVisible();
+ await expect(workspace.getByText(earlyAccess['ea.allowanceUnavailable'],{exact:true})).toHaveCount(Object.keys(units).length-1);
  await page.goto('/dashboard/chatbot');
  await expect(page.getByLabel(dict['bc.question'],{exact:true})).toBeVisible();
  await expect(page.getByRole('combobox')).toHaveCount(0);

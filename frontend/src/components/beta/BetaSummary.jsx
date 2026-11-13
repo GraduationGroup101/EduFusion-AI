@@ -25,11 +25,13 @@ export function BetaStatus() {
     <button type="button" className="button-outline" onClick={beta.refresh}>{t('bc.refresh')}</button>
   </aside>;
 }
-export function BetaAllowances() {
+export function BetaAllowances({restrictedTrial=false}) {
   const beta=useBeta(),t=useT(),{lang}=useLanguage();
   return <section className="space-y-3"><h2 className="text-xl font-semibold">{t('bc.allowances')}</h2><p>{t('bc.shared')}</p>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{(beta?.data?.allowances||[]).map(a=><article className="rounded-xl border border-border bg-surface p-4" key={a.feature}>
-      <h3 className="font-semibold">{t('bc.feature.'+a.feature)}</h3><dl className="grid grid-cols-2 gap-2 mt-3">
+      <h3 className="font-semibold">{t('bc.feature.'+a.feature)}</h3>
+      {restrictedTrial && a.feature!=='general_message' && <p className="text-sm text-muted">{t('ea.allowanceUnavailable')}</p>}
+      <dl className="grid grid-cols-2 gap-2 mt-3">
         {[['bc.total',a.base_units+a.extra_units],['bc.used',a.committed_units],['bc.held',a.reserved_units],['bc.left',a.remaining]].map(([label,value])=><div key={label}><dt className="text-sm text-muted">{t(label)}</dt><dd>{Number.isInteger(value)?value.toLocaleString(lang):'—'}</dd></div>)}
       </dl></article>)}</div></section>;
 }
