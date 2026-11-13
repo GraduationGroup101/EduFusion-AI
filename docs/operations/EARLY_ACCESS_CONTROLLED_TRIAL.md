@@ -4,6 +4,16 @@ PR #90 stores a verified Google identity and leaves its learner owner inactive f
 
 The enrolled applicant signs in again. A new, explicitly marked Google session can open the normal dashboard shell, the trial summary, general Chatbot, owned operation receipts and sign-out. The old account-only cookie cannot become a trial session. A previous Backend image also cannot accept the new session because the owner remains inactive. The application and campaign are checked on enrollment, and the identity, application and participant binding is checked on session resolution. Ordinary student, learner, Admin and Google/PIN registration paths keep their current behavior. The configured campaign must keep its legacy paid invitation activation and invitation requirement closed, so the pilot does not change public Google signup.
 
+| Journey step | Classification | Current boundary |
+| --- | --- | --- |
+| Application | READY | Staging intake and the existing queue are open. |
+| Admin approval | CONFIG ONLY | Open approvals for the existing campaign with the normal audited Admin action after authorization. |
+| Google account activation | READY | Reuse PR #90's verified-email setup and existing account. The Staging switch is already on. |
+| Trial enrollment and dashboard | SMALL FIX | This PR connects the same account to the existing participant, allowance, and dashboard using a restricted session and signed admission. |
+| Quota reservation and result retrieval | READY | Reuse the existing SQL reservation, idempotency key, producer permit, receipt and recovery paths. The new connection is verified with synthetic transport. |
+| Real provider execution | EXTERNAL BLOCKER | Verify the exact account, billing limits, pricing, producer, Witness, and guarded opening procedure before authorizing a paid call. |
+| Feedback | EXTERNAL BLOCKER | The existing in-app survey is disabled and its consent SQL accepts active ordinary learners only. The pilot keeps the survey closed pending a separate consent and session-scope review. Collect approved operational feedback through the existing authorized review process without changing survey permissions. |
+
 | Tool | Code readiness | Evidence required before live work |
 | --- | --- | --- |
 | Academic Chatbot | General chat has a controlled trial path. One existing operation key and allowance per message, one signed witness reservation and one producer-consumed permit. Documents, embeddings and shared academic data are excluded. | Independently administered Witness, reviewed producer revision, bounded account and credential, verified tariff and credit controls, fresh matching pricing profile and signed account-trial policy. |
