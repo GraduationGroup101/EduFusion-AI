@@ -4,16 +4,20 @@ import {clientEn,clientAr} from '../src/i18n/betaClient.js';
 const tools={question_generator:'document_generation',general_chat:'general_message',document_chat:'document_message',document_ingest:'document_ingest',lecture_source:'lecture_source',visual_source:'visual_source',lecture_chat:'lecture_message',lecture_quiz:'lecture_quiz',study_prepare:'lecture_source',study_chat:'lecture_message',study_quiz:'lecture_quiz',oral_session:'oral_session'};
 const units={document_generation:2,general_message:15,document_message:6,document_ingest:1,lecture_source:1,visual_source:1,lecture_message:6,lecture_quiz:1,oral_session:1};
 const operation={id:'77777777-7777-4777-8777-777777777777',feature:'general_message',kind:'general_message',status:'pending',created_at:'2026-11-09T10:00:00Z'};
-async function mock(context,{lang='en',blocked=false,source=false,admin=false}={}){
+async function mock(context,{lang='en',blocked=false,source=false,admin=false,accountTrial=false}={}){
  const state={posts:[],requests:[],record:null,identity:{id:7,participant:'participant-7'},client:{ui_enabled:true,server_now:new Date().toISOString(),expires_at:new Date(Date.now()+86400000).toISOString(),revoked:false,expired:false,financial_state:blocked?'budget_exhausted':'checks_required',admission_state:blocked?'budget_exhausted':'checks_required',activation_held:true,launch_ready:false,
   allowances:Object.entries(units).map(([feature,base_units])=>({feature,base_units,extra_units:0,reserved_units:0,committed_units:0,remaining:base_units})),
   tools:Object.fromEntries(Object.entries(tools).map(([name,feature])=>[name,{feature,new_work_enabled:!blocked}])),
   lecture_source:source?{operation_id:'88888888-8888-4888-8888-888888888888',job_id:'beta-88888888-8888-4888-8888-888888888888',status:'committed'}:null,study:source?{id:'99999999-9999-4999-8999-999999999999'}:null,oral:null}};
+ if(accountTrial){
+  state.client.allowances=state.client.allowances.filter(a=>a.feature==='general_message');
+  for(const [tool,setting] of Object.entries(state.client.tools)) if(tool!=='general_chat') setting.new_work_enabled=false;
+ }
  await context.addInitScript(lang=>localStorage.setItem('edufusion:lang',lang),lang);
  await context.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());if(url.origin!=='http://127.0.0.1:4177')return route.abort();if(!url.pathname.startsWith('/api/'))return route.continue();
   const path=url.pathname.slice(4);state.requests.push(path);let body={};let status=200;
-  if(path==='/auth/me')body={user:{id:state.identity.id,role:admin?'admin':'learner',display_name:'Synthetic learner',is_active:true},...(!admin?{beta_participant:{id:state.identity.participant}}:{})};
+  if(path==='/auth/me')body={user:{id:state.identity.id,role:admin?'admin':'learner',display_name:'Synthetic learner',is_active:true},...(!admin?{beta_participant:{id:state.identity.participant,account_trial:accountTrial}}:{})};
   else if(path==='/beta/me')body={participant:{id:state.identity.participant},client:state.client};
   else if(path==='/beta/client/operations')body={operations:state.record&&state.recordOwner===state.identity.participant?[state.record]:[],preparation:[],next_cursor:null};
   else if(path.startsWith('/beta/client/requests/')){const owned=state.record&&state.recordOwner===req.headers()['x-beta-participant'];body=owned?{operation:state.record}:{code:'beta_operation_not_found'};status=owned?200:404;}
@@ -44,6 +48,27 @@ test('refresh and concurrent tabs recover the same intent without a second POST'
  await page.reload();await expect(page.locator('.beta-workspace')).toBeVisible();await page.getByRole('button',{name:clientEn['bc.recover'],exact:true}).first().click();expect(state.posts).toHaveLength(1);
  state.record.status='completed';await page.getByRole('button',{name:clientEn['bc.refresh'],exact:true}).first().click();await page.getByRole('button',{name:'Open saved result',exact:true}).click();await expect(page.getByText('Saved owned answer').last()).toBeVisible();expect(state.posts).toHaveLength(1);
  const saved=await page.evaluate(async()=>{const {journal}=await import('/src/services/betaClient.js');return journal.list();});expect(JSON.stringify(saved)).not.toContain('question');expect(JSON.stringify(saved)).not.toContain('Saved owned answer');
+});
+
+for(const lang of ['en','ar']) test('restricted account trial shows only general Chatbot and its quota in '+lang,async({context,page})=>{
+ const dict=lang==='ar'?clientAr:clientEn;
+ const state=await mock(context,{lang,accountTrial:true});
+ await page.setViewportSize({width:360,height:850});
+ await page.goto('/dashboard/lecturescribe');
+ await expect(page).toHaveURL(/\/dashboard\/beta$/);
+ const workspace=page.locator('.beta-workspace');
+ await expect(workspace).toHaveAttribute('dir',lang==='ar'?'rtl':'ltr');
+ await expect(workspace.getByRole('heading',{name:dict['bc.feature.general_message']})).toBeVisible();
+ await expect(workspace.getByRole('heading',{name:dict['bc.feature.document_generation']})).toHaveCount(0);
+ await page.goto('/dashboard/chatbot');
+ await expect(page.getByLabel(dict['bc.question'],{exact:true})).toBeVisible();
+ await expect(page.getByRole('combobox')).toHaveCount(0);
+ await expect(page.getByLabel(dict['bc.file'],{exact:true})).toHaveCount(0);
+ await page.getByLabel(dict['bc.question'],{exact:true}).fill('Explain routers');
+ await page.getByRole('button',{name:dict['bc.send'],exact:true}).click();
+ await expect.poll(()=>state.posts.length).toBe(1);
+ expect(JSON.parse(state.posts[0].body).mode).toBe('general');
+ expect(state.requests).not.toContain('/chatbot/documents');
 });
 
 const gate=()=>{let release;const promise=new Promise(resolve=>{release=resolve;});return {promise,release};};

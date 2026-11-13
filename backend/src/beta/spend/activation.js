@@ -12,11 +12,15 @@ function configured() {
 }
 // Called while holding the campaign lock; the fund lock serializes admission
 // against budget changes and other campaign activations. Never caches approval.
-async function assertActivation(client,campaignId) {
+async function assertActivation(client,campaignId,{accountTrial=null}={}) {
   if(!configured()||!client||!campaignId)fail();
   const campaign=(await client.query('SELECT * FROM beta_campaigns WHERE id=$1 FOR UPDATE',[campaignId])).rows[0];
+  const trial=require('../earlyAccessTrial');
+  const campaignOpen=accountTrial
+    ? trial.configured() && trial.campaignId()===campaignId && campaign?.approvals_open && !campaign.activation_open && !campaign.invite_required
+    : campaign?.activation_open && campaign.invite_required;
   const fund=(await client.query('SELECT beta_pilot_activation_snapshot() AS data')).rows[0].data;
-  if(!campaign?.activation_open||!campaign.invite_required||campaign.capacity!==5||!campaign.work_enabled
+  if(!campaignOpen||campaign.capacity!==5||!campaign.work_enabled
     ||!fund||fund.paused||fund.epoch!==process.env.BETA_SPEND_EPOCH||fund.cohort_limit!==5
     ||Number(fund.ceiling)>profile.campaignCeiling||Number(fund.participant_ceiling)>profile.participantCeiling)fail();
   const count=(await client.query('SELECT count(*)::int AS n FROM beta_participants WHERE application_id IS NOT NULL')).rows[0].n;
@@ -25,12 +29,14 @@ async function assertActivation(client,campaignId) {
   const input={v:1,command:'activation',nonce:randomUUID(),epoch:fund.epoch,campaign_id:campaignId,
     sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,profile_id:pricing.id,
     manifest:pricing.manifest,approval_evidence_digest:fingerprint(pricing.evidence),
-    pilot_ceiling:Number(fund.ceiling),participant_ceiling:Number(fund.participant_ceiling),cohort_limit:5};
+    pilot_ceiling:Number(fund.ceiling),participant_ceiling:Number(fund.participant_ceiling),cohort_limit:5,
+    ...(accountTrial?{admission:'account_trial',enrollment_digest:fingerprint(accountTrial)}:{})};
   const claim=await witness.request(input);
   if(claim.v!==1||claim.command!=='activation'||claim.request_digest!==fingerprint(input)
     ||claim.nonce!==input.nonce||claim.epoch!==input.epoch||claim.sequence!==input.sequence
     ||claim.head!==input.previous_head||claim.campaign_id!==campaignId||claim.profile_id!==pricing.id
     ||claim.external_controls_verified!==true||claim.activation_authorized!==true
+    ||(accountTrial && claim.admission!=='account_trial')
     ||!Number.isFinite(Date.parse(claim.expires_at))||Date.parse(claim.expires_at)<=Date.now()
     ||Date.parse(claim.expires_at)>Date.now()+30000)fail();
   return claim;

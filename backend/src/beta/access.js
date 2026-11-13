@@ -30,6 +30,12 @@ function studyEnabled() {
 // including WebSockets, retains the launch barrier during incremental review.
 async function assertBetaLaunchReady(user, req) {
   const participant = await findParticipant(user);
+  if (user?.early_access_trial) {
+    if (participant && require('./earlyAccessTrial').configured() && req?.method === 'POST'
+      && /^\/api\/chatbot\/chat\/?(?:\?.*)?$/.test(req.originalUrl)
+      && (req.body?.mode ?? 'general') === 'general') return participant;
+    throw Object.assign(new Error('Beta AI access is awaiting launch'), { statusCode: 403, code: 'beta_launch_pending' });
+  }
   if (participant) {
     if(require('./spend/pilot').enabled() && (isAIWrite(req) || req?.method==='WS')
       && !(req.method==='POST' && /^\/api\/chatbot\/chat\/?(?:\?.*)?$/.test(req.originalUrl)

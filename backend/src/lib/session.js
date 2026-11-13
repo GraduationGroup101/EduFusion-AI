@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const { query, readQuery } = require('../db');
 const { getStudentUserById, getUserById } = require('../db/queries');
+const earlyAccessTrial = require('../beta/earlyAccessTrial');
 
 const HOUR = 60 * 60 * 1000;
 // "Remember me" sessions survive a browser restart and slide for a week of
@@ -64,15 +65,19 @@ const ownerOf = (user) => (user.role === 'student'
 // request already carried is revoked first, so a token planted before sign-in
 // (session fixation) never becomes authenticated.
 const createSession = async (req, res, user, { persistent = false, authMethod = 'password', expiresAt = null, client = { query }, scope } = {}) => {
-  if (Boolean(user.early_access_only) !== (scope === 'early_access')) throw new Error('Session scope does not match account');
+  const trial = scope === 'early_access_trial';
+  if (Boolean(user.early_access_only) !== (scope === 'early_access' || trial)
+    || (trial && (authMethod !== 'google' || user.is_active || !earlyAccessTrial.enabled()))) {
+    throw new Error('Session scope does not match account');
+  }
   const previous = readSessionToken(req, scope);
   if (previous) await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hashToken(previous)]);
   const token = crypto.randomBytes(32).toString('base64url');
   const owner = ownerOf(user);
   const idleMs = persistent ? PERSISTENT_IDLE_MS : BROWSER_IDLE_MS;
   const result = await client.query(
-    `INSERT INTO auth_sessions (token_hash, ${owner.column}, persistent, auth_method, user_agent, idle_expires_at, absolute_expires_at)
-     VALUES ($1, $2, $3, $4, $5, LEAST(NOW() + ($6 * INTERVAL '1 millisecond'), $8::timestamptz), LEAST(NOW() + ($7 * INTERVAL '1 millisecond'), $8::timestamptz))
+    `INSERT INTO auth_sessions (token_hash, ${owner.column}, persistent, auth_method, user_agent, idle_expires_at, absolute_expires_at${trial ? ', early_access_trial' : ''})
+     VALUES ($1, $2, $3, $4, $5, LEAST(NOW() + ($6 * INTERVAL '1 millisecond'), $8::timestamptz), LEAST(NOW() + ($7 * INTERVAL '1 millisecond'), $8::timestamptz)${trial ? ', TRUE' : ''})
      RETURNING id, idle_expires_at`,
     [hashToken(token), owner.value, persistent, authMethod, String(req.get('user-agent') || '').slice(0, 300) || null, idleMs, ABSOLUTE_MS, expiresAt]
   );
@@ -89,16 +94,22 @@ const resolveSession = async (req, res, { touch = true, scope } = {}) => {
   if (!token) return null;
   const tokenHash = hashToken(token);
   const result = await readQuery(
-    `SELECT id, student_id, app_user_id, persistent, auth_method, created_at, last_seen_at, NOW() AS server_now
+    `SELECT id, student_id, app_user_id, persistent, auth_method, created_at, last_seen_at, NOW() AS server_now, early_access_trial
        FROM auth_sessions
       WHERE token_hash = $1 AND revoked_at IS NULL AND idle_expires_at > NOW() AND absolute_expires_at > NOW()`,
     [tokenHash]
   );
   const row = result.rows[0];
   if (!row) return null;
-  const user = await loadOwner(row);
-  if (scope === 'early_access' ? !user?.early_access_only || user.is_active || row.auth_method !== 'google'
-    : !user?.is_active || user.early_access_only) return null;
+  let user = await loadOwner(row);
+  if (scope === 'early_access') {
+    if (!user?.early_access_only || user.is_active || row.auth_method !== 'google' || row.early_access_trial) return null;
+  } else if (row.early_access_trial) {
+    if (!user?.early_access_only || user.is_active || user.role !== 'learner' || row.auth_method !== 'google') return null;
+    const participant = await earlyAccessTrial.participantFor(user.id);
+    if (!participant) return null;
+    user = { ...user, early_access_trial: true, trialParticipant: participant };
+  } else if (!user?.is_active || user.early_access_only) return null;
   if (touch && new Date(row.server_now) - new Date(row.last_seen_at) >= TOUCH_INTERVAL_MS) {
     const idleMs = row.persistent ? PERSISTENT_IDLE_MS : BROWSER_IDLE_MS;
     const touched = await query(

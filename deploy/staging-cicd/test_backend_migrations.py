@@ -24,6 +24,7 @@ class BackendMigrationTests(unittest.TestCase):
             '025_beta_chatbot_receipts.sql', '026_beta_video_options.sql', '027_beta_lecture_tool_source.sql',
             '028_beta_study_outbox.sql', '029_beta_oral_exam.sql', '030_beta_operator_reconciliation.sql', '031_beta_campaign_spend.sql', '032_beta_participant_feedback.sql', '033_beta_feedback_admin.sql', '034_beta_feedback_processing_consent.sql', '035_beta_pilot_activation.sql',
             '036_early_access_account_onboarding.sql',
+            '037_early_access_trial_sessions.sql',
         }
         self.assertEqual(set(files), set(migrations.APPROVED) | pending_review)
         reviewed = {name: files[name] for name in migrations.APPROVED}

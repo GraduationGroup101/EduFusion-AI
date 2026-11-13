@@ -15,6 +15,7 @@ const assertDatabaseReady = async () => {
   // Check the live student schema too: a ledger alone cannot detect drift.
   await readQuery('SELECT id_student, student_name, pin_hash, pin_format, is_active, created_at FROM students LIMIT 0');
   await readQuery('SELECT id, token_hash, student_id, app_user_id, idle_expires_at, absolute_expires_at, revoked_at FROM auth_sessions LIMIT 0');
+  await readQuery('SELECT early_access_trial FROM auth_sessions LIMIT 0');
   await readQuery('SELECT id, provider, provider_subject, student_id, app_user_id FROM auth_identities LIMIT 0');
   await readQuery('SELECT id_hash, email, code_hash, attempts, expires_at, verified_at, consumed_at FROM email_verifications LIMIT 0');
   await readQuery('SELECT key, hits, reset_at FROM auth_rate_limits LIMIT 0');

@@ -20,6 +20,7 @@ const {
 const router = express.Router();
 const betaInvitations = require('../beta/invitations');
 const earlyAccess = require('../beta/earlyAccess');
+const earlyAccessTrial = require('../beta/earlyAccessTrial');
 
 const MINUTE = 60 * 1000;
 // Time to choose a Google account, then to fill in the learner profile.
@@ -131,6 +132,10 @@ const finishSignIn = async (req, res, identity, profile, flow) => {
   const owner = await loadOwner(identity);
   if (owner?.early_access_only && flow.intent === 'login') {
     await earlyAccess.ownerForLogin(owner, profile.email);
+    if (await earlyAccessTrial.participantFor(owner.id)) {
+      await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access_trial' });
+      return res.redirect(303, '/dashboard/beta');
+    }
     await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access' });
     return res.redirect(303, '/beta/account');
   }

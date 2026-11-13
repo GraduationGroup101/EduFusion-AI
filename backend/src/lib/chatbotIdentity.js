@@ -21,7 +21,8 @@ function configuration() {
 }
 function claims(user) {
   // Called only after authenticate has reloaded the active canonical account.
-  if (!user?.is_active || (user.id_student == null && user.id == null)) throw new Error('Active canonical identity required');
+  const trialOwner = user?.early_access_trial && user.early_access_only && user.role === 'learner' && user.trialParticipant;
+  if ((!user?.is_active && !trialOwner) || (user.id_student == null && user.id == null)) throw new Error('Active canonical identity required');
   const subject = crypto.createHash('sha256').update(ownerKey(user)).digest('hex');
   return { sub: subject, workspace: `personal:${subject}` };
 }
@@ -71,8 +72,14 @@ async function request(req, path, options = {}, shared = false) {
   const { betaAccounting = false, binary = false, ...fetchOptions } = options;
   let targetStarted = false;
   try {
+    if (req.user?.early_access_trial) {
+      const paidChat = path === '/api/chat/gateway' && betaAccounting && req.betaFinancialPermit && fetchOptions.method === 'POST';
+      const history = /^\/api\/conversations\/[a-f0-9]{64}$/.test(path) && (fetchOptions.method ?? 'GET') === 'GET';
+      if (shared || (!paidChat && !history)) throw failure('permission_denied');
+    }
     const config = configured();
-    const participant=require('../beta/spend/pilot').enabled() ? (req.betaParticipant || await require('../beta/store').findParticipant(req.user)) : null;
+    const participant=require('../beta/spend/pilot').enabled() || req.user?.early_access_trial
+      ? (req.betaParticipant || await require('../beta/store').findParticipant(req.user)) : null;
     const beta=participant ? { beta_participant:participant.id,
       ...(req.betaFinancialPermit ? {beta_financial:req.betaFinancialPermit}: {}) } : null;
     const token = shared ? signShared(req.user, config) : sign(req.user, false, config, beta);

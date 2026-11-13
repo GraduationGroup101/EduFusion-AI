@@ -69,7 +69,8 @@ export const AuthProvider = ({ children }) => {
       // outage during exchange leaves it available for a bounded retry.
       try { localStorage.removeItem('token'); localStorage.removeItem('user'); } catch { /* Optional legacy cleanup. */ }
       const { data } = response;
-      adopt(data.beta_participant ? {...data.user,beta_participant_id:data.beta_participant.id} : data.user);
+      adopt(data.beta_participant ? {...data.user,beta_participant_id:data.beta_participant.id,
+        ...(data.beta_participant.account_trial ? {early_access_trial:true} : {})} : data.user);
       } catch (err) {
         if (!current()) return;
         if (err.response?.status === 401) forget();

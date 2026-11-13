@@ -10,6 +10,7 @@ export const betaService = {
   review: (id, action, reason) => api.post('/admin/beta/applications/' + id + '/' + action, { reason }),
   authorizeAccount: (id, reason, previousExpiry) => api.post('/admin/beta/applications/' + id + '/authorize-account',
     { reason, previous_expiry: previousExpiry }),
+  enrollAccountTrial: (id, reason) => api.post('/admin/beta/applications/' + id + '/enroll-account-trial', { reason }),
   earlyAccessAccount: () => api.get('/beta/onboarding/account', { skipAuthRedirect: true }),
   earlyAccessLogout: () => api.post('/beta/onboarding/logout', {}, { skipAuthRedirect: true }),
   send: (id) => api.post('/admin/beta/invitations/' + id + '/send'),

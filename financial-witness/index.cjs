@@ -70,8 +70,10 @@ class Witness {
   grant(input) {
     const p=this.policy;
     must(!this.poisoned && Date.parse(p.expires_at)>Date.now(),'policy_expired_or_io_hold');
+    if(p.activation?.admission==='account_trial') must(this.accountTrialApproved(),'activation_approval_required');
     must(input.v===1 && input.epoch===p.epoch && input.sequence===this.sequence && input.previous_head===this.head,'restore_or_sequence_hold');
     if(input.command==='activation')return this.activation(input);
+    must(p.activation?.admission==='account_trial'?input.admission==='account_trial':input.admission===undefined,'activation_admission');
     must(input.profile_id===p.profile_id && integer(input.amount),'profile_binding');
     if(input.command==='reserve') {
       must(input.boundary===p.boundary && input.manifest===p.manifest && input.approval_evidence_digest===p.approval_evidence_digest
@@ -107,15 +109,25 @@ class Witness {
     const c=envelope?.claim,saved=this.calls.get(c?.call_id);
     must(!this.poisoned && saved && digest(c)===digest(saved.claim) && !this.consumed.has(c.call_id)
       && Date.parse(c.expires_at)>Date.now() && Date.parse(this.policy.expires_at)>Date.now()
+      && (saved.input.admission==='account_trial'
+        ? this.policy.activation?.admission==='account_trial'&&this.accountTrialApproved()
+        : this.policy.activation?.admission!=='account_trial')
       && verify(null,Buffer.from(digest(c)),createPublicKey(this.signingKey),Buffer.from(envelope.signature,'base64url')),'permit_unavailable');
     this.append({kind:'consume',call:c.call_id});return {consumed:true,call_id:c.call_id};
   }
+  accountTrialApproved() {
+    const p=this.policy,a=p.activation;
+    return a?.authorized===true && Date.parse(a.expires_at)>Date.now() && Date.parse(a.expires_at)<=Date.parse(p.expires_at)
+      && /^[a-f0-9]{64}$/.test(a.external_evidence_sha256||'') && /^[a-f0-9]{64}$/.test(a.operator_acceptance_sha256||'')
+      && a.external_maximum_micro_usd>=p.ceiling && a.external_maximum_micro_usd<=50000000;
+  }
   activation(input) {
     const p=this.policy,a=p.activation;
-    must(a?.authorized===true && Date.parse(a.expires_at)>Date.now() && Date.parse(a.expires_at)<=Date.parse(p.expires_at)
-      && /^[a-f0-9]{64}$/.test(a.external_evidence_sha256||'') && /^[a-f0-9]{64}$/.test(a.operator_acceptance_sha256||'')
-      && a.external_maximum_micro_usd>0 && a.external_maximum_micro_usd<=50000000
-      && a.external_maximum_micro_usd>=p.ceiling,'activation_approval_required');
+    must(this.accountTrialApproved(),'activation_approval_required');
+    const accountTrial=input.admission==='account_trial';
+    must(accountTrial
+      ? a.admission==='account_trial' && /^[a-f0-9]{64}$/.test(input.enrollment_digest||'')
+      : input.admission===undefined && a.admission===undefined && input.enrollment_digest===undefined,'activation_admission');
     must(/^[a-f0-9-]{36}$/.test(input.nonce||'') && !this.activationNonces.has(input.nonce)
       && input.campaign_id===p.campaign_id && input.profile_id===p.profile_id && input.manifest===p.manifest
       && input.approval_evidence_digest===p.approval_evidence_digest && input.cohort_limit===5
@@ -123,7 +135,7 @@ class Witness {
       && integer(input.participant_ceiling) && input.participant_ceiling>0 && input.participant_ceiling<=Math.min(p.participant_ceiling,320000),'activation_binding');
     const claim={v:1,kid:p.kid,command:'activation',nonce:input.nonce,request_digest:digest(input),epoch:p.epoch,
       campaign_id:p.campaign_id,profile_id:p.profile_id,sequence:this.sequence,head:this.head,
-      external_controls_verified:true,activation_authorized:true,
+      external_controls_verified:true,activation_authorized:true,...(accountTrial?{admission:'account_trial'}:{}),
       expires_at:new Date(Math.min(Date.now()+15000,Date.parse(a.expires_at))).toISOString()};
     this.append({kind:'activation',nonce:input.nonce,request_digest:digest(input),claim});
     return {claim,signature:sign(null,Buffer.from(digest(claim)),this.signingKey).toString('base64url')};

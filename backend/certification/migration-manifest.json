@@ -226,6 +226,11 @@
         "path": "backend/migrations/036_early_access_account_onboarding.sql",
         "sha256": "70ed525a51e9d25aafed0075044b9a581a486d314ca2cb32e8fd5c1ef5fb750c",
         "lf_sha256": "70ed525a51e9d25aafed0075044b9a581a486d314ca2cb32e8fd5c1ef5fb750c"
+      },
+      {
+        "path": "backend/migrations/037_early_access_trial_sessions.sql",
+        "sha256": "48b4ccda6ea625bc7b7a34bc777883f323ab9e7e13395d07efe7a5effe702e7a",
+        "lf_sha256": "48b4ccda6ea625bc7b7a34bc777883f323ab9e7e13395d07efe7a5effe702e7a"
       }
     ],
     "learning": [

@@ -115,7 +115,8 @@ export function EarlyAccessAccount() {
     {state.error && <p role="status">{t(state.error)}</p>}
     {state.account && <section className="space-y-4 rounded-xl border border-border p-4">
       <h2 className="font-semibold" dir="auto">{state.account.display_name}</h2>
-      <p>{t('ea.accountOnly')}</p>
+      <p>{t(state.account.trial_enrolled ? 'ea.trialSignInAgain' : 'ea.accountOnly')}</p>
+      {state.account.trial_enrolled && <Link to="/login" className="button-primary">{t('ea.trialGoogleSignIn')}</Link>}
       {error && <p role="alert">{t(error)}</p>}
       <button type="button" className="button-outline" onClick={signOut} disabled={busy}>{t('ea.signOut')}</button>
     </section>}
@@ -142,7 +143,7 @@ const statusStyle = {
   active: 'bg-emerald-50 text-emerald-900',
 };
 
-function ApplicationReview({ application, approvalsOpen, deliveryAvailable, accountConfigured, paidConfigured, busy, mutate, showLink }) {
+function ApplicationReview({ application, approvalsOpen, deliveryAvailable, accountConfigured, trialConfigured, paidConfigured, busy, mutate, showLink }) {
   const t = useT();
   const { lang } = useLanguage();
   const [reason, setReason] = useState('');
@@ -157,6 +158,10 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, acco
   const authorize = () => mutate(async () => {
     const { data } = await betaService.authorizeAccount(id, reason.trim(), application.onboarding_expires_at);
     showLink(data);
+    setReason('');
+  });
+  const enroll = () => mutate(async () => {
+    await betaService.enrollAccountTrial(id, reason.trim());
     setReason('');
   });
   return <article className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
@@ -174,12 +179,20 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, acco
       <div><dt className="font-semibold">{t('beta.intended')}</dt><dd className="whitespace-pre-wrap break-words" dir="auto">{intended_use}</dd></div>
       <div><dt className="font-semibold">{t('ea.onboardingStatus')}</dt><dd>{t('ea.state.' + accountStatus)}</dd></div>
       <div><dt className="font-semibold">{t('ea.invitationStatus')}</dt><dd>{t('ea.invitation.' + invitationStatus)}</dd></div>
-      <div><dt className="font-semibold">{t('ea.paidStatus')}</dt><dd>{t(status === 'active' && accountStatus !== 'activated' ? 'ea.paidParticipant' : 'ea.noPaidAccess')}</dd></div>
+      <div><dt className="font-semibold">{t('ea.paidStatus')}</dt><dd>{t(application.trial_status ? 'ea.trial.'+application.trial_status : status === 'active' && accountStatus !== 'activated' ? 'ea.paidParticipant' : 'ea.noPaidAccess')}</dd></div>
       {invitation_id && <div className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-2">
         <div><dt className="font-semibold">{t('beta.delivery')}</dt><dd>{t('beta.delivery.' + delivery_status)}</dd></div>
         <div><dt className="font-semibold">{t('beta.expires')}</dt><dd><time dateTime={expires_at}>{new Date(expires_at).toLocaleString(lang)}</time></dd></div>
       </div>}
     </dl>
+    {trialConfigured && approvalsOpen && accountStatus === 'activated' && !application.trial_status && (
+      <div className="space-y-3 border-t border-border pt-4">
+        <Field label={t('beta.reason')}>
+          <input className={fieldClass} maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />
+        </Field>
+        <button type="button" className="button-outline" disabled={busy || !reason.trim()} onClick={enroll}>{t('ea.enrollTrial')}</button>
+      </div>
+    )}
     {status !== 'active' && (
       <div className="space-y-3 border-t border-border pt-4">
         <Field label={t('beta.reason')}>
@@ -354,6 +367,7 @@ export function AdminBeta() {
             : current.applications.map(application => (
               <ApplicationReview key={application.id} application={application} approvalsOpen={campaign.approvals_open}
                 deliveryAvailable={deliveryAvailable} accountConfigured={catalog.account_onboarding_configured === true}
+                trialConfigured={catalog?.account_trial_campaign === campaignId}
                 paidConfigured={activationConfigured} busy={busy} mutate={mutate} showLink={setIssued} />
             ))}
           {current?.applications && (offset > 0 || current.applications.length === 50) && <div className="flex flex-wrap gap-3">
