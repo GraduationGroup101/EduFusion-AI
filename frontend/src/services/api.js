@@ -113,8 +113,9 @@ export const authService = {
 // Google sign-in: the API records the attempt (and sets its own httpOnly flow
 // cookie), then the browser goes to Google and comes back through the API,
 // which sets the session cookie before redirecting into the app.
-export const startGoogleSignIn = async (intent, returnTo, betaToken) => {
-  const { data } = await api.post('/auth/google/start', { intent, returnTo, ...(betaToken ? { betaToken } : {}) }, { skipAuthRedirect: true });
+export const startGoogleSignIn = async (intent, returnTo, token) => {
+  const credential = !token ? {} : intent === 'early_access' ? { onboardingToken: token } : { betaToken: token };
+  const { data } = await api.post('/auth/google/start', { intent, returnTo, ...credential }, { skipAuthRedirect: true });
   window.location.assign(data.url);
 };
 

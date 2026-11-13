@@ -91,7 +91,7 @@ test('three-database restricted credential certification (disposable PostgreSQL 
         }
         await provision(d.owner,d.kind);
       }
-      assert.equal((await primary.owner.query('SELECT count(*)::int n FROM edufusion_schema_migrations')).rows[0].n,35);
+      assert.equal((await primary.owner.query('SELECT count(*)::int n FROM edufusion_schema_migrations')).rows[0].n,36);
       assert.equal((await learning.owner.query('SELECT count(*)::int n FROM study_schema_migrations')).rows[0].n,6);
       assert.equal((await provider.owner.query('SELECT count(*)::int n FROM dbcert_provider_migrations')).rows[0].n,1);
       await seedLegacy(primary.owner); beta = await seedBeta(primary.owner,true);
@@ -135,6 +135,28 @@ test('three-database restricted credential certification (disposable PostgreSQL 
         "SELECT nextval('enrollments_id_seq')"]) await denied(p,sql);
       await p.query("SELECT beta_spend_runtime_fund()");
       await p.query('INSERT INTO beta_operator_incidents(target_kind,target_id,code) VALUES($1,$2,$3)',['operation',beta.operation,'provider_failure']);
+    });
+    await t.test('runtime onboarding can create only a restricted account and cannot issue it a paid invitation', async () => {
+      const p = accounts['primary:'+runtime].pool;
+      const tx = await p.connect();
+      try {
+        await tx.query('BEGIN');
+        const { id: ownerId } = (await tx.query(`SELECT edufusion_register_early_access_learner(
+          'Synthetic account only','account-only@example.test','university') AS id`)).rows[0];
+        assert.deepEqual((await tx.query('SELECT role,is_active,early_access_only FROM app_users WHERE id=$1',[ownerId])).rows[0],
+          { role: 'learner', is_active: false, early_access_only: true });
+        const campaign = id(), application = id();
+        await tx.query("INSERT INTO beta_campaigns(id,name) VALUES($1,'Account-only rollback fixture')",[campaign]);
+        await tx.query(`INSERT INTO beta_applications(id,campaign_id,name,email,education_level,intended_use,lang)
+          VALUES($1,$2,'Synthetic account only','account-only@example.test','university','Restricted account fixture','en')`,[application,campaign]);
+        await tx.query(`UPDATE beta_applications SET status='active',decision_reserved=true,
+          onboarding_authorized_by=$2,account_user_id=$3 WHERE id=$1`,[application,beta.user,ownerId]);
+        await tx.query('SAVEPOINT paid_invitation');
+        await assert.rejects(tx.query('INSERT INTO beta_invitations(id,application_id,token_hash) VALUES($1,$2,$3)',
+          [id(),application,'c'.repeat(64)]), { code: '23514' });
+        await tx.query('ROLLBACK TO SAVEPOINT paid_invitation');
+        await denied(tx,'UPDATE app_users SET early_access_only=false,is_active=true WHERE id=$1',[ownerId]);
+      } finally { await tx.query('ROLLBACK'); tx.release(); }
     });
     await t.test('operator/spend/monitor functions work through their own capabilities and deny unauthenticated commands', async () => {
       const op = accounts['primary:edufusion_beta_operator'].pool, monitor=accounts['primary:edufusion_beta_monitor'].pool;
@@ -216,7 +238,7 @@ test('three-database restricted credential certification (disposable PostgreSQL 
         await denied(client,'SET ROLE edufusion_beta_feedback_maintenance');
       } finally { client.release(); }
     });
-    for(const through of ['021','023','027','031','032','033']) await t.test('upgrade from applied '+through+' retains archived content, counters, receipts and history',async()=>{
+    for(const through of ['021','023','027','031','032','033','035']) await t.test('upgrade from applied '+through+' retains archived content, counters, receipts and history',async()=>{
       const d=await cluster.database('primary');await replay(d,{through});await seedLegacy(d.owner);
       const names=['app_users','students','auth_sessions','edufusion_chat_history','edufusion_lecture_transcripts','edufusion_lecture_quizzes'];
       if(through>='023'){await seedBeta(d.owner,through>='032');names.push('beta_allowances','beta_usage_events','beta_operation_keys');}
@@ -227,7 +249,13 @@ test('three-database restricted credential certification (disposable PostgreSQL 
         await d.owner.query("INSERT INTO beta_feedback_admin_release(id,published_at,population,receipts,answers,expires_at) VALUES(true,now(),'[]','[]','{}',now()+interval '1 day')");
         names.push('beta_feedback_admin_audit','beta_feedback_redactions','beta_feedback_admin_release');
       }
-      const before=await fingerprint(d.owner,names);await replay(d);assert.deepEqual(await fingerprint(d.owner,names),before);
+      const before=await fingerprint(d.owner,names);await replay(d);
+      const after=await fingerprint(d.owner,names);
+      for (const account of after.app_users) {
+        assert.equal(account.early_access_only, false);
+        delete account.early_access_only;
+      }
+      assert.deepEqual(after,before);
       if(through==='033')assert.equal((await d.owner.query('SELECT aggregate_hold FROM beta_feedback_processing_holds WHERE id')).rows[0].aggregate_hold,true);
       await provision(d.owner,'primary');const a=await cluster.credential(d,runtime);await ready(a.pool,true);await ready(a.pool);await readonlyLegacy(a.pool);
     });

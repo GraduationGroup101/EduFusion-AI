@@ -19,13 +19,14 @@ const {
 
 const router = express.Router();
 const betaInvitations = require('../beta/invitations');
+const earlyAccess = require('../beta/earlyAccess');
 
 const MINUTE = 60 * 1000;
 // Time to choose a Google account, then to fill in the learner profile.
 const START_TTL_MS = 10 * MINUTE;
 const SIGNUP_TTL_MS = 30 * MINUTE;
-const INTENTS = new Set(['login', 'signup', 'link']);
-const FAILURE_PAGE = { login: '/login', signup: '/register', link: '/dashboard/account' };
+const INTENTS = new Set(['login', 'signup', 'link', 'early_access']);
+const FAILURE_PAGE = { login: '/login', signup: '/register', link: '/dashboard/account', early_access: '/beta/onboard' };
 
 const flowCookieName = () => (cookieSecure() ? '__Host-ef_oauth' : 'ef_oauth');
 const readFlowId = (req) => {
@@ -91,6 +92,7 @@ router.post('/start', requireGoogle, requireAjax, startLimiter, async (req, res)
   try {
     const intent = req.body?.intent;
     if (!INTENTS.has(intent)) return res.status(400).json({ error: 'Unknown sign-in intent', code: 'invalid_request' });
+    const onboardingHash = intent === 'early_access' ? await earlyAccess.grantByToken(req.body.onboardingToken) : null;
     const betaInvitationId = intent === 'signup' && req.body?.betaToken
       ? await betaInvitations.invitationByToken(req.body.betaToken) : null;
     if (intent === 'signup' && !betaInvitationId && await betaInvitations.invitationRequired()) {
@@ -109,17 +111,17 @@ router.post('/start', requireGoogle, requireAjax, startLimiter, async (req, res)
     const nonce = randomToken();
     const codeVerifier = randomToken();
     await query(
-      `INSERT INTO oauth_flows (id_hash, state_hash, intent, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, expires_at, beta_invitation_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW() + ($9 * INTERVAL '1 millisecond'), $10)`,
-      [sha256(flowId), sha256(state), intent, codeVerifier, nonce,
+      `INSERT INTO oauth_flows (id_hash, state_hash, intent, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, expires_at, beta_invitation_id, onboarding_hash)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW() + ($9 * INTERVAL '1 millisecond'), $10, $11)`,
+      [sha256(flowId), sha256(state), onboardingHash ? 'login' : intent, codeVerifier, nonce,
         actor?.role === 'student' ? actor.id_student : null,
         actor && actor.role !== 'student' ? actor.id : null,
-        safeReturnTo(req.body?.returnTo), START_TTL_MS, betaInvitationId]
+        onboardingHash ? null : safeReturnTo(req.body?.returnTo), START_TTL_MS, betaInvitationId, onboardingHash]
     );
     res.cookie(flowCookieName(), flowId, cookieOptions(SIGNUP_TTL_MS));
     res.json({ url: authorizationUrl({ state, nonce, codeVerifier }) });
   } catch (err) {
-    if (err.statusCode) return res.status(err.statusCode).json({ code: err.code, error: 'Beta activation is unavailable' });
+    if (err.statusCode) return res.status(err.statusCode).json({ code: err.code, error: 'Account setup could not continue' });
     logAccountError('google_start', err);
     res.status(503).json({ error: 'Google sign-in is temporarily unavailable', code: 'google_unavailable' });
   }
@@ -127,6 +129,11 @@ router.post('/start', requireGoogle, requireAjax, startLimiter, async (req, res)
 
 const finishSignIn = async (req, res, identity, profile, flow) => {
   const owner = await loadOwner(identity);
+  if (owner?.early_access_only && flow.intent === 'login') {
+    await earlyAccess.ownerForLogin(owner, profile.email);
+    await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access' });
+    return res.redirect(303, '/beta/account');
+  }
   if (!owner?.is_active) return redirectWithError(res, flow.intent, 'account_disabled');
   await createSession(req, res, owner, { authMethod: 'google' });
   await touchIdentity(identity.id, profile.email);
@@ -142,12 +149,12 @@ router.get('/callback', requireGoogle, async (req, res) => {
     const claimed = await query(
       `UPDATE oauth_flows SET stage = 'done'
         WHERE id_hash = $1 AND stage = 'started' AND expires_at > NOW()
-        RETURNING intent, state_hash, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, beta_invitation_id`,
+        RETURNING intent, state_hash, code_verifier, nonce, actor_student_id, actor_app_user_id, return_to, beta_invitation_id, onboarding_hash`,
       [sha256(flowId)]
     );
     const flow = claimed.rows[0];
     if (!flow) { clearFlowCookie(res); return redirectWithError(res, intent, 'flow_expired'); }
-    intent = flow.intent;
+    intent = flow.onboarding_hash ? 'early_access' : flow.intent;
     const state = typeof req.query.state === 'string' ? req.query.state : '';
     const stateMatches = crypto.timingSafeEqual(Buffer.from(sha256(state)), Buffer.from(flow.state_hash));
     if (!stateMatches) { clearFlowCookie(res); return redirectWithError(res, intent, 'flow_expired'); }
@@ -158,6 +165,12 @@ router.get('/callback', requireGoogle, async (req, res) => {
     }
 
     const profile = await verifyAuthorizationCode({ code: req.query.code, codeVerifier: flow.code_verifier, nonce: flow.nonce });
+    if (intent === 'early_access') {
+      const id = await earlyAccess.activate(flow.onboarding_hash, profile, sha256(flowId));
+      await createSession(req, res, await getUserById(id), { authMethod: 'google', scope: 'early_access' });
+      clearFlowCookie(res);
+      return res.redirect(303, '/beta/account');
+    }
     const identity = await findIdentity('google', profile.subject);
 
     if (intent === 'link') {
@@ -206,6 +219,9 @@ router.get('/callback', requireGoogle, async (req, res) => {
     res.redirect(303, '/auth/google/complete');
   } catch (err) {
     clearFlowCookie(res);
+    if (err.code?.startsWith('ea_') || (intent === 'early_access' && err.statusCode)) {
+      return redirectWithError(res, 'early_access', err.code);
+    }
     if (err.code?.startsWith('beta_')) return res.redirect(303, '/beta/activate?error=' + encodeURIComponent(err.code));
     if (err instanceof GoogleSignInError) {
       if (err.code === 'google_unavailable') logAccountError('google_callback', err.cause || err);

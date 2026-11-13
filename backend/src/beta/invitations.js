@@ -65,9 +65,9 @@ async function audit(client, adminId, campaignId, applicationId, action, reason)
 async function occupied(client, campaignId, exceptApplication = null) {
   const result = await client.query(
     `SELECT count(*)::int AS n FROM beta_applications a WHERE a.campaign_id=$1 AND a.id IS DISTINCT FROM $2::uuid
-     AND (a.status='active' OR (a.status='approved' AND EXISTS (
+     AND (a.status='active' OR (a.status='approved' AND (a.decision_reserved OR EXISTS (
        SELECT 1 FROM beta_invitations i WHERE i.application_id=a.id
-       AND i.revoked_at IS NULL AND i.consumed_at IS NULL AND i.expires_at>clock_timestamp())))`,
+       AND i.revoked_at IS NULL AND i.consumed_at IS NULL AND i.expires_at>clock_timestamp()))))`,
     [campaignId, exceptApplication],
   );
   return result.rows[0].n;
@@ -130,32 +130,38 @@ async function review(adminId, id, action, reason) {
     const { config, row } = await application(client, id);
     if (row.status === 'active') fail('beta_already_active');
     if (action === 'reject') {
-      await client.query("UPDATE beta_applications SET status='rejected' WHERE id=$1", [id]);
+      if (row.status === 'rejected') return null;
+      await client.query("UPDATE beta_applications SET status='rejected',decision_reserved=FALSE,onboarding_hash=NULL,onboarding_expires_at=NULL WHERE id=$1", [id]);
       await client.query('UPDATE beta_invitations SET revoked_at=clock_timestamp() WHERE application_id=$1 AND consumed_at IS NULL AND revoked_at IS NULL', [id]);
       await client.query(`UPDATE beta_invitation_mail SET status='cancelled',encrypted_token=NULL WHERE invitation_id IN
         (SELECT id FROM beta_invitations WHERE application_id=$1)`, [id]);
       await audit(client, adminId, config.id, id, action, reason);
       return null;
     }
-    if (!['approve','resend'].includes(action)) fail('beta_invalid_input', 400);
+    if (!config.approvals_open) fail('beta_approvals_closed', 403);
+    if (action === 'approve') {
+      if (row.status === 'approved' && (row.decision_reserved ||
+        (await client.query('SELECT 1 FROM beta_invitations WHERE application_id=$1 LIMIT 1', [id])).rowCount)) return null;
+      if (await occupied(client, config.id, id) >= config.capacity) fail('beta_capacity_reached');
+      await client.query("UPDATE beta_applications SET status='approved',decision_reserved=TRUE WHERE id=$1", [id]);
+      await audit(client, adminId, config.id, id, action, reason);
+      return null;
+    }
+    if (action !== 'resend') fail('beta_invalid_input', 400);
+    if (row.status !== 'approved') fail('beta_not_approved');
+    if (row.onboarding_hash || row.account_user_id) fail('ea_paid_invitation_conflict');
     const cohort = (await client.query('SELECT beta_spend_runtime_fund() AS data')).rows[0].data.cohort_limit;
     const used = (await client.query(`SELECT count(*)::int AS n FROM beta_applications a WHERE a.id<>$1 AND
-      (a.status='active' OR (a.status='approved' AND EXISTS(SELECT 1 FROM beta_invitations i WHERE i.application_id=a.id
+      ((a.status='active' AND a.account_user_id IS NULL) OR (a.status='approved' AND EXISTS(SELECT 1 FROM beta_invitations i WHERE i.application_id=a.id
       AND i.revoked_at IS NULL AND i.consumed_at IS NULL AND i.expires_at>clock_timestamp())))`, [id])).rows[0].n;
     if (used >= cohort) fail('beta_spend_checkpoint_required');
-    if (!config.approvals_open) fail('beta_approvals_closed', 403);
-    if (action === 'approve' && row.status === 'approved') {
-      return (await client.query('SELECT id FROM beta_invitations WHERE application_id=$1 AND revoked_at IS NULL AND consumed_at IS NULL', [id])).rows[0]?.id;
-    }
-    if (action === 'resend' && row.status !== 'approved') fail('beta_not_approved');
     if (await occupied(client, config.id, id) >= config.capacity) fail('beta_capacity_reached');
-    if (action === 'resend') {
-      const recent = await client.query("SELECT 1 FROM beta_invitations WHERE application_id=$1 AND issued_at>clock_timestamp()-interval '1 minute'", [id]);
-      if (recent.rowCount) fail('beta_resend_too_soon', 429);
-    }
+    const previous = (await client.query(`SELECT issued_at>clock_timestamp()-interval '1 minute' AS recent
+      FROM beta_invitations WHERE application_id=$1 ORDER BY issued_at DESC LIMIT 1`, [id])).rows[0];
+    if (previous?.recent) fail('beta_resend_too_soon', 429);
     const invitation = await invite(client, row);
     await client.query("UPDATE beta_applications SET status='approved' WHERE id=$1", [id]);
-    await audit(client, adminId, config.id, id, action, reason);
+    await audit(client, adminId, config.id, id, previous ? action : 'issue_paid_invitation', reason);
     return invitation;
   });
 }
@@ -248,4 +254,5 @@ async function deliver(adminId, invitationId) {
   }
 }
 
-module.exports = { available, apply, configure, review, invitationByToken, invitationRequired, activate, deliver };
+module.exports = { available, apply, configure, review, invitationByToken, invitationRequired, activate, deliver,
+  lockApplication: application, occupied, audit };

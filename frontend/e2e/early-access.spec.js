@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { betaAr, betaEn } from '../src/i18n/beta.js';
+import { translate } from '../src/i18n/resources.js';
 
 const campaign = {
   id: '11111111-1111-4111-8111-111111111111', name: 'Staging Early Access', capacity: 5,
@@ -12,7 +13,7 @@ const applicant = {
 };
 const screenshotDir = '../output/playwright/early-access';
 
-async function setup(context, { lang = 'en', open = true, role = null } = {}) {
+async function setup(context, { lang = 'en', open = true, role = null, accountOnboarding = false } = {}) {
   await context.addInitScript(language => localStorage.setItem('edufusion:lang', language), lang);
   const requests = [];
   const user = currentRole => ({ id: 7, role: currentRole, username: 'synthetic-user', display_name: 'Sam Reviewer' });
@@ -43,7 +44,8 @@ async function setup(context, { lang = 'en', open = true, role = null } = {}) {
         json = { accepted: true };
         break;
       case '/api/admin/beta/campaigns':
-        json = { campaigns: [campaign], activation_configured: false, mail_enabled: false };
+        json = { campaigns: [campaign], activation_configured: false, mail_enabled: false,
+          account_onboarding_configured: accountOnboarding };
         break;
       case '/api/admin/beta/applications':
         json = { applications: [
@@ -52,11 +54,54 @@ async function setup(context, { lang = 'en', open = true, role = null } = {}) {
             status: 'approved', invitation_id: 'fixture-invitation', delivery_status: 'pending',
             expires_at: new Date(Date.now() + 48 * 3600000).toISOString() },
         ] };
+        if (accountOnboarding) json.applications.push({ ...applicant, id: 'onboarding-fixture',
+          name: 'Account Only Learner', status: 'approved', account_status: 'none', can_authorize_account: true });
         break;
+      case '/api/admin/beta/applications/onboarding-fixture/authorize-account':
+        status = 201;
+        json = { token: 's'.repeat(43), expires_at: '2026-12-31T00:00:00Z' };
+        break;
+      case '/api/auth/google/start':
+        json = { url: '/beta/account' };
+        break;
+      case '/api/beta/onboarding/account':
+        json = { account: { display_name: 'Account Only Learner', access: 'account_only' } };
+        break;
+      case '/api/beta/onboarding/logout':
+        return route.fulfill({ status: 204 });
     }
     return route.fulfill({ status, json });
   });
   return requests;
+}
+
+for (const lang of ['en', 'ar']) {
+  test('account-only setup is distinct from paid delivery at 360px in ' + lang, async ({ context, page }) => {
+    const requests = await setup(context, { lang, role: 'admin', accountOnboarding: true });
+    const t = key => translate(lang, key);
+    await page.setViewportSize({ width: 360, height: 850 });
+    await page.goto('/dashboard/admin/beta');
+    const row = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Account Only Learner' }) });
+    await row.getByLabel(t('beta.reason')).fill('Authorized account-only test');
+    await row.getByRole('button', { name: t('ea.authorize') }).click();
+    const link = await page.getByLabel(t('ea.link')).inputValue();
+    expect(link).toMatch(/\/beta\/onboard#token=s{43}$/);
+    expect(requests.filter(request => request.method() === 'POST').map(request => new URL(request.url()).pathname))
+      .toEqual(['/api/admin/beta/applications/onboarding-fixture/authorize-account']);
+
+    await page.goto(link);
+    await expect(page.getByRole('heading', { name: t('ea.onboard') })).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    expect(new URL(page.url()).hash).toBe('');
+    expect(requests.some(request => new URL(request.url()).pathname === '/api/auth/google/start')).toBe(false);
+    await page.getByRole('button', { name: t('ea.continueGoogle') }).click();
+    await expect(page.getByText(t('ea.accountOnly'))).toBeVisible();
+    const start = requests.find(request => new URL(request.url()).pathname === '/api/auth/google/start');
+    expect(start.postDataJSON()).toEqual({ intent: 'early_access', onboardingToken: 's'.repeat(43) });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await page.getByRole('button', { name: t('ea.signOut') }).click();
+    await expect(page.getByRole('status')).toHaveText(t('ea.signedOut'));
+  });
 }
 
 test('keyboard switches the auth tabs and the real form submits to application intake', async ({ context, page }) => {

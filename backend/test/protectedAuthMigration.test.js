@@ -48,7 +48,8 @@ after(async () => {
 });
 
 test('migration preserves imported staff accounts and supports their BIGINT IDs', async () => {
-  assert.deepEqual((await db.query('SELECT row_to_json(t) AS row FROM (SELECT * FROM app_users) t')).rows, beforeRows);
+  assert.deepEqual((await db.query('SELECT row_to_json(t) AS row FROM (SELECT * FROM app_users) t')).rows,
+    beforeRows.map(({ row }) => ({ row: { ...row, early_access_only: false } })));
   const login = await request(app).post('/api/auth/login').send({ username: 'large-id-admin', password: 'admin-test-password' });
   assert.equal(login.status, 200);
   assert.equal((await request(app).get('/api/auth/me').set(headers(cookies(login)))).status, 200);

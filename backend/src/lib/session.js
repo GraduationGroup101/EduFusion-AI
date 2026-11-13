@@ -19,6 +19,8 @@ const cookieSecure = (env = process.env) => (env.SESSION_COOKIE_SECURE
 // The __Host- prefix makes the browser refuse the cookie unless it is Secure,
 // host-only and scoped to "/", so a sibling subdomain cannot plant or shadow it.
 const cookieName = (env = process.env) => (cookieSecure(env) ? '__Host-ef_session' : 'ef_session');
+const earlyAccessCookie = () => cookieSecure() ? '__Host-ef_early_access' : 'ef_early_access';
+const scopedCookie = (scope) => scope === 'early_access' ? earlyAccessCookie() : cookieName();
 
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
@@ -33,8 +35,8 @@ const parseCookies = (header) => {
   return cookies;
 };
 
-const readSessionToken = (req) => {
-  const token = parseCookies(req.headers.cookie)[cookieName()];
+const readSessionToken = (req, scope) => {
+  const token = parseCookies(req.headers.cookie)[scopedCookie(scope)];
   return typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
 };
 
@@ -46,13 +48,13 @@ const cookieOptions = (maxAge) => ({
   ...(maxAge ? { maxAge } : {}),
 });
 
-const setSessionCookie = (res, token, persistent, idleExpiresAt) => {
-  res.cookie(cookieName(), token, cookieOptions(persistent
+const setSessionCookie = (res, token, persistent, idleExpiresAt, scope) => {
+  res.cookie(scopedCookie(scope), token, cookieOptions(persistent
     ? Math.max(1000, new Date(idleExpiresAt).getTime() - Date.now())
     : undefined));
 };
 
-const clearSessionCookie = (res) => res.clearCookie(cookieName(), cookieOptions());
+const clearSessionCookie = (res, scope) => res.clearCookie(scopedCookie(scope), cookieOptions());
 
 const ownerOf = (user) => (user.role === 'student'
   ? { column: 'student_id', value: user.id_student }
@@ -61,8 +63,9 @@ const ownerOf = (user) => (user.role === 'student'
 // Starts a new session for the user and sets its cookie. Any session the
 // request already carried is revoked first, so a token planted before sign-in
 // (session fixation) never becomes authenticated.
-const createSession = async (req, res, user, { persistent = false, authMethod = 'password', expiresAt = null, client = { query } } = {}) => {
-  const previous = readSessionToken(req);
+const createSession = async (req, res, user, { persistent = false, authMethod = 'password', expiresAt = null, client = { query }, scope } = {}) => {
+  if (Boolean(user.early_access_only) !== (scope === 'early_access')) throw new Error('Session scope does not match account');
+  const previous = readSessionToken(req, scope);
   if (previous) await client.query('UPDATE auth_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL', [hashToken(previous)]);
   const token = crypto.randomBytes(32).toString('base64url');
   const owner = ownerOf(user);
@@ -73,7 +76,7 @@ const createSession = async (req, res, user, { persistent = false, authMethod = 
      RETURNING id, idle_expires_at`,
     [hashToken(token), owner.value, persistent, authMethod, String(req.get('user-agent') || '').slice(0, 300) || null, idleMs, ABSOLUTE_MS, expiresAt]
   );
-  setSessionCookie(res, token, persistent, result.rows[0].idle_expires_at);
+  setSessionCookie(res, token, persistent, result.rows[0].idle_expires_at, scope);
   return { id: result.rows[0].id, persistent, auth_method: authMethod };
 };
 
@@ -81,8 +84,8 @@ const loadOwner = (row) => (row.student_id != null ? getStudentUserById(row.stud
 
 // Resolves the request's session and its user, sliding the idle deadline when
 // due. Returns null for a missing, expired or revoked session or inactive user.
-const resolveSession = async (req, res, { touch = true } = {}) => {
-  const token = readSessionToken(req);
+const resolveSession = async (req, res, { touch = true, scope } = {}) => {
+  const token = readSessionToken(req, scope);
   if (!token) return null;
   const tokenHash = hashToken(token);
   const result = await readQuery(
@@ -94,7 +97,8 @@ const resolveSession = async (req, res, { touch = true } = {}) => {
   const row = result.rows[0];
   if (!row) return null;
   const user = await loadOwner(row);
-  if (!user?.is_active) return null;
+  if (scope === 'early_access' ? !user?.early_access_only || user.is_active || row.auth_method !== 'google'
+    : !user?.is_active || user.early_access_only) return null;
   if (touch && new Date(row.server_now) - new Date(row.last_seen_at) >= TOUCH_INTERVAL_MS) {
     const idleMs = row.persistent ? PERSISTENT_IDLE_MS : BROWSER_IDLE_MS;
     const touched = await query(
@@ -104,7 +108,7 @@ const resolveSession = async (req, res, { touch = true } = {}) => {
         RETURNING idle_expires_at`,
       [tokenHash, idleMs]
     );
-    if (res && row.persistent && touched.rows[0]) setSessionCookie(res, token, true, touched.rows[0].idle_expires_at);
+    if (res && row.persistent && touched.rows[0]) setSessionCookie(res, token, true, touched.rows[0].idle_expires_at, scope);
   }
   return {
     user,

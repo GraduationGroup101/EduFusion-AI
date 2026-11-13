@@ -78,7 +78,8 @@ for (const mode of modes) {
       }
       spendFixtures = await require('./helpers/betaSpend').installSpendFixtures();
       await t.test('additive migration preserves every legacy role and daily counters', async () => {
-        assert.deepEqual((await query('SELECT * FROM app_users ORDER BY id')).rows, legacy);
+        assert.deepEqual((await query('SELECT * FROM app_users ORDER BY id')).rows,
+          legacy.map(user => ({ ...user, early_access_only: false })));
         assert.deepEqual((await query('SELECT * FROM auth_rate_limits')).rows, rates);
         assert.deepEqual((await query('SELECT * FROM auth_identities ORDER BY id')).rows, identities);
         assert.deepEqual((await query('SELECT * FROM edufusion_lecture_jobs')).rows, lectures);

@@ -20,6 +20,9 @@ const assertDatabaseReady = async () => {
   await readQuery('SELECT key, hits, reset_at FROM auth_rate_limits LIMIT 0');
   await readQuery('SELECT app_user_id, display_name, email, education_level FROM learner_profiles LIMIT 0');
   await readQuery('SELECT id_hash, state_hash, stage, actor_student_id, actor_app_user_id FROM oauth_flows LIMIT 0');
+  await readQuery('SELECT onboarding_hash FROM oauth_flows LIMIT 0');
+  await readQuery('SELECT decision_reserved, onboarding_hash, onboarding_expires_at, account_user_id FROM beta_applications LIMIT 0');
+  await readQuery('SELECT early_access_only FROM app_users LIMIT 0');
   await readQuery('SELECT issued_before FROM auth_legacy_cutover LIMIT 0');
   await readQuery('SELECT token_hash, expires_at FROM auth_legacy_exchanges LIMIT 0');
   await readQuery('SELECT 1 FROM edufusion_clock_commands LIMIT 1');

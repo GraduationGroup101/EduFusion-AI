@@ -8,9 +8,11 @@ import {feedbackEn,feedbackAr} from './betaFeedback.js';
 import {consentEn,consentAr} from './feedbackConsent.js';
 import {feedbackAdminEn,feedbackAdminAr} from './feedbackAdmin.js';
 
+import { earlyAccessEn, earlyAccessAr } from './earlyAccess.js';
+
 export const catalogs = {
-  en: [en, platformEn, betaEn, clientEn, feedbackEn, feedbackAdminEn, consentEn],
-  ar: [ar, platformAr, betaAr, clientAr, feedbackAr, feedbackAdminAr, consentAr],
+  en: [en, platformEn, betaEn, clientEn, feedbackEn, feedbackAdminEn, consentEn, earlyAccessEn],
+  ar: [ar, platformAr, betaAr, clientAr, feedbackAr, feedbackAdminAr, consentAr, earlyAccessAr],
 };
 
 const dictionaries = {
