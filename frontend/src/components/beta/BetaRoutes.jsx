@@ -17,7 +17,7 @@ export function BetaToolRoute({tool,children}) {
 }
 export function BetaAccountView() {
   const t = useT();
-  const { user } = useAuth();
+  const user = useAuth()?.user;
   const beta = useBeta();
   const trial = user?.early_access_trial;
   return <BetaFrame title={t('bc.account')}>

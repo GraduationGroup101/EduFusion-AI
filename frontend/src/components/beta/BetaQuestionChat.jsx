@@ -20,8 +20,7 @@ export function BetaQuestionPage() {
   </Panel><BetaOperations feature="document_generation"/></BetaFrame>;
 }
 export function BetaChatPage() {
-  const {user}=useAuth();
-  const generalOnly=user?.early_access_trial;
+  const generalOnly=useAuth()?.user?.early_access_trial;
   const beta=useBeta(),t=useT();const [mode,setMode]=useState('general'),[question,setQuestion]=useState(''),[documents,setDocuments]=useState([]),[document,setDocument]=useState(''),[messages,setMessages]=useState([]),[file,setFile]=useState(null),[readError,setReadError]=useState('');
   const slot=mode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
   // A stable owned conversation handle. The backend derives the canonical
