@@ -10,7 +10,7 @@ const Chat=lazy(()=>import('./BetaQuestionChat').then(m=>({default:m.BetaChatPag
 const Lecture=lazy(()=>import('./BetaLecture'));
 const Oral=lazy(()=>import('./BetaOral'));
 export function BetaToolRoute({tool,children}) {
-  const beta=useBeta(),t=useT(),{user}=useAuth();
+  const beta=useBeta(),t=useT(),user=useAuth()?.user;
   if(!beta || (tool==='account' && user?.early_access_trial))return children;
   const Page={question:Question,chat:Chat,lecture:Lecture,oral:Oral,account:BetaAccountView}[tool];
   return <Suspense fallback={<p role="status">{t('bc.loading')}</p>}><Page/></Suspense>;
