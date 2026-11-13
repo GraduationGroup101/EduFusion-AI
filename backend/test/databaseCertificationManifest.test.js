@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { root, verifyPackage, manifest } = require('../certification/package');
 const { openCluster } = require('../certification/disposable');
-test('certification manifest pins the 35/6/1 package and immutable historical files', () => {
+test('certification manifest pins the 36/6/1 package and immutable historical files', () => {
   assert.equal(verifyPackage(), manifest);
-  assert.deepEqual(Object.values(manifest.migrations).map(m => m.length), [35, 6, 1]);
+  assert.deepEqual(Object.values(manifest.migrations).map(m => m.length), [36, 6, 1]);
   assert.equal(manifest.edufusion.commit, '3dd711bf91b318b707d410d4cb867a589c5d8793');
   assert.equal(manifest.provider.commit, '6147630ba68fbce62e32d0ff900246b6585d20cc');
 });

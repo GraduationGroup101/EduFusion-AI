@@ -16,7 +16,7 @@ process.env.ORAL_EXAM_ENABLED = 'true';
 for (const key of ['ORAL_EXAM_API_KEY', 'ELEVENLABS_API_KEY', 'ELEVENLABS_EN_VOICE_ID', 'ELEVENLABS_AR_VOICE_ID']) process.env[key] = 'test-only';
 const db = require('../src/db');
 const { migrate } = require('../scripts/migrate');
-const { registerStudentWithEnrollment } = require('../src/db/queries');
+const { hashPin } = require('../src/lib/studentPin');
 const { createSession } = require('../src/lib/session');
 const { providerHeaders } = require('../src/lib/providerAuth');
 const { linkIdentity } = require('../src/db/identities');
@@ -27,10 +27,6 @@ let database;
 const upstream = [];
 const sessions = {};
 const learnerIds = {};
-
-const studentProfile = (id) => ({ id_student: id, course_presentation_id: 1, pin: 'student-pin-123', student_name: `Student ${id}`,
-  email: `s${id}@example.edu`, gender: 'F', region: 'Unknown', highest_education: 'A Level or Equivalent', imd_band: '50-60%',
-  age_band: '0-35', disability: 'N', num_of_prev_attempts: 0, studied_credits: 60, date_registration: 0 });
 
 const headersFor = async (user) => {
   let cookie;
@@ -68,7 +64,14 @@ before(async () => {
     await database.query('INSERT INTO edufusion_schema_migrations(name) VALUES($1)', [file]);
   }
   await require('../scripts/seed').seed();
-  for (const id of [700, 701]) await registerStudentWithEnrollment(studentProfile(id));
+  // Seed historical users directly because the current registration code needs
+  // the account-only marker, which has not been migrated yet in this fixture.
+  for (const id of [700, 701]) {
+    await database.query(`INSERT INTO students(id_student,student_name,email,pin_hash,pin_format)
+      VALUES ($1,$2,$3,$4,'bcrypt')`, [id, `Student ${id}`, `s${id}@example.edu`, await hashPin('student-pin-123')]);
+    await database.query(`INSERT INTO enrollments(id_student,course_presentation_id,gender,region,highest_education,
+      imd_band,age_band,disability,date_registration) VALUES ($1,1,'F','Unknown','A Level or Equivalent','50-60%','0-35','N',0)`, [id]);
+  }
   await linkIdentity({ role: 'student', id_student: 701 }, { provider: 'google', subject: 'existing-google-student', email: 's701@example.edu' });
   const beforeMigration = await academicSnapshot();
   await migrate();

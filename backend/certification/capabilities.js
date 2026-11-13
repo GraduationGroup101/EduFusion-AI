@@ -8,15 +8,19 @@ const primary = table(
     'beta_operator_authority','beta_operator_cases','beta_operator_recovered_artifacts',
     'beta_spend_fund','beta_spend_profiles','beta_spend_reservations','beta_spend_meters','beta_spend_dispatches'],
   ['beta_campaigns','beta_participants','beta_allowances','beta_operations','beta_operation_keys','beta_usage_events',
-    'beta_operation_results','beta_applications','beta_invitations','beta_invitation_mail','beta_review_events',
+    'beta_operation_results','beta_invitations','beta_invitation_mail','beta_review_events',
     'beta_study_bindings','beta_study_work'],
   { beta_campaigns: ['lock_marker','capacity','applications_open','approvals_open','activation_open','invite_required'],
     beta_participants: ['lock_marker'], beta_allowances: ['reserved_units','committed_units'],
-    beta_operations: ['status','updated_at'], beta_applications: ['status'], beta_invitations: ['consumed_at','revoked_at'],
+    beta_operations: ['status','updated_at'],
+    beta_applications: ['status','decision_reserved','onboarding_hash','onboarding_authorized_by',
+      'onboarding_authorized_at','onboarding_expires_at','account_user_id'],
+    beta_invitations: ['consumed_at','revoked_at'],
     beta_invitation_mail: ['encrypted_token','status','updated_at'], beta_study_bindings: ['epoch','chat_epoch','removed_at'],
     beta_study_work: ['state','token','lease_until','started_at','inference_count','result_digest','receipt','settlement_acked_at','updated_at'],
     beta_oral_sessions: ['reserved_micro_usd','audio_bytes'], beta_oral_actions: ['state','result'], beta_oral_calls: ['state'] });
 const partialInsert = {
+  beta_applications: ['id','campaign_id','name','email','education_level','intended_use','lang','status','created_at'],
   beta_oral_sessions: ['participant_id','session_id','operation_id','material_hash','pricing_profile'],
   beta_oral_actions: ['id','session_id','action_key','request_hash'], beta_oral_calls: ['id','action_id','kind','liability_micro_usd'],
   beta_operator_incidents: ['target_kind','target_id','code'],
@@ -24,7 +28,8 @@ const partialInsert = {
 const functions = {
   [runtime]: ['beta_pilot_activation_snapshot()','beta_spend_child(uuid,uuid,text,text,bigint,jsonb)','beta_spend_reserve(uuid,text,uuid,text,text,uuid)',
     'beta_spend_dispatch(uuid,bigint,text,jsonb)','beta_spend_runtime_fund()','beta_spend_observe(uuid,text)',
-    'beta_spend_meter(uuid,uuid,text)','beta_spend_provider_cost(uuid,text,bigint)','beta_feedback_api(text,text,jsonb)'],
+    'beta_spend_meter(uuid,uuid,text)','beta_spend_provider_cost(uuid,text,bigint)','beta_feedback_api(text,text,jsonb)',
+    'edufusion_register_early_access_learner(text,text,text)'],
   edufusion_beta_operator: ['beta_operator_command(text,uuid,jsonb)','beta_operator_read(text,text,uuid)',
     'beta_spend_read(text)','beta_spend_admin(text,uuid,jsonb)','beta_spend_cached(text,uuid,text)',
     'beta_spend_lock(text)','beta_spend_command_lock(text,uuid)','beta_spend_final_target(text,uuid)','beta_spend_queue(text,uuid)'],
@@ -68,7 +73,9 @@ async function inspect(pool, kind, capability) {
     }
   }
   const executable = (await pool.query(`SELECT p.oid::regprocedure::text AS name FROM pg_proc p
-    WHERE p.pronamespace='public'::regnamespace AND p.proname LIKE 'beta_%' AND has_function_privilege(current_user,p.oid,'EXECUTE') ORDER BY 1`)).rows.map(r=>r.name);
+    WHERE p.pronamespace='public'::regnamespace
+      AND (p.proname LIKE 'beta_%' OR p.proname IN ('edufusion_register_early_access_learner','edufusion_check_paid_invitation_scope'))
+      AND has_function_privilege(current_user,p.oid,'EXECUTE') ORDER BY 1`)).rows.map(r=>r.name);
   for (const fn of new Set([...executable,...p.functions])) if (executable.includes(fn) !== p.functions.includes(fn)) violations.push('function:' + fn);
   const sequences = (await pool.query(`SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='S' AND relname LIKE 'beta_%'
     AND has_sequence_privilege(current_user,oid,'USAGE,SELECT,UPDATE')`)).rows;

@@ -56,12 +56,30 @@ END;
 $$;
 CREATE TRIGGER beta_paid_invitation_scope BEFORE INSERT ON public.beta_invitations
 FOR EACH ROW EXECUTE FUNCTION public.edufusion_check_paid_invitation_scope();
+REVOKE ALL ON FUNCTION public.edufusion_check_paid_invitation_scope() FROM PUBLIC;
 
 DO $$
+DECLARE role_name NAME;
 BEGIN
+  -- Remove grants inherited from database-owner default privileges before
+  -- exposing the fixed registration function to the Backend runtime only.
+  FOR role_name IN
+    SELECT DISTINCT r.rolname FROM pg_catalog.pg_proc p
+    CROSS JOIN LATERAL pg_catalog.aclexplode(p.proacl) a
+    JOIN pg_catalog.pg_roles r ON r.oid = a.grantee
+    WHERE p.oid IN ('public.edufusion_register_early_access_learner(text,text,text)'::regprocedure,
+      'public.edufusion_check_paid_invitation_scope()'::regprocedure)
+      AND a.grantee <> p.proowner
+  LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION public.edufusion_register_early_access_learner(text,text,text),
+      public.edufusion_check_paid_invitation_scope() FROM %I', role_name);
+  END LOOP;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'edufusion_backend_runtime') THEN
     GRANT EXECUTE ON FUNCTION public.edufusion_register_early_access_learner(TEXT, TEXT, TEXT) TO edufusion_backend_runtime;
     GRANT SELECT (early_access_only) ON public.app_users TO edufusion_backend_runtime;
+    REVOKE INSERT ON public.beta_applications FROM edufusion_backend_runtime;
+    GRANT INSERT (id, campaign_id, name, email, education_level, intended_use, lang, status, created_at)
+      ON public.beta_applications TO edufusion_backend_runtime;
     GRANT UPDATE (decision_reserved, onboarding_hash, onboarding_authorized_by, onboarding_authorized_at,
       onboarding_expires_at, account_user_id) ON public.beta_applications TO edufusion_backend_runtime;
   END IF;
