@@ -96,6 +96,13 @@ test('four-tool policy binds each producer, shares provider caps and limits Oral
   assert.throws(()=>f.w.grant(child('model',70,'b')),/meter_binding/);
   f.w.grant(child('tts',20,'c'));f.w.grant(child('stt',10,'d'));
   assert.throws(()=>f.w.grant(child('stt',10,'e')),/meter_binding/);
+  const next={...f.p,supersedes:digest(f.p),expires_at:new Date(Date.now()+120000).toISOString(),
+   learner_profiles:{...profiles,oral_session:{...profiles.oral_session,profile_id:'e'.repeat(64),approval_evidence_digest:'d'.repeat(64)}}};
+  assert.throws(()=>f.w.renew(f.approve({...next,learner_profiles:{...next.learner_profiles,
+   oral_session:{...next.learner_profiles.oral_session,amount:101}}})),/learner_policy_invalid/);
+  f.w.renew(f.approve(next));
+  assert.equal(f.w.reservations.size,3);
+  assert.throws(()=>f.w.grant(child('tts',20,'f')),/profile_binding/);
  }finally{f.close();}
 });
 test('proposed prices produce conservative configurable 32-cent student / 160-cent campaign ceilings',()=>{

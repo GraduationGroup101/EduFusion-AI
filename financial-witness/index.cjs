@@ -98,9 +98,9 @@ class Witness {
       must(new Set([...rows.map(r=>r.participant_id),input.participant_id]).size<=5,'cohort_limit');
     } else {
       must(input.command==='spend','manual_settlement_required');
-      must(parent && !this.calls.has(input.call_id),'spend_binding');
+      must(parent && parent.profile_id===input.profile_id && !this.calls.has(input.call_id),'spend_binding');
       if (extra) learner.checkSpend(input,parent,extra,[...this.calls.values()].filter(c=>c.input.reservation_id===input.reservation_id),must);
-      else must(parent.profile_id===input.profile_id && parent.target_id===input.target_id && input.amount===0 && input.call_key==='dispatch' && input.call_kind==='dispatch'
+      else must(parent.target_id===input.target_id && input.amount===0 && input.call_key==='dispatch' && input.call_kind==='dispatch'
         && ![...this.calls.values()].some(c=>c.input.reservation_id===input.reservation_id)
         && !this.calls.has(input.call_id) && /^[a-f0-9]{64}$/.test(input.context?.subject || '')
         && /^[a-f0-9]{64}$/.test(input.context?.payload_digest || ''),'spend_binding');
@@ -119,7 +119,9 @@ class Witness {
   }
   consume(envelope) {
     const c=envelope?.claim,saved=this.calls.get(c?.call_id);
-    must(!this.poisoned && saved && digest(c)===digest(saved.claim) && !this.consumed.has(c.call_id)
+    must(!this.poisoned && saved && c.profile_id===(c.boundary===undefined ? this.policy.profile_id
+      : this.policy.learner_profiles?.[c.boundary]?.profile_id)
+      && digest(c)===digest(saved.claim) && !this.consumed.has(c.call_id)
       && Date.parse(c.expires_at)>Date.now() && Date.parse(this.policy.expires_at)>Date.now()
       && (saved.input.admission==='account_trial'
         ? this.policy.activation?.admission==='account_trial'&&this.accountTrialApproved()
@@ -156,12 +158,13 @@ class Witness {
   validateRenewal(envelope) {
     const next=envelope.claim,old=this.policy;
     must(verify(null,Buffer.from(digest(next)),this.approvalKey,Buffer.from(envelope.signature,'base64url')),'renewal_signature');
-    const mutable=new Set(['profile_id','approval_evidence_digest','expires_at','activation','supersedes']);
+    const mutable=new Set(['profile_id','approval_evidence_digest','expires_at','activation','supersedes','learner_profiles']);
     const fixed=p=>Object.fromEntries(Object.entries(p).filter(([key])=>!mutable.has(key)));
     must(next.supersedes===digest(old)&&digest(fixed(next))===digest(fixed(old))
       && /^[a-f0-9]{64}$/.test(next.profile_id)&&/^[a-f0-9]{64}$/.test(next.approval_evidence_digest)
       && Date.parse(next.expires_at)>Date.parse(old.expires_at),'renewal_binding');
-    if (next.learner_profiles) must(learner.valid(next),'learner_policy_invalid');
+    if (old.learner_profiles || next.learner_profiles) must(learner.valid(next) && old.learner_profiles
+      && digest(learner.fixedProfiles(next))===digest(learner.fixedProfiles(old)), 'learner_policy_invalid');
   }
   renew(envelope) {
     must(!this.poisoned,'io_hold');this.validateRenewal(envelope);

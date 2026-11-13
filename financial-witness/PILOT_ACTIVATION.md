@@ -9,7 +9,7 @@ send invitations or enable any flag. No signed production policy is included.
    protected controller before merging this PR. Do not widen the installed
    controller automatically. Existing migrations are unchanged. 035 gives the
    runtime one locked financial snapshot function, never direct fund UPDATE.
-2. Install `index.cjs` and `edufusion-financial-witness.service` on an independently
+2. Install `index.cjs`, `learner-policy.cjs` and `edufusion-financial-witness.service` on an independently
    administered Node 22 host. Provision a dedicated `edufusion-witness` account,
    private state directory and TLS. App deployment credentials must not control
    this host, its volume, its backup or its approving/signing keys. The service

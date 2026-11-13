@@ -35,6 +35,13 @@ function bindings(policy) {
   }]));
 }
 
+function fixedProfiles(policy) {
+  return Object.fromEntries(Object.entries(policy.learner_profiles).map(([name, profile]) => {
+    const { profile_id, approval_evidence_digest, ...fixed } = profile;
+    return [name, fixed];
+  }));
+}
+
 function checkReserve(input, profile, rows, digest, must) {
   must(input.target_kind === 'operation' && input.manifest === profile.manifest
     && input.amount === profile.amount && input.approval_evidence_digest === profile.approval_evidence_digest
@@ -67,4 +74,4 @@ function checkSpend(input, reservation, profile, calls, must) {
     && isDigest(input.context?.subject) && isDigest(input.context?.payload_digest), 'spend_binding');
 }
 
-module.exports = { valid, bindings, checkReserve, checkProviders, checkSpend, isMoney };
+module.exports = { valid, bindings, fixedProfiles, checkReserve, checkProviders, checkSpend, isMoney };
