@@ -67,6 +67,7 @@ for(const accountTrial of [false,true])test((accountTrial?'Account trial':'Invit
       VALUES($1,$2,'Synthetic',$3,'university','Synthetic test only','en','active',true,$4,$5)`,[application,campaign,email,admin,owner]);
     const trial=require('../src/beta/earlyAccessTrial');
     const enroll=()=>trial.enroll(admin,application,'Synthetic account trial authorization');
+    assert.equal((await request(app).get('/api/beta/campaign')).body.activation_available,undefined);
     await assert.rejects(enroll(),{code:'ea_trial_financial_hold'});
     assert.equal(await trial.participantFor(owner),null);
     const legacy=w;

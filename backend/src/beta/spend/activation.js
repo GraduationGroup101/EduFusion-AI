@@ -10,6 +10,7 @@ function configured() {
     && ['PRIVATE_BETA_QUESTION_GENERATOR_ENABLED','PRIVATE_BETA_VIDEO_ENABLED','PRIVATE_BETA_LECTURE_TOOLS_ENABLED',
       'PRIVATE_BETA_STUDY_ENABLED','PRIVATE_BETA_ORAL_ENABLED','PRIVATE_BETA_ORAL_SPEND_ENABLED'].every(k=>process.env[k]!=='true');
 }
+const legacyConfigured = () => configured() && !require('../earlyAccessTrial').enabled();
 // Called while holding the campaign lock; the fund lock serializes admission
 // against budget changes and other campaign activations. Never caches approval.
 async function assertActivation(client,campaignId,{accountTrial=null}={}) {
@@ -18,7 +19,7 @@ async function assertActivation(client,campaignId,{accountTrial=null}={}) {
   const trial=require('../earlyAccessTrial');
   const campaignOpen=accountTrial
     ? trial.configured() && trial.campaignId()===campaignId && campaign?.approvals_open && !campaign.activation_open && !campaign.invite_required
-    : campaign?.activation_open && campaign.invite_required;
+    : legacyConfigured() && campaign?.activation_open && campaign.invite_required;
   const fund=(await client.query('SELECT beta_pilot_activation_snapshot() AS data')).rows[0].data;
   if(!campaignOpen||campaign.capacity!==5||!campaign.work_enabled
     ||!fund||fund.paused||fund.epoch!==process.env.BETA_SPEND_EPOCH||fund.cohort_limit!==5
@@ -41,4 +42,4 @@ async function assertActivation(client,campaignId,{accountTrial=null}={}) {
     ||Date.parse(claim.expires_at)>Date.now()+30000)fail();
   return claim;
 }
-module.exports={configured,assertActivation};
+module.exports={configured,legacyConfigured,assertActivation};
