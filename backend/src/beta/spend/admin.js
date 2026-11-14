@@ -14,13 +14,30 @@ const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const component = z.object({ unit: z.enum(['input_token','output_token','audio_second','video_second','character','request','fee']),
   maximum_units: z.number().int().min(1).max(100000000), rate_micro_usd: micro, per_units: z.number().int().min(1).max(100000000),
   provider:z.string().regex(/^[a-z0-9_-]{1,60}$/).optional(),provider_ceiling:micro.refine(n=>n>0).optional() }).strict();
+const chatbotCosts = {
+  document_ingest: ['chatbot_embedding','chatbot_storage'],
+  document_chat: ['chatbot_embedding','chatbot_generation','chatbot_storage'],
+  lecture_chat: ['chatbot_generation','chatbot_storage'],
+};
+const embedding = z.object({ credential_sha256:digest,
+  profile:z.string().min(1).max(200), provider:z.string().regex(/^[a-z0-9-]+(?:\/[a-z0-9-]+)?$/),
+  prompt_micro_usd_per_million:micro.refine(n=>n>0) }).strict();
 const profileSchema = z.object({ boundary: z.enum(names), manifest: digest, provider: z.string().regex(/^[a-z0-9_-]{1,60}$/),
   provider_ceiling: micro.refine(x => x > 0), feature_ceiling: micro.refine(x => x > 0),
   components: z.array(component).min(1).max(30), meters: z.object({ model: micro, tts: micro, stt: micro }).strict().optional(),
   sources: z.array(z.url().refine(x => x.startsWith('https:'))).min(1).max(10),
   bounds_sha256: digest, provider_controls_sha256: digest, expires_at: z.iso.datetime(),
   chatbot: z.record(z.string(),z.unknown()).optional(),
-  producer_revision: z.string().regex(/^[a-f0-9]{40}$/), description: z.string().min(20).max(2000) }).strict();
+  storage_sha256:digest.optional(), storage_evidence_sha256:digest.optional(), generation_key_sha256:digest.optional(),
+  costs:z.record(z.enum(['chatbot_storage','chatbot_generation','chatbot_embedding']),micro).optional(), embedding:embedding.optional(),
+  producer_revision: z.string().regex(/^[a-f0-9]{40}$/), description: z.string().min(20).max(2000) }).strict().superRefine((p,ctx)=>{
+    if (![p.storage_sha256,p.storage_evidence_sha256,p.costs,p.embedding,p.generation_key_sha256].some(Boolean)) return;
+    const keys=Object.hasOwn(chatbotCosts,p.boundary)?chatbotCosts[p.boundary]:null;
+    const valid=keys && p.storage_sha256 && p.storage_evidence_sha256 && p.costs && Object.keys(p.costs).length===keys.length
+      && keys.every(key=>Object.hasOwn(p.costs,key)) && Boolean(p.embedding)===keys.includes('chatbot_embedding')
+      && Boolean(p.generation_key_sha256)===keys.includes('chatbot_generation');
+    if(!valid)ctx.addIssue({code:'custom',path:['costs'],message:'Chatbot profile fields must match the approved boundary'});
+  });
 const enabled = () => process.env.PRIVATE_BETA_SPEND_ADMIN_ENABLED === 'true';
 function proof(evidence, { epoch, command, payload }) {
   const claim = z.object({ v: z.literal(1), kid: z.string().min(1).max(100), epoch: uuid,
@@ -100,6 +117,8 @@ async function command(req) {
       const previous=allocations.get(provider) || {provider,amount:0,ceiling};
       previous.amount+=part;previous.ceiling=Math.min(previous.ceiling,ceiling);allocations.set(provider,previous);
     }
+    if (p.costs && (allocations.size!==2 || allocations.get('chatbot_storage')?.amount!==p.costs.chatbot_storage
+      || allocations.get('openrouter')?.amount!==(p.costs.chatbot_generation||0)+(p.costs.chatbot_embedding||0))) fail('beta_spend_pricing');
     input = { ...input, ...p, id: fingerprint(p), amount: Number(amount), profile: p, allocations:[...allocations.values()] };
   } else if (body.command === 'limits') input = { ...input, ...z.object({ ceiling: micro.refine(n => n > 0), participant_ceiling: micro.refine(n => n > 0), warning_remaining: micro }).strict().parse(payload) };
   else if (body.command === 'expand') z.object({ confirm: z.literal('APPROVE FIFTEEN ADDITIONAL PARTICIPANTS'), review_reference: z.string().min(10).max(200) }).strict().parse(payload);
