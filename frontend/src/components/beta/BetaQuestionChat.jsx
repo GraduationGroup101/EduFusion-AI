@@ -24,8 +24,7 @@ export function BetaChatPage() {
   const beta=useBeta(),t=useT();const [mode,setMode]=useState('general'),[question,setQuestion]=useState(''),[documents,setDocuments]=useState([]),[selected,setSelected]=useState([]),[messages,setMessages]=useState([]),[file,setFile]=useState(null),[readError,setReadError]=useState(''),[clearing,setClearing]=useState(false);
   const documentChat=!trial||beta.data?.tools?.document_chat?.new_work_enabled;
   const documentIngest=!trial||beta.data?.tools?.document_ingest?.new_work_enabled;
-  const activeMode=documentChat?mode:'general';
-  const slot=activeMode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
+  const slot=mode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
   // A stable owned conversation handle. The backend derives the canonical
   // conversation UUID from this handle and the authenticated account.
   const conversation='private-beta';
@@ -49,9 +48,9 @@ export function BetaChatPage() {
       {trial&&<button type="button" className="button-outline" disabled={clearing||action.busy||!messages.length} onClick={clear}>{t('chatbot.clear')}</button>}
       {readError&&<p role="alert">{t(readError)}</p>}
       {!messages.length&&<p>{t('bc.noHistory')}</p>}{messages.map((m,i)=><p key={m.id||i} dir="auto" className="whitespace-pre-wrap break-words border-b border-border pb-2">{m.content}</p>)}
-      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(clearing||!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode:activeMode,document_ids:activeMode==='documents'?selected:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
-        {documentChat&&<Field label={t('bc.status')}><select className={fieldClass} value={activeMode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents">{t('bc.documents')}</option></select></Field>}
-        {activeMode==='documents'&&<fieldset className="space-y-2"><legend>{t('bc.chooseDoc')}</legend>
+      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(clearing||!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode,document_ids:mode==='documents'?selected:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
+        {(documentChat||mode==='documents')&&<Field label={t('bc.status')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents" disabled={!documentChat}>{t('bc.documents')}</option></select></Field>}
+        {mode==='documents'&&<fieldset className="space-y-2"><legend>{t('bc.chooseDoc')}</legend>
           <p>{t('chatbot.select_up_to_20_or_leave')}</p>
           {documents.map(d=><label key={d.id} className="flex items-center gap-2" dir="auto">
             <input type="checkbox" checked={selected.includes(d.id)} disabled={!selected.includes(d.id)&&selected.length>=20}
