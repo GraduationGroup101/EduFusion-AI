@@ -124,6 +124,46 @@ test('four-tool policy binds each producer, shares provider caps and limits Oral
  }finally{f.close();}
 });
 
+test('signed account-trial risk acceptance replaces only the external maximum attestation',()=>{
+ const pricing=Object.fromEntries(['question_generator','scribe_video','oral_session'].map(boundary=>[boundary,{
+  boundary,producer_revision:'f'.repeat(40),...(boundary==='oral_session'?{meters:{model:70,tts:20,stt:10}}:{})}]));
+ const profiles=Object.fromEntries(Object.entries(pricing).map(([boundary,price])=>[boundary,{
+  profile_id:digest(price),manifest:'a'.repeat(64),approval_evidence_digest:'b'.repeat(64),
+  producer_revision:price.producer_revision,amount:100,feature_ceiling:1000,
+  allocations:[{provider:'synthetic',amount:100,ceiling:200}],...(price.meters?{meters:price.meters}:{})}]));
+ const activation={admission:'account_trial',authorized:true,expires_at:new Date(Date.now()+30000).toISOString(),
+  external_evidence_sha256:'a'.repeat(64),operator_acceptance_sha256:'b'.repeat(64),billing_risk:'owner_accepted_residual_risk'};
+ const f=fixture({ceiling:50000000,participant_ceiling:5000000,learner_profiles:profiles,
+  learner_chat_allocations:[{provider:'chat',amount:profile.amount,ceiling:50000000}],activation});
+ const open=overrides=>new Witness({...f.config,policy:f.approve({...f.p,activation:{...activation,...overrides}}),initialize:false});
+ try{
+  const input={v:1,command:'activation',nonce:randomUUID(),epoch:f.p.epoch,sequence:0,previous_head:'0'.repeat(64),
+   campaign_id:f.p.campaign_id,profile_id:f.p.profile_id,manifest:f.p.manifest,
+   approval_evidence_digest:f.p.approval_evidence_digest,cohort_limit:5,pilot_ceiling:50000000,participant_ceiling:5000000,
+   admission:'account_trial',enrollment_digest:'e'.repeat(64),profiles:require('../../financial-witness/learner-policy.cjs').bindings(f.p)};
+  assert.throws(()=>f.w.grant({...input,participant_ceiling:5000001}),/activation_binding/);
+  assert.throws(()=>f.w.grant({...input,cohort_limit:6}),/activation_binding/);
+  assert.equal(f.w.grant(input).claim.billing_risk,activation.billing_risk);
+  assert.throws(()=>f.w.grant(input),/activation_binding/);
+  const next={...f.p,supersedes:digest(f.p),expires_at:new Date(Date.now()+120000).toISOString()};
+  for(const overrides of [{billing_risk:undefined},{external_maximum_micro_usd:50000000},
+   {external_evidence_sha256:''},{operator_acceptance_sha256:''},{authorized:false},{expires_at:new Date(0).toISOString()}]) {
+   const candidate=f.approve({...next,activation:{...activation,...overrides}});
+   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'invalid-billing-acceptance-'));
+   let w;
+   try {
+    w=new Witness({...f.config,directory:dir,policy:candidate,initialize:true});
+    assert.throws(()=>w.grant({...input,nonce:randomUUID()}),/activation_approval_required/);
+    assert.throws(()=>w.grant(f.reserve('learner',{admission:'account_trial'})),/activation_approval_required/);
+   } finally {w?.close();fs.rmSync(dir,{recursive:true,force:true});}
+  }
+  f.w.close();
+  assert.throws(()=>new Witness({...f.config,policy:{...f.config.policy,claim:{...f.p,activation:{...activation,authorized:false}}}}),/policy_signature/);
+  const resumed=open({});
+  try{assert.throws(()=>resumed.grant(input),/activation_binding/);}finally{resumed.close();}
+ }finally{f.close();}
+});
+
 test('Study grants keep the existing inference sequence and share the native lecture quiz allowance',()=>{
  const names=['question_generator','scribe_video','oral_session','lecture_quiz','study_prepare','study_quiz'];
  const pricing=Object.fromEntries(names.map(boundary=>[boundary,{boundary,producer_revision:'f'.repeat(40),

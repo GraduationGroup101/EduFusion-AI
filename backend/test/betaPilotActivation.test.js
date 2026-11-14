@@ -135,7 +135,12 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
     assert.equal(accountOnly.headers.location,'/beta/account');
     assert.equal(await trial.participantFor(owner),null);
     const legacy=w;
-    const claim={...policy,activation:{...policy.activation,admission:'account_trial',...(fourTools?{external_maximum_micro_usd:50000000}:{})},
+    const approval={...policy.activation,admission:'account_trial'};
+    if(fourTools){
+     delete approval.external_maximum_micro_usd;
+     approval.billing_risk='owner_accepted_residual_risk';
+    }
+    const claim={...policy,activation:approval,
      ...(fourTools?{ceiling:50000000,participant_ceiling:5000000,learner_profiles:extraProfiles,
       learner_chat_allocations:[{provider:'openrouter',amount:policy.amount,ceiling:1600000}]}:{})};
     const trialDir=path.join(dir,'account-trial');fs.mkdirSync(trialDir);

@@ -122,6 +122,31 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
         assert.equal((await command('limits',payload,signed('limits',payload,{expires_at:new Date(Date.now()-1000).toISOString()}))).status,403);
         await install();
       });
+      await t.test('signed Chatbot document profiles retain the exact producer hash and split allocations',async()=>{
+        const input={boundary:'document_chat',manifest:contracts.manifest('document_chat'),provider:'openrouter',
+          provider_ceiling:50000000,feature_ceiling:50000000, producer_revision:'a'.repeat(40),
+          components:[{unit:'request',maximum_units:1,rate_micro_usd:21102,per_units:1},
+            {unit:'fee',maximum_units:1,rate_micro_usd:1,per_units:1,provider:'chatbot_storage'}],
+          sources:['https://billing.synthetic.test/fixture'],bounds_sha256:'b'.repeat(64),provider_controls_sha256:'c'.repeat(64),
+          storage_sha256:'d'.repeat(64),storage_evidence_sha256:'e'.repeat(64),generation_key_sha256:'f'.repeat(64),
+          costs:{chatbot_generation:21101,chatbot_embedding:1,chatbot_storage:1},
+          embedding:{credential_sha256:'a'.repeat(64),profile:'synthetic:openrouter',provider:'openai',prompt_micro_usd_per_million:20000},
+          expires_at:new Date(Date.now()+3600000).toISOString(),description:'Synthetic document generation, embedding and retention evidence.'};
+        const incomplete={...input};
+        delete incomplete.storage_evidence_sha256;
+        assert.equal((await command('profile',incomplete)).status,400);
+        const badAllocation={...input,costs:{...input.costs,chatbot_storage:2}};
+        const mismatched=await command('profile',badAllocation);
+        assert.equal(mismatched.status,503);
+        assert.equal(mismatched.body.code,'beta_spend_pricing');
+        const good=await command('profile',input);
+        assert.equal(good.status,200,JSON.stringify(good.body));
+        const id=fingerprint(input);
+        const row=(await db.query('SELECT profile FROM beta_spend_profiles WHERE id=$1',[id])).rows[0];
+        assert.equal(fingerprint(row.profile),id);
+        assert.deepEqual((await db.query('SELECT provider,amount::int AS amount FROM beta_spend_profile_providers WHERE profile_id=$1 ORDER BY provider',[id])).rows,
+          [{provider:'chatbot_storage',amount:1},{provider:'openrouter',amount:21102}]);
+      });
       await t.test('runtime cannot edit limits, prices, evidence, receipts or audits',async()=>{
         await db.transaction(async c=>{await c.query('SET LOCAL ROLE edufusion_backend_runtime');
           for(const sql of ['UPDATE beta_spend_fund SET paused=false','DELETE FROM beta_spend_profiles','DELETE FROM beta_spend_audit',
