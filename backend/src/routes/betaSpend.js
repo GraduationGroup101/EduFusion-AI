@@ -15,4 +15,5 @@ const wrap = fn => async (req,res) => { try { res.json(await fn(req)); } catch(e
 } };
 router.get('/',wrap(service.report)); router.post('/commands',wrap(service.command));
 router.get('/reservations',wrap(service.queue));
+router.get('/readiness',wrap(service.readiness));
 module.exports = router;

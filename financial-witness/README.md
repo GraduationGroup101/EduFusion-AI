@@ -52,6 +52,13 @@ does not advance the application's financial sequence. A lost acknowledgement
 fails closed; the producer must never retry paid work. `settle` deliberately
 fails closed pending manual producer fencing and a reviewed settlement procedure.
 
+`GET /status` requires the application grant token and returns the epoch, sequence,
+ledger head, policy freshness and hold state over TLS. It never appends to the
+journal or issues a grant. Use the Admin's `GET /api/admin/beta-spend/readiness`
+to compare the independent journal against the paused primary fund and get the
+current manifest for each signed pricing profile. The service holds its own
+signing private key and receives only the independent approver's public key.
+
 Only one process can open a journal. Stale locks, torn/corrupt journals, sequence
 skew and missing state require an operator to fence the old producer and review
 the original evidence. Never auto-take over a lock, truncate the journal,

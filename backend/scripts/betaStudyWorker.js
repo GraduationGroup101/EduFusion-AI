@@ -6,7 +6,26 @@ const { studyEnabled } = require('../src/beta/access');
 const primary = require('../src/db');
 const learning = require('../src/lectureStudy/database');
 const { randomUUID } = require('node:crypto');
+async function checkDatabase() {
+  if (!learning.enabled()) throw new Error('Study database is not configured');
+  await learning.transaction(async client => {
+    await client.query('SET TRANSACTION READ ONLY');
+    const { rows: [state] } = await client.query(`
+      SELECT (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()) AS verified_transport,
+             has_table_privilege(current_user,'beta_study_workers','INSERT') AS can_insert,
+             has_column_privilege(current_user,'beta_study_workers','heartbeat_at','UPDATE') AS can_update,
+             EXISTS (SELECT 1 FROM beta_operator_learning_authority WHERE id) AS has_authority`);
+    if (!state.verified_transport || !state.can_insert || !state.can_update || !state.has_authority)
+      throw new Error('Study database privileges or TLS are unavailable');
+  });
+}
+
 async function run() {
+  if (process.argv.includes('--check-database')) {
+    try { await checkDatabase(); }
+    finally { await learning.close(); await primary.pool.end(); }
+    return;
+  }
   // --reconcile settles existing outboxes with gates closed and never runs AI.
   if (!studyEnabled() && !process.argv.includes('--reconcile')) return;
   const processor = new Processor();
@@ -28,4 +47,4 @@ async function run() {
   } finally { if (timer) clearInterval(timer); processor.stop(); await learning.close(); await primary.pool.end(); }
 }
 if (require.main === module) run().catch(error => { console.error('Beta Study worker stopped:', error.code || error.name); process.exitCode = 1; });
-module.exports = { run };
+module.exports = { run, checkDatabase };

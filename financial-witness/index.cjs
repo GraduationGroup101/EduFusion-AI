@@ -201,6 +201,15 @@ function serve(config) {
     approvalKey:fs.readFileSync(config.approval_key_file),signingKey:fs.readFileSync(config.signing_key_file),initialize:process.argv.includes('--initialize')});
   const server=https.createServer({key:fs.readFileSync(config.tls_key_file),cert:fs.readFileSync(config.tls_cert_file)},async(req,res)=>{
     try {
+      if (req.method === 'GET' && req.url === '/status') {
+        must(authenticate(req.headers.authorization, config.app_token), 'unauthorized');
+        const held = witness.poisoned || Boolean(config.hold_file && fs.existsSync(config.hold_file));
+        const policyCurrent = Date.parse(witness.policy.expires_at) > Date.now();
+        res.writeHead(200, {'Content-Type':'application/json','Cache-Control':'no-store'});
+        res.end(JSON.stringify({v:1, epoch:witness.policy.epoch, sequence:witness.sequence,
+          head:witness.head, held, policy_current:policyCurrent}));
+        return;
+      }
       must(req.method==='POST' && ['/grant','/consume'].includes(req.url),'route');
       if (req.url==='/grant') must(authenticate(req.headers.authorization,config.app_token),'unauthorized');
       must(!config.hold_file || !fs.existsSync(config.hold_file),'operator_hold');
