@@ -41,15 +41,26 @@ An independent financial approver signs the existing policy. Its additional
 `activation` object must contain `authorized:true`, an `expires_at` no later
 than the policy expiry, SHA-256 references `external_evidence_sha256` and
 `operator_acceptance_sha256`, and `external_maximum_micro_usd` between the
-approved cohort allocation and 50,000,000. These must reference actual reviewed
-artifacts. Neither a digest nor a signature proves a billing guarantee.
+approved cohort allocation and 50,000,000 for the original invitation pilot.
+These must reference actual reviewed artifacts.
+
+For the learner account trial only, the independent approver can use
+`billing_risk: "owner_accepted_residual_risk"` in place of
+`external_maximum_micro_usd`. Use exactly one of those fields. The signed
+`operator_acceptance_sha256` refers to the owner's recorded acceptance of delayed
+accounting or limited overage. The signed `external_evidence_sha256` still refers
+to verified provider controls, approved routes and rates, retry and in-flight
+exposure, and operational monitoring and pause procedures. Activation receipts
+identify this billing risk mode. Budgets, allowances, producer permits and
+independent signing requirements remain in force.
 
 Required external evidence: dedicated key/account scope; a non-resetting credit
 limit; automatic top-up disabled; BYOK absent; permitted model/provider; account
 usage/read-back; and a defensible ceiling including concurrent in-flight work,
-late accounting and fees. OpenRouter caps and maximum token prices reduce risk;
-they are not assumed to bound debt or delayed billing. If this exposure cannot
-be verified, DO NOT sign activation authorization. The pilot stays closed.
+late accounting and fees. For the original invitation pilot this means a
+verified external maximum. For the learner account trial with signed residual
+risk acceptance, verify the practical controls and document exposure that remains.
+Keep activation closed when the evidence or applicable authorization is missing.
 No real provider key or billing setting was changed by this implementation.
 
 The producer already checks current OpenRouter route metadata, Groq-only routing,
