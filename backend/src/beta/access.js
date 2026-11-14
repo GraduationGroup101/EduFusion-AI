@@ -34,7 +34,7 @@ async function assertBetaLaunchReady(user, req) {
     const trial = require('./earlyAccessTrial');
     const path = req?.originalUrl?.split('?')[0].replace(/\/$/, '');
     if (participant && ((req?.method === 'POST' && trial.allowsRequest(req)
-      && (path !== '/api/chatbot/chat' || trial.allowsBoundary('general_chat') && (req.body?.mode ?? 'general') === 'general'))
+      && (path !== '/api/chatbot/chat' || trial.allowsBoundary((req.body?.mode ?? 'general') === 'general' ? 'general_chat' : 'document_chat')))
       || (req?.method === 'WS' && path === '/api/oral-exam/realtime' && trial.allowsBoundary('oral_session')))) return participant;
     throw Object.assign(new Error('Beta AI access is awaiting launch'), { statusCode: 403, code: 'beta_launch_pending' });
   }

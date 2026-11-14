@@ -68,14 +68,28 @@ async function ready(req) {
   if (data?.status !== 'ready') throw failure('chatbot_not_ready');
   return data;
 }
+async function trialReady(user, boundary) {
+  const config = configured();
+  const participant = user?.trialParticipant;
+  if (!participant || !require('../beta/spend/producer').chatbotBoundaries.includes(boundary)) throw failure('permission_denied');
+  const response = await contact({}, config.base + `/internal/beta/chatbot/${boundary}/ready`, {
+    headers: { Authorization: `Bearer ${sign(user, true, config, {beta_participant:participant.id})}` },
+  }, 8000, 4096);
+  return readJson(response);
+}
 async function request(req, path, options = {}, shared = false) {
   const { betaAccounting = false, binary = false, ...fetchOptions } = options;
   let targetStarted = false;
   try {
     if (req.user?.early_access_trial) {
-      const paidChat = path === '/api/chat/gateway' && betaAccounting && req.betaFinancialPermit && fetchOptions.method === 'POST';
-      const history = /^\/api\/conversations\/[a-f0-9]{64}$/.test(path) && ['GET','DELETE'].includes(fetchOptions.method ?? 'GET');
-      if (shared || (!paidChat && !history)) throw failure('permission_denied');
+      const method = fetchOptions.method ?? 'GET';
+      const paid = betaAccounting && req.betaFinancialPermit && method === 'POST'
+        && (['/api/chat/gateway','/api/lecture/answer'].includes(path) || path.startsWith('/api/documents?filename='));
+      const history = /^\/api\/conversations\/[a-f0-9]{64}$/.test(path) && ['GET','DELETE'].includes(method);
+      const document = /^\/api\/documents\/[a-f0-9-]{36}$/.test(path);
+      const documents = method === 'GET' && (path === '/api/documents' || document || /^\/api\/documents\/[a-f0-9-]{36}\/content$/.test(path))
+        || method === 'DELETE' && document;
+      if (shared || (!paid && !history && !documents)) throw failure('permission_denied');
     }
     const config = configured();
     const participant=require('../beta/spend/pilot').enabled() || req.user?.early_access_trial
@@ -88,7 +102,7 @@ async function request(req, path, options = {}, shared = false) {
         method: 'POST', redirect: 'error', headers: { Authorization: `Bearer ${sign(req.user, true, config, participant ? {beta_participant:participant.id}:null)}` },
       }, 10000, 4096);
     }
-    if (path === '/api/lecture/answer') await require('../beta/lectureAdmission').take(req, 'lecture_message');
+    if (path === '/api/lecture/answer' && !req.betaFinancialPermit) await require('../beta/lectureAdmission').take(req, 'lecture_message');
     targetStarted = true;
     const response = await contact(req, config.base + path, {
       ...fetchOptions, redirect: 'error', headers: { ...fetchOptions.headers, Authorization: `Bearer ${token}` },
@@ -113,4 +127,4 @@ async function readExisting(req,path){
     headers:{Authorization:`Bearer ${sign(req.user,false,config)}`}},60000,2*1024*1024);
   return readJson(response).catch(()=>{throw failure('provider_invalid_response');});
 }
-module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready,readExisting };
+module.exports = { enabled, configuration, claims, sign, signShared, request, sharedRequest, ready,trialReady,readExisting };

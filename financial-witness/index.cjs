@@ -112,7 +112,8 @@ class Witness {
       ...(input.command==='spend'?{call_id:input.call_id,call_key:input.call_key,call_kind:input.call_kind,
         ...(input.call_kind==='dispatch' ? {subject:input.context.subject,payload_digest:input.context.payload_digest} : {}),
         target_id:input.target_id,
-        ...(extra ? {boundary,producer_revision:extra.producer_revision}
+        ...(extra ? {boundary,producer_revision:extra.producer_revision,
+          ...(Object.hasOwn(learner.chatbotCosts,boundary) ? {participant_id:parent.participant_id} : {})}
           : {credential_sha256:p.credential_sha256,transport:p.transport})}: {})};
     this.append({kind:'grant',input,claim});
     return {claim,signature:sign(null,Buffer.from(digest(claim)),this.signingKey).toString('base64url')};

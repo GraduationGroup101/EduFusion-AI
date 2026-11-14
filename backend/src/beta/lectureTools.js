@@ -69,9 +69,10 @@ async function execute(req, feature, input) {
   const questionCount = feature === 'lecture_quiz' ? input.wanted.mcq + input.wanted.tf + input.wanted.essay : undefined;
   if (questionCount !== undefined && (questionCount < 1 || questionCount > 10)) fail('beta_invalid_question_count');
   if (req.user.early_access_trial) {
-    if (feature !== 'lecture_quiz' || !require('../lib/chatbotIdentity').enabled()) fail('beta_launch_pending');
-    const pricing = await require('./spend').profile({query:db.readQuery}, 'lecture_quiz');
-    await require('./spend/producer').assertReady('lecture_quiz', pricing, req.user);
+    if (!require('../lib/chatbotIdentity').enabled()) fail('beta_launch_pending');
+    const boundary = require('./spend/contracts').boundaries[feature];
+    const pricing = await require('./spend').profile({query:db.readQuery}, boundary);
+    await require('./spend/producer').assertReady(boundary, pricing, req.user);
   }
   const { operation } = await ledger.reserve({ participantId: req.betaParticipant.id, feature,
     key: req.get('Idempotency-Key'), sourceOperationId: source.id, questionCount,

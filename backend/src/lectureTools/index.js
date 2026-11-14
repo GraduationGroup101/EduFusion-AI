@@ -62,10 +62,16 @@ const answer = async ({ title, transcript, history = [], question, signal, reque
   const beta = await betaAdmission.validateCall(request, 'lecture_message', { title, transcript, history, question });
   const context = excerpt(transcript, question + ' ' + history.slice(-2).map((m) => m.content).join(' '));
   if (identity.enabled()) {
+    const payload = { title: String(title || '').slice(0, 200), transcript: context.trim(), question,
+      history: history.slice(-6).map(m => ({ role: m.role, content: String(m.content || '').slice(0, 2000).trim() })) };
+    if (request.user.early_access_trial) {
+      const binding = require('../lectureStudy/validation').fingerprint(payload);
+      request.betaFinancialPermit = await betaAdmission.take(request, 'lecture_message',
+        {producerPermit:true,context:{subject:identity.claims(request.user).sub,payload_digest:binding}});
+    }
     return identity.request(request, '/api/lecture/answer', { method: 'POST', ...(beta ? { betaAccounting: true } : {}),
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: String(title || '').slice(0, 200), transcript: context, question,
-        history: history.slice(-6).map(m => ({ role: m.role, content: String(m.content || '').slice(0, 2000) })) }) });
+      body: JSON.stringify(payload) });
   }
   const reply = await jsonModel([
     { role: 'system', content: SYSTEM },

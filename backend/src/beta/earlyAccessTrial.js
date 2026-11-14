@@ -85,6 +85,7 @@ const study = '/api/lecture-study';
 const id = '[a-f0-9-]{36}';
 const lectureRead = new RegExp(`^(?:/api/lecture-scribe/jobs|${lecture}(?:/transcript|/quizzes)?)$`);
 const lectureQuiz = new RegExp(`^${lecture}/quizzes$`);
+const lectureChat = new RegExp(`^${lecture}/chat$`);
 const studyRead = new RegExp(`^${study}/(?:status|lectures(?:/${id}(?:/(?:transcript|messages|quizzes|attempts|recommendations))?)?|(?:jobs|quizzes)/${id})$`);
 const studyRecovery = new RegExp(`^${study}/(?:quizzes/${id}/attempts|jobs/${id}/retry)$`);
 const studyDelete = new RegExp(`^${study}/lectures/${id}(?:/messages)?$`);
@@ -95,10 +96,17 @@ const visualRead = new RegExp(`^${visual}/(?:status|requests|reader|front/.+|vis
 const oralRead = new RegExp(`^(?:/api/oral-exam/(?:sessions|status|materials)|${oral})$`);
 const oralWrite = new RegExp(`^${oral}/(?:start|end|evaluation)$`);
 const history = /^\/api\/chatbot\/history\/[A-Za-z0-9_-]{1,100}$/;
+const documents = '/api/chatbot/documents';
+const document = new RegExp(`^${documents}/${id}$`);
+const documentRead = new RegExp(`^${documents}(?:/${id}/content)?$`);
+const importDocument = new RegExp(`^${documents}/from-lecture/beta-${id}$`);
 function allowsRequest(req) {
   const path = req.originalUrl.split('?')[0].replace(/\/$/, '');
-  if (req.method === 'DELETE') return studyDelete.test(path) || history.test(path);
+  if (req.method === 'DELETE') return studyDelete.test(path) || history.test(path)
+    || (!require('./spend/pilot').enabled() && (document.test(path) || lectureChat.test(path)));
   if (req.method === 'POST') return path === '/api/auth/logout' || path === '/api/chatbot/chat'
+    || (allowsBoundary('document_ingest') && (path === documents || importDocument.test(path)))
+    || (allowsBoundary('lecture_chat') && lectureChat.test(path))
     || (allowsBoundary('question_generator') && path === '/api/question-generator/generate')
     || (allowsBoundary('scribe_video') && path === '/api/lecture-scribe/jobs')
     || (allowsBoundary('visual_video') && path === visual+'/requests') || path === visual+'/open' || visualRecovery.test(path)
@@ -112,7 +120,7 @@ function allowsRequest(req) {
   return ['/api/auth/me', '/api/beta/me', '/api/beta/client/operations'].includes(path)
     || /^\/api\/beta\/operations\/[a-f0-9-]{36}$/.test(path)
     || /^\/api\/beta\/client\/requests\/[A-Za-z0-9_-]{8,100}$/.test(path)
-    || history.test(path)
+    || history.test(path) || (!require('./spend/pilot').enabled() && (documentRead.test(path) || lectureChat.test(path)))
     || lectureRead.test(path) || oralRead.test(path) || studyRead.test(path) || visualRead.test(path);
 }
 

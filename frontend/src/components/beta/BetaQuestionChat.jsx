@@ -20,40 +20,43 @@ export function BetaQuestionPage() {
   </Panel><BetaOperations feature="document_generation"/></BetaFrame>;
 }
 export function BetaChatPage() {
-  const generalOnly=useAuth()?.user?.early_access_trial;
+  const trial=useAuth()?.user?.early_access_trial;
   const beta=useBeta(),t=useT();const [mode,setMode]=useState('general'),[question,setQuestion]=useState(''),[documents,setDocuments]=useState([]),[document,setDocument]=useState(''),[messages,setMessages]=useState([]),[file,setFile]=useState(null),[readError,setReadError]=useState(''),[clearing,setClearing]=useState(false);
-  const slot=mode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
+  const documentChat=!trial||beta.data?.tools?.document_chat?.new_work_enabled;
+  const documentIngest=!trial||beta.data?.tools?.document_ingest?.new_work_enabled;
+  const activeMode=documentChat?mode:'general';
+  const slot=activeMode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
   // A stable owned conversation handle. The backend derives the canonical
   // conversation UUID from this handle and the authenticated account.
   const conversation='private-beta';
-  const load=async()=>{setReadError('');try{const [history,docs]=await Promise.all([betaRead.history(conversation),generalOnly?null:betaRead.documents()]);setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}catch(error){setReadError(messageKey(error));}};
+  const readDocuments=!trial||documentChat||documentIngest||beta.operations.some(op=>op.kind==='document_ingest');
+  const load=async()=>{setReadError('');try{const [history,docs]=await Promise.all([betaRead.history(conversation),readDocuments?betaRead.documents():null]);setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}catch(error){setReadError(messageKey(error));}};
   const clear=async()=>{
     setClearing(true);setReadError('');
     try{await clearBetaChat(conversation);setMessages([]);action.setResult(null);}
     catch(error){setReadError(messageKey(error));}
     finally{setClearing(false);}
   };
-  useEffect(()=>{let active=true;Promise.all([betaRead.history(conversation),generalOnly?null:betaRead.documents()]).then(([history,docs])=>{if(active){setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}}).catch(error=>{if(active)setReadError(messageKey(error));});return()=>{active=false;};},[generalOnly]);
+  useEffect(()=>{let active=true;Promise.all([betaRead.history(conversation),readDocuments?betaRead.documents():null]).then(([history,docs])=>{if(active){setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}}).catch(error=>{if(active)setReadError(messageKey(error));});return()=>{active=false;};},[readDocuments]);
   return <BetaFrame title={t('nav.chatbot')}>
-    {generalOnly&&<p>{t('ea.trialDocumentsHeld')}</p>}
     <div className="grid gap-5 lg:grid-cols-2"><Panel title={t('bc.history')}>
       <button type="button" className="button-outline" disabled={clearing} onClick={load}>{t('bc.refresh')}</button>
-      {generalOnly&&<button type="button" className="button-outline" disabled={clearing||action.busy||!messages.length} onClick={clear}>{t('chatbot.clear')}</button>}
+      {trial&&<button type="button" className="button-outline" disabled={clearing||action.busy||!messages.length} onClick={clear}>{t('chatbot.clear')}</button>}
       {readError&&<p role="alert">{t(readError)}</p>}
       {!messages.length&&<p>{t('bc.noHistory')}</p>}{messages.map((m,i)=><p key={m.id||i} dir="auto" className="whitespace-pre-wrap break-words border-b border-border pb-2">{m.content}</p>)}
-      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(clearing||!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode,document_ids:mode==='documents'?[document]:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
-        {!generalOnly&&<Field label={t('bc.status')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents">{t('bc.documents')}</option></select></Field>}
-        {mode==='documents'&&<Field label={t('bc.chooseDoc')}><select className={fieldClass} required value={document} onChange={e=>setDocument(e.target.value)}><option value="">{'\u2014'}</option>{documents.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></Field>}
+      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(clearing||!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode:activeMode,document_ids:activeMode==='documents'&&document?[document]:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
+        {documentChat&&<Field label={t('bc.status')}><select className={fieldClass} value={activeMode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents">{t('bc.documents')}</option></select></Field>}
+        {activeMode==='documents'&&<Field label={t('bc.chooseDoc')}><select className={fieldClass} value={document} onChange={e=>setDocument(e.target.value)}><option value="">{t('chatbot.searching_your_whole_library')}</option>{documents.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></Field>}
         <Field label={t('bc.question')}><textarea className={fieldClass} dir="auto" value={question} maxLength={2000} required onChange={e=>setQuestion(e.target.value)}/></Field>
-        <Submit tool={slot} action={action} invalid={clearing||!question.trim()||mode==='documents'&&!document} label={t('bc.send')}/>
+        <Submit tool={slot} action={action} invalid={clearing||!question.trim()} label={t('bc.send')}/>
       </form>{action.feedback}<Result body={action.result}/>
-    </Panel>{!generalOnly&&<Panel title={t('bc.feature.document_ingest')}>
+    </Panel>{(documentIngest||documents.length>0)&&<Panel title={t('bc.feature.document_ingest')}>
       <ul className="space-y-2">{documents.map(d=><li className="break-words" key={d.id}>{d.title}</li>)}</ul>
-      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(file){await ingest.execute('/chatbot/documents?filename='+encodeURIComponent(file.name),file,{resume:isResume(e),headers:{'Content-Type':'application/octet-stream'}});await load();}}}>
+      {documentIngest&&<form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(file){await ingest.execute('/chatbot/documents?filename='+encodeURIComponent(file.name),file,{resume:isResume(e),headers:{'Content-Type':'application/octet-stream'}});await load();}}}>
         <Field label={t('bc.file')}><input type="file" className={fieldClass} required accept=".pdf,.txt,.doc,.docx" onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
         <Submit tool="document_ingest" action={ingest} invalid={!file} label={t('bc.upload')}/>
-      </form>
-      {beta.data?.lecture_source?.status==='committed'&&<button type="button" className="button-outline" disabled={ingest.busy||!beta.can('document_ingest')} onClick={async()=>{await ingest.execute('/chatbot/documents/from-lecture/'+encodeURIComponent(beta.data.lecture_source.job_id),{});await load();}}>{t('bc.import')}</button>}
+      </form>}
+      {documentIngest&&beta.data?.lecture_source?.status==='committed'&&<button type="button" className="button-outline" disabled={ingest.busy||!beta.can('document_ingest')} onClick={async()=>{await ingest.execute('/chatbot/documents/from-lecture/'+encodeURIComponent(beta.data.lecture_source.job_id),{});await load();}}>{t('bc.import')}</button>}
       {ingest.feedback}
     </Panel>}</div><BetaOperations/>
   </BetaFrame>;

@@ -30,7 +30,8 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
  try{
   // The shared HTTP burst limiter survives each fixture database. Give the
   // PostgreSQL fixture its own user IDs so it exercises fresh account counters.
-  if (real) await db.query("SELECT setval(pg_get_serial_sequence('app_users','id'),10000)");
+  const fixtureOffset = 10000 * (1 + ['invitation','account','learner'].indexOf(scenario) + (real ? 3 : 0));
+  await db.query("SELECT setval(pg_get_serial_sequence('app_users','id'),$1)",[fixtureOffset]);
   const rsa=generateKeyPairSync('rsa',{modulusLength:2048});
   const rsaFile=path.join(dir,'chatbot.pem');fs.writeFileSync(rsaFile,rsa.privateKey.export({type:'pkcs8',format:'pem'}));
   Object.assign(process.env,{CHATBOT_SIGNING_KEY_FILE:rsaFile,CHATBOT_IDENTITY_MODE:'rs256',CHATBOT_JWT_ISSUER:'https://issuer.synthetic.invalid'});
@@ -59,11 +60,15 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
   if(fourTools){
    await db.query('UPDATE beta_spend_fund SET ceiling=50000000,participant_ceiling=5000000');
    for(const [boundary,amount] of [['question_generator',50000],['scribe_video',60000],['oral_session',2000000],
-    ['visual_video',60000],['lecture_quiz',50000],['study_prepare',120000],['study_chat',30000],['study_quiz',40000]]){
+    ['visual_video',60000],['lecture_quiz',50000],['study_prepare',120000],['study_chat',30000],['study_quiz',40000],
+    ['document_ingest',10000],['document_chat',20000],['lecture_chat',30000]]){
     const producer_revision='f'.repeat(40),meters=boundary==='oral_session'?{model:150000,tts:1200000,stt:100000}:undefined;
-    const data={producer_revision,boundary,...(meters?{meters}:{})}, profileId=digest(data);
+    const costs={document_ingest:{chatbot_embedding:10000,chatbot_storage:0},document_chat:{chatbot_embedding:1000,chatbot_generation:19000,chatbot_storage:0},
+     lecture_chat:{chatbot_generation:30000,chatbot_storage:0}}[boundary];
+    const data={producer_revision,boundary,...(meters?{meters}:{}),...(costs?{costs,storage_sha256:'a'.repeat(64),storage_evidence_sha256:'b'.repeat(64)}:{})}, profileId=digest(data);
     const descriptor={profile_id:profileId,manifest:manifest(boundary),approval_evidence_digest:digest(evidence),producer_revision,
-     amount,feature_ceiling:15000000,allocations:[{provider:boundary,amount,ceiling:15000000}],...(meters?{meters}:{})};
+     amount,feature_ceiling:15000000,allocations:costs?[{provider:'openrouter',amount,ceiling:1600000},{provider:'chatbot_storage',amount:0,ceiling:15000000}]
+      :[{provider:boundary,amount,ceiling:15000000}],...(meters?{meters}:{})};
     extraProfiles[boundary]=descriptor;
     await db.query('INSERT INTO beta_spend_profiles(id,boundary,manifest,amount,provider,provider_ceiling,feature_ceiling,profile,evidence,expires_at,actor_id) VALUES($1,$2,$3,$4,$2,15000000,15000000,$5,$6,clock_timestamp()+interval \'1 hour\',$7)',
      [profileId,boundary,descriptor.manifest,amount,JSON.stringify(data),JSON.stringify(evidence),admin]);
@@ -181,7 +186,7 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
      const trialCookie=sessionCookie(signedIn);
      assert.deepEqual((await get('/api/auth/me',trialCookie)).body.beta_participant,{id:first,account_trial:true});
      assert.deepEqual((await get('/api/auth/me',sessionCookie(parallel))).body.beta_participant,{id:first,account_trial:true});
-     for(const target of ['/api/admin/beta/campaigns','/api/chatbot/documents','/api/auth/sessions','/api/student/prediction']) {
+     for(const target of ['/api/admin/beta/campaigns','/api/chatbot/shared/documents','/api/auth/sessions','/api/student/prediction',...(fourTools?[]:['/api/chatbot/documents'])]) {
       assert.equal((await get(target,trialCookie)).status,403,target);
      }
      for(const target of fourTools?[]:['/api/question-generator/generate','/api/lecture-scribe/jobs','/api/oral-exam/sessions']) {
@@ -192,12 +197,13 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
      else await assert.rejects(realtime.authenticate({headers:{cookie:trialCookie}}),{code:'beta_launch_pending'});
      // Use real provider identity signing, witness grant/consume and SQL ledger.
      // Only transport is synthetic. A missed route cannot make a real request.
-     let sends=0, turn;
+     let sends=0;
+     const turns=new Map(), documents=new Map();
      const dispatched=new Map();
      const reply=(value)=>new Response(JSON.stringify(value));
      global.fetch=async(input,options)=>{
       const url=new URL(input);
-      if(url.origin==='https://synthetic.invalid' || fourTools&&url.pathname.endsWith('/ready')) return witnessFetch(input,options);
+      if(url.origin==='https://synthetic.invalid' || fourTools&&url.pathname.endsWith('/ready')&&!url.pathname.startsWith('/internal/beta/chatbot/')) return witnessFetch(input,options);
       if(fourTools&&url.hostname==='quiz.synthetic.invalid'){
        assert.ok(['/internal/beta/generate','/internal/beta/generate/lecture'].includes(url.pathname));
        const isLecture=url.pathname.endsWith('/lecture');
@@ -227,28 +233,54 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
       }
       assert.equal(url.origin,new URL(process.env.CHATBOT_API_URL).origin);
       const identity=jwt.verify(options.headers.Authorization.slice(7),rsa.publicKey,{algorithms:['RS256']});
-      assert.equal(identity.beta_participant,first);
+      assert.ok([first,newParticipant.id].includes(identity.beta_participant));
+      if(url.pathname.startsWith('/internal/beta/chatbot/')) return reply(quote(url.pathname.split('/')[4]));
       if(url.pathname==='/internal/individual-grant') return reply({ready:true});
-      if(url.pathname.startsWith('/api/conversations/')) return reply({turns:turn?[turn]:[]});
+      if(url.pathname.startsWith('/api/conversations/')) return reply({turns:turns.get(identity.sub)||[]});
+      const owned=documents.get(identity.sub);
+      if(url.pathname==='/api/documents'&&options.method!=='POST') return reply({documents:owned?[owned]:[]});
+      if(url.pathname.startsWith('/api/documents/')) {
+       assert.equal(url.pathname,'/api/documents/'+owned.id);
+       return reply(owned);
+      }
+      const pay=(boundary,payload)=>{
+       const permit=identity.beta_financial;
+       assert.equal(permit.claim.boundary,boundary);
+       assert.equal(permit.claim.target_id,options.headers['X-Request-ID']);
+       assert.equal(permit.claim.participant_id,identity.beta_participant);
+       assert.equal(permit.claim.payload_digest,digest(payload));
+       assert.equal(w.consume(permit).consumed,true);
+       dispatched.set(boundary,(dispatched.get(boundary)||0)+1);
+      };
+      if(url.pathname==='/api/documents') {
+       const filename=url.searchParams.get('filename');
+       pay('document_ingest',{filename,content_sha256:require('node:crypto').createHash('sha256').update(options.body).digest('hex')});
+       const doc={id:randomUUID(),title:filename,chunks:1};documents.set(identity.sub,doc);return reply(doc);
+      }
+      if(url.pathname==='/api/lecture/answer') {
+       const payload=JSON.parse(options.body);pay('lecture_chat',payload);
+       if(payload.question==='Unknown provider result') throw new Error('synthetic timeout');
+       return reply({answer:'Routers select paths.',sources:['Synthetic owned transcript']});
+      }
       assert.equal(url.pathname,'/api/chat/gateway');
       const payload=JSON.parse(options.body);
-      assert.equal(payload.mode,'general');
-      assert.equal(w.consume(identity.beta_financial).consumed,true);
-      sends++;
-      turn={question:payload.question,answer:'Synthetic answer',sources:[],mode:'general',created_at:new Date().toISOString()};
-      return reply({answer:turn.answer,sources:[],status:'answered'});
+      if(payload.mode==='documents') pay('document_chat',payload);
+      else {assert.equal(w.consume(identity.beta_financial).consumed,true);sends++;}
+      const turn={question:payload.question,answer:'Synthetic answer',sources:payload.document_ids,mode:payload.mode,created_at:new Date().toISOString()};
+      turns.set(identity.sub,[...(turns.get(identity.sub)||[]),turn]);
+      return reply({answer:turn.answer,sources:turn.sources,status:'answered'});
      };
      try {
       const me=await get('/api/beta/me',trialCookie);
       assert.equal(me.body.client.tools.general_chat.new_work_enabled,true);
       const remaining=client=>client.allowances.find(allowance=>allowance.feature==='general_message').remaining;
       assert.equal(remaining(me.body.client),allowancePolicy.general_message.units);
-      const tools=fourTools?['general_chat','question_generator','lecture_source','oral_session','visual_source','lecture_quiz','study_prepare','study_chat','study_quiz']:['general_chat'];
+      const tools=fourTools?['general_chat','question_generator','lecture_source','oral_session','visual_source','lecture_quiz','study_prepare','study_chat','study_quiz','document_ingest','document_chat','lecture_chat']:['general_chat'];
       assert.deepEqual(Object.entries(me.body.client.tools).filter(([,value])=>value.new_work_enabled).map(([tool])=>tool).sort(),tools.sort());
       const key=randomUUID();
       const chat=(id=key,mode='general')=>request(app).post('/api/chatbot/chat').set('Cookie',trialCookie)
        .set('X-Requested-With','test').set('Idempotency-Key',id).send({question:'Explain a router',mode,session_id:'private-beta'});
-      assert.equal((await chat(randomUUID(),'documents')).status,403);
+      if(!fourTools)assert.equal((await chat(randomUUID(),'documents')).status,403);
       assert.equal((await chat()).body.answer,'Synthetic answer');
       assert.equal((await chat()).body.answer,'Synthetic answer');
       assert.ok((await get('/api/chatbot/history/private-beta',trialCookie)).body.messages.some(message=>message.content==='Synthetic answer'));
@@ -316,11 +348,47 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
        assert.equal((await write(studyPath+'/messages').send({question:'What is routing?'})).status,202);
        await worker.execute(await workByKind('chat'),processStudy);
        assert.equal((await workByKind('chat')).state,'published');
-       assert.equal((await write(studyPath+'/quizzes').send({mcq:1,tf:0,essay:0})).status,429);
        const other=sessionCookie(newSignIn);
-       const writeOther=path=>request(app).post(path).set('Cookie',other).set('X-Requested-With','test').set('Idempotency-Key',randomUUID());
+       const writeOther=(path,key=randomUUID())=>request(app).post(path).set('Cookie',other).set('X-Requested-With','test').set('Idempotency-Key',key);
+       const uploadKey=randomUUID();
+       const upload=()=>write('/api/chatbot/documents?filename=routers.txt',uploadKey)
+        .set('Content-Type','application/octet-stream').send(Buffer.from('Synthetic personal notes about routers.'));
+       const uploaded=await upload();
+       assert.equal(uploaded.status,201,JSON.stringify(uploaded.body));
+       assert.equal((await upload()).body.id,uploaded.body.id);
+       const ownedTranscript='/api/chatbot/documents/from-lecture/'+lecture.body.job_id;
+       assert.equal((await write(ownedTranscript).send({})).status,429);
+       assert.equal((await writeOther(ownedTranscript).send({})).status,404);
+       const askDocument=(writeBy,key=randomUUID())=>writeBy('/api/chatbot/chat',key)
+        .send({question:'Explain routing in my notes',mode:'documents',document_ids:[uploaded.body.id]});
+       assert.equal((await askDocument(writeOther)).status,404);
+       const documentKey=randomUUID();
+       for(let i=0;i<6;i++){
+        const response=await askDocument(write,i===0?documentKey:randomUUID());
+        assert.equal(response.status,200,JSON.stringify(response.body));
+       }
+       assert.equal((await askDocument(write,documentKey)).status,200);
+       assert.equal((await askDocument(write)).status,429);
+       const direct='/api/lecture-scribe/jobs/'+lecture.body.job_id+'/chat', directKey=randomUUID();
+       const askDirect=(key,question='How are packets routed?')=>write(direct,key).send({question});
+       assert.equal((await askDirect(directKey)).status,200);
+       assert.equal((await askDirect(directKey)).status,200);
+       for(let i=0;i<4;i++){
+        const response=await askDirect(randomUUID(),'Question '+i);
+        assert.equal(response.status,200,JSON.stringify(response.body));
+       }
+       assert.equal((await askDirect(randomUUID(),'Quota shared with Study')).body.code,'beta_quota_exhausted');
+       assert.equal(dispatched.get('lecture_chat'),5);
+       assert.equal(dispatched.get('document_chat'),6);
+       assert.equal(dispatched.get('document_ingest'),1);
+       assert.equal((await write(studyPath+'/quizzes').send({mcq:1,tf:0,essay:0})).status,429);
        const otherLecture=await writeOther('/api/lecture-scribe/jobs').send({youtube_url:'https://youtu.be/01234567892',language:'en',clean:true});
        assert.equal(otherLecture.status,200);
+       const importer=()=>writeOther('/api/chatbot/documents/from-lecture/'+otherLecture.body.job_id,uploadKey).send({});
+       const importedDoc=await importer();
+       assert.equal(importedDoc.status,201,JSON.stringify(importedDoc.body));
+       assert.equal((await importer()).body.id,importedDoc.body.id);
+       assert.equal(dispatched.get('document_ingest'),2);
        const otherStudy=await writeOther('/api/lecture-study/import').send({job_id:otherLecture.body.job_id});
        assert.equal(otherStudy.status,202);
        await worker.execute(await workByKind('prepare',newParticipant.id),processStudy);
@@ -332,6 +400,11 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
        assert.equal((await writeOther('/api/lecture-study/quizzes/'+studyQuiz.id+'/attempts').send({answers:{q1:0}})).status,200);
        assert.equal((await writeOther('/api/lecture-scribe/jobs/'+otherLecture.body.job_id+'/quizzes')
         .send({num_mcq:1,num_tf:0,num_essay:0,language:'en'})).status,429);
+       const lostKey=randomUUID();
+       const lost=()=>writeOther('/api/lecture-scribe/jobs/'+otherLecture.body.job_id+'/chat',lostKey).send({question:'Unknown provider result'});
+       assert.equal((await lost()).status,202);
+       assert.ok([202,403].includes((await lost()).status));
+       assert.equal(dispatched.get('lecture_chat'),6);
       }
       assert.equal(remaining((await get('/api/beta/me',trialCookie)).body.client),allowancePolicy.general_message.units-1);
       await db.query("UPDATE beta_allowances SET committed_units=base_units WHERE participant_id=$1 AND feature='general_message'",[first]);
@@ -345,6 +418,8 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
       await db.query('UPDATE beta_spend_fund SET paused=false');
       await db.query("UPDATE beta_participants SET activated_at=now()-interval '8 days',expires_at=now()-interval '1 day' WHERE id=$1",[first]);
       assert.equal((await get('/api/beta/me',trialCookie)).body.client.expired,true);
+      // Exercise expiry separately from the burst window advanced above.
+      await require('../src/middleware/limits').aiLimiter[0].resetKey('user:'+owner);
       assert.equal((await chat(randomUUID())).body.code,'beta_trial_expired');
       assert.equal(sends,1);
       delete process.env.PRIVATE_BETA_ACCOUNT_TRIAL_ENABLED;

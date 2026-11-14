@@ -273,6 +273,14 @@ router.post('/documents/from-lecture/:jobId', authenticate, requireCanonical, ai
   const { ownsJob } = require('../db/appStore');
   const { getStoredTranscript } = require('../db/lectureCache');
   const jobId = req.params.jobId;
+  if (req.user.early_access_trial) {
+    let source;
+    try { source = await require('../beta/lectureSource').material(req, jobId); }
+    catch (error) { if (error.code === 'beta_source_required') throw failure('not_found'); throw error; }
+    const bytes = Buffer.from(source.transcript,'utf8');
+    if (bytes.length > 2 * 1024 * 1024) return res.status(413).json({ error: 'Transcript too large' });
+    return betaChatbot.send(res, await betaChatbot.ingest(req, `lecture-${jobId}.txt`, bytes));
+  }
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(jobId) || !await ownsJob(req.user, jobId))
     return res.status(404).json({ error: 'Lecture not found' });
   // Ownership is checked before touching the shared transcript cache. Never

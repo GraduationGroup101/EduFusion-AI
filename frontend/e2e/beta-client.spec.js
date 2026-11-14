@@ -108,6 +108,26 @@ test('Early Access shows released lecture capabilities and keeps direct transcri
  expect(state.requests.some(path=>/^\/lecture-scribe\/jobs\/[^/]+\/chat$/.test(path))).toBe(false);
 });
 
+test('Early Access shows the enabled private document and direct transcript tools',async({context,page})=>{
+ const state=await mock(context,{accountTrial:true,fourTools:true,source:true});
+ for(const tool of ['document_ingest','document_chat','lecture_chat'])state.client.tools[tool].new_work_enabled=true;
+ await page.goto('/dashboard/chatbot');
+ await expect(page.getByRole('button',{name:clientEn['bc.import']})).toBeVisible();
+ await expect(page.getByLabel(clientEn['bc.file'],{exact:true})).toBeVisible();
+ await page.getByLabel(clientEn['bc.status'],{exact:true}).selectOption('documents');
+ await page.getByLabel(clientEn['bc.chooseDoc']).selectOption('owned-document');
+ await page.getByLabel(clientEn['bc.question'],{exact:true}).fill('What is in my notes?');
+ await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();
+ await expect.poll(()=>state.posts.length).toBe(1);
+ expect(JSON.parse(state.posts[0].body).document_ids).toEqual(['owned-document']);
+ await page.goto('/dashboard/lecturescribe');
+ const direct=page.getByRole('heading',{name:clientEn['bc.lectureChat'],exact:true}).locator('..');
+ await direct.getByLabel(clientEn['bc.question']).fill('What does this transcript say?');
+ await direct.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();
+ await expect.poll(()=>state.posts.length).toBe(2);
+ expect(state.posts[1].path).toBe('/lecture-scribe/jobs/'+state.client.lecture_source.job_id+'/chat');
+});
+
 test('Early Access can review and copy a saved quiz without new provider work',async({context,page})=>{
  const state=await mock(context,{accountTrial:true,fourTools:true});
  await context.grantPermissions(['clipboard-read','clipboard-write']);

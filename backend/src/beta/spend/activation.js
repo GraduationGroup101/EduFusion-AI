@@ -21,7 +21,8 @@ function boundaries() {
   const access = require('../access');
   return [...learnerBoundaries,
     ...(access.videoEnabled() ? ['visual_video'] : []),
-    ...(access.lectureToolsEnabled() ? ['lecture_quiz'] : []),
+    ...(access.chatbotEnabled() ? ['document_ingest','document_chat'] : []),
+    ...(access.lectureToolsEnabled() ? ['lecture_quiz','lecture_chat'] : []),
     ...(access.studyEnabled() && require('../../lectureStudy/database').enabled() && process.env.LEARNING_DATABASE_URL
       ? ['study_prepare','study_chat','study_quiz'] : [])];
 }

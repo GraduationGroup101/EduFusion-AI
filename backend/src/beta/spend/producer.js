@@ -6,6 +6,7 @@ const fail = () => { throw Object.assign(new Error('beta_spend_producer_unverifi
 const quizBase = () => (process.env.QUESTION_GENERATOR_API_URL || '').replace(/\/+$/, '');
 const quizPath = '/internal/beta/generate';
 const videoPath = '/internal/beta/video/trial/operations';
+const chatbotBoundaries = ['document_ingest','document_chat','lecture_chat'];
 const paths = Object.freeze({question_generator:quizPath,lecture_quiz:quizPath+'/lecture',
   scribe_video:videoPath,visual_video:videoPath+'/visual'});
 const available = async (boundary, pricing, user) => {
@@ -19,6 +20,12 @@ async function assertReady(boundary, pricing, user) {
   const revision = pricing.profile?.producer_revision;
   if (!/^[a-f0-9]{40}$/.test(revision || '')) fail();
   try {
+    if (chatbotBoundaries.includes(boundary)) {
+      const readiness = await require('../../lib/chatbotIdentity').trialReady(user,boundary);
+      if (readiness?.protocol !== 1 || readiness.boundary !== boundary || readiness.revision !== revision
+        || readiness.profile_id !== pricing.id || readiness.witness_consume !== true) fail();
+      return;
+    }
     const quiz = ['question_generator','lecture_quiz'].includes(boundary);
     const path = paths[boundary];
     if (!path) fail();
@@ -42,4 +49,4 @@ function header(permit) {
   return { 'X-EduFusion-Financial-Permit': Buffer.from(JSON.stringify(permit)).toString('base64url') };
 }
 
-module.exports = { assertReady, available, dispatch, header, quizPath, paths };
+module.exports = { assertReady, available, dispatch, header, quizPath, paths, chatbotBoundaries };

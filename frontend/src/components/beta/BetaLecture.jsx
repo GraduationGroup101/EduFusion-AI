@@ -94,9 +94,10 @@ export default function BetaLecturePage() {
   const tools=beta.data?.tools;
   const visual=!trial||tools?.visual_source?.new_work_enabled;
   const lectureQuiz=!trial||tools?.lecture_quiz?.new_work_enabled||beta.operations.some(op=>op.kind==='lecture_quiz');
+  const lectureChat=!trial||tools?.lecture_chat?.new_work_enabled||beta.operations.some(op=>op.kind==='lecture_message');
   const study=!trial||tools?.study_prepare?.new_work_enabled||beta.data?.study;
   return <BetaFrame title={t('bc.scribe')}><div className={visual ? 'grid gap-5 lg:grid-cols-2' : undefined}><VideoForm/>{visual&&<VideoForm visual/>}</div>
-    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={loadTranscript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{transcript?.jobId===jobId&&<TranscriptView {...transcript}/>}</Panel>{lectureQuiz&&<LectureTools key={jobId} jobId={jobId} quizOnly={trial}/>} {study&&<StudyPanel jobId={jobId}/>}</>:<p>{t('bc.noSource')}</p>}
+    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={loadTranscript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{transcript?.jobId===jobId&&<TranscriptView {...transcript}/>}</Panel>{(lectureQuiz||lectureChat)&&<LectureTools key={jobId} jobId={jobId} quizOnly={!lectureChat}/>} {study&&<StudyPanel jobId={jobId}/>}</>:<p>{t('bc.noSource')}</p>}
     <BetaOperations/>
   </BetaFrame>;
 }
