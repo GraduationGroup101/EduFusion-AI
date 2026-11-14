@@ -1,0 +1,18 @@
+flowchart TB
+  web["React browser"]
+  gateway["Express gateway"]
+  providers["LectureScribe, Quiz Generator, EduPredict, chatbot"]
+  thirdparty["Third-party model and speech APIs"]
+  main["Main PostgreSQL"]
+  learn["Learning PostgreSQL"]
+  worker["Node lecture worker"]
+  python["Python study engine"]
+  model["Ollama and E5 encoder"]
+  web -->|"Same origin API"| gateway
+  gateway -->|"HTTPS"| providers
+  gateway -->|"HTTPS"| thirdparty
+  gateway -->|"SQL"| main
+  gateway -->|"SQL separate pool"| learn
+  worker -->|"Lease queue"| learn
+  worker -->|"JSONL stdio"| python
+  python -->|"Local model calls"| model

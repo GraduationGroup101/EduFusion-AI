@@ -1,0 +1,13 @@
+sequenceDiagram
+  participant P0 as GitHub CI
+  participant P1 as Controller
+  participant P2 as Staging runtime
+  participant P3 as Storage adapters
+  P0->>P1: Successful push CI exact SHA
+  P1->>P1: Validate archive and build immutable image
+  P1->>P3: Opt in backup and reader compatibility
+  P1->>P0: Recheck canonical ref and CI
+  P1->>P2: Activate preserved specification
+  P1->>P2: Verify convergence and healthy samples
+  P1->>P1: Persist receipt and image pin
+  P1->>P2: On failure verified prior image recovery

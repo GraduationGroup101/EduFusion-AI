@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Main DB
+  participant P3 as Chatbot service
+  P0->>P1: Question and local session
+  P1->>P2: Read scoped history and academic facts
+  P1->>P1: Academic assistant handles own records
+  P1->>P3: Otherwise signed scoped general request
+  P3->>P1: Answer or bounded typed failure
+  P1->>P2: Persist only applicable local scope
+  P1->>P0: Answer and session or retryable error

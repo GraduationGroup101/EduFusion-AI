@@ -1,0 +1,12 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Quiz Generator
+  P0->>P1: File, counts, difficulty, language
+  P1->>P1: Check session, file type, 4 MiB
+  P1->>P1: Validate counts and allowlists
+  P1->>P1: Reject invalid values with 400
+  P1->>P2: POST /generate with service key
+  P2->>P1: Generated questions JSON
+  P1->>P1: Parse practice quiz or null
+  P1->>P0: Status, questions text and quiz

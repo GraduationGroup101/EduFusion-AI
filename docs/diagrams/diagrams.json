@@ -1,0 +1,1315 @@
+[
+  {
+    "name": "system-context",
+    "title": "System context",
+    "kind": "flow",
+    "nodes": [
+      [
+        "users",
+        "Learners, students and staff",
+        40,
+        200
+      ],
+      [
+        "ui",
+        "EduFusion web app and gateway",
+        340,
+        200
+      ],
+      [
+        "google",
+        "Google identity",
+        660,
+        50
+      ],
+      [
+        "services",
+        "EduPredict and chatbot services",
+        660,
+        200
+      ],
+      [
+        "voice",
+        "Third-party model and speech APIs",
+        660,
+        350
+      ],
+      [
+        "mail",
+        "SMTP email delivery",
+        660,
+        500
+      ],
+      [
+        "lsqg",
+        "LectureScribe and Quiz Generator",
+        340,
+        400
+      ]
+    ],
+    "edges": [
+      [
+        "users",
+        "ui",
+        "Browser HTTPS"
+      ],
+      [
+        "ui",
+        "google",
+        "OAuth code flow"
+      ],
+      [
+        "ui",
+        "services",
+        "Service API calls"
+      ],
+      [
+        "ui",
+        "lsqg",
+        "Service API calls"
+      ],
+      [
+        "ui",
+        "voice",
+        "Model and speech"
+      ],
+      [
+        "ui",
+        "mail",
+        "Verification email"
+      ]
+    ]
+  },
+  {
+    "name": "containers",
+    "title": "Container architecture",
+    "kind": "flow",
+    "nodes": [
+      [
+        "web",
+        "React browser",
+        50,
+        30
+      ],
+      [
+        "gateway",
+        "Express gateway",
+        370,
+        30
+      ],
+      [
+        "providers",
+        "LectureScribe, Quiz Generator, EduPredict, chatbot",
+        690,
+        30
+      ],
+      [
+        "thirdparty",
+        "Third-party model and speech APIs",
+        690,
+        210
+      ],
+      [
+        "main",
+        "Main PostgreSQL",
+        370,
+        210
+      ],
+      [
+        "learn",
+        "Learning PostgreSQL",
+        50,
+        390
+      ],
+      [
+        "worker",
+        "Node lecture worker",
+        370,
+        390
+      ],
+      [
+        "python",
+        "Python study engine",
+        690,
+        390
+      ],
+      [
+        "model",
+        "Ollama and E5 encoder",
+        690,
+        570
+      ]
+    ],
+    "edges": [
+      [
+        "web",
+        "gateway",
+        "Same origin API"
+      ],
+      [
+        "gateway",
+        "providers",
+        "HTTPS"
+      ],
+      [
+        "gateway",
+        "thirdparty",
+        "HTTPS"
+      ],
+      [
+        "gateway",
+        "main",
+        "SQL"
+      ],
+      [
+        "gateway",
+        "learn",
+        "SQL separate pool"
+      ],
+      [
+        "worker",
+        "learn",
+        "Lease queue"
+      ],
+      [
+        "worker",
+        "python",
+        "JSONL stdio"
+      ],
+      [
+        "python",
+        "model",
+        "Local model calls"
+      ]
+    ]
+  },
+  {
+    "name": "components",
+    "title": "Gateway components",
+    "kind": "flow",
+    "nodes": [
+      [
+        "router",
+        "HTTP routers",
+        50,
+        20
+      ],
+      [
+        "auth",
+        "Session and role guards",
+        370,
+        20
+      ],
+      [
+        "store",
+        "Scoped stores and queries",
+        690,
+        20
+      ],
+      [
+        "academic",
+        "Academic assistant",
+        50,
+        220
+      ],
+      [
+        "upstream",
+        "Service requests",
+        370,
+        220
+      ],
+      [
+        "oral",
+        "Oral examiner and leases",
+        690,
+        220
+      ],
+      [
+        "db",
+        "PostgreSQL domains",
+        690,
+        420
+      ]
+    ],
+    "edges": [
+      [
+        "router",
+        "auth",
+        "Validate identity"
+      ],
+      [
+        "auth",
+        "store",
+        "Check owner"
+      ],
+      [
+        "router",
+        "academic",
+        "Academic questions"
+      ],
+      [
+        "academic",
+        "upstream",
+        "Optional model"
+      ],
+      [
+        "router",
+        "upstream",
+        "External requests"
+      ],
+      [
+        "auth",
+        "oral",
+        "Cookie hello"
+      ],
+      [
+        "store",
+        "db",
+        "SQL"
+      ],
+      [
+        "oral",
+        "db",
+        "Durable turns"
+      ]
+    ]
+  },
+  {
+    "name": "deployment",
+    "title": "Deployment configuration",
+    "kind": "flow",
+    "nodes": [
+      [
+        "browser",
+        "Browser same HTTPS origin",
+        40,
+        20
+      ],
+      [
+        "proxy",
+        "Required reverse proxy",
+        360,
+        20
+      ],
+      [
+        "backend",
+        "Long lived Node gateway",
+        680,
+        20
+      ],
+      [
+        "ci",
+        "GitHub push CI",
+        40,
+        230
+      ],
+      [
+        "controller",
+        "External guarded controller",
+        360,
+        230
+      ],
+      [
+        "runtime",
+        "Staging immutable image",
+        680,
+        230
+      ],
+      [
+        "db",
+        "Reviewed database adapters",
+        680,
+        420
+      ]
+    ],
+    "edges": [
+      [
+        "browser",
+        "proxy",
+        "HTTPS"
+      ],
+      [
+        "proxy",
+        "backend",
+        "API and WS upgrade"
+      ],
+      [
+        "ci",
+        "controller",
+        "Exact SHA result"
+      ],
+      [
+        "controller",
+        "runtime",
+        "Build verify promote"
+      ],
+      [
+        "controller",
+        "db",
+        "Opt in compatibility"
+      ]
+    ]
+  },
+  {
+    "name": "academic-erd",
+    "title": "Academic data model",
+    "kind": "flow",
+    "nodes": [
+      [
+        "student",
+        "students PK id_student",
+        40,
+        20
+      ],
+      [
+        "enroll",
+        "enrollments PK id",
+        360,
+        20
+      ],
+      [
+        "course",
+        "course_presentations PK id",
+        680,
+        20
+      ],
+      [
+        "clock",
+        "academic_clocks PK id",
+        680,
+        200
+      ],
+      [
+        "vle",
+        "vle_sites PK id_site",
+        680,
+        380
+      ],
+      [
+        "events",
+        "student_vle_events PK id",
+        360,
+        380
+      ],
+      [
+        "assess",
+        "assessments PK id_assessment",
+        680,
+        560
+      ],
+      [
+        "sa",
+        "student_assessments PK id",
+        360,
+        560
+      ],
+      [
+        "pred",
+        "predictions PK id",
+        40,
+        200
+      ]
+    ],
+    "edges": [
+      [
+        "enroll",
+        "student",
+        "FK id_student"
+      ],
+      [
+        "enroll",
+        "course",
+        "FK course"
+      ],
+      [
+        "clock",
+        "course",
+        "FK unique course"
+      ],
+      [
+        "vle",
+        "course",
+        "FK course"
+      ],
+      [
+        "events",
+        "enroll",
+        "FK enrollment"
+      ],
+      [
+        "events",
+        "vle",
+        "FK site"
+      ],
+      [
+        "assess",
+        "course",
+        "FK course"
+      ],
+      [
+        "sa",
+        "enroll",
+        "FK enrollment"
+      ],
+      [
+        "sa",
+        "assess",
+        "FK assessment"
+      ],
+      [
+        "pred",
+        "enroll",
+        "FK enrollment"
+      ]
+    ]
+  },
+  {
+    "name": "gateway-erd",
+    "title": "Gateway identity and Oral Exam data model",
+    "kind": "flow",
+    "nodes": [
+      [
+        "students",
+        "students",
+        40,
+        20
+      ],
+      [
+        "users",
+        "app_users",
+        680,
+        20
+      ],
+      [
+        "sess",
+        "auth_sessions",
+        360,
+        190
+      ],
+      [
+        "ident",
+        "auth_identities",
+        40,
+        370
+      ],
+      [
+        "oauth",
+        "oauth_flows",
+        680,
+        370
+      ],
+      [
+        "oral",
+        "oral_exam_sessions",
+        360,
+        550
+      ],
+      [
+        "turns",
+        "oral_exam_turns",
+        360,
+        730
+      ],
+      [
+        "profile",
+        "learner_profiles",
+        40,
+        550
+      ],
+      [
+        "email",
+        "email_verifications no FK",
+        40,
+        730
+      ]
+    ],
+    "edges": [
+      [
+        "sess",
+        "students",
+        "FK student_id"
+      ],
+      [
+        "sess",
+        "users",
+        "FK app_user_id"
+      ],
+      [
+        "ident",
+        "students",
+        "FK student_id"
+      ],
+      [
+        "ident",
+        "users",
+        "FK app_user_id"
+      ],
+      [
+        "oauth",
+        "students",
+        "FK actor_student"
+      ],
+      [
+        "oauth",
+        "users",
+        "FK actor_app_user"
+      ],
+      [
+        "oral",
+        "students",
+        "FK id_student"
+      ],
+      [
+        "oral",
+        "users",
+        "FK user_id"
+      ],
+      [
+        "turns",
+        "oral",
+        "FK session cascade"
+      ],
+      [
+        "profile",
+        "users",
+        "FK app_user_id cascade"
+      ]
+    ]
+  },
+  {
+    "name": "learning-erd",
+    "title": "Learning data model",
+    "kind": "flow",
+    "nodes": [
+      [
+        "lect",
+        "study_lectures PK id",
+        360,
+        20
+      ],
+      [
+        "members",
+        "study_members",
+        40,
+        210
+      ],
+      [
+        "chunks",
+        "study_chunks",
+        680,
+        210
+      ],
+      [
+        "jobs",
+        "study_jobs PK id",
+        360,
+        390
+      ],
+      [
+        "messages",
+        "study_messages",
+        40,
+        570
+      ],
+      [
+        "quizzes",
+        "study_quizzes PK id",
+        680,
+        570
+      ],
+      [
+        "attempts",
+        "study_attempts",
+        360,
+        750
+      ]
+    ],
+    "edges": [
+      [
+        "members",
+        "lect",
+        "FK lecture_id"
+      ],
+      [
+        "chunks",
+        "lect",
+        "FK lecture cascade"
+      ],
+      [
+        "jobs",
+        "lect",
+        "FK lecture_id"
+      ],
+      [
+        "messages",
+        "lect",
+        "FK lecture_id"
+      ],
+      [
+        "messages",
+        "jobs",
+        "FK job_id"
+      ],
+      [
+        "quizzes",
+        "lect",
+        "FK lecture_id"
+      ],
+      [
+        "quizzes",
+        "jobs",
+        "FK id"
+      ],
+      [
+        "attempts",
+        "lect",
+        "FK lecture_id"
+      ],
+      [
+        "attempts",
+        "quizzes",
+        "FK quiz_id"
+      ]
+    ]
+  },
+  {
+    "name": "seq-google",
+    "title": "Google sign-in and registration",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Google",
+      "Main DB"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "POST start with signup or login"
+      ],
+      [
+        1,
+        3,
+        "Store hashed flow state PKCE nonce"
+      ],
+      [
+        1,
+        0,
+        "Set flow cookie and return URL"
+      ],
+      [
+        0,
+        2,
+        "Consent and authorization"
+      ],
+      [
+        2,
+        1,
+        "Callback code and state"
+      ],
+      [
+        1,
+        2,
+        "Exchange code and verify identity"
+      ],
+      [
+        1,
+        3,
+        "Find linked subject or pending profile"
+      ],
+      [
+        1,
+        0,
+        "Session or complete profile redirect"
+      ],
+      [
+        0,
+        1,
+        "Complete signup when enabled"
+      ],
+      [
+        1,
+        3,
+        "Atomic learner account profile and link"
+      ],
+      [
+        1,
+        0,
+        "Cookie and learner profile"
+      ]
+    ]
+  },
+  {
+    "name": "seq-student-login",
+    "title": "Institutional student sign-in",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Main DB"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "POST username PIN and remember"
+      ],
+      [
+        1,
+        2,
+        "Load account and credential provenance"
+      ],
+      [
+        1,
+        1,
+        "Verify PIN and active status"
+      ],
+      [
+        1,
+        2,
+        "Conditionally upgrade legacy hash"
+      ],
+      [
+        1,
+        2,
+        "Insert hashed session token"
+      ],
+      [
+        1,
+        0,
+        "httpOnly cookie and public user"
+      ]
+    ]
+  },
+  {
+    "name": "seq-actual",
+    "title": "Actual academic prediction",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Main DB",
+      "EduPredict"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "GET actual prediction"
+      ],
+      [
+        1,
+        2,
+        "Resolve owned enrollment and day"
+      ],
+      [
+        1,
+        2,
+        "Read current prediction cache"
+      ],
+      [
+        1,
+        3,
+        "If uncached GET read only inference"
+      ],
+      [
+        3,
+        1,
+        "Prediction JSON"
+      ],
+      [
+        1,
+        0,
+        "Actual result or typed failure"
+      ]
+    ]
+  },
+  {
+    "name": "seq-scenario",
+    "title": "Hypothetical scenario evaluation",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Main DB",
+      "EduPredict"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Save scenario for enrollment"
+      ],
+      [
+        1,
+        2,
+        "Validate ownership and save revision"
+      ],
+      [
+        0,
+        1,
+        "Request hypothetical evaluation"
+      ],
+      [
+        1,
+        2,
+        "Check status and evidence hash"
+      ],
+      [
+        1,
+        3,
+        "POST isolated scenario inference"
+      ],
+      [
+        3,
+        1,
+        "Hypothetical prediction"
+      ],
+      [
+        1,
+        2,
+        "Recheck evidence and conditional revision"
+      ],
+      [
+        1,
+        0,
+        "Hypothetical result or 409"
+      ]
+    ]
+  },
+  {
+    "name": "seq-transcript",
+    "title": "Lecture transcription and persistence",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Main DB",
+      "LectureScribe"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Submit canonical video request"
+      ],
+      [
+        1,
+        2,
+        "Find compatible cache or shared job"
+      ],
+      [
+        1,
+        3,
+        "If needed submit new transcription"
+      ],
+      [
+        1,
+        2,
+        "Save owner access record"
+      ],
+      [
+        1,
+        0,
+        "200 reuse or 202 accepted"
+      ],
+      [
+        3,
+        1,
+        "Async signed completion callback"
+      ],
+      [
+        1,
+        3,
+        "Fetch completed transcript"
+      ],
+      [
+        1,
+        2,
+        "Persist text before callback ack"
+      ],
+      [
+        0,
+        1,
+        "Poll own job and read text"
+      ]
+    ]
+  },
+  {
+    "name": "seq-study",
+    "title": "Lecture Study queue and retrieval",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Learning DB",
+      "Worker engine"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Prepare source with request key"
+      ],
+      [
+        1,
+        2,
+        "Create membership and queued job"
+      ],
+      [
+        1,
+        0,
+        "202 job view"
+      ],
+      [
+        3,
+        2,
+        "Async leased claim"
+      ],
+      [
+        3,
+        3,
+        "Prepare chunks retrieve or generate"
+      ],
+      [
+        3,
+        2,
+        "Validate and commit fenced result"
+      ],
+      [
+        0,
+        1,
+        "Poll job and read owned workspace"
+      ],
+      [
+        1,
+        2,
+        "Check active membership and version"
+      ],
+      [
+        1,
+        0,
+        "Summary answer quiz or attempts"
+      ]
+    ]
+  },
+  {
+    "name": "seq-chatbot",
+    "title": "Chatbot question routing",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Main DB",
+      "Chatbot service"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Question and local session"
+      ],
+      [
+        1,
+        2,
+        "Read scoped history and academic facts"
+      ],
+      [
+        1,
+        1,
+        "Academic assistant handles own records"
+      ],
+      [
+        1,
+        3,
+        "Otherwise signed scoped general request"
+      ],
+      [
+        3,
+        1,
+        "Answer or bounded typed failure"
+      ],
+      [
+        1,
+        2,
+        "Persist only applicable local scope"
+      ],
+      [
+        1,
+        0,
+        "Answer and session or retryable error"
+      ]
+    ]
+  },
+  {
+    "name": "seq-visual-notes",
+    "title": "Visual study notes",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "LectureScribe"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Lecture link and language"
+      ],
+      [
+        1,
+        1,
+        "Check single video and budget"
+      ],
+      [
+        1,
+        2,
+        "Watch URL, language, digest"
+      ],
+      [
+        2,
+        1,
+        "Request and current stage"
+      ],
+      [
+        0,
+        1,
+        "Poll own lectures every 6 s"
+      ],
+      [
+        1,
+        2,
+        "List this account's requests"
+      ],
+      [
+        0,
+        1,
+        "Open notes for a ready lecture"
+      ],
+      [
+        1,
+        2,
+        "Assemble notes job"
+      ],
+      [
+        0,
+        1,
+        "Poll job until completed"
+      ],
+      [
+        0,
+        1,
+        "Load reader in a new tab"
+      ],
+      [
+        1,
+        2,
+        "Fetch reader page"
+      ],
+      [
+        1,
+        0,
+        "Reader with rewritten links"
+      ],
+      [
+        0,
+        1,
+        "Notes JSON, images and PDF"
+      ],
+      [
+        1,
+        2,
+        "Relay allowlisted paths only"
+      ],
+      [
+        1,
+        0,
+        "Files within size limits"
+      ]
+    ]
+  },
+  {
+    "name": "seq-quiz",
+    "title": "Quiz Generator question generation",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Quiz Generator"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "File, counts, difficulty, language"
+      ],
+      [
+        1,
+        1,
+        "Check session, file type, 4 MiB"
+      ],
+      [
+        1,
+        1,
+        "Validate counts and allowlists"
+      ],
+      [
+        1,
+        1,
+        "Reject invalid values with 400"
+      ],
+      [
+        1,
+        2,
+        "POST /generate with service key"
+      ],
+      [
+        2,
+        1,
+        "Generated questions JSON"
+      ],
+      [
+        1,
+        1,
+        "Parse practice quiz or null"
+      ],
+      [
+        1,
+        0,
+        "Status, questions text and quiz"
+      ]
+    ]
+  },
+  {
+    "name": "seq-oral",
+    "title": "Oral preparation voice and evaluation",
+    "kind": "sequence",
+    "participants": [
+      "Browser",
+      "Gateway",
+      "Main DB",
+      "Model and speech"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Create owned material session"
+      ],
+      [
+        1,
+        2,
+        "Save private context and ready state"
+      ],
+      [
+        0,
+        1,
+        "Start then cookie WS hello"
+      ],
+      [
+        1,
+        2,
+        "Fixed deadline and lease claim"
+      ],
+      [
+        1,
+        3,
+        "Grounded question and speech"
+      ],
+      [
+        3,
+        0,
+        "Via gateway question and audio"
+      ],
+      [
+        0,
+        1,
+        "PCM frames while listening"
+      ],
+      [
+        1,
+        3,
+        "STT then assessment and next proposal"
+      ],
+      [
+        1,
+        2,
+        "Save answer assessment and progression"
+      ],
+      [
+        0,
+        1,
+        "End or deadline"
+      ],
+      [
+        1,
+        2,
+        "Deterministic core report"
+      ],
+      [
+        1,
+        3,
+        "Optional narrative feedback"
+      ],
+      [
+        1,
+        0,
+        "Ended session and feedback status"
+      ]
+    ]
+  },
+  {
+    "name": "seq-release",
+    "title": "Guarded staging release",
+    "kind": "sequence",
+    "participants": [
+      "GitHub CI",
+      "Controller",
+      "Staging runtime",
+      "Storage adapters"
+    ],
+    "steps": [
+      [
+        0,
+        1,
+        "Successful push CI exact SHA"
+      ],
+      [
+        1,
+        1,
+        "Validate archive and build immutable image"
+      ],
+      [
+        1,
+        3,
+        "Opt in backup and reader compatibility"
+      ],
+      [
+        1,
+        0,
+        "Recheck canonical ref and CI"
+      ],
+      [
+        1,
+        2,
+        "Activate preserved specification"
+      ],
+      [
+        1,
+        2,
+        "Verify convergence and healthy samples"
+      ],
+      [
+        1,
+        1,
+        "Persist receipt and image pin"
+      ],
+      [
+        1,
+        2,
+        "On failure verified prior image recovery"
+      ]
+    ]
+  }
+]

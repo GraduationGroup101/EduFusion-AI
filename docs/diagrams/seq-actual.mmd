@@ -1,0 +1,11 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Main DB
+  participant P3 as EduPredict
+  P0->>P1: GET actual prediction
+  P1->>P2: Resolve owned enrollment and day
+  P1->>P2: Read current prediction cache
+  P1->>P3: If uncached GET read only inference
+  P3->>P1: Prediction JSON
+  P1->>P0: Actual result or typed failure

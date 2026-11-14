@@ -1,0 +1,19 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as LectureScribe
+  P0->>P1: Lecture link and language
+  P1->>P1: Check single video and budget
+  P1->>P2: Watch URL, language, digest
+  P2->>P1: Request and current stage
+  P0->>P1: Poll own lectures every 6 s
+  P1->>P2: List this account's requests
+  P0->>P1: Open notes for a ready lecture
+  P1->>P2: Assemble notes job
+  P0->>P1: Poll job until completed
+  P0->>P1: Load reader in a new tab
+  P1->>P2: Fetch reader page
+  P1->>P0: Reader with rewritten links
+  P0->>P1: Notes JSON, images and PDF
+  P1->>P2: Relay allowlisted paths only
+  P1->>P0: Files within size limits

@@ -1,0 +1,53 @@
+{
+  "version": "1.0",
+  "prepared": "2026-10-29",
+  "baseline": "14d0063ec6696f6f83d692abda06131ffc3abf28",
+  "title": "EduFusion AI",
+  "subtitle": "A Suite of AI Tools for Digital Education",
+  "document": "Complete Technical Documentation",
+  "team": [
+    ["Abdullah Saeed Fsafis", "120211322"],
+    ["Abdullah Mohammed Shehata", "120210627"],
+    ["Ahmed Noaman Kalloub", "120210472"],
+    ["Basem Hamdi Daqarem", "120200176"],
+    ["Nizar Yousef Alqerem", "120210908"]
+  ],
+  "supervisor": "Prof. Wesam Ashour",
+  "chapters": [
+    "docs/product/overview.md",
+    "docs/research/literature-review-and-educational-impact.md",
+    "docs/product/requirements-and-use-cases.md",
+    "docs/research/methodology-and-evidence.md",
+    "docs/architecture/overview.md",
+    "docs/architecture/decisions/README.md",
+    "docs/database/overview.md",
+    "docs/api/overview.md",
+    "docs/api/registration-and-learner-access.md",
+    "docs/api/websocket-reference.md",
+    "docs/security/security-architecture.md",
+    "docs/ai/edupredict.md",
+    "docs/ai/lecturescribe-and-question-generator.md",
+    "docs/ai/visual-study-notes.md",
+    "docs/ai/chatbot.md",
+    "docs/ai/lecture-study.md",
+    "docs/ai/oral-exam.md",
+    "docs/frontend/architecture.md",
+    "docs/architecture/runtime-sequences.md",
+    "docs/operations/deployment-and-runbooks.md",
+    "docs/testing/testing-and-validation.md"
+  ],
+  "appendices": [
+    "docs/guides/student-and-learner-guide.md",
+    "docs/guides/learner-guide.md",
+    "docs/guides/administrator-and-advisor-guide.md",
+    "docs/guides/user-guide-ar.md",
+    "docs/guides/developer-onboarding.md",
+    "docs/database/schema-reference.md",
+    "docs/database/migrations.md",
+    "docs/api/endpoint-reference.md",
+    "docs/operations/configuration-reference.md",
+    "docs/testing/test-inventory.md",
+    "docs/audit/COVERAGE_MATRIX.md",
+    "docs/glossary.md"
+  ]
+}

@@ -1,0 +1,10 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Main DB
+  P0->>P1: POST username PIN and remember
+  P1->>P2: Load account and credential provenance
+  P1->>P1: Verify PIN and active status
+  P1->>P2: Conditionally upgrade legacy hash
+  P1->>P2: Insert hashed session token
+  P1->>P0: httpOnly cookie and public user

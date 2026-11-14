@@ -1,0 +1,18 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Main DB
+  participant P3 as Model and speech
+  P0->>P1: Create owned material session
+  P1->>P2: Save private context and ready state
+  P0->>P1: Start then cookie WS hello
+  P1->>P2: Fixed deadline and lease claim
+  P1->>P3: Grounded question and speech
+  P3->>P0: Via gateway question and audio
+  P0->>P1: PCM frames while listening
+  P1->>P3: STT then assessment and next proposal
+  P1->>P2: Save answer assessment and progression
+  P0->>P1: End or deadline
+  P1->>P2: Deterministic core report
+  P1->>P3: Optional narrative feedback
+  P1->>P0: Ended session and feedback status

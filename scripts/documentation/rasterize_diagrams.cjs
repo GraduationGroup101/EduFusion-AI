@@ -1,0 +1,1 @@
+const fs=require('fs'),sharp=require(process.argv[2]);(async()=>{const root=process.argv[3],out=process.argv[4];for(const d of JSON.parse(fs.readFileSync(root+'/docs/diagrams/diagrams.json'))){await sharp(root+'/docs/diagrams/'+d.name+'.svg',{density:160}).png().toFile(out+'/'+d.name+'.png')}console.log('17 diagrams rasterized')})().catch(e=>{console.error(e);process.exit(1)});

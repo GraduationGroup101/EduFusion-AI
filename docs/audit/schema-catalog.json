@@ -1,0 +1,4079 @@
+{
+  "main": {
+    "migrations": [
+      "001_core.sql",
+      "002_gateway_state.sql",
+      "003_clock_commands.sql",
+      "004_pin_format.sql",
+      "005_oral_exam.sql",
+      "006_lecture_tools.sql",
+      "007_oral_exam_connection.sql",
+      "007_oral_exam_conversation.sql",
+      "008_oral_exam_connection_attempt.sql",
+      "010_scenario_applications.sql",
+      "011_oral_exam_evaluation.sql",
+      "012_lecture_library.sql",
+      "012_oral_exam_grounding.sql",
+      "013_student_active.sql",
+      "015_auth_sessions.sql",
+      "016_auth_identities.sql",
+      "017_auth_runtime_compatibility.sql",
+      "018_legacy_session_exchange.sql",
+      "019_student_registration.sql",
+      "020_email_verification.sql",
+      "021_public_learners.sql"
+    ],
+    "columns": [
+      {
+        "table_name": "academic_clocks",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('academic_clocks_id_seq'::regclass)"
+      },
+      {
+        "table_name": "academic_clocks",
+        "column_name": "course_presentation_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "academic_clocks",
+        "column_name": "current_day",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "academic_clocks",
+        "column_name": "max_day",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "academic_clocks",
+        "column_name": "last_tick_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "academic_clocks",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "app_users",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('app_users_id_seq'::regclass)"
+      },
+      {
+        "table_name": "app_users",
+        "column_name": "username",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "app_users",
+        "column_name": "password_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "app_users",
+        "column_name": "role",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "app_users",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": "true"
+      },
+      {
+        "table_name": "app_users",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "assessments",
+        "column_name": "id_assessment",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "assessments",
+        "column_name": "course_presentation_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "assessments",
+        "column_name": "assessment_type",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "assessments",
+        "column_name": "date",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "assessments",
+        "column_name": "weight",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('auth_identities_id_seq'::regclass)"
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "provider",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "provider_subject",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "email",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "email_verified",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": "false"
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "student_id",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "app_user_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "auth_identities",
+        "column_name": "last_login_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_legacy_cutover",
+        "column_name": "singleton",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": "true"
+      },
+      {
+        "table_name": "auth_legacy_cutover",
+        "column_name": "issued_before",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "(now() + '00:15:00'::interval)"
+      },
+      {
+        "table_name": "auth_legacy_exchanges",
+        "column_name": "token_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_legacy_exchanges",
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "column_name": "key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "column_name": "hits",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "column_name": "reset_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": "gen_random_uuid()"
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "token_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "student_id",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "app_user_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "persistent",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": "false"
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "auth_method",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'password'::text"
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "user_agent",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "last_seen_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "idle_expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "absolute_expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "auth_sessions",
+        "column_name": "revoked_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "course_presentations",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('course_presentations_id_seq'::regclass)"
+      },
+      {
+        "table_name": "course_presentations",
+        "column_name": "code_module",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "course_presentations",
+        "column_name": "code_presentation",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "course_presentations",
+        "column_name": "module_presentation_length",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "column_name": "session_id",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "column_name": "messages",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "column_name": "request_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "column_name": "command",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "column_name": "result",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "column_name": "job_id",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "column_name": "job",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "column_name": "job_id",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "column_name": "language",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "column_name": "questions",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "job_id",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "kind",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "video_id",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "title",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "content",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "language",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "mode",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "detected_language",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "format_version",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "column_name": "youtube_url",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "id_student",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "user_id",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "request_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "source",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "material_title",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "context",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "language",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "status",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'ready'::text"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "started_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "ended_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "termination_reason",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "evaluation",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "evaluation_status",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'pending'::text"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "lease_token",
+        "data_type": "uuid",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "lease_until",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "lease_client_id",
+        "data_type": "uuid",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "evaluation_attempts",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "evaluation_error",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "lease_client_attempt",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "core_evaluation",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "technical_interruptions",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "feedback_token",
+        "data_type": "uuid",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "column_name": "feedback_until",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "session_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "sequence",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "question",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "concept",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "question_type",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "difficulty",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "citations",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "transcript",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "assessment",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "follow_up_reason",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "answered_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "exchanges",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "category",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "concept_key",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "parent_sequence",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "transition",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "column_name": "grading_criteria",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "column_name": "revision",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "column_name": "id_student",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "column_name": "enrollment_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "column_name": "applied_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "clock_timestamp()"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "column_name": "before_data",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "column_name": "scenario",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "column_name": "id_student",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "column_name": "enrollment_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "column_name": "data",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "id_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "email",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "code_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "attempts",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "verified_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "email_verifications",
+        "column_name": "consumed_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('enrollments_id_seq'::regclass)"
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "id_student",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "course_presentation_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "gender",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "region",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "highest_education",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "imd_band",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "age_band",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "num_of_prev_attempts",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "studied_credits",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "60"
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "disability",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "final_result",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'Registered'::text"
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "date_registration",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "enrollments",
+        "column_name": "date_unregistration",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "app_user_id",
+        "data_type": "bigint",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "display_name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "email",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "education_level",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "age_band",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "gender",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "learner_profiles",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "id_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "state_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "intent",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "stage",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'started'::text"
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "code_verifier",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "nonce",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "actor_student_id",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "actor_app_user_id",
+        "data_type": "bigint",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "return_to",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "pending_profile",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "oauth_flows",
+        "column_name": "expires_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('predictions_id_seq'::regclass)"
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "enrollment_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "day_of_course",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "risk_probability",
+        "data_type": "numeric",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "risk_level",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "at_risk",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "threshold_used",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "recommended_action",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "explanation",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "model_confidence",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "data_completeness",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "predictions",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "student_assessments",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('student_assessments_id_seq'::regclass)"
+      },
+      {
+        "table_name": "student_assessments",
+        "column_name": "enrollment_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "student_assessments",
+        "column_name": "id_assessment",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "student_assessments",
+        "column_name": "date_submitted",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "student_assessments",
+        "column_name": "is_banked",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": "false"
+      },
+      {
+        "table_name": "student_assessments",
+        "column_name": "score",
+        "data_type": "numeric",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "student_vle_events",
+        "column_name": "id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "nextval('student_vle_events_id_seq'::regclass)"
+      },
+      {
+        "table_name": "student_vle_events",
+        "column_name": "enrollment_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "student_vle_events",
+        "column_name": "id_site",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "student_vle_events",
+        "column_name": "date",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "student_vle_events",
+        "column_name": "sum_click",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "students",
+        "column_name": "id_student",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "students",
+        "column_name": "student_name",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "students",
+        "column_name": "email",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "students",
+        "column_name": "pin_hash",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "students",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "students",
+        "column_name": "pin_format",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'legacy'::text"
+      },
+      {
+        "table_name": "students",
+        "column_name": "is_active",
+        "data_type": "boolean",
+        "is_nullable": "NO",
+        "column_default": "true"
+      },
+      {
+        "table_name": "vle_sites",
+        "column_name": "id_site",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "vle_sites",
+        "column_name": "course_presentation_id",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "vle_sites",
+        "column_name": "activity_type",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      }
+    ],
+    "constraints": [
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_course_presentation_id_fkey",
+        "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_course_presentation_id_key",
+        "definition": "UNIQUE (course_presentation_id)"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_course_presentation_id_not_null",
+        "definition": "NOT NULL course_presentation_id"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_current_day_not_null",
+        "definition": "NOT NULL current_day"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_max_day_not_null",
+        "definition": "NOT NULL max_day"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "academic_clocks",
+        "conname": "academic_clocks_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_is_active_not_null",
+        "definition": "NOT NULL is_active"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_password_hash_not_null",
+        "definition": "NOT NULL password_hash"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_role_check",
+        "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'advisor'::text, 'student'::text, 'learner'::text])))"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_role_not_null",
+        "definition": "NOT NULL role"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_username_key",
+        "definition": "UNIQUE (username)"
+      },
+      {
+        "table_name": "app_users",
+        "conname": "app_users_username_not_null",
+        "definition": "NOT NULL username"
+      },
+      {
+        "table_name": "assessments",
+        "conname": "assessments_assessment_type_not_null",
+        "definition": "NOT NULL assessment_type"
+      },
+      {
+        "table_name": "assessments",
+        "conname": "assessments_course_presentation_id_fkey",
+        "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)"
+      },
+      {
+        "table_name": "assessments",
+        "conname": "assessments_course_presentation_id_not_null",
+        "definition": "NOT NULL course_presentation_id"
+      },
+      {
+        "table_name": "assessments",
+        "conname": "assessments_id_assessment_not_null",
+        "definition": "NOT NULL id_assessment"
+      },
+      {
+        "table_name": "assessments",
+        "conname": "assessments_pkey",
+        "definition": "PRIMARY KEY (id_assessment)"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_app_user_id_fkey",
+        "definition": "FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_check",
+        "definition": "CHECK (((student_id IS NULL) <> (app_user_id IS NULL)))"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_email_verified_not_null",
+        "definition": "NOT NULL email_verified"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_provider_check",
+        "definition": "CHECK ((provider = ANY (ARRAY['google'::text, 'email'::text])))"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_provider_not_null",
+        "definition": "NOT NULL provider"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_provider_provider_subject_key",
+        "definition": "UNIQUE (provider, provider_subject)"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_provider_subject_not_null",
+        "definition": "NOT NULL provider_subject"
+      },
+      {
+        "table_name": "auth_identities",
+        "conname": "auth_identities_student_id_fkey",
+        "definition": "FOREIGN KEY (student_id) REFERENCES students(id_student) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "auth_legacy_cutover",
+        "conname": "auth_legacy_cutover_issued_before_not_null",
+        "definition": "NOT NULL issued_before"
+      },
+      {
+        "table_name": "auth_legacy_cutover",
+        "conname": "auth_legacy_cutover_pkey",
+        "definition": "PRIMARY KEY (singleton)"
+      },
+      {
+        "table_name": "auth_legacy_cutover",
+        "conname": "auth_legacy_cutover_singleton_check",
+        "definition": "CHECK (singleton)"
+      },
+      {
+        "table_name": "auth_legacy_cutover",
+        "conname": "auth_legacy_cutover_singleton_not_null",
+        "definition": "NOT NULL singleton"
+      },
+      {
+        "table_name": "auth_legacy_exchanges",
+        "conname": "auth_legacy_exchanges_expires_at_not_null",
+        "definition": "NOT NULL expires_at"
+      },
+      {
+        "table_name": "auth_legacy_exchanges",
+        "conname": "auth_legacy_exchanges_pkey",
+        "definition": "PRIMARY KEY (token_hash)"
+      },
+      {
+        "table_name": "auth_legacy_exchanges",
+        "conname": "auth_legacy_exchanges_token_hash_not_null",
+        "definition": "NOT NULL token_hash"
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "conname": "auth_rate_limits_hits_not_null",
+        "definition": "NOT NULL hits"
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "conname": "auth_rate_limits_key_not_null",
+        "definition": "NOT NULL key"
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "conname": "auth_rate_limits_pkey",
+        "definition": "PRIMARY KEY (key)"
+      },
+      {
+        "table_name": "auth_rate_limits",
+        "conname": "auth_rate_limits_reset_at_not_null",
+        "definition": "NOT NULL reset_at"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_absolute_expires_at_not_null",
+        "definition": "NOT NULL absolute_expires_at"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_app_user_id_fkey",
+        "definition": "FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_auth_method_check",
+        "definition": "CHECK ((auth_method = ANY (ARRAY['password'::text, 'google'::text])))"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_auth_method_not_null",
+        "definition": "NOT NULL auth_method"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_check",
+        "definition": "CHECK (((student_id IS NULL) <> (app_user_id IS NULL)))"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_idle_expires_at_not_null",
+        "definition": "NOT NULL idle_expires_at"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_last_seen_at_not_null",
+        "definition": "NOT NULL last_seen_at"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_persistent_not_null",
+        "definition": "NOT NULL persistent"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_student_id_fkey",
+        "definition": "FOREIGN KEY (student_id) REFERENCES students(id_student) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_token_hash_key",
+        "definition": "UNIQUE (token_hash)"
+      },
+      {
+        "table_name": "auth_sessions",
+        "conname": "auth_sessions_token_hash_not_null",
+        "definition": "NOT NULL token_hash"
+      },
+      {
+        "table_name": "course_presentations",
+        "conname": "course_presentations_code_module_code_presentation_key",
+        "definition": "UNIQUE (code_module, code_presentation)"
+      },
+      {
+        "table_name": "course_presentations",
+        "conname": "course_presentations_code_module_not_null",
+        "definition": "NOT NULL code_module"
+      },
+      {
+        "table_name": "course_presentations",
+        "conname": "course_presentations_code_presentation_not_null",
+        "definition": "NOT NULL code_presentation"
+      },
+      {
+        "table_name": "course_presentations",
+        "conname": "course_presentations_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "course_presentations",
+        "conname": "course_presentations_module_presentation_length_not_null",
+        "definition": "NOT NULL module_presentation_length"
+      },
+      {
+        "table_name": "course_presentations",
+        "conname": "course_presentations_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "conname": "edufusion_chat_history_expires_at_not_null",
+        "definition": "NOT NULL expires_at"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "conname": "edufusion_chat_history_messages_not_null",
+        "definition": "NOT NULL messages"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "conname": "edufusion_chat_history_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "conname": "edufusion_chat_history_pkey",
+        "definition": "PRIMARY KEY (owner_key, session_id)"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "conname": "edufusion_chat_history_session_id_not_null",
+        "definition": "NOT NULL session_id"
+      },
+      {
+        "table_name": "edufusion_chat_history",
+        "conname": "edufusion_chat_history_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "conname": "edufusion_clock_commands_command_not_null",
+        "definition": "NOT NULL command"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "conname": "edufusion_clock_commands_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "conname": "edufusion_clock_commands_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "conname": "edufusion_clock_commands_pkey",
+        "definition": "PRIMARY KEY (owner_key, request_key)"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "conname": "edufusion_clock_commands_request_key_not_null",
+        "definition": "NOT NULL request_key"
+      },
+      {
+        "table_name": "edufusion_clock_commands",
+        "conname": "edufusion_clock_commands_result_not_null",
+        "definition": "NOT NULL result"
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "conname": "edufusion_lecture_jobs_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "conname": "edufusion_lecture_jobs_job_id_not_null",
+        "definition": "NOT NULL job_id"
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "conname": "edufusion_lecture_jobs_job_not_null",
+        "definition": "NOT NULL job"
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "conname": "edufusion_lecture_jobs_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "edufusion_lecture_jobs",
+        "conname": "edufusion_lecture_jobs_pkey",
+        "definition": "PRIMARY KEY (owner_key, job_id)"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_job_id_not_null",
+        "definition": "NOT NULL job_id"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_language_not_null",
+        "definition": "NOT NULL language"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "edufusion_lecture_quizzes",
+        "conname": "edufusion_lecture_quizzes_questions_not_null",
+        "definition": "NOT NULL questions"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "conname": "edufusion_lecture_transcripts_content_not_null",
+        "definition": "NOT NULL content"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "conname": "edufusion_lecture_transcripts_job_id_not_null",
+        "definition": "NOT NULL job_id"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "conname": "edufusion_lecture_transcripts_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['raw'::text, 'cleaned'::text])))"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "conname": "edufusion_lecture_transcripts_kind_not_null",
+        "definition": "NOT NULL kind"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "conname": "edufusion_lecture_transcripts_pkey",
+        "definition": "PRIMARY KEY (job_id, kind)"
+      },
+      {
+        "table_name": "edufusion_lecture_transcripts",
+        "conname": "edufusion_lecture_transcripts_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_check",
+        "definition": "CHECK (((id_student IS NULL) <> (user_id IS NULL)))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_check1",
+        "definition": "CHECK ((owner_key =\nCASE\n    WHEN (id_student IS NOT NULL) THEN ('student:'::text || id_student)\n    ELSE ('user:'::text || user_id)\nEND))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_check2",
+        "definition": "CHECK ((((started_at IS NULL) AND (expires_at IS NULL)) OR (expires_at = (started_at + '00:10:00'::interval))))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_check3",
+        "definition": "CHECK (((status <> 'active'::text) OR ((started_at IS NOT NULL) AND (ended_at IS NULL))))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_check4",
+        "definition": "CHECK (((ended_at IS NULL) OR (started_at IS NULL) OR ((ended_at >= started_at) AND (ended_at <= expires_at))))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_context_not_null",
+        "definition": "NOT NULL context"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_evaluation_attempts_not_null",
+        "definition": "NOT NULL evaluation_attempts"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_evaluation_status_check",
+        "definition": "CHECK ((evaluation_status = ANY (ARRAY['pending'::text, 'ready'::text, 'failed'::text])))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_evaluation_status_not_null",
+        "definition": "NOT NULL evaluation_status"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_id_student_fkey",
+        "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_language_check",
+        "definition": "CHECK ((language = ANY (ARRAY['en'::text, 'ar'::text])))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_language_not_null",
+        "definition": "NOT NULL language"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_material_title_not_null",
+        "definition": "NOT NULL material_title"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_owner_key_request_key_key",
+        "definition": "UNIQUE (owner_key, request_key)"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_request_key_not_null",
+        "definition": "NOT NULL request_key"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_source_not_null",
+        "definition": "NOT NULL source"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_status_check",
+        "definition": "CHECK ((status = ANY (ARRAY['ready'::text, 'active'::text, 'completed'::text, 'timed_out'::text, 'aborted'::text, 'failed'::text])))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_status_not_null",
+        "definition": "NOT NULL status"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_technical_interruptions_not_null",
+        "definition": "NOT NULL technical_interruptions"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "edufusion_oral_exam_sessions",
+        "conname": "edufusion_oral_exam_sessions_user_id_fkey",
+        "definition": "FOREIGN KEY (user_id) REFERENCES app_users(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_category_check",
+        "definition": "CHECK ((category = ANY (ARRAY['core'::text, 'follow_up'::text, 'bonus'::text])))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_citations_not_null",
+        "definition": "NOT NULL citations"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_concept_not_null",
+        "definition": "NOT NULL concept"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_difficulty_check",
+        "definition": "CHECK ((difficulty = ANY (ARRAY['foundation'::text, 'application'::text, 'analysis'::text])))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_difficulty_not_null",
+        "definition": "NOT NULL difficulty"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_exchanges_not_null",
+        "definition": "NOT NULL exchanges"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_question_not_null",
+        "definition": "NOT NULL question"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_question_type_check",
+        "definition": "CHECK ((question_type = ANY (ARRAY['initial'::text, 'next_topic'::text, 'follow_up'::text, 'bonus'::text])))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_question_type_not_null",
+        "definition": "NOT NULL question_type"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_sequence_check",
+        "definition": "CHECK ((sequence > 0))"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_sequence_not_null",
+        "definition": "NOT NULL sequence"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_session_id_fkey",
+        "definition": "FOREIGN KEY (session_id) REFERENCES edufusion_oral_exam_sessions(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_session_id_not_null",
+        "definition": "NOT NULL session_id"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "edufusion_oral_exam_turns_session_id_sequence_key",
+        "definition": "UNIQUE (session_id, sequence)"
+      },
+      {
+        "table_name": "edufusion_oral_exam_turns",
+        "conname": "oral_exam_grading_criteria_array",
+        "definition": "CHECK (((grading_criteria IS NULL) OR (jsonb_typeof(grading_criteria) = 'array'::text)))"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_applied_at_not_null",
+        "definition": "NOT NULL applied_at"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_before_data_not_null",
+        "definition": "NOT NULL before_data"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_enrollment_id_fkey",
+        "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_enrollment_id_not_null",
+        "definition": "NOT NULL enrollment_id"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_id_student_fkey",
+        "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student)"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_id_student_not_null",
+        "definition": "NOT NULL id_student"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_pkey",
+        "definition": "PRIMARY KEY (revision)"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_revision_not_null",
+        "definition": "NOT NULL revision"
+      },
+      {
+        "table_name": "edufusion_scenario_applications",
+        "conname": "edufusion_scenario_applications_scenario_not_null",
+        "definition": "NOT NULL scenario"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_data_not_null",
+        "definition": "NOT NULL data"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_enrollment_id_fkey",
+        "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_enrollment_id_not_null",
+        "definition": "NOT NULL enrollment_id"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_id_student_fkey",
+        "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_id_student_not_null",
+        "definition": "NOT NULL id_student"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_pkey",
+        "definition": "PRIMARY KEY (id_student, enrollment_id)"
+      },
+      {
+        "table_name": "edufusion_student_scenarios",
+        "conname": "edufusion_student_scenarios_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_attempts_not_null",
+        "definition": "NOT NULL attempts"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_code_hash_not_null",
+        "definition": "NOT NULL code_hash"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_email_not_null",
+        "definition": "NOT NULL email"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_expires_at_not_null",
+        "definition": "NOT NULL expires_at"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_id_hash_not_null",
+        "definition": "NOT NULL id_hash"
+      },
+      {
+        "table_name": "email_verifications",
+        "conname": "email_verifications_pkey",
+        "definition": "PRIMARY KEY (id_hash)"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_course_presentation_id_fkey",
+        "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_course_presentation_id_not_null",
+        "definition": "NOT NULL course_presentation_id"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_final_result_not_null",
+        "definition": "NOT NULL final_result"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_id_student_course_presentation_id_key",
+        "definition": "UNIQUE (id_student, course_presentation_id)"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_id_student_fkey",
+        "definition": "FOREIGN KEY (id_student) REFERENCES students(id_student)"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_id_student_not_null",
+        "definition": "NOT NULL id_student"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_num_of_prev_attempts_not_null",
+        "definition": "NOT NULL num_of_prev_attempts"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "enrollments",
+        "conname": "enrollments_studied_credits_not_null",
+        "definition": "NOT NULL studied_credits"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_age_band_check",
+        "definition": "CHECK ((age_band = ANY (ARRAY['under_18'::text, '18_24'::text, '25_34'::text, '35_44'::text, '45_plus'::text])))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_app_user_id_fkey",
+        "definition": "FOREIGN KEY (app_user_id) REFERENCES app_users(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_app_user_id_not_null",
+        "definition": "NOT NULL app_user_id"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_display_name_check",
+        "definition": "CHECK (((length(btrim(display_name)) >= 1) AND (length(btrim(display_name)) <= 200)))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_display_name_not_null",
+        "definition": "NOT NULL display_name"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_education_level_check",
+        "definition": "CHECK ((education_level = ANY (ARRAY['school'::text, 'secondary'::text, 'university'::text, 'postgraduate'::text, 'self_learner'::text])))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_education_level_not_null",
+        "definition": "NOT NULL education_level"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_email_check",
+        "definition": "CHECK (((length(email) >= 3) AND (length(email) <= 254)))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_email_not_null",
+        "definition": "NOT NULL email"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_gender_check",
+        "definition": "CHECK ((gender = ANY (ARRAY['male'::text, 'female'::text])))"
+      },
+      {
+        "table_name": "learner_profiles",
+        "conname": "learner_profiles_pkey",
+        "definition": "PRIMARY KEY (app_user_id)"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_actor_app_user_id_fkey",
+        "definition": "FOREIGN KEY (actor_app_user_id) REFERENCES app_users(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_actor_student_id_fkey",
+        "definition": "FOREIGN KEY (actor_student_id) REFERENCES students(id_student) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_code_verifier_not_null",
+        "definition": "NOT NULL code_verifier"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_expires_at_not_null",
+        "definition": "NOT NULL expires_at"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_id_hash_not_null",
+        "definition": "NOT NULL id_hash"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_intent_check",
+        "definition": "CHECK ((intent = ANY (ARRAY['login'::text, 'signup'::text, 'link'::text])))"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_intent_not_null",
+        "definition": "NOT NULL intent"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_nonce_not_null",
+        "definition": "NOT NULL nonce"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_pkey",
+        "definition": "PRIMARY KEY (id_hash)"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_stage_check",
+        "definition": "CHECK ((stage = ANY (ARRAY['started'::text, 'pending_signup'::text, 'done'::text])))"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_stage_not_null",
+        "definition": "NOT NULL stage"
+      },
+      {
+        "table_name": "oauth_flows",
+        "conname": "oauth_flows_state_hash_not_null",
+        "definition": "NOT NULL state_hash"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_at_risk_not_null",
+        "definition": "NOT NULL at_risk"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_day_of_course_not_null",
+        "definition": "NOT NULL day_of_course"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_enrollment_id_fkey",
+        "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_enrollment_id_not_null",
+        "definition": "NOT NULL enrollment_id"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_risk_level_not_null",
+        "definition": "NOT NULL risk_level"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_risk_probability_check",
+        "definition": "CHECK (((risk_probability >= (0)::numeric) AND (risk_probability <= (1)::numeric)))"
+      },
+      {
+        "table_name": "predictions",
+        "conname": "predictions_risk_probability_not_null",
+        "definition": "NOT NULL risk_probability"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_date_submitted_not_null",
+        "definition": "NOT NULL date_submitted"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_enrollment_id_fkey",
+        "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_enrollment_id_not_null",
+        "definition": "NOT NULL enrollment_id"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_id_assessment_fkey",
+        "definition": "FOREIGN KEY (id_assessment) REFERENCES assessments(id_assessment)"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_id_assessment_not_null",
+        "definition": "NOT NULL id_assessment"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_is_banked_not_null",
+        "definition": "NOT NULL is_banked"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "student_assessments",
+        "conname": "student_assessments_score_check",
+        "definition": "CHECK (((score >= (0)::numeric) AND (score <= (100)::numeric)))"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_date_not_null",
+        "definition": "NOT NULL date"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_enrollment_id_fkey",
+        "definition": "FOREIGN KEY (enrollment_id) REFERENCES enrollments(id)"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_enrollment_id_not_null",
+        "definition": "NOT NULL enrollment_id"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_id_site_fkey",
+        "definition": "FOREIGN KEY (id_site) REFERENCES vle_sites(id_site)"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_id_site_not_null",
+        "definition": "NOT NULL id_site"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_sum_click_check",
+        "definition": "CHECK ((sum_click >= 0))"
+      },
+      {
+        "table_name": "student_vle_events",
+        "conname": "student_vle_events_sum_click_not_null",
+        "definition": "NOT NULL sum_click"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_id_student_not_null",
+        "definition": "NOT NULL id_student"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_is_active_not_null",
+        "definition": "NOT NULL is_active"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_pin_format_not_null",
+        "definition": "NOT NULL pin_format"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_pin_hash_not_null",
+        "definition": "NOT NULL pin_hash"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_pkey",
+        "definition": "PRIMARY KEY (id_student)"
+      },
+      {
+        "table_name": "students",
+        "conname": "students_student_name_not_null",
+        "definition": "NOT NULL student_name"
+      },
+      {
+        "table_name": "vle_sites",
+        "conname": "vle_sites_activity_type_not_null",
+        "definition": "NOT NULL activity_type"
+      },
+      {
+        "table_name": "vle_sites",
+        "conname": "vle_sites_course_presentation_id_fkey",
+        "definition": "FOREIGN KEY (course_presentation_id) REFERENCES course_presentations(id)"
+      },
+      {
+        "table_name": "vle_sites",
+        "conname": "vle_sites_course_presentation_id_not_null",
+        "definition": "NOT NULL course_presentation_id"
+      },
+      {
+        "table_name": "vle_sites",
+        "conname": "vle_sites_id_site_not_null",
+        "definition": "NOT NULL id_site"
+      },
+      {
+        "table_name": "vle_sites",
+        "conname": "vle_sites_pkey",
+        "definition": "PRIMARY KEY (id_site)"
+      }
+    ],
+    "indexes": [
+      {
+        "tablename": "academic_clocks",
+        "indexname": "academic_clocks_course_presentation_id_key",
+        "indexdef": "CREATE UNIQUE INDEX academic_clocks_course_presentation_id_key ON public.academic_clocks USING btree (course_presentation_id)"
+      },
+      {
+        "tablename": "academic_clocks",
+        "indexname": "academic_clocks_pkey",
+        "indexdef": "CREATE UNIQUE INDEX academic_clocks_pkey ON public.academic_clocks USING btree (id)"
+      },
+      {
+        "tablename": "app_users",
+        "indexname": "app_users_pkey",
+        "indexdef": "CREATE UNIQUE INDEX app_users_pkey ON public.app_users USING btree (id)"
+      },
+      {
+        "tablename": "app_users",
+        "indexname": "app_users_username_key",
+        "indexdef": "CREATE UNIQUE INDEX app_users_username_key ON public.app_users USING btree (username)"
+      },
+      {
+        "tablename": "assessments",
+        "indexname": "assessments_pkey",
+        "indexdef": "CREATE UNIQUE INDEX assessments_pkey ON public.assessments USING btree (id_assessment)"
+      },
+      {
+        "tablename": "auth_identities",
+        "indexname": "auth_identities_app_user_provider_idx",
+        "indexdef": "CREATE UNIQUE INDEX auth_identities_app_user_provider_idx ON public.auth_identities USING btree (provider, app_user_id) WHERE (app_user_id IS NOT NULL)"
+      },
+      {
+        "tablename": "auth_identities",
+        "indexname": "auth_identities_pkey",
+        "indexdef": "CREATE UNIQUE INDEX auth_identities_pkey ON public.auth_identities USING btree (id)"
+      },
+      {
+        "tablename": "auth_identities",
+        "indexname": "auth_identities_provider_provider_subject_key",
+        "indexdef": "CREATE UNIQUE INDEX auth_identities_provider_provider_subject_key ON public.auth_identities USING btree (provider, provider_subject)"
+      },
+      {
+        "tablename": "auth_identities",
+        "indexname": "auth_identities_student_provider_idx",
+        "indexdef": "CREATE UNIQUE INDEX auth_identities_student_provider_idx ON public.auth_identities USING btree (provider, student_id) WHERE (student_id IS NOT NULL)"
+      },
+      {
+        "tablename": "auth_legacy_cutover",
+        "indexname": "auth_legacy_cutover_pkey",
+        "indexdef": "CREATE UNIQUE INDEX auth_legacy_cutover_pkey ON public.auth_legacy_cutover USING btree (singleton)"
+      },
+      {
+        "tablename": "auth_legacy_exchanges",
+        "indexname": "auth_legacy_exchanges_pkey",
+        "indexdef": "CREATE UNIQUE INDEX auth_legacy_exchanges_pkey ON public.auth_legacy_exchanges USING btree (token_hash)"
+      },
+      {
+        "tablename": "auth_rate_limits",
+        "indexname": "auth_rate_limits_pkey",
+        "indexdef": "CREATE UNIQUE INDEX auth_rate_limits_pkey ON public.auth_rate_limits USING btree (key)"
+      },
+      {
+        "tablename": "auth_sessions",
+        "indexname": "auth_sessions_app_user_idx",
+        "indexdef": "CREATE INDEX auth_sessions_app_user_idx ON public.auth_sessions USING btree (app_user_id) WHERE (revoked_at IS NULL)"
+      },
+      {
+        "tablename": "auth_sessions",
+        "indexname": "auth_sessions_pkey",
+        "indexdef": "CREATE UNIQUE INDEX auth_sessions_pkey ON public.auth_sessions USING btree (id)"
+      },
+      {
+        "tablename": "auth_sessions",
+        "indexname": "auth_sessions_student_idx",
+        "indexdef": "CREATE INDEX auth_sessions_student_idx ON public.auth_sessions USING btree (student_id) WHERE (revoked_at IS NULL)"
+      },
+      {
+        "tablename": "auth_sessions",
+        "indexname": "auth_sessions_token_hash_key",
+        "indexdef": "CREATE UNIQUE INDEX auth_sessions_token_hash_key ON public.auth_sessions USING btree (token_hash)"
+      },
+      {
+        "tablename": "course_presentations",
+        "indexname": "course_presentations_code_module_code_presentation_key",
+        "indexdef": "CREATE UNIQUE INDEX course_presentations_code_module_code_presentation_key ON public.course_presentations USING btree (code_module, code_presentation)"
+      },
+      {
+        "tablename": "course_presentations",
+        "indexname": "course_presentations_pkey",
+        "indexdef": "CREATE UNIQUE INDEX course_presentations_pkey ON public.course_presentations USING btree (id)"
+      },
+      {
+        "tablename": "edufusion_chat_history",
+        "indexname": "edufusion_chat_expiry_idx",
+        "indexdef": "CREATE INDEX edufusion_chat_expiry_idx ON public.edufusion_chat_history USING btree (expires_at)"
+      },
+      {
+        "tablename": "edufusion_chat_history",
+        "indexname": "edufusion_chat_history_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_chat_history_pkey ON public.edufusion_chat_history USING btree (owner_key, session_id)"
+      },
+      {
+        "tablename": "edufusion_clock_commands",
+        "indexname": "edufusion_clock_commands_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_clock_commands_pkey ON public.edufusion_clock_commands USING btree (owner_key, request_key)"
+      },
+      {
+        "tablename": "edufusion_lecture_jobs",
+        "indexname": "edufusion_lecture_jobs_job_idx",
+        "indexdef": "CREATE INDEX edufusion_lecture_jobs_job_idx ON public.edufusion_lecture_jobs USING btree (job_id)"
+      },
+      {
+        "tablename": "edufusion_lecture_jobs",
+        "indexname": "edufusion_lecture_jobs_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_jobs_pkey ON public.edufusion_lecture_jobs USING btree (owner_key, job_id)"
+      },
+      {
+        "tablename": "edufusion_lecture_jobs",
+        "indexname": "edufusion_lecture_jobs_saved_idx",
+        "indexdef": "CREATE INDEX edufusion_lecture_jobs_saved_idx ON public.edufusion_lecture_jobs USING btree (created_at DESC)"
+      },
+      {
+        "tablename": "edufusion_lecture_quizzes",
+        "indexname": "edufusion_lecture_quizzes_owner_idx",
+        "indexdef": "CREATE INDEX edufusion_lecture_quizzes_owner_idx ON public.edufusion_lecture_quizzes USING btree (owner_key, job_id, created_at DESC)"
+      },
+      {
+        "tablename": "edufusion_lecture_quizzes",
+        "indexname": "edufusion_lecture_quizzes_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_quizzes_pkey ON public.edufusion_lecture_quizzes USING btree (id)"
+      },
+      {
+        "tablename": "edufusion_lecture_transcripts",
+        "indexname": "edufusion_lecture_transcripts_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_lecture_transcripts_pkey ON public.edufusion_lecture_transcripts USING btree (job_id, kind)"
+      },
+      {
+        "tablename": "edufusion_lecture_transcripts",
+        "indexname": "edufusion_lecture_transcripts_reuse_idx",
+        "indexdef": "CREATE INDEX edufusion_lecture_transcripts_reuse_idx ON public.edufusion_lecture_transcripts USING btree (video_id, format_version, mode, updated_at DESC)"
+      },
+      {
+        "tablename": "edufusion_lecture_transcripts",
+        "indexname": "edufusion_lecture_transcripts_video_idx",
+        "indexdef": "CREATE INDEX edufusion_lecture_transcripts_video_idx ON public.edufusion_lecture_transcripts USING btree (video_id, updated_at DESC)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_sessions",
+        "indexname": "edufusion_oral_exam_expiry",
+        "indexdef": "CREATE INDEX edufusion_oral_exam_expiry ON public.edufusion_oral_exam_sessions USING btree (expires_at) WHERE (status = 'active'::text)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_sessions",
+        "indexname": "edufusion_oral_exam_one_active",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_one_active ON public.edufusion_oral_exam_sessions USING btree (owner_key) WHERE (status = 'active'::text)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_sessions",
+        "indexname": "edufusion_oral_exam_owner",
+        "indexdef": "CREATE INDEX edufusion_oral_exam_owner ON public.edufusion_oral_exam_sessions USING btree (owner_key, created_at DESC)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_sessions",
+        "indexname": "edufusion_oral_exam_sessions_owner_key_request_key_key",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_sessions_owner_key_request_key_key ON public.edufusion_oral_exam_sessions USING btree (owner_key, request_key)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_sessions",
+        "indexname": "edufusion_oral_exam_sessions_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_sessions_pkey ON public.edufusion_oral_exam_sessions USING btree (id)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_turns",
+        "indexname": "edufusion_oral_exam_turns_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_turns_pkey ON public.edufusion_oral_exam_turns USING btree (id)"
+      },
+      {
+        "tablename": "edufusion_oral_exam_turns",
+        "indexname": "edufusion_oral_exam_turns_session_id_sequence_key",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_oral_exam_turns_session_id_sequence_key ON public.edufusion_oral_exam_turns USING btree (session_id, sequence)"
+      },
+      {
+        "tablename": "edufusion_scenario_applications",
+        "indexname": "edufusion_scenario_applications_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_scenario_applications_pkey ON public.edufusion_scenario_applications USING btree (revision)"
+      },
+      {
+        "tablename": "edufusion_student_scenarios",
+        "indexname": "edufusion_student_scenarios_pkey",
+        "indexdef": "CREATE UNIQUE INDEX edufusion_student_scenarios_pkey ON public.edufusion_student_scenarios USING btree (id_student, enrollment_id)"
+      },
+      {
+        "tablename": "email_verifications",
+        "indexname": "email_verifications_email_idx",
+        "indexdef": "CREATE INDEX email_verifications_email_idx ON public.email_verifications USING btree (email, created_at DESC)"
+      },
+      {
+        "tablename": "email_verifications",
+        "indexname": "email_verifications_expiry_idx",
+        "indexdef": "CREATE INDEX email_verifications_expiry_idx ON public.email_verifications USING btree (expires_at)"
+      },
+      {
+        "tablename": "email_verifications",
+        "indexname": "email_verifications_pkey",
+        "indexdef": "CREATE UNIQUE INDEX email_verifications_pkey ON public.email_verifications USING btree (id_hash)"
+      },
+      {
+        "tablename": "enrollments",
+        "indexname": "edufusion_enrollments_student_idx",
+        "indexdef": "CREATE INDEX edufusion_enrollments_student_idx ON public.enrollments USING btree (id_student)"
+      },
+      {
+        "tablename": "enrollments",
+        "indexname": "enrollments_id_student_course_presentation_id_key",
+        "indexdef": "CREATE UNIQUE INDEX enrollments_id_student_course_presentation_id_key ON public.enrollments USING btree (id_student, course_presentation_id)"
+      },
+      {
+        "tablename": "enrollments",
+        "indexname": "enrollments_pkey",
+        "indexdef": "CREATE UNIQUE INDEX enrollments_pkey ON public.enrollments USING btree (id)"
+      },
+      {
+        "tablename": "learner_profiles",
+        "indexname": "learner_profiles_pkey",
+        "indexdef": "CREATE UNIQUE INDEX learner_profiles_pkey ON public.learner_profiles USING btree (app_user_id)"
+      },
+      {
+        "tablename": "oauth_flows",
+        "indexname": "oauth_flows_expiry_idx",
+        "indexdef": "CREATE INDEX oauth_flows_expiry_idx ON public.oauth_flows USING btree (expires_at)"
+      },
+      {
+        "tablename": "oauth_flows",
+        "indexname": "oauth_flows_pkey",
+        "indexdef": "CREATE UNIQUE INDEX oauth_flows_pkey ON public.oauth_flows USING btree (id_hash)"
+      },
+      {
+        "tablename": "predictions",
+        "indexname": "edufusion_predictions_current_idx",
+        "indexdef": "CREATE INDEX edufusion_predictions_current_idx ON public.predictions USING btree (enrollment_id, day_of_course, created_at DESC)"
+      },
+      {
+        "tablename": "predictions",
+        "indexname": "predictions_pkey",
+        "indexdef": "CREATE UNIQUE INDEX predictions_pkey ON public.predictions USING btree (id)"
+      },
+      {
+        "tablename": "student_assessments",
+        "indexname": "edufusion_assessments_enrollment_day_idx",
+        "indexdef": "CREATE INDEX edufusion_assessments_enrollment_day_idx ON public.student_assessments USING btree (enrollment_id, date_submitted)"
+      },
+      {
+        "tablename": "student_assessments",
+        "indexname": "student_assessments_pkey",
+        "indexdef": "CREATE UNIQUE INDEX student_assessments_pkey ON public.student_assessments USING btree (id)"
+      },
+      {
+        "tablename": "student_vle_events",
+        "indexname": "edufusion_vle_enrollment_day_idx",
+        "indexdef": "CREATE INDEX edufusion_vle_enrollment_day_idx ON public.student_vle_events USING btree (enrollment_id, date)"
+      },
+      {
+        "tablename": "student_vle_events",
+        "indexname": "student_vle_events_pkey",
+        "indexdef": "CREATE UNIQUE INDEX student_vle_events_pkey ON public.student_vle_events USING btree (id)"
+      },
+      {
+        "tablename": "students",
+        "indexname": "students_pkey",
+        "indexdef": "CREATE UNIQUE INDEX students_pkey ON public.students USING btree (id_student)"
+      },
+      {
+        "tablename": "vle_sites",
+        "indexname": "vle_sites_pkey",
+        "indexdef": "CREATE UNIQUE INDEX vle_sites_pkey ON public.vle_sites USING btree (id_site)"
+      }
+    ]
+  },
+  "learning": {
+    "migrations": [
+      "001_lecture_study.sql",
+      "002_retry_budget.sql",
+      "003_usage_ledger.sql",
+      "004_member_removal.sql"
+    ],
+    "columns": [
+      {
+        "table_name": "study_attempts",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "quiz_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "lecture_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "request_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "answers",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "feedback",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "score",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "total",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_attempts",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "lecture_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "id",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "text",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "section",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "ordinal",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "embedding",
+        "data_type": "ARRAY",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_chunks",
+        "column_name": "embedding_model",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "lecture_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "kind",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "request_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "payload",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'{}'::jsonb"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "status",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'queued'::text"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "stage",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'queued'::text"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "attempts",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "available_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "lease_until",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "lease_token",
+        "data_type": "uuid",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "result",
+        "data_type": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "error",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_jobs",
+        "column_name": "retry_count",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "0"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "source_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "youtube_url",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "language",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "title",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": "1"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "status",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'queued'::text"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "stage",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": "'queued'::text"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "raw_transcript",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "transcript",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "summary",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "sections",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "concepts",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "provider_job_id",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "error",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_lectures",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_members",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_members",
+        "column_name": "lecture_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_members",
+        "column_name": "enrollment_id",
+        "data_type": "integer",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_members",
+        "column_name": "title",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_members",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_members",
+        "column_name": "removed_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "lecture_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "job_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "question",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "answer",
+        "data_type": "text",
+        "is_nullable": "YES",
+        "column_default": null
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "citations",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'[]'::jsonb"
+      },
+      {
+        "table_name": "study_messages",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_quizzes",
+        "column_name": "id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_quizzes",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_quizzes",
+        "column_name": "lecture_id",
+        "data_type": "uuid",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_quizzes",
+        "column_name": "version",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_quizzes",
+        "column_name": "questions",
+        "data_type": "jsonb",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_quizzes",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      },
+      {
+        "table_name": "study_usage",
+        "column_name": "owner_key",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_usage",
+        "column_name": "day",
+        "data_type": "date",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_usage",
+        "column_name": "kind",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_usage",
+        "column_name": "requests",
+        "data_type": "integer",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_workers",
+        "column_name": "id",
+        "data_type": "text",
+        "is_nullable": "NO",
+        "column_default": null
+      },
+      {
+        "table_name": "study_workers",
+        "column_name": "heartbeat_at",
+        "data_type": "timestamp with time zone",
+        "is_nullable": "NO",
+        "column_default": "now()"
+      }
+    ],
+    "constraints": [
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_answers_not_null",
+        "definition": "NOT NULL answers"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_feedback_not_null",
+        "definition": "NOT NULL feedback"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_lecture_id_fkey",
+        "definition": "FOREIGN KEY (lecture_id) REFERENCES study_lectures(id)"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_lecture_id_not_null",
+        "definition": "NOT NULL lecture_id"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_owner_key_request_key_key",
+        "definition": "UNIQUE (owner_key, request_key)"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_quiz_id_fkey",
+        "definition": "FOREIGN KEY (quiz_id) REFERENCES study_quizzes(id)"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_quiz_id_not_null",
+        "definition": "NOT NULL quiz_id"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_request_key_not_null",
+        "definition": "NOT NULL request_key"
+      },
+      {
+        "table_name": "study_attempts",
+        "conname": "study_attempts_total_not_null",
+        "definition": "NOT NULL total"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_embedding_check",
+        "definition": "CHECK (((embedding IS NULL) OR (array_length(embedding, 1) = 384)))"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_lecture_id_fkey",
+        "definition": "FOREIGN KEY (lecture_id) REFERENCES study_lectures(id) ON DELETE CASCADE"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_lecture_id_not_null",
+        "definition": "NOT NULL lecture_id"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_ordinal_not_null",
+        "definition": "NOT NULL ordinal"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_pkey",
+        "definition": "PRIMARY KEY (lecture_id, version, id)"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_section_not_null",
+        "definition": "NOT NULL section"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_text_not_null",
+        "definition": "NOT NULL text"
+      },
+      {
+        "table_name": "study_chunks",
+        "conname": "study_chunks_version_not_null",
+        "definition": "NOT NULL version"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_attempts_not_null",
+        "definition": "NOT NULL attempts"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_available_at_not_null",
+        "definition": "NOT NULL available_at"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['prepare'::text, 'chat'::text, 'quiz'::text])))"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_kind_not_null",
+        "definition": "NOT NULL kind"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_lecture_id_fkey",
+        "definition": "FOREIGN KEY (lecture_id) REFERENCES study_lectures(id)"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_lecture_id_not_null",
+        "definition": "NOT NULL lecture_id"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_owner_key_request_key_key",
+        "definition": "UNIQUE (owner_key, request_key)"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_payload_not_null",
+        "definition": "NOT NULL payload"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_request_key_not_null",
+        "definition": "NOT NULL request_key"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_retry_count_check",
+        "definition": "CHECK ((retry_count >= 0))"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_retry_count_not_null",
+        "definition": "NOT NULL retry_count"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_stage_not_null",
+        "definition": "NOT NULL stage"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_status_check",
+        "definition": "CHECK ((status = ANY (ARRAY['queued'::text, 'running'::text, 'completed'::text, 'failed'::text, 'cancelled'::text])))"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_status_not_null",
+        "definition": "NOT NULL status"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "study_jobs",
+        "conname": "study_jobs_version_not_null",
+        "definition": "NOT NULL version"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_concepts_not_null",
+        "definition": "NOT NULL concepts"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_language_not_null",
+        "definition": "NOT NULL language"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_sections_not_null",
+        "definition": "NOT NULL sections"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_source_key_key",
+        "definition": "UNIQUE (source_key)"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_source_key_not_null",
+        "definition": "NOT NULL source_key"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_stage_not_null",
+        "definition": "NOT NULL stage"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_status_check",
+        "definition": "CHECK ((status = ANY (ARRAY['queued'::text, 'processing'::text, 'ready'::text, 'failed'::text])))"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_status_not_null",
+        "definition": "NOT NULL status"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_title_not_null",
+        "definition": "NOT NULL title"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_updated_at_not_null",
+        "definition": "NOT NULL updated_at"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_version_not_null",
+        "definition": "NOT NULL version"
+      },
+      {
+        "table_name": "study_lectures",
+        "conname": "study_lectures_youtube_url_not_null",
+        "definition": "NOT NULL youtube_url"
+      },
+      {
+        "table_name": "study_members",
+        "conname": "study_members_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "study_members",
+        "conname": "study_members_lecture_id_fkey",
+        "definition": "FOREIGN KEY (lecture_id) REFERENCES study_lectures(id)"
+      },
+      {
+        "table_name": "study_members",
+        "conname": "study_members_lecture_id_not_null",
+        "definition": "NOT NULL lecture_id"
+      },
+      {
+        "table_name": "study_members",
+        "conname": "study_members_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "study_members",
+        "conname": "study_members_pkey",
+        "definition": "PRIMARY KEY (owner_key, lecture_id)"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_citations_not_null",
+        "definition": "NOT NULL citations"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_job_id_fkey",
+        "definition": "FOREIGN KEY (job_id) REFERENCES study_jobs(id)"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_job_id_key",
+        "definition": "UNIQUE (job_id)"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_job_id_not_null",
+        "definition": "NOT NULL job_id"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_lecture_id_fkey",
+        "definition": "FOREIGN KEY (lecture_id) REFERENCES study_lectures(id)"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_lecture_id_not_null",
+        "definition": "NOT NULL lecture_id"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_question_not_null",
+        "definition": "NOT NULL question"
+      },
+      {
+        "table_name": "study_messages",
+        "conname": "study_messages_version_not_null",
+        "definition": "NOT NULL version"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_created_at_not_null",
+        "definition": "NOT NULL created_at"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_id_fkey",
+        "definition": "FOREIGN KEY (id) REFERENCES study_jobs(id)"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_lecture_id_fkey",
+        "definition": "FOREIGN KEY (lecture_id) REFERENCES study_lectures(id)"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_lecture_id_not_null",
+        "definition": "NOT NULL lecture_id"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_pkey",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_questions_not_null",
+        "definition": "NOT NULL questions"
+      },
+      {
+        "table_name": "study_quizzes",
+        "conname": "study_quizzes_version_not_null",
+        "definition": "NOT NULL version"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_day_not_null",
+        "definition": "NOT NULL day"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_kind_check",
+        "definition": "CHECK ((kind = ANY (ARRAY['prepare'::text, 'chat'::text, 'quiz'::text])))"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_kind_not_null",
+        "definition": "NOT NULL kind"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_owner_key_not_null",
+        "definition": "NOT NULL owner_key"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_pkey",
+        "definition": "PRIMARY KEY (owner_key, day, kind)"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_requests_check",
+        "definition": "CHECK ((requests >= 0))"
+      },
+      {
+        "table_name": "study_usage",
+        "conname": "study_usage_requests_not_null",
+        "definition": "NOT NULL requests"
+      },
+      {
+        "table_name": "study_workers",
+        "conname": "study_workers_heartbeat_at_not_null",
+        "definition": "NOT NULL heartbeat_at"
+      },
+      {
+        "table_name": "study_workers",
+        "conname": "study_workers_id_not_null",
+        "definition": "NOT NULL id"
+      },
+      {
+        "table_name": "study_workers",
+        "conname": "study_workers_pkey",
+        "definition": "PRIMARY KEY (id)"
+      }
+    ],
+    "indexes": [
+      {
+        "tablename": "study_attempts",
+        "indexname": "study_attempts_owner_key_request_key_key",
+        "indexdef": "CREATE UNIQUE INDEX study_attempts_owner_key_request_key_key ON public.study_attempts USING btree (owner_key, request_key)"
+      },
+      {
+        "tablename": "study_attempts",
+        "indexname": "study_attempts_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_attempts_pkey ON public.study_attempts USING btree (id)"
+      },
+      {
+        "tablename": "study_chunks",
+        "indexname": "study_chunks_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_chunks_pkey ON public.study_chunks USING btree (lecture_id, version, id)"
+      },
+      {
+        "tablename": "study_jobs",
+        "indexname": "study_jobs_dispatch_idx",
+        "indexdef": "CREATE INDEX study_jobs_dispatch_idx ON public.study_jobs USING btree (status, available_at, lease_until)"
+      },
+      {
+        "tablename": "study_jobs",
+        "indexname": "study_jobs_owner_idx",
+        "indexdef": "CREATE INDEX study_jobs_owner_idx ON public.study_jobs USING btree (owner_key, created_at)"
+      },
+      {
+        "tablename": "study_jobs",
+        "indexname": "study_jobs_owner_key_request_key_key",
+        "indexdef": "CREATE UNIQUE INDEX study_jobs_owner_key_request_key_key ON public.study_jobs USING btree (owner_key, request_key)"
+      },
+      {
+        "tablename": "study_jobs",
+        "indexname": "study_jobs_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_jobs_pkey ON public.study_jobs USING btree (id)"
+      },
+      {
+        "tablename": "study_lectures",
+        "indexname": "study_lectures_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_lectures_pkey ON public.study_lectures USING btree (id)"
+      },
+      {
+        "tablename": "study_lectures",
+        "indexname": "study_lectures_source_key_key",
+        "indexdef": "CREATE UNIQUE INDEX study_lectures_source_key_key ON public.study_lectures USING btree (source_key)"
+      },
+      {
+        "tablename": "study_members",
+        "indexname": "study_members_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_members_pkey ON public.study_members USING btree (owner_key, lecture_id)"
+      },
+      {
+        "tablename": "study_messages",
+        "indexname": "study_messages_job_id_key",
+        "indexdef": "CREATE UNIQUE INDEX study_messages_job_id_key ON public.study_messages USING btree (job_id)"
+      },
+      {
+        "tablename": "study_messages",
+        "indexname": "study_messages_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_messages_pkey ON public.study_messages USING btree (id)"
+      },
+      {
+        "tablename": "study_messages",
+        "indexname": "study_messages_scope_idx",
+        "indexdef": "CREATE INDEX study_messages_scope_idx ON public.study_messages USING btree (owner_key, lecture_id, version, created_at)"
+      },
+      {
+        "tablename": "study_quizzes",
+        "indexname": "study_quizzes_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_quizzes_pkey ON public.study_quizzes USING btree (id)"
+      },
+      {
+        "tablename": "study_usage",
+        "indexname": "study_usage_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_usage_pkey ON public.study_usage USING btree (owner_key, day, kind)"
+      },
+      {
+        "tablename": "study_workers",
+        "indexname": "study_workers_pkey",
+        "indexdef": "CREATE UNIQUE INDEX study_workers_pkey ON public.study_workers USING btree (id)"
+      }
+    ]
+  }
+}

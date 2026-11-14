@@ -1,0 +1,13 @@
+flowchart TB
+  browser["Browser same HTTPS origin"]
+  proxy["Required reverse proxy"]
+  backend["Long lived Node gateway"]
+  ci["GitHub push CI"]
+  controller["External guarded controller"]
+  runtime["Staging immutable image"]
+  db["Reviewed database adapters"]
+  browser -->|"HTTPS"| proxy
+  proxy -->|"API and WS upgrade"| backend
+  ci -->|"Exact SHA result"| controller
+  controller -->|"Build verify promote"| runtime
+  controller -->|"Opt in compatibility"| db

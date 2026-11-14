@@ -1,0 +1,14 @@
+sequenceDiagram
+  participant P0 as Browser
+  participant P1 as Gateway
+  participant P2 as Learning DB
+  participant P3 as Worker engine
+  P0->>P1: Prepare source with request key
+  P1->>P2: Create membership and queued job
+  P1->>P0: 202 job view
+  P3->>P2: Async leased claim
+  P3->>P3: Prepare chunks retrieve or generate
+  P3->>P2: Validate and commit fenced result
+  P0->>P1: Poll job and read owned workspace
+  P1->>P2: Check active membership and version
+  P1->>P0: Summary answer quiz or attempts

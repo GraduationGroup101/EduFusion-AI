@@ -1,0 +1,17 @@
+flowchart TB
+  lect["study_lectures PK id"]
+  members["study_members"]
+  chunks["study_chunks"]
+  jobs["study_jobs PK id"]
+  messages["study_messages"]
+  quizzes["study_quizzes PK id"]
+  attempts["study_attempts"]
+  members -->|"FK lecture_id"| lect
+  chunks -->|"FK lecture cascade"| lect
+  jobs -->|"FK lecture_id"| lect
+  messages -->|"FK lecture_id"| lect
+  messages -->|"FK job_id"| jobs
+  quizzes -->|"FK lecture_id"| lect
+  quizzes -->|"FK id"| jobs
+  attempts -->|"FK lecture_id"| lect
+  attempts -->|"FK quiz_id"| quizzes

@@ -1,0 +1,14 @@
+flowchart TB
+  users["Learners, students and staff"]
+  ui["EduFusion web app and gateway"]
+  google["Google identity"]
+  services["EduPredict and chatbot services"]
+  voice["Third-party model and speech APIs"]
+  mail["SMTP email delivery"]
+  lsqg["LectureScribe and Quiz Generator"]
+  users -->|"Browser HTTPS"| ui
+  ui -->|"OAuth code flow"| google
+  ui -->|"Service API calls"| services
+  ui -->|"Service API calls"| lsqg
+  ui -->|"Model and speech"| voice
+  ui -->|"Verification email"| mail
