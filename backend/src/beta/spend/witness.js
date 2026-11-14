@@ -2,6 +2,25 @@ const fs = require('node:fs');
 const { createPublicKey, verify } = require('node:crypto');
 const { fingerprint } = require('../../lectureStudy/validation');
 const fail = code => { throw Object.assign(new Error(code), { code }); };
+async function status() {
+  let url;
+  const token = process.env.BETA_SPEND_WITNESS_TOKEN;
+  try { url = new URL(process.env.BETA_SPEND_WITNESS_URL); }
+  catch { fail('beta_spend_configuration'); }
+  if (url.protocol !== 'https:' || url.pathname !== '/grant' || url.username || url.password
+    || url.search || url.hash || !token || token.length < 32) fail('beta_spend_configuration');
+  url.pathname = '/status';
+  const { requestUpstream, readJson } = require('../../lib/upstream');
+  const response = await requestUpstream(null, url.href, {
+    headers: { Authorization: 'Bearer ' + token }, redirect: 'error',
+  }, { timeoutMs: 3000, retries: 0, maxBytes: 1024 });
+  if (!response.ok) fail('beta_spend_witness_unavailable');
+  const value = await readJson(response);
+  if (value?.v !== 1 || !Number.isSafeInteger(value.sequence) || value.sequence < 0
+    || typeof value.epoch !== 'string' || typeof value.head !== 'string' || !/^[a-f0-9]{64}$/.test(value.head)
+    || typeof value.held !== 'boolean' || typeof value.policy_current !== 'boolean') fail('beta_spend_witness_invalid');
+  return value;
+}
 // An independent, append-only witness is deliberately a launch dependency.
 // It must reject stale heads, duplicate grants and unbounded provider profiles.
 // Never retry a POST after uncertainty or follow redirects with these claims.
@@ -73,4 +92,4 @@ async function consume(envelope) {
   const result = JSON.parse(body);
   if (result.consumed !== true || result.call_id !== envelope.claim.call_id) fail('beta_spend_witness_mismatch');
 }
-module.exports = { request, grant, consume, producerConfig };
+module.exports = { request, grant, consume, producerConfig, status };

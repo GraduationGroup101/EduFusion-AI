@@ -90,6 +90,31 @@ async function report(req) {
     checkpoint: data.fund.cohort_limit === 5 ? 'five_participants_only' : 'expansion_review_recorded',
     oral_counter_is_external_cap: false };
 }
+
+async function readiness(req) {
+  const auth = await initialize(req);
+  const data = (await database.query('primary', 'SELECT beta_spend_read($1) AS data', [auth])).rows[0].data;
+  const fund = data.fund;
+  const evidenceKeys = Boolean(process.env.BETA_SPEND_EVIDENCE_KEYS_FILE);
+  const witnessState = await witness.status().then(remote => ({
+    reachable: true,
+    current_policy: remote.policy_current,
+    held: remote.held,
+    ledger_matches: remote.epoch === fund.epoch && remote.epoch === process.env.BETA_SPEND_EPOCH
+      && remote.sequence === Number(fund.witness_sequence) && remote.head === fund.witness_head,
+  }), () => ({ reachable: false }));
+  return {
+    fund_paused: fund.paused,
+    evidence_keys_configured: evidenceKeys,
+    witness: witnessState,
+    pricing_contracts: names.map(boundary => {
+      const expected = manifest(boundary);
+      const current = (data.profiles || []).filter(p => p.boundary === boundary
+        && p.manifest === expected && Date.parse(p.expires_at) > Date.now());
+      return { boundary, manifest: expected, registered_profile_ids: current.map(p => p.id) };
+    }),
+  };
+}
 async function command(req) {
   const auth = await initialize(req);
   if (process.env.PRIVATE_BETA_SPEND_ADMIN_WRITES_ENABLED !== 'true') fail('beta_spend_disabled');
@@ -149,4 +174,4 @@ async function queue(req) {
   const rows=(await database.query('primary','SELECT beta_spend_queue($1,$2) AS data',[auth,cursor])).rows[0].data;
   return {rows,next_cursor:rows.length===100?rows.at(-1).id:null};
 }
-module.exports = { enabled, report, queue, command, proof, profileSchema };
+module.exports = { enabled, report, queue, command, proof, profileSchema, readiness };

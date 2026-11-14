@@ -91,6 +91,17 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s services/lecture-study -p "test_*.py"
       - run: python -m unittest discover -s deploy/staging-cicd -p "test_*.py"
+      - name: Build Study worker and check its Python engine without egress
+        run: |
+          docker build --file backend/Dockerfile --target study-worker --build-arg SOURCE_REVISION="$GITHUB_SHA" --tag edufusion-study-worker:ci .
+          docker run --rm --network none --entrypoint python3 edufusion-study-worker:ci -c 'from pathlib import Path; p=Path("/services/lecture-study/engine.py"); compile(p.read_bytes(), str(p), "exec")'
+          docker run --rm --network none edufusion-study-worker:ci
+          docker build --file backend/Dockerfile --build-arg SOURCE_REVISION="$GITHUB_SHA" --tag edufusion-backend:ci .
+          docker run --rm --network none edufusion-backend:ci node --check scripts/betaSpendMonitor.js
+      - name: Rehearse pilot store migration and verified TLS
+        run: |
+          docker pull postgres:18
+          bash deploy/staging-cicd/pilot_store_rehearsal.sh postgres:18 backend/certification/fixtures/provider/001_beta_video_operations.sql
       - run: npm audit --omit=dev --audit-level=high --prefix backend
       - run: npm audit --omit=dev --audit-level=high --prefix frontend
 

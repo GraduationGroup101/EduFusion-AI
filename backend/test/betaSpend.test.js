@@ -115,6 +115,30 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
         assert.equal((await request(app).post('/api/admin/beta-spend/commands').set('Cookie',adminCookie).send({command:'pause',reason})).status,403);
         const result=await api('get');assert.equal(result.status,200);assert.equal(result.headers['cache-control'],'no-store');assert.equal(result.body.launch_ready,false);
       });
+      await t.test('paused readiness reports matching pricing contracts without granting or changing the ledger', async () => {
+        const endpoint = '/api/admin/beta-spend/readiness';
+        await request(app).get(endpoint).expect(401);
+        const originalStatus = require('../src/beta/spend/witness').status;
+        const response = await request(app).get(endpoint).set('Cookie', adminCookie).expect(200);
+        assert.equal(response.headers['cache-control'], 'no-store');
+        assert.equal(response.body.fund_paused, true);
+        assert.deepEqual(response.body.witness, {reachable: false});
+        assert.equal(response.body.pricing_contracts.length, contracts.names.length);
+        assert.ok(response.body.pricing_contracts.every(x => x.manifest === contracts.manifest(x.boundary)));
+        const { epoch, witness_head } = (await db.query('SELECT epoch,witness_head FROM beta_spend_fund')).rows[0];
+        const witnessService = require('../src/beta/spend/witness');
+        witnessService.status = async () => ({epoch, sequence: 0, head: witness_head, held: true, policy_current: true});
+        try {
+          const ready = await request(app).get(endpoint).set('Cookie', adminCookie).expect(200);
+          assert.deepEqual(ready.body.witness, {reachable: true, current_policy: true, held: true, ledger_matches: true});
+          const pricing = ready.body.pricing_contracts.find(x => x.boundary === 'general_chat');
+          assert.deepEqual(pricing.registered_profile_ids, []);
+          witnessService.status = async () => ({epoch, sequence: 1, head: witness_head, held: true, policy_current: true});
+          const mismatch = await request(app).get(endpoint).set('Cookie', adminCookie).expect(200);
+          assert.equal(mismatch.body.witness.ledger_matches, false);
+          assert.equal(witnessCalls, 0);
+        } finally { witnessService.status = originalStatus; }
+      });
       await t.test('unsigned, altered, stale and wrong-purpose pricing evidence is rejected',async()=>{
         assert.equal((await command('profile',{},{})).status,400);
         const payload={ceiling:50000000,participant_ceiling:5000000,warning_remaining:5000000};
