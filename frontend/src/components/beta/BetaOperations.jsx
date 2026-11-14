@@ -4,7 +4,7 @@ import {useLanguage,useT} from '../../i18n';
 import {clientErrorKey} from '../../i18n/betaClient';
 import {betaRead,betaWrite,journal,recover} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
-import PracticeQuiz from '../quiz/PracticeQuiz';
+import QuizResult from '../quiz/QuizResult';
 export const fieldClass='w-full rounded-xl border border-border bg-surface p-3 text-light-accent';
 export function Field({label,children}){const id=useId();return <div className="block space-y-1"><label htmlFor={id} className="text-sm font-medium">{label}</label>{cloneElement(children,{id})}</div>;}
 export function Panel({title,children}){return <section className="space-y-4 rounded-2xl border border-border bg-white p-4 sm:p-5"><h2 className="text-lg font-semibold">{title}</h2>{children}</section>;}
@@ -43,7 +43,7 @@ export function Result({body}) {
   const t=useT();if(!body)return null;
   const questions=body.quiz?.questions,answer=body.answer||body.job?.result?.answer;
   return <section className="space-y-3" aria-label={t('bc.completed')}>
-    {questions?.length?<PracticeQuiz key={body.quiz.id||JSON.stringify(questions)} questions={questions}/>:body.questions&&<pre dir="auto" className="whitespace-pre-wrap break-words">{body.questions}</pre>}
+    {(questions?.length||body.questions)&&<QuizResult key={body.quiz?.id||body.operation_id||body.questions} text={body.questions} questions={questions}/>}
     {typeof answer==='string'&&<p dir="auto" className="whitespace-pre-wrap break-words">{answer}</p>}
     {body.job_id&&<Link className="text-secondary underline" to={'/dashboard/lecturescribe?job='+encodeURIComponent(body.job_id)}>{t('bc.transcript')}</Link>}
     {body.session_id&&<Link className="text-secondary underline" to={'/dashboard/oral-exam?session='+encodeURIComponent(body.session_id)}>{t('bc.oral')}</Link>}

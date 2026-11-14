@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import {
-  Copy,
   FileQuestion,
   FileText,
   Loader2,
@@ -18,8 +17,7 @@ import { adminService, questionGeneratorService } from '../services/api';
 import PageHeader from '../components/ui/PageHeader';
 import EmptyState from '../components/ui/EmptyState';
 import StatusBadge, { statusLabel } from '../components/ui/StatusBadge';
-import MarkdownText from '../components/ui/MarkdownText';
-import PracticeQuiz from '../components/quiz/PracticeQuiz';
+import QuizResult from '../components/quiz/QuizResult';
 import { useLanguage, useT } from '../i18n';
 
 export function AIToolPage() {
@@ -257,7 +255,6 @@ export function QuestionGeneratorPage() {
   const [language, setLanguage] = useState('auto');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [showText, setShowText] = useState(false);
 
   const totalQuestions = useMemo(() => numMcq + numTf + numEssay, [numMcq, numTf, numEssay]);
   const questionsText = result?.questions || '';
@@ -327,7 +324,6 @@ export function QuestionGeneratorPage() {
       });
 
       setResult(data);
-      setShowText(false);
       toast.success(t('quiz.generated'));
       // The questions render below the form: bring them into view.
       requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -347,12 +343,6 @@ export function QuestionGeneratorPage() {
     setLanguage('auto');
     setResult(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
-  const copyQuestions = async () => {
-    if (!questionsText) return;
-    await navigator.clipboard.writeText(questionsText);
-    toast.success(t('quiz.copied'));
   };
 
   return (
@@ -448,34 +438,11 @@ export function QuestionGeneratorPage() {
 
       {questionsText && (
         <motion.section ref={resultsRef} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-5 glow-border scroll-mt-4">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-light-accent">{t('quiz.results.title')}</h2>
-              <p className="text-xs text-light-accent/45 mt-1">{t('quiz.results.ready')}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              {practice && (
-                <button
-                  type="button"
-                  onClick={() => setShowText((current) => !current)}
-                  className="h-10 rounded-xl border border-border bg-white px-3 text-sm font-medium text-light-accent/70 hover:text-light-accent hover:border-accent/45 transition-colors"
-                >
-                  {t(showText ? 'quiz.view.practice' : 'quiz.view.text')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={copyQuestions}
-                className="w-10 h-10 rounded-xl border border-border bg-white text-light-accent/65 hover:text-light-accent hover:border-accent/45 transition-colors flex items-center justify-center"
-                aria-label={t('quiz.copy')}
-              >
-                <Copy className="w-4 h-4" />
-              </button>
-            </div>
+          <div className="mb-4">
+            <h2 className="font-display text-lg font-semibold text-light-accent">{t('quiz.results.title')}</h2>
+            <p className="text-xs text-light-accent/45 mt-1">{t('quiz.results.ready')}</p>
           </div>
-          {practice && !showText
-            ? <PracticeQuiz questions={practice} />
-            : <MarkdownText text={questionsText} className="max-h-[620px] overflow-auto rounded-xl border border-border bg-white p-4 md:p-6 text-sm leading-7 text-light-accent" />}
+          <QuizResult text={questionsText} questions={practice} />
         </motion.section>
       )}
     </div>

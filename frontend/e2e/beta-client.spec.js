@@ -108,6 +108,21 @@ test('Early Access shows released lecture capabilities and keeps direct transcri
  expect(state.requests.some(path=>/^\/lecture-scribe\/jobs\/[^/]+\/chat$/.test(path))).toBe(false);
 });
 
+test('Early Access can review and copy a saved quiz without new provider work',async({context,page})=>{
+ const state=await mock(context,{accountTrial:true,fourTools:true});
+ state.record={...operation,kind:'document_generation',feature:'document_generation',status:'completed'};
+ state.recordOwner=state.identity.participant;
+ state.holdResponse=({path})=>path==='/beta/operations/'+operation.id?{status:200,body:{questions:'Synthetic question text',quiz:{questions:[{type:'mcq',question:'What selects a route?',choices:['Router','Cable','Screen','Keyboard'],answer_index:0}]}}}:null;
+ await page.goto('/dashboard/question-gen');
+ await page.getByRole('button',{name:clientEn['bc.open'],exact:true}).click();
+ await expect(page.getByRole('button',{name:'Copy questions'})).toBeVisible();
+ await page.getByRole('button',{name:'Text view'}).click();
+ await expect(page.getByText('Synthetic question text')).toBeVisible();
+ await page.getByRole('button',{name:'Practice view'}).click();
+ await expect(page.getByText('Router',{exact:true})).toBeVisible();
+ expect(state.posts).toHaveLength(0);
+});
+
 const gate=()=>{let release;const promise=new Promise(resolve=>{release=resolve;});return {promise,release};};
 const currentAccount=page=>page.evaluate(async()=>(await import('/src/services/api.js')).getSessionUser()?.id);
 async function announceAccount(state,sender,pages,id){
@@ -191,11 +206,12 @@ for(const tool of ['general_chat','document_chat','document_ingest','lecture_sou
   if(tool==='document_chat'){await page.getByLabel(clientEn['bc.status'],{exact:true}).selectOption('documents');await page.getByLabel(clientEn['bc.chooseDoc']).selectOption('owned-document');}
   await page.getByLabel(clientEn['bc.question'],{exact:true}).fill('Synthetic question');await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();
  }else if(tool==='document_ingest'){await page.getByLabel(clientEn['bc.file'],{exact:true}).setInputFiles({name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic notes')});await page.getByRole('button',{name:clientEn['bc.upload'],exact:true}).click();
- }else if(tool==='lecture_source'||tool==='visual_source'){const view=panel(clientEn[tool==='lecture_source'?'bc.scribe':'bc.visual']);await view.getByLabel(clientEn['bc.youtube']).fill('https://www.youtube.com/watch?v=abcdefghijk');await view.getByRole('button',{name:clientEn['bc.process']}).click();
+ }else if(tool==='lecture_source'||tool==='visual_source'){const view=panel(clientEn[tool==='lecture_source'?'bc.scribe':'bc.visual']);await view.getByLabel(clientEn['bc.youtube']).fill('https://www.youtube.com/watch?v=abcdefghijk');if(tool==='lecture_source')await view.locator('select').filter({has:page.locator('option[value="fast"]')}).selectOption('fast');await view.getByRole('button',{name:clientEn['bc.process']}).click();
  }else if(tool==='lecture_chat'||tool==='study_chat'){const view=panel(clientEn[tool==='lecture_chat'?'bc.lectureChat':'bc.study']);await view.getByLabel(clientEn['bc.question'],{exact:true}).fill('Synthetic lecture question');await view.getByRole('button',{name:clientEn['bc.send']}).click();
  }else if(tool==='lecture_quiz'||tool==='study_quiz'){await panel(clientEn[tool==='lecture_quiz'?'bc.lectureQuiz':'bc.study']).getByRole('button',{name:clientEn['bc.generate'],exact:true}).click();
  }else if(tool==='study_prepare'){await page.getByRole('button',{name:clientEn['bc.studyImport']}).click();
  }else{await page.getByLabel(clientEn['bc.materialTitle']).fill('Synthetic source');await page.getByLabel(clientEn['bc.material'],{exact:true}).fill('Synthetic authenticated study material. '.repeat(10));await page.getByRole('button',{name:clientEn['bc.createExam'],exact:true}).click();}
  await expect.poll(()=>state.posts.length).toBe(1);const paths={general_chat:'/chatbot/chat',document_chat:'/chatbot/chat',document_ingest:'/chatbot/documents',lecture_source:'/lecture-scribe/jobs',visual_source:'/lecture-scribe/visual/requests',lecture_chat:'/lecture-scribe/jobs/'+state.client.lecture_source.job_id+'/chat',lecture_quiz:'/lecture-scribe/jobs/'+state.client.lecture_source.job_id+'/quizzes',study_prepare:'/lecture-study/import',study_chat:'/lecture-study/lectures/'+state.client.study?.id+'/messages',study_quiz:'/lecture-study/lectures/'+state.client.study?.id+'/quizzes',oral_session:'/oral-exam/sessions'};
  expect(state.posts[0].path).toBe(paths[tool]);expect(state.posts[0].key).toMatch(/^[a-f0-9-]{36}$/);await page.reload();await expect(page.locator('.beta-workspace')).toBeVisible();expect(state.posts).toHaveLength(1);
+ if(tool==='lecture_source')expect(JSON.parse(state.posts[0].body).clean).toBe(false);
 });

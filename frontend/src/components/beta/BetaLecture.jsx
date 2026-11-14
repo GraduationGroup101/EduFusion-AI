@@ -12,7 +12,7 @@ function VideoForm({visual=false}) {
   return <Panel title={t(visual?'bc.visual':'bc.scribe')}><p>{t(visual?'bc.visualLimit':'bc.scribeLimit')}</p>
     <form className="space-y-3" onSubmit={e=>{e.preventDefault();action.execute(visual?'/lecture-scribe/visual/requests':'/lecture-scribe/jobs',
       {youtube_url:url.trim(),language,...(visual?{}:{clean:mode==='formatted',skip_audio_cache:false,use_cached_outputs:true})},{resume:isResume(e)});}}>
-      <Field label={t('bc.youtube')}><input className={fieldClass} type="url" dir="ltr" required value={url} onChange={e=>setUrl(e.target.value)}/></Field><LanguageField value={language} onChange={setLanguage}/>
+      <Field label={t('bc.youtube')}><input className={fieldClass} type="url" dir="ltr" required value={url} onChange={e=>setUrl(e.target.value)}/></Field><LanguageField value={language} onChange={setLanguage} autoLabel="lectureScribe.detect_automatically"/>
       {!visual&&<Field label={t('lectureScribe.processing_mode')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}>
         <option value="formatted">{t('lectureScribe.modeFormatted')}</option><option value="fast">{t('lectureScribe.modeFast')}</option>
       </select></Field>}
