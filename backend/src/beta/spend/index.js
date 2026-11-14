@@ -32,7 +32,7 @@ async function profile(client, boundary) {
     if(Number(p.amount)!==expected.amount || !p.profile?.chatbot
       || fingerprint(p.profile.chatbot)!==fingerprint(expected.transport))fail('beta_spend_pricing');
   }
-  if (boundary==='oral_session' && require('../earlyAccessTrial').allowsBoundary(boundary)
+  if ((boundary==='oral_session' || boundary?.startsWith('study_')) && require('../earlyAccessTrial').allowsBoundary(boundary)
     && (!/^[a-f0-9]{40}$/.test(process.env.EDUFUSION_SOURCE_REVISION || '')
       || p.profile?.producer_revision!==process.env.EDUFUSION_SOURCE_REVISION)) fail('beta_spend_pricing');
   return p;
@@ -89,9 +89,13 @@ async function take(participantId,targetId,{key='dispatch',kind='dispatch',callI
     if(!Number.isSafeInteger(amount)||amount<liability)fail('beta_spend_pricing');
     const used=Number((await c.query("SELECT COALESCE(sum(amount),0) AS n FROM beta_spend_dispatches WHERE reservation_id=$1 AND kind IN ('model','tts','stt')",[id])).rows[0].n);
     if(used+amount>Number(parent.amount))fail('beta_spend_session_limit');
+    const admission = await trialAdmission(c, participantId, parent.boundary);
+    if (admission.admission && (parent.boundary==='oral_session' || parent.boundary.startsWith('study_'))
+      && (!/^[a-f0-9]{40}$/.test(process.env.EDUFUSION_SOURCE_REVISION || '')
+        || parent.profile.producer_revision!==process.env.EDUFUSION_SOURCE_REVISION)) fail('beta_spend_pricing');
     const receipt=await witness.grant({v:1,command:'spend',epoch:fund.epoch,sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,
       reservation_id:id,call_id:callId,call_key:key,call_kind:kind,amount,target_id:targetId,profile_id:parent.profile_id,context,
-      ...(await trialAdmission(c, participantId, parent.boundary))});
+      ...admission});
     await c.query('SELECT beta_spend_child($1,$2,$3,$4,$5,$6::jsonb)',[id,callId,key,kind,amount,JSON.stringify(receipt)]);
     if (producerPermit) {
       if (!receipt.envelope || (parent.boundary!=='general_chat'

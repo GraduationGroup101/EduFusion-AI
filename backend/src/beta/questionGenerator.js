@@ -92,4 +92,4 @@ function sendError(res, error) {
     error: 'Beta generation could not be completed' });
 }
 
-module.exports = { generate, readResult, sendError };
+module.exports = { generate, readResult, sendError, requestHash };

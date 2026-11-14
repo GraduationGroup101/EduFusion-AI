@@ -86,6 +86,11 @@ async function admission(id, token, paid = true, client) {
         if(!binding)fail('beta_source_required');
         const value=await require('./lectureSource').material(req,'beta-'+binding.source_operation_id,client);
         if(value.sourceDigest!==binding.source_digest)fail('beta_source_changed');
+        if (b.account_trial) {
+          const prepared = await require('./study').preparation(req,binding.id,client);
+          if (!prepared.content || fingerprint({source:row.source,title:prepared.source.title,
+            context:materialTools.boundedContext(prepared.content.chunks,prepared.content.summary)})!==b.material_hash) fail('beta_source_changed');
+        }
       }
     }
   }

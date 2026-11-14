@@ -74,7 +74,7 @@ async function request(req, path, options = {}, shared = false) {
   try {
     if (req.user?.early_access_trial) {
       const paidChat = path === '/api/chat/gateway' && betaAccounting && req.betaFinancialPermit && fetchOptions.method === 'POST';
-      const history = /^\/api\/conversations\/[a-f0-9]{64}$/.test(path) && (fetchOptions.method ?? 'GET') === 'GET';
+      const history = /^\/api\/conversations\/[a-f0-9]{64}$/.test(path) && ['GET','DELETE'].includes(fetchOptions.method ?? 'GET');
       if (shared || (!paidChat && !history)) throw failure('permission_denied');
     }
     const config = configured();

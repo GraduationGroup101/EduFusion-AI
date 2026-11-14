@@ -185,7 +185,7 @@ function serve(config) {
   must(config.app_token?.length>=32 && config.producer_token?.length>=32 && config.app_token!==config.producer_token,'separate_tokens_required');
   const producerTokens = config.learner_producer_tokens || {};
   const tokens = [config.app_token, config.producer_token, ...Object.values(producerTokens)];
-  must(Object.keys(producerTokens).every(name=>['question_generator','scribe_video','oral_session'].includes(name))
+  must(Object.keys(producerTokens).every(name=>Object.hasOwn(learner.boundaries,name))
     && tokens.every(token=>typeof token==='string'&&token.length>=32) && new Set(tokens).size===tokens.length,'separate_tokens_required');
   const witness=new Witness({directory:config.directory,policy:JSON.parse(fs.readFileSync(config.policy_file)),
     approvalKey:fs.readFileSync(config.approval_key_file),signingKey:fs.readFileSync(config.signing_key_file),initialize:process.argv.includes('--initialize')});

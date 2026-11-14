@@ -79,6 +79,7 @@ export const betaRead = {
   study:()=>betaGet('/lecture-study/lectures'),studyLecture:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)),studyMessages:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)+'/messages'),
   studyQuizzes:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)+'/quizzes'),studyQuiz:id=>betaGet('/lecture-study/quizzes/'+encodeURIComponent(id)),
   studyAttempts:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)+'/attempts'),
+  oralMaterials:()=>betaGet('/oral-exam/materials'),
   oralSessions:()=>betaGet('/oral-exam/sessions'),oral:id=>betaGet('/oral-exam/sessions/'+encodeURIComponent(id)),
 };
 // These resume/close/read actions cannot create another Oral session. The

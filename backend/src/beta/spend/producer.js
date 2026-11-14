@@ -6,6 +6,8 @@ const fail = () => { throw Object.assign(new Error('beta_spend_producer_unverifi
 const quizBase = () => (process.env.QUESTION_GENERATOR_API_URL || '').replace(/\/+$/, '');
 const quizPath = '/internal/beta/generate';
 const videoPath = '/internal/beta/video/trial/operations';
+const paths = Object.freeze({question_generator:quizPath,lecture_quiz:quizPath+'/lecture',
+  scribe_video:videoPath,visual_video:videoPath+'/visual'});
 const available = async (boundary, pricing, user) => {
   try { await assertReady(boundary, pricing, user); return true; }
   catch (error) { if (error.code === 'beta_spend_producer_unverified') return false; throw error; }
@@ -17,10 +19,12 @@ async function assertReady(boundary, pricing, user) {
   const revision = pricing.profile?.producer_revision;
   if (!/^[a-f0-9]{40}$/.test(revision || '')) fail();
   try {
-    const quiz = boundary === 'question_generator';
-    const url = new URL((quiz ? quizBase() + quizPath : LECTURESCRIBE_BASE + videoPath) + '/ready');
+    const quiz = ['question_generator','lecture_quiz'].includes(boundary);
+    const path = paths[boundary];
+    if (!path) fail();
+    const url = new URL((quiz ? quizBase() : LECTURESCRIBE_BASE) + path + '/ready');
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash
-      || url.pathname !== (quiz ? quizPath : videoPath) + '/ready') fail();
+      || url.pathname !== path + '/ready') fail();
     const headers = quiz ? providerHeaders('quiz',user) : gatewayHeaders(user);
     const response = await requestUpstream(null,url.href,{headers,redirect:'error'},{timeoutMs:3000,maxBytes:4096});
     if (!response.ok) fail();
@@ -38,4 +42,4 @@ function header(permit) {
   return { 'X-EduFusion-Financial-Permit': Buffer.from(JSON.stringify(permit)).toString('base64url') };
 }
 
-module.exports = { assertReady, available, dispatch, header, quizPath, videoPath };
+module.exports = { assertReady, available, dispatch, header, quizPath, paths };

@@ -24,13 +24,30 @@ router.get('/status', wrap(async (req, res) => {
     p.revoked_at IS NULL AND p.expires_at>clock_timestamp() AND c.work_enabled AS admissible
     FROM beta_participants p JOIN beta_campaigns c ON c.id=p.campaign_id
     LEFT JOIN beta_study_bindings b ON b.participant_id=p.id AND b.removed_at IS NULL WHERE p.id=$1`, [req.betaParticipant.id])).rows[0];
-  const aiEnabled = configured && studyEnabled() && state?.admissible;
+  const trial = req.user.early_access_trial;
+  const aiEnabled = configured && studyEnabled() && state?.admissible && (!trial || await trialReady('study_prepare'));
   // Existing clients use enabled to decide whether to load the saved library.
   // Closing paid admission must not hide retained material or completed work.
   const retained = state?.retained;
-  const online = aiEnabled && (await db.query("SELECT EXISTS(SELECT 1 FROM beta_study_workers WHERE heartbeat_at>clock_timestamp()-interval '90 seconds') AS online")).rows[0].online;
+  const online = aiEnabled && await study.workerOnline();
   res.json({ enabled: Boolean(aiEnabled || retained), ai_enabled: Boolean(aiEnabled), worker_online: Boolean(online) });
 }));
+async function trialReady(boundary) {
+  if (!require('../beta/earlyAccessTrial').allowsBoundary(boundary)) return false;
+  try {
+    require('../beta/spend/witness').producerConfig(boundary);
+    await require('../beta/spend').profile({query:primary.readQuery},boundary);
+    return true;
+  } catch (error) {
+    if (['beta_spend_pricing','beta_spend_configuration'].includes(error.code)) return false;
+    throw error;
+  }
+}
+async function requireTrialWork(req,boundary) {
+  if (req.user.early_access_trial && (!await trialReady(boundary) || !await study.workerOnline())) {
+    throw Object.assign(new Error('beta_launch_pending'),{code:'beta_launch_pending'});
+  }
+}
 router.use((_req, res, next) => db.enabled() && process.env.LEARNING_DATABASE_URL ? next()
   : res.status(503).json({ error: 'Lecture study has not been enabled yet' }));
 router.get('/lectures', wrap(async (req, res) => {
@@ -39,6 +56,7 @@ router.get('/lectures', wrap(async (req, res) => {
   res.json({ lectures: await Promise.all(rows.map(row => study.lecture(req, row.id))), offset });
 }));
 const importSource = route => wrap(async (req, res) => {
+  await requireTrialWork(req,'study_prepare');
   object(req.body);
   let requested;
   if (route === 'import') requested = { jobId: text(req.body.job_id, 'Job ID', { max: 200 }), enrollmentId: req.body.enrollment_id || null };
@@ -63,6 +81,7 @@ router.delete('/lectures/:id', wrap(async (req, res) => { await study.tombstone(
 router.get('/lectures/:id/messages', wrap(async (req, res) => res.json({ messages: await study.messages(req, validate.id(req.params.id)) })));
 router.delete('/lectures/:id/messages', wrap(async (req, res) => { await study.tombstone(req, validate.id(req.params.id), false); res.json({ success: true }); }));
 router.post('/lectures/:id/messages', aiLimiter, wrap(async (req, res) => {
+  await requireTrialWork(req,'study_chat');
   object(req.body);
   const result = await study.enqueue(req, validate.id(req.params.id), 'chat', { question: text(req.body.question, 'Question', { max: 2000 }) });
   res.status(result.status).json(result.body);
@@ -73,6 +92,7 @@ router.get('/lectures/:id/quizzes', wrap(async (req, res) => {
   res.json({ quizzes });
 }));
 router.post('/lectures/:id/quizzes', aiLimiter, wrap(async (req, res) => {
+  await requireTrialWork(req,'study_quiz');
   const result = await study.enqueue(req, validate.id(req.params.id), 'quiz', validate.counts(req.body));
   res.status(result.status).json(result.body);
 }));

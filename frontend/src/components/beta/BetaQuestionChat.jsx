@@ -29,6 +29,7 @@ export function BetaChatPage() {
   const load=async()=>{setReadError('');try{const [history,docs]=await Promise.all([betaRead.history(conversation),generalOnly?null:betaRead.documents()]);setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}catch(error){setReadError(messageKey(error));}};
   useEffect(()=>{let active=true;Promise.all([betaRead.history(conversation),generalOnly?null:betaRead.documents()]).then(([history,docs])=>{if(active){setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}}).catch(error=>{if(active)setReadError(messageKey(error));});return()=>{active=false;};},[generalOnly]);
   return <BetaFrame title={t('nav.chatbot')}>
+    {generalOnly&&<p>{t('ea.trialDocumentsHeld')}</p>}
     <div className="grid gap-5 lg:grid-cols-2"><Panel title={t('bc.history')}>
       <button type="button" className="button-outline" onClick={load}>{t('bc.refresh')}</button>{readError&&<p role="alert">{t(readError)}</p>}
       {!messages.length&&<p>{t('bc.noHistory')}</p>}{messages.map((m,i)=><p key={m.id||i} dir="auto" className="whitespace-pre-wrap break-words border-b border-border pb-2">{m.content}</p>)}

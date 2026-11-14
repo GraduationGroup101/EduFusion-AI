@@ -12,7 +12,7 @@ async function requestFor(work, client) {
   const query = client ? client.query.bind(client) : db.readQuery;
   const participant = (await query('SELECT * FROM beta_participants WHERE id=$1', [work.participant_id])).rows[0];
   if (!participant) fail('beta_operation_not_found');
-  const user = (await query('SELECT id,role,is_active FROM app_users WHERE id=$1', [participant.app_user_id])).rows[0];
+  const user = (await query('SELECT id,role,is_active,early_access_only FROM app_users WHERE id=$1', [participant.app_user_id])).rows[0];
   if (!user) fail('beta_revoked');
   return { user, betaParticipant: participant };
 }
@@ -62,7 +62,12 @@ async function admit(work, admission) {
   // Both durable fences precede IPC acknowledgement; a secondary outage or
   // independently restored database cannot silently authorize another run.
   await guard(work);
-  await require('./spend').take(work.participant_id,work.id,{key:'inference:'+admission.sequence,kind:'inference',context:{sequence:admission.sequence,purpose:admission.purpose,worker_token:work.token}});
+  const trial = (await db.readQuery(`SELECT 1 FROM beta_participants p JOIN beta_applications a ON a.id=p.application_id
+    WHERE p.id=$1 AND a.account_user_id=p.app_user_id`, [work.participant_id])).rowCount > 0;
+  if (trial) require('./spend/witness').producerConfig('study_'+work.kind);
+  const grant = await require('./spend').take(work.participant_id,work.id,{key:'inference:'+admission.sequence,kind:'inference',
+    producerPermit:trial,context:{sequence:admission.sequence,purpose:admission.purpose,worker_token:work.token}});
+  if (trial) await require('./spend/witness').consume(grant);
   await guard(work);
 }
 async function context(work, settlement = false) {

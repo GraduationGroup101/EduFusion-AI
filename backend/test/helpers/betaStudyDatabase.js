@@ -4,8 +4,8 @@ const { PGlite } = require('@electric-sql/pglite');
 const { openBetaDatabase } = require('./betaDatabase');
 const db = require('../../src/lectureStudy/database');
 const { migrate } = require('../../scripts/migrateLearning');
-async function openStudyDatabase(real) {
-  const primary = await openBetaDatabase(real);
+async function openStudyDatabase(real, options) {
+  const primary = await openBetaDatabase(real, options);
   const original = { query: db.query, transaction: db.transaction };
   let database, owner, name;
   if (real) {

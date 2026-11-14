@@ -93,6 +93,7 @@ async function recover(req, operation) {
     await appStore.saveJob(req.user, { ...body, request: { youtube_url: body.youtube_url, language: body.language, clean: operation.source_options.clean } });
   } else {
     if (typeof data.job.id !== 'string' || !/^[a-f0-9]{32}$/.test(data.job.id) || data.job.video_id !== operation.video_id) return pending(operation);
+    if (req.user.early_access_trial && data.job.id !== operation.id.replaceAll('-', '')) return pending(operation);
     body = { id: operation.id.replaceAll('-', ''), video_id: operation.video_id, status: 'done',
       job: { id: data.job.id, video_id: operation.video_id, status: data.job.status }, operation_id: operation.id };
   }
@@ -110,8 +111,9 @@ async function recover(req, operation) {
 async function submit(req, feature, videoId, options) {
   if (!videoEnabled()) fail('beta_launch_pending');
   if (req.user.early_access_trial) {
-    const pricing = await spend.profile({query: db.readQuery}, 'scribe_video');
-    await producer.assertReady('scribe_video', pricing, req.user);
+    const boundary = require('./spend/contracts').boundaries[feature];
+    const pricing = await spend.profile({query: db.readQuery}, boundary);
+    await producer.assertReady(boundary, pricing, req.user);
   }
   // Inspect before quota reservation or any paid provider/worker operation.
   const metadata = await contact(req, feature, 'inspect', '/inspect', { video_id: videoId,
@@ -137,8 +139,9 @@ async function submit(req, feature, videoId, options) {
     const trial = req.user.early_access_trial;
     const grant = await spend.take(req.betaParticipant.id, operation.id, trial
       ? producer.dispatch(req.betaParticipant.id, require('../lectureStudy/validation').fingerprint({claim,options})) : {});
-    await contact(req, feature, 'admit', trial ? '/trial/operations' : '/operations',
-      trial ? { ...claim, participant_id:req.betaParticipant.id, account_trial:true } : claim,
+    await contact(req, feature, 'admit', trial ? producer.paths[require('./spend/contracts').boundaries[feature]].slice('/internal/beta/video'.length) : '/operations',
+      trial ? { ...claim, participant_id:req.betaParticipant.id, account_trial:true,
+        ...(feature==='visual_source'?{kind:'trial_visual'}:{}) } : claim,
       { method: 'POST', body: JSON.stringify(options), ...(trial ? {headers: producer.header(grant)} : {}) });
   } catch {
     try { await ledger.transition({ participantId: req.betaParticipant.id, operationId: operation.id, action: 'uncertain' }); }

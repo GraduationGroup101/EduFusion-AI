@@ -23,7 +23,8 @@ const app=require('../src/app');
 for(const real of process.env.BETA_TEST_PG_ONLY==='true'?[true]:[false,...(process.env.BETA_TEST_PG_PORT?[true]:[])])
 for(const scenario of ['invitation','account','learner'])test(scenario+' activation evidence '+(real?'PostgreSQL':'PGlite'),async t=>{
  const accountTrial=scenario!=='invitation', fourTools=scenario==='learner';
- const saved={...process.env},original=witness.request,database=await openBetaDatabase(real,{spendFixtures:false});
+ const openDatabase=fourTools?require('./helpers/betaStudyDatabase').openStudyDatabase:openBetaDatabase;
+ const saved={...process.env},original=witness.request,database=await openDatabase(real,{spendFixtures:false});
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilot-activation-'));
  let w;
  try{
@@ -35,11 +36,14 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
   const oral=require('../src/beta/oral');
   if(fourTools){
    delete process.env.PRIVATE_BETA_CHATBOT_PILOT_ONLY;
-   for(const key of ['QUESTION_GENERATOR_ENABLED','VIDEO_ENABLED','CANONICAL_ADMISSION_REQUIRED','ORAL_ENABLED','ORAL_SPEND_ENABLED','ORAL_PRICING_APPROVED'])process.env['PRIVATE_BETA_'+key]='true';
+   for(const key of ['QUESTION_GENERATOR_ENABLED','VIDEO_ENABLED','CANONICAL_ADMISSION_REQUIRED','ORAL_ENABLED','ORAL_SPEND_ENABLED','ORAL_PRICING_APPROVED','LECTURE_TOOLS_ENABLED','STUDY_ENABLED'])process.env['PRIVATE_BETA_'+key]='true';
    Object.assign(process.env,{PRIVATE_BETA_VIDEO_SIGNING_KEY:'v'.repeat(32),LECTURESCRIBE_GATEWAY_KEY:'l'.repeat(32),ORAL_EXAM_ENABLED:'true',EDUFUSION_SOURCE_REVISION:'f'.repeat(40),
     ORAL_EXAM_API_KEY:'synthetic-legacy-model',ELEVENLABS_API_KEY:'synthetic-legacy-voice',ELEVENLABS_EN_VOICE_ID:'synthetic-en',ELEVENLABS_AR_VOICE_ID:'synthetic-ar',
     BETA_ORAL_EXAM_API_KEY:'synthetic-trial-model',BETA_ELEVENLABS_API_KEY:'synthetic-trial-voice',BETA_SPEND_WITNESS_PRODUCER_TOKEN:'p'.repeat(32)});
    process.env.PRIVATE_BETA_ORAL_PRICING_PROFILE_SHA256=oral.profile();
+   Object.assign(process.env,{LECTURE_STUDY_ENABLED:'true',LEARNING_DATABASE_URL:'postgresql://synthetic@127.0.0.1/isolated_learning',
+    BETA_SPEND_WITNESS_STUDY_PREPARE_TOKEN:'a'.repeat(32),BETA_SPEND_WITNESS_STUDY_CHAT_TOKEN:'b'.repeat(32),BETA_SPEND_WITNESS_STUDY_QUIZ_TOKEN:'c'.repeat(32)});
+   await require('../src/lectureStudy/database').query('INSERT INTO beta_study_workers(id) VALUES($1)',[randomUUID()]);
   }
   const epoch=(await db.query('SELECT epoch FROM beta_spend_fund')).rows[0].epoch;process.env.BETA_SPEND_EPOCH=epoch;
   const campaign=randomUUID();
@@ -51,7 +55,8 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
   const extraProfiles={};
   if(fourTools){
    await db.query('UPDATE beta_spend_fund SET ceiling=50000000,participant_ceiling=5000000');
-   for(const [boundary,amount] of [['question_generator',50000],['scribe_video',60000],['oral_session',2000000]]){
+   for(const [boundary,amount] of [['question_generator',50000],['scribe_video',60000],['oral_session',2000000],
+    ['visual_video',60000],['lecture_quiz',50000],['study_prepare',120000],['study_chat',30000],['study_quiz',40000]]){
     const producer_revision='f'.repeat(40),meters=boundary==='oral_session'?{model:150000,tts:1200000,stt:100000}:undefined;
     const data={producer_revision,boundary,...(meters?{meters}:{})}, profileId=digest(data);
     const descriptor={profile_id:profileId,manifest:manifest(boundary),approval_evidence_digest:digest(evidence),producer_revision,
@@ -77,7 +82,8 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
   const json=value=>new Response(JSON.stringify(value));
   const witnessFetch=async(input,options)=>{
    const url=new URL(input);
-   if(fourTools&&url.pathname.endsWith('/ready'))return json(quote(url.hostname.startsWith('quiz')?'question_generator':'scribe_video'));
+   if(fourTools&&url.pathname.endsWith('/ready'))return json(quote(url.hostname.startsWith('quiz')
+    ? (url.pathname.includes('/lecture/')?'lecture_quiz':'question_generator') : (url.pathname.includes('/visual/')?'visual_video':'scribe_video')));
    assert.equal(url.origin,'https://synthetic.invalid');
    if(url.pathname==='/consume')return json(w.consume(JSON.parse(options.body)));
    lastInput=JSON.parse(options.body);return json(w.grant(lastInput));
@@ -190,28 +196,31 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
       const url=new URL(input);
       if(url.origin==='https://synthetic.invalid' || fourTools&&url.pathname.endsWith('/ready')) return witnessFetch(input,options);
       if(fourTools&&url.hostname==='quiz.synthetic.invalid'){
-       assert.equal(url.pathname,'/internal/beta/generate');
+       assert.ok(['/internal/beta/generate','/internal/beta/generate/lecture'].includes(url.pathname));
+       const isLecture=url.pathname.endsWith('/lecture');
        const envelope=JSON.parse(Buffer.from(options.headers['X-EduFusion-Financial-Permit'],'base64url'));
-       assert.equal(envelope.claim.boundary,'question_generator');
+       assert.equal(envelope.claim.boundary,isLecture?'lecture_quiz':'question_generator');
        assert.equal(w.consume(envelope).consumed,true);
-       dispatched.set('quiz',(dispatched.get('quiz')||0)+1);
+       const name=isLecture?'lecture_quiz':'quiz';dispatched.set(name,(dispatched.get(name)||0)+1);
        return reply({success:true,questions:'[ Multiple Choice Questions ]\nQ1: What selects routes?\nA) Router\nB) Cable\nC) Screen\nD) Keyboard\nAnswer: A'});
       }
       if(fourTools&&url.hostname==='scribe.synthetic.invalid'){
+       if(url.pathname.startsWith('/visual-notes/jobs/')) return reply({id:url.pathname.split('/')[3],status:'completed'});
        const [token]=options.headers['X-EduFusion-Video-Admission'].split('.');
        const claim=JSON.parse(Buffer.from(token,'base64url'));
        const result={protocol:1,authority:'youtube-extractor-v1',live_status:'not_live',video_id:claim.video_id,duration_seconds:600};
        if(url.pathname.endsWith('/inspect'))return reply(result);
-       if(url.pathname.endsWith('/trial/operations')){
+       const visual=claim.feature==='visual_source';
+       if(url.pathname.includes('/trial/operations')){
         const envelope=JSON.parse(Buffer.from(options.headers['X-EduFusion-Financial-Permit'],'base64url'));
-        assert.equal(envelope.claim.boundary,'scribe_video');
+        assert.equal(envelope.claim.boundary,visual?'visual_video':'scribe_video');
         assert.equal(envelope.claim.target_id,claim.operation_id);
         assert.equal(w.consume(envelope).consumed,true);
-        dispatched.set('lecture',(dispatched.get('lecture')||0)+1);
+        const name=visual?'visual':'lecture';dispatched.set(name,(dispatched.get(name)||0)+1);
        }
-       if(url.pathname.endsWith('/transcript'))return new Response('Synthetic owned transcript about routers.');
+       if(url.pathname.endsWith('/transcript'))return new Response('Synthetic owned transcript about routers. '.repeat(8));
        return reply({...result,operation_id:claim.operation_id,feature:claim.feature,status:'done',
-        job:{video_id:claim.video_id,status:'completed',mode:'formatted',title:'Synthetic lecture'}});
+        job:{...(visual?{id:claim.operation_id.replaceAll('-','')}:{}),video_id:claim.video_id,status:'completed',mode:'formatted',title:'Synthetic lecture'}});
       }
       assert.equal(url.origin,new URL(process.env.CHATBOT_API_URL).origin);
       const identity=jwt.verify(options.headers.Authorization.slice(7),rsa.publicKey,{algorithms:['RS256']});
@@ -231,7 +240,7 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
       assert.equal(me.body.client.tools.general_chat.new_work_enabled,true);
       const remaining=client=>client.allowances.find(allowance=>allowance.feature==='general_message').remaining;
       assert.equal(remaining(me.body.client),allowancePolicy.general_message.units);
-      const tools=fourTools?['general_chat','question_generator','lecture_source','oral_session']:['general_chat'];
+      const tools=fourTools?['general_chat','question_generator','lecture_source','oral_session','visual_source','lecture_quiz','study_prepare','study_chat','study_quiz']:['general_chat'];
       assert.deepEqual(Object.entries(me.body.client.tools).filter(([,value])=>value.new_work_enabled).map(([tool])=>tool).sort(),tools.sort());
       const key=randomUUID();
       const chat=(id=key,mode='general')=>request(app).post('/api/chatbot/chat').set('Cookie',trialCookie)
@@ -268,6 +277,57 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
        assert.deepEqual(await action(),{ok:true});
        assert.deepEqual(await action(),{ok:true});
        assert.deepEqual([...dispatched.values()],[1,1,1,1,1]);
+       const visual=await write('/api/lecture-scribe/visual/requests').send({youtube_url:'https://youtu.be/01234567891',language:'en'});
+       assert.equal(visual.status,200,JSON.stringify(visual.body));
+       assert.equal(dispatched.get('visual'),1);
+       const asset='/api/lecture-scribe/visual/visual-notes/jobs/'+visual.body.job.id;
+       assert.equal((await get(asset,trialCookie)).status,200);
+       assert.equal((await get(asset,sessionCookie(newSignIn))).status,404);
+       const extracted=await write('/api/oral-exam/materials/extract')
+        .attach('file',Buffer.from('Routers select routes across networks. '.repeat(10)),'routing.txt');
+       assert.equal(extracted.status,200,JSON.stringify(extracted.body));
+       assert.match(extracted.body.material.text,/Routers select routes/);
+       const quizPath='/api/lecture-scribe/jobs/'+lecture.body.job_id+'/quizzes', lectureKey=randomUUID();
+       const generateLecture=()=>write(quizPath,lectureKey).send({num_mcq:1,num_tf:0,num_essay:0,language:'en'});
+       assert.equal((await generateLecture()).status,201);
+       assert.equal((await generateLecture()).status,201);
+       assert.equal(dispatched.get('lecture_quiz'),1);
+       const imported=await write('/api/lecture-study/import').send({job_id:lecture.body.job_id});
+       assert.equal(imported.status,202,JSON.stringify(imported.body));
+       const worker=require('../src/beta/studyWorker');
+       const processStudy={stop(){},async run(context,progress,admit){
+        const before=w.consumed.size;
+        await admit({sequence:1,purpose:'generation'});
+        assert.equal(w.consumed.size,before+1);
+        if(context.kind==='chat')return {answer:'Routers select paths.',citations:['c0001'],retrieval_mode:'lexical'};
+        if(context.kind==='quiz')return {questions:[{id:'q1',type:'mcq',prompt:'What selects the route?',choices:['Router','Cable','Monitor','Keyboard'],
+         answer:0,explanation:'Routers select paths.',concept:'Routing',citations:['c0001'],rubric:[]}]};
+        return {summary:'Routers select paths.',concepts:['Routing'],sections:[{id:'s001',title:'Routing',summary:'Routers select paths.',citations:['c0001']}],
+         chunks:[{id:'c0001',text:context.lecture.transcript,section:'s001',ordinal:0,embedding:null}]};
+       }};
+       const workByKind=async (kind,participant=first)=>(await db.query('SELECT * FROM beta_study_work WHERE participant_id=$1 AND kind=$2',[participant,kind])).rows[0];
+       await worker.execute(await workByKind('prepare'),processStudy);
+       assert.equal((await workByKind('prepare')).state,'published');
+       const studyPath='/api/lecture-study/lectures/'+imported.body.lecture.id;
+       assert.equal((await write(studyPath+'/messages').send({question:'What is routing?'})).status,202);
+       await worker.execute(await workByKind('chat'),processStudy);
+       assert.equal((await workByKind('chat')).state,'published');
+       assert.equal((await write(studyPath+'/quizzes').send({mcq:1,tf:0,essay:0})).status,429);
+       const other=sessionCookie(newSignIn);
+       const writeOther=path=>request(app).post(path).set('Cookie',other).set('X-Requested-With','test').set('Idempotency-Key',randomUUID());
+       const otherLecture=await writeOther('/api/lecture-scribe/jobs').send({youtube_url:'https://youtu.be/01234567892',language:'en',clean:true});
+       assert.equal(otherLecture.status,200);
+       const otherStudy=await writeOther('/api/lecture-study/import').send({job_id:otherLecture.body.job_id});
+       assert.equal(otherStudy.status,202);
+       await worker.execute(await workByKind('prepare',newParticipant.id),processStudy);
+       const generatedStudy=await writeOther('/api/lecture-study/lectures/'+otherStudy.body.lecture.id+'/quizzes').send({mcq:1,tf:0,essay:0});
+       assert.equal(generatedStudy.status,202);
+       await worker.execute(await workByKind('quiz',newParticipant.id),processStudy);
+       const studyQuiz=await workByKind('quiz',newParticipant.id);
+       assert.equal(studyQuiz.state,'published');
+       assert.equal((await writeOther('/api/lecture-study/quizzes/'+studyQuiz.id+'/attempts').send({answers:{q1:0}})).status,200);
+       assert.equal((await writeOther('/api/lecture-scribe/jobs/'+otherLecture.body.job_id+'/quizzes')
+        .send({num_mcq:1,num_tf:0,num_essay:0,language:'en'})).status,429);
       }
       assert.equal(remaining((await get('/api/beta/me',trialCookie)).body.client),allowancePolicy.general_message.units-1);
       await db.query("UPDATE beta_allowances SET committed_units=base_units WHERE participant_id=$1 AND feature='general_message'",[first]);

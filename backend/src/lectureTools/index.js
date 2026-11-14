@@ -116,9 +116,13 @@ const generateQuestions = async ({ title, transcript, wanted, language = 'auto',
     if (language !== 'auto') form.append('language', language);
     const base = process.env.QUESTION_GENERATOR_API_URL.replace(/\/+$/, '');
     const headers = providerHeaders('quiz', request.user);
-    await betaAdmission.take(request, 'lecture_quiz');
-    const response = await requestUpstream(request, base + '/generate', { method: 'POST', body: form,
-      headers }, { timeoutMs: 160000, retries: 0 });
+    const producer = require('../beta/spend/producer');
+    const scoped = request.user.early_access_trial;
+    const grant = await betaAdmission.take(request, 'lecture_quiz', scoped
+      ? producer.dispatch(request.betaParticipant.id, await require('../beta/questionGenerator').requestHash(form)) : undefined);
+    const response = await requestUpstream(request, base + (scoped ? producer.paths.lecture_quiz : '/generate'), { method: 'POST', body: form,
+      headers:scoped ? {...headers,...producer.header(grant)} : headers,
+      ...(scoped ? {redirect:'error'} : {}) }, { timeoutMs: 160000, retries: 0 });
     const data = await readJson(response);
     if (!response.ok || data.success !== true) throw Object.assign(new Error('Question Generator is unavailable'),
       { statusCode: response.status === 429 ? 429 : 503 });

@@ -23,6 +23,13 @@ router.get('/status',wrap(async(req,res)=>{
 router.get('/materials',wrap(async(req,res)=>{
   const rows=(await db.readQuery("SELECT id FROM beta_operations WHERE participant_id=$1 AND feature='lecture_source' AND status='committed'",[req.betaParticipant.id])).rows;
   const materials=[];
+  if (req.user.early_access_trial && require('../lectureStudy/database').enabled() && process.env.LEARNING_DATABASE_URL) {
+    const study = require('../beta/study');
+    try {
+      const {source,binding,content} = await study.preparation(req,null);
+      if (content) materials.push({kind:'lecture',id:binding.id,title:source.title,language:source.language});
+    } catch (error) { if (error.code!=='beta_operation_not_found') throw error; }
+  }
   for(const row of rows){try{const value=await require('../beta/lectureSource').material(req,'beta-'+row.id);materials.push({kind:'transcript',id:value.jobId,title:value.title,language:value.language});}catch{/* Missing sources cannot authorize inference. */}}
   res.json({materials,library_unavailable:false});
 }));

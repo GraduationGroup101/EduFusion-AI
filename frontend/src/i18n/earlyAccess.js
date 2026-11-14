@@ -1,4 +1,5 @@
 export const earlyAccessEn = {
+  "ea.trialDocumentsHeld": "Private document upload and chat are unavailable for this trial.",
   "ea.trialSignInAgain": "Your trial is ready. Sign in again with the Google account linked to your application.",
   "ea.trialGoogleSignIn": "Sign in with Google",
   "ea.trial.enrolled": "Trial enrolled",
@@ -49,6 +50,7 @@ export const earlyAccessEn = {
 };
 
 export const earlyAccessAr = {
+  "ea.trialDocumentsHeld": "رفع المستندات الخاصة والمحادثة بشأنها غير متاحين في هذه التجربة.",
   "ea.trialSignInAgain": "تجربتك جاهزة. سجّل الدخول مجددًا بحساب Google المرتبط بطلبك.",
   "ea.trialGoogleSignIn": "سجّل الدخول باستخدام Google",
   "ea.trial.enrolled": "مسجّل في التجربة",

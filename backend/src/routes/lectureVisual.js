@@ -110,7 +110,7 @@ for (const action of ['cancel', 'retry']) {
   router.post(`/requests/:rid/${action}`, ...(action === 'retry' ? [lectureBudget] : []), async (req, res) => {
     try {
       if (!REQUEST_ID.test(req.params.rid)) return res.status(404).json({ error: 'Request not found' });
-      if (req.betaParticipant) {
+      if (await betaVideo.classify(req)) {
         const matches = await betaVideo.list(req, 'visual_source');
         const result = matches.find(result => result.body.id === req.params.rid);
         if (!result) return res.status(404).json({ error: 'Request not found' });
@@ -127,7 +127,7 @@ router.post('/open', learnerBudget('ai'), async (req, res) => {
     object(req.body);
     const id = text(req.body.video_id, 'Lecture', { max: 11 });
     if (!/^[\w-]{11}$/.test(id)) throw badRequest('Unknown lecture');
-    if (req.betaParticipant) {
+    if (await betaVideo.classify(req)) {
       const result = (await betaVideo.list(req, 'visual_source')).find(result => result.body.video_id === id);
       if (!result) return res.status(404).json({ error: 'Notes not found' });
       return betaVideo.send(res, result.body.job ? { status: 200, body: result.body.job } : result);
@@ -139,10 +139,19 @@ router.post('/open', learnerBudget('ai'), async (req, res) => {
 
 // ---- the reader, served on this origin
 
+async function ownsTrialReader(req, job) {
+  if (!req.user.early_access_trial) return true;
+  const { rows } = await require('../db').readQuery(`SELECT 1 FROM beta_operations o
+    JOIN beta_operation_results r ON r.operation_id=o.id AND r.participant_id=o.participant_id
+    WHERE o.participant_id=$1 AND o.feature='visual_source' AND o.status='committed' AND r.http_status=200
+    AND r.body->'job'->>'id'=$2`, [req.user.trialParticipant.id, job]);
+  return rows.length > 0;
+}
+
 router.get('/reader', async (req, res) => {
   try {
     const job = String(req.query.job || '');
-    if (!JOB_ID.test(job)) return res.status(404).json({ error: 'Notes not found' });
+    if (!JOB_ID.test(job) || !await ownsTrialReader(req,job)) return res.status(404).json({ error: 'Notes not found' });
     const response = await upstream(req, '/front/visual-notes/reader.html');
     if (!response.ok) return res.status(503).json({ error: 'Visual notes are temporarily unavailable.' });
     const html = (await response.text())
@@ -170,14 +179,14 @@ router.get('/visual-notes/health', async (req, res) => {
 
 router.get('/visual-notes/jobs/:job', async (req, res) => {
   try {
-    if (!JOB_ID.test(req.params.job)) return res.status(404).json({ error: 'Notes not found' });
+    if (!JOB_ID.test(req.params.job) || !await ownsTrialReader(req,req.params.job)) return res.status(404).json({ error: 'Notes not found' });
     return await relayJson(res, await upstream(req, `/visual-notes/jobs/${req.params.job}`));
   } catch (error) { return sendError(res, error); }
 });
 
 router.get('/visual-notes/jobs/:job/notes', async (req, res) => {
   try {
-    if (!JOB_ID.test(req.params.job)) return res.status(404).json({ error: 'Notes not found' });
+    if (!JOB_ID.test(req.params.job) || !await ownsTrialReader(req,req.params.job)) return res.status(404).json({ error: 'Notes not found' });
     const mode = req.query.mode === 'draft' ? 'draft' : 'final';
     return await relayJson(res, await upstream(req, `/visual-notes/jobs/${req.params.job}/notes?mode=${mode}`, {}, { maxBytes: 16 * MB }));
   } catch (error) { return sendError(res, error); }
@@ -185,7 +194,7 @@ router.get('/visual-notes/jobs/:job/notes', async (req, res) => {
 
 router.get('/visual-notes/jobs/:job/assets/:name', async (req, res) => {
   try {
-    if (!JOB_ID.test(req.params.job) || !ASSET.test(req.params.name)) return res.status(404).json({ error: 'Not found' });
+    if (!JOB_ID.test(req.params.job) || !ASSET.test(req.params.name) || !await ownsTrialReader(req,req.params.job)) return res.status(404).json({ error: 'Not found' });
     const response = await upstream(req, `/visual-notes/jobs/${req.params.job}/assets/${encodeURIComponent(req.params.name)}`, {}, { maxBytes: 8 * MB });
     return await relayFile(res, response, 'private, max-age=3600');
   } catch (error) { return sendError(res, error); }
@@ -194,7 +203,7 @@ router.get('/visual-notes/jobs/:job/assets/:name', async (req, res) => {
 for (const pdf of ['export.pdf', 'notes.pdf']) {
   router.get(`/visual-notes/jobs/:job/${pdf}`, async (req, res) => {
     try {
-      if (!JOB_ID.test(req.params.job)) return res.status(404).json({ error: 'Not found' });
+      if (!JOB_ID.test(req.params.job) || !await ownsTrialReader(req,req.params.job)) return res.status(404).json({ error: 'Not found' });
       const mode = req.query.mode === 'final' ? 'final' : 'draft';
       // Printing a long lecture takes a while; a PDF with its slides runs to a few megabytes.
       const response = await upstream(req, `/visual-notes/jobs/${req.params.job}/${pdf}?mode=${mode}`, {}, { timeoutMs: 170000, maxBytes: 48 * MB });

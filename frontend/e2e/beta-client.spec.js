@@ -87,6 +87,18 @@ for(const lang of ['en','ar']) test('Early Access uses the learner dashboard and
  await expect(page.getByLabel(dict['bc.material'],{exact:true})).toBeVisible();
 });
 
+test('Early Access shows released lecture capabilities and keeps direct transcript chat held',async({context,page})=>{
+ const state=await mock(context,{lang:'ar',accountTrial:true,fourTools:true,source:true});
+ for(const tool of ['visual_source','lecture_quiz','study_prepare','study_chat','study_quiz'])state.client.tools[tool].new_work_enabled=true;
+ await page.goto('/dashboard/lecturescribe');
+ await expect(page.getByRole('heading',{name:clientAr['bc.visual'],exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:clientAr['bc.lectureQuiz'],exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:clientAr['bc.study'],exact:true})).toBeVisible();
+ await expect(page.getByText('Saved Study answer')).toBeVisible();
+ await expect(page.getByRole('heading',{name:clientAr['bc.lectureChat'],exact:true})).toHaveCount(0);
+ expect(state.requests.some(path=>/^\/lecture-scribe\/jobs\/[^/]+\/chat$/.test(path))).toBe(false);
+});
+
 const gate=()=>{let release;const promise=new Promise(resolve=>{release=resolve;});return {promise,release};};
 const currentAccount=page=>page.evaluate(async()=>(await import('/src/services/api.js')).getSessionUser()?.id);
 async function announceAccount(state,sender,pages,id){

@@ -16,7 +16,15 @@ function configured({ accountTrial = false } = {}) {
     && require('../oral').spendEnabled();
 }
 const learnerBoundaries = Object.freeze(['general_chat', ...additionalBoundaries]);
-const boundaries = () => pilot() ? ['general_chat'] : learnerBoundaries;
+function boundaries() {
+  if (pilot()) return ['general_chat'];
+  const access = require('../access');
+  return [...learnerBoundaries,
+    ...(access.videoEnabled() ? ['visual_video'] : []),
+    ...(access.lectureToolsEnabled() ? ['lecture_quiz'] : []),
+    ...(access.studyEnabled() && require('../../lectureStudy/database').enabled() && process.env.LEARNING_DATABASE_URL
+      ? ['study_prepare','study_chat','study_quiz'] : [])];
+}
 const binding = pricing => ({ profile_id: pricing.id, manifest: pricing.manifest,
   approval_evidence_digest: fingerprint(pricing.evidence) });
 const legacyConfigured = () => configured() && !require('../earlyAccessTrial').enabled();
@@ -40,6 +48,10 @@ async function assertActivation(client,campaignId,{accountTrial=null}={}) {
   if (!pilot()) {
     require('../oral').trialTransportReady();
     for (const boundary of additionalBoundaries) profiles[boundary] = binding(await require('./index').profile(client,boundary));
+    for (const boundary of boundaries().filter(name=>!learnerBoundaries.includes(name))) {
+      try { profiles[boundary] = binding(await require('./index').profile(client,boundary)); }
+      catch (error) { if (error.code !== 'beta_spend_pricing') throw error; }
+    }
   }
   const input={v:1,command:'activation',nonce:randomUUID(),epoch:fund.epoch,campaign_id:campaignId,
     sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,profile_id:pricing.id,

@@ -6,6 +6,9 @@ const { material, fail } = require('./lectureSource');
 const { fingerprint } = require('../lectureStudy/validation');
 const { studyEnabled } = require('./access');
 const studyDb = require('../lectureStudy/database');
+async function workerOnline() {
+  return (await studyDb.query("SELECT EXISTS(SELECT 1 FROM beta_study_workers WHERE heartbeat_at>clock_timestamp()-interval '90 seconds') AS online")).rows[0].online;
+}
 const key = req => {
   const value = req.get('Idempotency-Key');
   if (!/^[A-Za-z0-9_-]{8,100}$/.test(value || '')) fail('beta_invalid_operation');
@@ -13,10 +16,14 @@ const key = req => {
 };
 async function active(client, participantId) {
   if (!studyEnabled() || !studyDb.enabled() || !process.env.LEARNING_DATABASE_URL) fail('beta_launch_pending');
-  const row = (await client.query(`SELECT p.*,c.work_enabled,u.is_active,u.role,p.expires_at>clock_timestamp() AS live
+  const row = (await client.query(`SELECT p.*,c.work_enabled,u.is_active,u.early_access_only,u.role,p.expires_at>clock_timestamp() AS live
     FROM beta_participants p JOIN beta_campaigns c ON c.id=p.campaign_id JOIN app_users u ON u.id=p.app_user_id
     WHERE p.id=$1 FOR UPDATE OF p FOR SHARE OF c`, [participantId])).rows[0];
-  if (!row || row.revoked_at || !row.is_active || row.role !== 'learner') fail('beta_revoked');
+  if (!row || row.revoked_at || row.role !== 'learner') fail('beta_revoked');
+  const trial = require('./earlyAccessTrial');
+  const scoped = row.early_access_only && !row.is_active && trial.allowsBoundary('study_prepare')
+    && (await trial.participantFor(row.app_user_id, client))?.id === participantId;
+  if (!scoped && (!row.is_active || row.early_access_only)) fail('beta_revoked');
   if (!row.live) fail('beta_trial_expired');
   if (!row.work_enabled) fail('beta_work_paused');
   await require('./operator/holds').assertUnheld(participantId,client);
@@ -64,6 +71,7 @@ async function importSource(req, requested) {
     const source = await material(req, 'beta-' + op.id, client);
     if (requested.jobId && requested.jobId !== source.jobId || requested.videoId && requested.videoId !== source.videoId
         || requested.language && requested.language !== source.language || requested.enrollmentId != null) fail('beta_source_required');
+    if (req.user.early_access_trial) await require('./spend').profile(client,'study_prepare');
     await client.query(`INSERT INTO beta_study_bindings(participant_id,id,source_operation_id,source_digest)
       VALUES ($1,$2,$3,$4) ON CONFLICT(participant_id) DO NOTHING`, [req.betaParticipant.id, randomUUID(), source.id, source.sourceDigest]);
     const { binding: bound } = await binding(req, null, client, true);
@@ -73,9 +81,10 @@ async function importSource(req, requested) {
     return bound.id;
   });
 }
-async function preparation(req, id) {
-  const { binding: bound, source } = await binding(req, id);
-  const work = (await db.readQuery("SELECT * FROM beta_study_work WHERE binding_id=$1 AND kind='prepare'", [bound.id])).rows[0];
+async function preparation(req, id, client) {
+  const { binding: bound, source } = await binding(req, id, client);
+  const query = client ? client.query.bind(client) : db.readQuery;
+  const work = (await query("SELECT * FROM beta_study_work WHERE binding_id=$1 AND kind='prepare'", [bound.id])).rows[0];
   if (!work) fail('beta_study_binding_conflict');
   return { binding: bound, source, work, content: work.state === 'published' ? await learning.published(work) : null };
 }
@@ -134,4 +143,4 @@ async function tombstone(req, id, remove) {
   });
 }
 module.exports = { key, active, binding, sourceContext, workById, jobView, readOperation, importSource, preparation,
-  enqueue, visibleWork, messages, quiz, lecture, tombstone };
+  enqueue, visibleWork, messages, quiz, lecture, tombstone, workerOnline };

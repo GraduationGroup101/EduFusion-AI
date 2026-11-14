@@ -24,17 +24,24 @@ async function snapshot(participant, { accountTrial = false, user } = {}) {
     max_seconds:policy[row.feature]?.maxSeconds??null,max_questions:policy[row.feature]?.maxQuestions??null}));
   const trial = require('./earlyAccessTrial');
   const allowed = require('./spend/contracts').boundaries;
-  const toolBoundary = tool => allowed[tools[tool][0]];
+  const toolBoundary = (tool,feature) => tool.startsWith('study_') ? tool : allowed[feature];
   const available = {};
   if (accountTrial && trial.configured() && !value.paused && value.work_enabled && !value.expired && !value.revoked_at && !value.held) {
-    await Promise.all(Object.entries(tools).map(async ([tool,[,enabled]])=>{
-      const boundary = toolBoundary(tool);
+    let studyOnline;
+    await Promise.all(Object.entries(tools).map(async ([tool,[feature,enabled]])=>{
+      const boundary = toolBoundary(tool,feature);
       if (!enabled() || !trial.allowsBoundary(boundary)) return;
       try {
         const pricing = await require('./spend').profile({ query:db.readQuery },boundary);
         if (boundary === 'oral_session') require('./oral').trialTransportReady();
-        available[tool] = ['question_generator','scribe_video'].includes(boundary)
-          ? await require('./spend/producer').available(boundary, pricing, user) : true;
+        if (boundary.startsWith('study_')) {
+          require('./spend/witness').producerConfig(boundary);
+          studyOnline ||= require('./study').workerOnline().catch(()=>false);
+          available[tool] = await studyOnline;
+        } else {
+          const producer = require('./spend/producer');
+          available[tool] = Object.hasOwn(producer.paths,boundary) ? await producer.available(boundary, pricing, user) : true;
+        }
       } catch (error) { if (!['beta_spend_pricing','beta_spend_configuration','beta_spend_credentials_required'].includes(error.code)) throw error; }
     }));
   }

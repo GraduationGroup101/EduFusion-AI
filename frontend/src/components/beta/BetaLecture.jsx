@@ -16,20 +16,20 @@ function VideoForm({visual=false}) {
     </form>{action.feedback}<Result body={action.result}/>
   </Panel>;
 }
-function LectureTools({jobId}) {
+function LectureTools({jobId, quizOnly=false}) {
   const t=useT(),{lang}=useLanguage();const [question,setQuestion]=useState(''),[counts,setCounts]=useState({mcq:3,tf:0,essay:0}),[history,setHistory]=useState([]),[quizzes,setQuizzes]=useState([]),[language,setLanguage]=useState(lang),[error,setError]=useState('');
   const chat=useBetaAction('lecture_chat'),quiz=useBetaAction('lecture_quiz');
-  const load=async()=>{setError('');try{const [a,b]=await Promise.all([betaRead.lectureHistory(jobId),betaRead.quizzes(jobId)]);setHistory(a.data.messages||[]);setQuizzes(b.data.quizzes||[]);}catch(e){setError(messageKey(e));}};
-  useEffect(()=>{let active=true;Promise.all([betaRead.lectureHistory(jobId),betaRead.quizzes(jobId)]).then(([a,b])=>{if(active){setHistory(a.data.messages||[]);setQuizzes(b.data.quizzes||[]);}}).catch(e=>{if(active)setError(messageKey(e));});return()=>{active=false;};},[jobId]);
-  return <><Panel title={t('bc.lectureChat')}><p>{t('bc.shared')}</p><button type="button" className="button-outline" onClick={load}>{t('bc.refresh')}</button>
+  const load=async()=>{setError('');try{const [a,b]=await Promise.all([quizOnly?null:betaRead.lectureHistory(jobId),betaRead.quizzes(jobId)]);setHistory(a?.data.messages||[]);setQuizzes(b.data.quizzes||[]);}catch(e){setError(messageKey(e));}};
+  useEffect(()=>{let active=true;Promise.all([quizOnly?null:betaRead.lectureHistory(jobId),betaRead.quizzes(jobId)]).then(([a,b])=>{if(active){setHistory(a?.data.messages||[]);setQuizzes(b.data.quizzes||[]);}}).catch(e=>{if(active)setError(messageKey(e));});return()=>{active=false;};},[jobId,quizOnly]);
+  return <>{!quizOnly&&<Panel title={t('bc.lectureChat')}><p>{t('bc.shared')}</p><button type="button" className="button-outline" onClick={load}>{t('bc.refresh')}</button>
     {error&&<p role="alert">{t(error)}</p>}{history.map((m,i)=><p dir="auto" className="whitespace-pre-wrap break-words" key={m.id||i}>{m.content}</p>)}
     <form className="space-y-3" onSubmit={async e=>{e.preventDefault();const data=await chat.execute('/lecture-scribe/jobs/'+jobId+'/chat',{question:question.trim()},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
       <Field label={t('bc.question')}><textarea className={fieldClass} dir="auto" required maxLength={2000} value={question} onChange={e=>setQuestion(e.target.value)}/></Field>
       <Submit tool="lecture_chat" action={chat} invalid={!question.trim()} label={t('bc.send')}/>
-    </form>{chat.feedback}<Result body={chat.result}/></Panel>
+    </form>{chat.feedback}<Result body={chat.result}/></Panel>}
     <Panel title={t('bc.lectureQuiz')}><form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(validCounts(counts)){await quiz.execute('/lecture-scribe/jobs/'+jobId+'/quizzes',{num_mcq:counts.mcq,num_tf:counts.tf,num_essay:counts.essay,language},{resume:isResume(e)});await load();}}}>
       <Counts value={counts} onChange={setCounts}/><LanguageField value={language} onChange={setLanguage}/><Submit tool="lecture_quiz" action={quiz} invalid={!validCounts(counts)} label={t('bc.generate')}/>
-    </form>{quiz.feedback}{quizzes.map(q=><Result key={q.id} body={{quiz:q}}/>)}</Panel></>;
+    </form>{quizOnly&&error&&<p role="alert">{t(error)}</p>}{quiz.feedback}{quizzes.map(q=><Result key={q.id} body={{quiz:q}}/>)}</Panel></>;
 }
 export function StudyFeedback({attempt}) {
   const t=useT();const valid=Number.isFinite(attempt.score)&&Number.isFinite(attempt.total);
@@ -82,8 +82,12 @@ export default function BetaLecturePage() {
   const trial=useAuth()?.user?.early_access_trial;
   const source=beta.data?.lecture_source,jobId=source?.status==='committed'?source.job_id:null;
   const transcript=async()=>{setError('');setText('');try{setText(String((await betaRead.transcript(jobId)).data));}catch(e){setError(messageKey(e));}};
-  return <BetaFrame title={t('bc.scribe')}><div className={trial ? undefined : 'grid gap-5 lg:grid-cols-2'}><VideoForm/>{!trial&&<VideoForm visual/>}</div>
-    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={transcript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{text&&<pre dir="auto" className="whitespace-pre-wrap break-words max-h-96 overflow-auto">{text}</pre>}</Panel>{!trial&&<><LectureTools key={jobId} jobId={jobId}/><StudyPanel jobId={jobId}/></>}</>:<p>{t('bc.noSource')}</p>}
+  const tools=beta.data?.tools;
+  const visual=!trial||tools?.visual_source?.new_work_enabled;
+  const lectureQuiz=!trial||tools?.lecture_quiz?.new_work_enabled||beta.operations.some(op=>op.kind==='lecture_quiz');
+  const study=!trial||tools?.study_prepare?.new_work_enabled||beta.data?.study;
+  return <BetaFrame title={t('bc.scribe')}><div className={visual ? 'grid gap-5 lg:grid-cols-2' : undefined}><VideoForm/>{visual&&<VideoForm visual/>}</div>
+    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={transcript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{text&&<pre dir="auto" className="whitespace-pre-wrap break-words max-h-96 overflow-auto">{text}</pre>}</Panel>{lectureQuiz&&<LectureTools key={jobId} jobId={jobId} quizOnly={trial}/>} {study&&<StudyPanel jobId={jobId}/>}</>:<p>{t('bc.noSource')}</p>}
     <BetaOperations/>
   </BetaFrame>;
 }
