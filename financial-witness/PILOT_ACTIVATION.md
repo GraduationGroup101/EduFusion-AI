@@ -54,12 +54,17 @@ exposure, and operational monitoring and pause procedures. Activation receipts
 identify this billing risk mode. Budgets, allowances, producer permits and
 independent signing requirements remain in force.
 
-Required external evidence: dedicated key/account scope; a non-resetting credit
-limit; automatic top-up disabled; BYOK absent; permitted model/provider; account
-usage/read-back; and a defensible ceiling including concurrent in-flight work,
-late accounting and fees. For the original invitation pilot this means a
-verified external maximum. For the learner account trial with signed residual
-risk acceptance, verify the practical controls and document exposure that remains.
+Required external evidence includes the credential/account scope, a non-resetting
+credit limit, automatic top-up disabled, BYOK absent, approved model routes and
+prices, and a current provider usage and remaining-credit read-back. For the
+learner account trial, OpenRouter and ElevenLabs credentials may be shared.
+Capture ordinary and pilot senders drawing on the same account or key. Determine
+available credit using the current provider-side remaining balance, accounting for
+any ordinary and pilot requests in flight, delayed charges, fees and expected
+ordinary use. Verify how the operator monitors that shared balance and pauses
+pilot work if it falls below the required headroom. A shared $50 key limit is a
+limit on total traffic, and does not reserve $50 for the pilot. The original
+invitation pilot still requires its existing verified external maximum.
 Keep activation closed when the evidence or applicable authorization is missing.
 No real provider key or billing setting was changed by this implementation.
 

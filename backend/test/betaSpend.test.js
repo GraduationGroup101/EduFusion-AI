@@ -289,13 +289,31 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
         assert.equal((await db.query('SELECT count(*)::int AS n FROM beta_spend_dispatches WHERE reservation_id=(SELECT id FROM beta_spend_reservations WHERE target_id=$1)',[owner.operation.id])).rows[0].n,1);
         await db.query('UPDATE beta_spend_fund SET witness_sequence=$1,witness_head=$2',[fresh.witness_sequence,fresh.witness_head]);
       });
-      await t.test('Beta transports require separate credentials and keep ordinary provider headers unchanged',async()=>{
+      await t.test('OpenRouter and ElevenLabs reuse configured keys while other provider separation remains enforced',async()=>{
         const credentials=require('../src/beta/spend/credentials'),provider=require('../src/oralExam/modelProvider').oralExam;
-        process.env.ORAL_EXAM_API_KEY='synthetic-legacy-key';delete process.env.BETA_ORAL_EXAM_API_KEY;
+        delete process.env.ORAL_EXAM_API_KEY;delete process.env.BETA_ORAL_EXAM_API_KEY;
         assert.throws(()=>credentials.headers(provider),{code:'beta_spend_credentials_required'});
-        process.env.BETA_ORAL_EXAM_API_KEY='synthetic-legacy-key';assert.throws(()=>credentials.headers(provider),{code:'beta_spend_credentials_required'});
+        process.env.ORAL_EXAM_API_KEY='synthetic-legacy-key';
+        process.env.ELEVENLABS_API_KEY='synthetic-voice-key';delete process.env.BETA_ELEVENLABS_API_KEY;
+        assert.equal(credentials.headers(provider).Authorization,'Bearer synthetic-legacy-key');
+        assert.equal(credentials.key('BETA_ELEVENLABS_API_KEY','ELEVENLABS_API_KEY'),'synthetic-voice-key');
+        const manifest=contracts.manifest('oral_session');
+        const oralProfile=require('../src/beta/oral').profile();
+        process.env.BETA_ORAL_EXAM_API_KEY='synthetic-legacy-key';
+        process.env.BETA_ELEVENLABS_API_KEY='synthetic-voice-key';
+        assert.equal(contracts.manifest('oral_session'),manifest);
+        assert.equal(require('../src/beta/oral').profile(),oralProfile);
+        assert.equal(credentials.headers(provider).Authorization,'Bearer synthetic-legacy-key');
         process.env.BETA_ORAL_EXAM_API_KEY='synthetic-isolated-beta-key';assert.equal(credentials.headers(provider).Authorization,'Bearer synthetic-isolated-beta-key');
+        assert.notEqual(contracts.manifest('oral_session'),manifest);
         assert.equal(provider.headers().Authorization,'Bearer synthetic-legacy-key');
+        const groq={name:'groq',headers:()=>({})};
+        const oldGroq=process.env.GROQ_API_KEY,oldBetaGroq=process.env.BETA_GROQ_API_KEY;
+        process.env.GROQ_API_KEY=process.env.BETA_GROQ_API_KEY='synthetic-groq-key';
+        assert.throws(()=>credentials.headers(groq),{code:'beta_spend_credentials_required'});
+        if(oldGroq===undefined)delete process.env.GROQ_API_KEY;else process.env.GROQ_API_KEY=oldGroq;
+        if(oldBetaGroq===undefined)delete process.env.BETA_GROQ_API_KEY;else process.env.BETA_GROQ_API_KEY=oldBetaGroq;
+        delete process.env.BETA_ELEVENLABS_API_KEY;delete process.env.ELEVENLABS_API_KEY;
         delete process.env.BETA_ORAL_EXAM_API_KEY;delete process.env.ORAL_EXAM_API_KEY;
       });
       await t.test('kill switch stops paid continuation but completed results remain readable',async()=>{
