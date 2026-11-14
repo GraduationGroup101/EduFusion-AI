@@ -115,7 +115,7 @@ test('Early Access shows the enabled private document and direct transcript tool
  await expect(page.getByRole('button',{name:clientEn['bc.import']})).toBeVisible();
  await expect(page.getByLabel(clientEn['bc.file'],{exact:true})).toBeVisible();
  await page.getByLabel(clientEn['bc.status'],{exact:true}).selectOption('documents');
- await page.getByLabel(clientEn['bc.chooseDoc']).selectOption('owned-document');
+ await page.getByRole('checkbox',{name:'Owned notes'}).check();
  await page.getByLabel(clientEn['bc.question'],{exact:true}).fill('What is in my notes?');
  await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();
  await expect.poll(()=>state.posts.length).toBe(1);
@@ -199,7 +199,7 @@ for(const lang of ['en','ar'])for(const width of [360,1280])test(`${lang} ${widt
   const results=await new AxeBuilder({page}).include('.beta-workspace').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(results.violations).toEqual([]);
   await page.keyboard.press('Tab');expect(await page.evaluate(()=>document.activeElement?.tagName)).not.toBe('BODY');
   if(path==='question-gen'){await expect(page.getByLabel(dict['bc.file'])).toHaveAttribute('accept','.pdf,.docx,.txt,.pptx');await expect(page.getByLabel(dict['bc.file'])).toHaveAccessibleDescription(dict['bc.questionFileHint']);}
-  if(path==='chatbot'){await expect(page.getByText('Saved owned answer')).toBeVisible();await page.getByLabel(dict['bc.status'],{exact:true}).selectOption('documents');const select=page.getByLabel(dict['bc.chooseDoc']);await expect(select.locator('option').first()).toHaveText('\u2014');expect(await select.locator('option').first().evaluate(n=>Array.from(n.textContent,c=>c.codePointAt(0)))).toEqual([0x2014]);await expect(select).toHaveValue('');}
+  if(path==='chatbot'){await expect(page.getByText('Saved owned answer')).toBeVisible();await page.getByLabel(dict['bc.status'],{exact:true}).selectOption('documents');const scope=page.getByRole('group',{name:dict['bc.chooseDoc']});await expect(scope.getByRole('checkbox',{name:'Owned notes'})).not.toBeChecked();}
   if(path==='lecturescribe'){await expect(page.getByText('Saved Study answer')).toBeVisible();await page.getByRole('button',{name:dict['bc.transcript'],exact:true}).click();await expect(page.getByText('Saved owned transcript')).toBeVisible();await page.getByText(dict['bc.score'].replace('{score}','1').replace('{total}','1'),{exact:true}).click();await expect(page.getByText('Saved Study explanation')).toBeVisible();await expect(page.getByText('Saved Study model answer')).toBeVisible();}
  }
  await page.screenshot({path:`../output/playwright/beta-${lang}-${width}.png`,fullPage:true});
@@ -225,7 +225,7 @@ for(const tool of ['general_chat','document_chat','document_ingest','lecture_sou
  const chat=tool.startsWith('document')||tool==='general_chat';await page.goto('/dashboard/'+(chat?'chatbot':tool==='oral_session'?'oral-exam':'lecturescribe'));
  const panel=title=>page.getByRole('heading',{level:2,name:title,exact:true}).locator('..');
  if(tool==='general_chat'||tool==='document_chat'){
-  if(tool==='document_chat'){await page.getByLabel(clientEn['bc.status'],{exact:true}).selectOption('documents');await page.getByLabel(clientEn['bc.chooseDoc']).selectOption('owned-document');}
+  if(tool==='document_chat'){await page.getByLabel(clientEn['bc.status'],{exact:true}).selectOption('documents');await page.getByRole('checkbox',{name:'Owned notes'}).check();}
   await page.getByLabel(clientEn['bc.question'],{exact:true}).fill('Synthetic question');await page.getByRole('button',{name:clientEn['bc.send'],exact:true}).click();
  }else if(tool==='document_ingest'){await page.getByLabel(clientEn['bc.file'],{exact:true}).setInputFiles({name:'notes.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic notes')});await page.getByRole('button',{name:clientEn['bc.upload'],exact:true}).click();
  }else if(tool==='lecture_source'||tool==='visual_source'){const view=panel(clientEn[tool==='lecture_source'?'bc.scribe':'bc.visual']);await view.getByLabel(clientEn['bc.youtube']).fill('https://www.youtube.com/watch?v=abcdefghijk');if(tool==='lecture_source')await view.locator('select').filter({has:page.locator('option[value="fast"]')}).selectOption('fast');await view.getByRole('button',{name:clientEn['bc.process']}).click();

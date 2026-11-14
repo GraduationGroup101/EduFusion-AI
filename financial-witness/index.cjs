@@ -164,8 +164,12 @@ class Witness {
     must(next.supersedes===digest(old)&&digest(fixed(next))===digest(fixed(old))
       && /^[a-f0-9]{64}$/.test(next.profile_id)&&/^[a-f0-9]{64}$/.test(next.approval_evidence_digest)
       && Date.parse(next.expires_at)>Date.parse(old.expires_at),'renewal_binding');
-    if (old.learner_profiles || next.learner_profiles) must(learner.valid(next) && old.learner_profiles
-      && digest(learner.fixedProfiles(next))===digest(learner.fixedProfiles(old)), 'learner_policy_invalid');
+    if (old.learner_profiles || next.learner_profiles) {
+      must(learner.valid(next) && old.learner_profiles, 'learner_policy_invalid');
+      const previous = learner.fixedProfiles(old), updated = learner.fixedProfiles(next);
+      must(Object.entries(previous).every(([name, profile])=>Object.hasOwn(updated,name) && digest(updated[name])===digest(profile))
+        && Object.keys(updated).every(name=>Object.hasOwn(previous,name) || Object.hasOwn(learner.chatbotCosts,name)), 'learner_policy_invalid');
+    }
   }
   renew(envelope) {
     must(!this.poisoned,'io_hold');this.validateRenewal(envelope);

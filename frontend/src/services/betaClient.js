@@ -86,6 +86,10 @@ export function clearBetaChat(id) {
   const identity=capture();
   return current(identity,()=>api.delete('/chatbot/history/'+encodeURIComponent(id),options(identity)));
 }
+export function deleteBetaDocument(id) {
+  const identity=capture();
+  return current(identity,()=>api.delete('/chatbot/documents/'+encodeURIComponent(id),options(identity)));
+}
 // These resume/close/read actions cannot create another Oral session. The
 // server retains the original deadline and paid-action fences on every call.
 async function oralControl(id,action) {

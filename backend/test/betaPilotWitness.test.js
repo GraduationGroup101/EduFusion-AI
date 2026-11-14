@@ -100,9 +100,27 @@ test('four-tool policy binds each producer, shares provider caps and limits Oral
    learner_profiles:{...profiles,oral_session:{...profiles.oral_session,profile_id:'e'.repeat(64),approval_evidence_digest:'d'.repeat(64)}}};
   assert.throws(()=>f.w.renew(f.approve({...next,learner_profiles:{...next.learner_profiles,
    oral_session:{...next.learner_profiles.oral_session,amount:101}}})),/learner_policy_invalid/);
-  f.w.renew(f.approve(next));
+  const pricingForLecture={boundary:'lecture_chat',producer_revision:'f'.repeat(40),storage_sha256:'a'.repeat(64),
+   storage_evidence_sha256:'b'.repeat(64),costs:{chatbot_generation:21101,chatbot_storage:0}};
+  const lecture={profile_id:digest(pricingForLecture),manifest:'a'.repeat(64),approval_evidence_digest:'b'.repeat(64),
+   producer_revision:'f'.repeat(40),amount:21101,feature_ceiling:500000,
+   allocations:[{provider:'openrouter',amount:21101,ceiling:500000},{provider:'chatbot_storage',amount:0,ceiling:500000}]};
+  const expanded={...next,learner_profiles:{...next.learner_profiles,lecture_chat:lecture}};
+  assert.throws(()=>f.w.renew(f.approve({...expanded,learner_profiles:{...expanded.learner_profiles,
+   visual_video:{...lecture,profile_id:'7'.repeat(64)}}})),/learner_policy_invalid/);
+  f.w.renew(f.approve(expanded));
   assert.equal(f.w.reservations.size,3);
   assert.throws(()=>f.w.grant(child('tts',20,'f')),/profile_binding/);
+  f.w.grant(f.reserve('learner',{boundary:'lecture_chat',profile_id:lecture.profile_id,pricing:pricingForLecture,
+   amount:lecture.amount,admission:'account_trial'}));
+  f.w.close();
+  const restored=new Witness(f.config);
+  try {
+   assert.equal(restored.policy.learner_profiles.lecture_chat.profile_id,lecture.profile_id);
+   assert.equal(restored.reservations.size,4);
+   const removal={...next,supersedes:digest(expanded),expires_at:new Date(Date.now()+180000).toISOString()};
+   assert.throws(()=>restored.renew(f.approve(removal)),/learner_policy_invalid/);
+  } finally { restored.close(); }
  }finally{f.close();}
 });
 
