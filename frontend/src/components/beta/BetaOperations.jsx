@@ -25,7 +25,7 @@ export function useBetaAction(slot) {
     {busy&&<p role="status">{t('bc.working')}</p>}{pending&&<p role="status">{t('bc.pendingHint')}</p>}{error&&<p role="alert">{t(error)}</p>}
   </>};
 }
-export function LanguageField({value,onChange}){const t=useT();return <Field label={t('bc.language')}><select className={fieldClass} value={value} onChange={e=>onChange(e.target.value)}><option value="en">English</option><option value="ar">العربية</option></select></Field>;}
+export function LanguageField({value,onChange,autoLabel}){const t=useT();return <Field label={t('bc.language')}><select className={fieldClass} value={value} onChange={e=>onChange(e.target.value)}>{autoLabel&&<option value="auto">{t(autoLabel)}</option>}<option value="en">English</option><option value="ar">العربية</option></select></Field>;}
 export function Counts({value,onChange}) {
   const t=useT();return <fieldset className="space-y-2"><legend className="text-sm">{t('bc.count')}</legend><div className="grid grid-cols-3 gap-2">{['mcq','tf','essay'].map(type=><Field key={type} label={t('quiz.type.'+type)}><input className={fieldClass} type="number" min="0" max="10" required value={value[type]} onChange={e=>onChange({...value,[type]:Number(e.target.value)})}/></Field>)}</div></fieldset>;
 }

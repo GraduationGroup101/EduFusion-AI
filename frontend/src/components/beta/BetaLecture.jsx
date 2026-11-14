@@ -4,14 +4,18 @@ import {betaRead,betaAttempt} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
 import {useAuth} from '../../context/AuthContext';
 import {BetaFrame} from './BetaSummary';
+import TranscriptView from '../lectures/TranscriptView';
 import {Panel,Field,Counts,LanguageField,Result,Submit,isResume,fieldClass,validCounts,useBetaAction,BetaOperations,messageKey} from './BetaOperations';
 function VideoForm({visual=false}) {
-  const t=useT(),{lang}=useLanguage();const [url,setUrl]=useState(''),[language,setLanguage]=useState(lang);
+  const t=useT(),{lang}=useLanguage();const [url,setUrl]=useState(''),[language,setLanguage]=useState(lang),[mode,setMode]=useState('formatted');
   const tool=visual?'visual_source':'lecture_source',action=useBetaAction(tool);
   return <Panel title={t(visual?'bc.visual':'bc.scribe')}><p>{t(visual?'bc.visualLimit':'bc.scribeLimit')}</p>
     <form className="space-y-3" onSubmit={e=>{e.preventDefault();action.execute(visual?'/lecture-scribe/visual/requests':'/lecture-scribe/jobs',
-      {youtube_url:url.trim(),language,...(visual?{}:{clean:true,skip_audio_cache:false,use_cached_outputs:true})},{resume:isResume(e)});}}>
+      {youtube_url:url.trim(),language,...(visual?{}:{clean:mode==='formatted',skip_audio_cache:false,use_cached_outputs:true})},{resume:isResume(e)});}}>
       <Field label={t('bc.youtube')}><input className={fieldClass} type="url" dir="ltr" required value={url} onChange={e=>setUrl(e.target.value)}/></Field><LanguageField value={language} onChange={setLanguage}/>
+      {!visual&&<Field label={t('lectureScribe.processing_mode')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}>
+        <option value="formatted">{t('lectureScribe.modeFormatted')}</option><option value="fast">{t('lectureScribe.modeFast')}</option>
+      </select></Field>}
       <Submit tool={tool} action={action} invalid={!url.trim()} label={t('bc.process')}/>
     </form>{action.feedback}<Result body={action.result}/>
   </Panel>;
@@ -78,16 +82,21 @@ function StudyPanel({jobId}) {
   </Panel>;
 }
 export default function BetaLecturePage() {
-  const beta=useBeta(),t=useT();const [text,setText]=useState(''),[error,setError]=useState('');
+  const beta=useBeta(),t=useT();const [transcript,setTranscript]=useState(null),[error,setError]=useState('');
   const trial=useAuth()?.user?.early_access_trial;
   const source=beta.data?.lecture_source,jobId=source?.status==='committed'?source.job_id:null;
-  const transcript=async()=>{setError('');setText('');try{setText(String((await betaRead.transcript(jobId)).data));}catch(e){setError(messageKey(e));}};
+  const loadTranscript=async()=>{
+    setError('');setTranscript(null);
+    const [cleaned,raw]=await Promise.allSettled([betaRead.transcript(jobId,'cleaned'),betaRead.transcript(jobId,'raw')]);
+    if(cleaned.status==='rejected'&&raw.status==='rejected'){setError(messageKey(cleaned.reason));return;}
+    setTranscript({jobId,cleaned:cleaned.value?.data,raw:raw.value?.data});
+  };
   const tools=beta.data?.tools;
   const visual=!trial||tools?.visual_source?.new_work_enabled;
   const lectureQuiz=!trial||tools?.lecture_quiz?.new_work_enabled||beta.operations.some(op=>op.kind==='lecture_quiz');
   const study=!trial||tools?.study_prepare?.new_work_enabled||beta.data?.study;
   return <BetaFrame title={t('bc.scribe')}><div className={visual ? 'grid gap-5 lg:grid-cols-2' : undefined}><VideoForm/>{visual&&<VideoForm visual/>}</div>
-    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={transcript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{text&&<pre dir="auto" className="whitespace-pre-wrap break-words max-h-96 overflow-auto">{text}</pre>}</Panel>{lectureQuiz&&<LectureTools key={jobId} jobId={jobId} quizOnly={trial}/>} {study&&<StudyPanel jobId={jobId}/>}</>:<p>{t('bc.noSource')}</p>}
+    {jobId?<><Panel title={t('bc.transcript')}><button type="button" className="button-outline" onClick={loadTranscript}>{t('bc.transcript')}</button>{error&&<p role="alert">{t(error)}</p>}{transcript?.jobId===jobId&&<TranscriptView {...transcript}/>}</Panel>{lectureQuiz&&<LectureTools key={jobId} jobId={jobId} quizOnly={trial}/>} {study&&<StudyPanel jobId={jobId}/>}</>:<p>{t('bc.noSource')}</p>}
     <BetaOperations/>
   </BetaFrame>;
 }

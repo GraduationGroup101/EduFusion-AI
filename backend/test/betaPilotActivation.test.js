@@ -28,6 +28,9 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pilot-activation-'));
  let w;
  try{
+  // The shared HTTP burst limiter survives each fixture database. Give the
+  // PostgreSQL fixture its own user IDs so it exercises fresh account counters.
+  if (real) await db.query("SELECT setval(pg_get_serial_sequence('app_users','id'),10000)");
   const rsa=generateKeyPairSync('rsa',{modulusLength:2048});
   const rsaFile=path.join(dir,'chatbot.pem');fs.writeFileSync(rsaFile,rsa.privateKey.export({type:'pkcs8',format:'pem'}));
   Object.assign(process.env,{CHATBOT_SIGNING_KEY_FILE:rsaFile,CHATBOT_IDENTITY_MODE:'rs256',CHATBOT_JWT_ISSUER:'https://issuer.synthetic.invalid'});
@@ -289,7 +292,8 @@ for(const scenario of ['invitation','account','learner'])test(scenario+' activat
        assert.match(extracted.body.material.text,/Routers select routes/);
        const quizPath='/api/lecture-scribe/jobs/'+lecture.body.job_id+'/quizzes', lectureKey=randomUUID();
        const generateLecture=()=>write(quizPath,lectureKey).send({num_mcq:1,num_tf:0,num_essay:0,language:'en'});
-       assert.equal((await generateLecture()).status,201);
+       const nativeQuiz=await generateLecture();
+       assert.equal(nativeQuiz.status,201,JSON.stringify(nativeQuiz.body));
        assert.equal((await generateLecture()).status,201);
        assert.equal(dispatched.get('lecture_quiz'),1);
        const imported=await write('/api/lecture-study/import').send({job_id:lecture.body.job_id});

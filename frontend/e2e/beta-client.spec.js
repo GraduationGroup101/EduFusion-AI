@@ -25,7 +25,10 @@ async function mock(context,{lang='en',blocked=false,source=false,admin=false,ac
   else if(path.startsWith('/beta/operations/')){body=state.record?.status==='completed'?{answer:'Saved owned answer'}:{code:'beta_operation_pending'};status=state.record?.status==='completed'?200:202;}
   else if(req.method()==='POST'){state.posts.push({path,key:req.headers()['idempotency-key'],body:req.postData()});state.record={...operation};state.recordOwner=req.headers()['x-beta-participant'];body={operation_id:operation.id};status=202;}
   else if(path==='/chatbot/documents')body={documents:[{id:'owned-document',title:'Owned notes'}]};
-  else if(path.startsWith('/chatbot/history/'))body={messages:[{id:'saved-answer',content:state.historyText?.(state.identity.id)||'Saved owned answer'}]};
+  else if(path.startsWith('/chatbot/history/')){
+   if(req.method()==='DELETE'){state.historyCleared=true;body={success:true};}
+   else body={messages:state.historyCleared?[]:[{id:'saved-answer',content:state.historyText?.(state.identity.id)||'Saved owned answer'}]};
+  }
   else if(path.endsWith('/transcript'))return route.fulfill({status:200,contentType:'text/plain',body:'Saved owned transcript'});
   else if(path.endsWith('/chat'))body={messages:[{id:'saved-lecture',content:'Saved lecture answer'}]};
   else if(path.endsWith('/quizzes'))body={quizzes:[]};
@@ -78,6 +81,9 @@ for(const lang of ['en','ar']) test('Early Access uses the learner dashboard and
  await expect.poll(()=>state.posts.length).toBe(1);
  expect(JSON.parse(state.posts[0].body).mode).toBe('general');
  expect(state.requests).not.toContain('/chatbot/documents');
+ await page.getByRole('button',{name:lang==='ar'?/مسح/:/^Clear$/i}).click();
+ await expect(page.getByText('Saved owned answer')).toHaveCount(0);
+ expect(state.historyCleared).toBe(true);
  await page.goto('/dashboard/lecturescribe');
  await expect(page.getByLabel(dict['bc.youtube'],{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:dict['bc.visual'],exact:true})).toHaveCount(0);
@@ -95,6 +101,9 @@ test('Early Access shows released lecture capabilities and keeps direct transcri
  await expect(page.getByRole('heading',{name:clientAr['bc.lectureQuiz'],exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:clientAr['bc.study'],exact:true})).toBeVisible();
  await expect(page.getByText('Saved Study answer')).toBeVisible();
+ await page.getByRole('button',{name:clientAr['bc.transcript'],exact:true}).click();
+ await expect(page.getByRole('tab')).toHaveCount(2);
+ await expect(page.getByRole('tabpanel')).toContainText('Saved owned transcript');
  await expect(page.getByRole('heading',{name:clientAr['bc.lectureChat'],exact:true})).toHaveCount(0);
  expect(state.requests.some(path=>/^\/lecture-scribe\/jobs\/[^/]+\/chat$/.test(path))).toBe(false);
 });

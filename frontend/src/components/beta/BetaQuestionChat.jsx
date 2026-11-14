@@ -1,6 +1,6 @@
 import {useEffect,useId,useState} from 'react';
 import {useLanguage,useT} from '../../i18n';
-import {betaRead} from '../../services/betaClient';
+import {betaRead,clearBetaChat} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
 import {useAuth} from '../../context/AuthContext';
 import {BetaFrame} from './BetaSummary';
@@ -13,7 +13,7 @@ export function BetaQuestionPage() {
     <form className="space-y-4" onSubmit={async e=>{e.preventDefault();if(!validFile||!validCounts(counts))return;const body=new FormData();body.append('file',file);for(const type of ['mcq','tf','essay'])body.append('num_'+type,String(counts[type]));body.append('difficulty',difficulty);body.append('language',language);await action.execute('/question-generator/generate',body,{resume:isResume(e)});}}>
       <Field label={t('bc.file')}><input className={fieldClass} type="file" accept=".pdf,.docx,.txt,.pptx" aria-describedby={fileHintId} aria-invalid={file&&!validFile?true:undefined} required onChange={e=>setFile(e.target.files?.[0]||null)}/></Field>
       <p id={fileHintId} className="text-sm text-muted" role={file&&!validFile?'alert':undefined}>{t('bc.questionFileHint')}</p>
-      <Counts value={counts} onChange={setCounts}/><LanguageField value={language} onChange={setLanguage}/>
+      <Counts value={counts} onChange={setCounts}/><LanguageField value={language} onChange={setLanguage} autoLabel="quiz.language.auto"/>
       <Field label={t('quiz.difficulty')}><select className={fieldClass} value={difficulty} onChange={e=>setDifficulty(e.target.value)}>{['easy','medium','hard'].map(value=><option key={value} value={value}>{t('quiz.difficulty.'+value)}</option>)}</select></Field>
       <Submit tool="question_generator" action={action} invalid={!validFile||!validCounts(counts)} label={t('bc.generate')}/>
     </form>{action.feedback}<Result body={action.result}/>
@@ -21,23 +21,31 @@ export function BetaQuestionPage() {
 }
 export function BetaChatPage() {
   const generalOnly=useAuth()?.user?.early_access_trial;
-  const beta=useBeta(),t=useT();const [mode,setMode]=useState('general'),[question,setQuestion]=useState(''),[documents,setDocuments]=useState([]),[document,setDocument]=useState(''),[messages,setMessages]=useState([]),[file,setFile]=useState(null),[readError,setReadError]=useState('');
+  const beta=useBeta(),t=useT();const [mode,setMode]=useState('general'),[question,setQuestion]=useState(''),[documents,setDocuments]=useState([]),[document,setDocument]=useState(''),[messages,setMessages]=useState([]),[file,setFile]=useState(null),[readError,setReadError]=useState(''),[clearing,setClearing]=useState(false);
   const slot=mode==='general'?'general_chat':'document_chat',action=useBetaAction(slot),ingest=useBetaAction('document_ingest');
   // A stable owned conversation handle. The backend derives the canonical
   // conversation UUID from this handle and the authenticated account.
   const conversation='private-beta';
   const load=async()=>{setReadError('');try{const [history,docs]=await Promise.all([betaRead.history(conversation),generalOnly?null:betaRead.documents()]);setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}catch(error){setReadError(messageKey(error));}};
+  const clear=async()=>{
+    setClearing(true);setReadError('');
+    try{await clearBetaChat(conversation);setMessages([]);action.setResult(null);}
+    catch(error){setReadError(messageKey(error));}
+    finally{setClearing(false);}
+  };
   useEffect(()=>{let active=true;Promise.all([betaRead.history(conversation),generalOnly?null:betaRead.documents()]).then(([history,docs])=>{if(active){setMessages(history.data.messages||[]);setDocuments(docs?.data.documents||[]);}}).catch(error=>{if(active)setReadError(messageKey(error));});return()=>{active=false;};},[generalOnly]);
   return <BetaFrame title={t('nav.chatbot')}>
     {generalOnly&&<p>{t('ea.trialDocumentsHeld')}</p>}
     <div className="grid gap-5 lg:grid-cols-2"><Panel title={t('bc.history')}>
-      <button type="button" className="button-outline" onClick={load}>{t('bc.refresh')}</button>{readError&&<p role="alert">{t(readError)}</p>}
+      <button type="button" className="button-outline" disabled={clearing} onClick={load}>{t('bc.refresh')}</button>
+      {generalOnly&&<button type="button" className="button-outline" disabled={clearing||action.busy||!messages.length} onClick={clear}>{t('chatbot.clear')}</button>}
+      {readError&&<p role="alert">{t(readError)}</p>}
       {!messages.length&&<p>{t('bc.noHistory')}</p>}{messages.map((m,i)=><p key={m.id||i} dir="auto" className="whitespace-pre-wrap break-words border-b border-border pb-2">{m.content}</p>)}
-      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode,document_ids:mode==='documents'?[document]:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
+      <form className="space-y-3" onSubmit={async e=>{e.preventDefault();if(clearing||!question.trim())return;const data=await action.execute('/chatbot/chat',{question:question.trim(),session_id:conversation,mode,document_ids:mode==='documents'?[document]:[]},{resume:isResume(e)});if(data&&!data.code){setQuestion('');await load();}}}>
         {!generalOnly&&<Field label={t('bc.status')}><select className={fieldClass} value={mode} onChange={e=>setMode(e.target.value)}><option value="general">{t('bc.general')}</option><option value="documents">{t('bc.documents')}</option></select></Field>}
         {mode==='documents'&&<Field label={t('bc.chooseDoc')}><select className={fieldClass} required value={document} onChange={e=>setDocument(e.target.value)}><option value="">{'\u2014'}</option>{documents.map(d=><option key={d.id} value={d.id}>{d.title}</option>)}</select></Field>}
         <Field label={t('bc.question')}><textarea className={fieldClass} dir="auto" value={question} maxLength={2000} required onChange={e=>setQuestion(e.target.value)}/></Field>
-        <Submit tool={slot} action={action} invalid={!question.trim()||mode==='documents'&&!document} label={t('bc.send')}/>
+        <Submit tool={slot} action={action} invalid={clearing||!question.trim()||mode==='documents'&&!document} label={t('bc.send')}/>
       </form>{action.feedback}<Result body={action.result}/>
     </Panel>{!generalOnly&&<Panel title={t('bc.feature.document_ingest')}>
       <ul className="space-y-2">{documents.map(d=><li className="break-words" key={d.id}>{d.title}</li>)}</ul>
