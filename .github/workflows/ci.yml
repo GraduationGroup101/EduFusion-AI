@@ -96,6 +96,8 @@ jobs:
           docker build --file backend/Dockerfile --target study-worker --build-arg SOURCE_REVISION="$GITHUB_SHA" --tag edufusion-study-worker:ci .
           docker run --rm --network none --entrypoint python3 edufusion-study-worker:ci -c 'from pathlib import Path; p=Path("/services/lecture-study/engine.py"); compile(p.read_bytes(), str(p), "exec")'
           docker run --rm --network none edufusion-study-worker:ci
+          docker build --file backend/Dockerfile --build-arg SOURCE_REVISION="$GITHUB_SHA" --tag edufusion-backend:ci .
+          docker run --rm --network none edufusion-backend:ci node --check scripts/betaSpendMonitor.js
       - name: Rehearse pilot store migration and verified TLS
         run: |
           docker pull postgres:18

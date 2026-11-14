@@ -15,6 +15,7 @@ COPY backend/migrations ./migrations
 # Lets an operator apply migrations from the exact release image before it serves
 # traffic: `node scripts/migrate.js` (the server never migrates on its own).
 COPY backend/scripts/migrate.js backend/scripts/cleanup.js ./scripts/
+COPY backend/scripts/betaSpendMonitor.js ./scripts/
 
 USER node
 
