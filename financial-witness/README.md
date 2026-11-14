@@ -62,8 +62,11 @@ administrator rolling back both independent systems together.
 For the pilot, configure `PRIVATE_BETA_CHATBOT_PILOT_ONLY=true` **only after
 separate authorization** alongside the existing opt-in flags. It blocks other
 financial boundaries and paid Beta routes; it does not activate participants.
-The canonical producer additionally needs `BETA_CHAT_API_KEY` (isolated approved
-OpenRouter scope without BYOK), `BETA_WITNESS_KEYS_FILE`,
+The canonical producer requires an approved OpenRouter key without BYOK. Existing
+learner-trial deployments can reuse `CHAT_API_KEY` and reserve
+`BETA_CHAT_API_KEY` for an optional override. The legacy invitation pilot
+continues to require its separately reviewed external maximum. The producer also
+needs `BETA_WITNESS_KEYS_FILE`,
 `BETA_WITNESS_CONSUME_URL` (HTTPS `/consume`),
 `BETA_WITNESS_PRODUCER_TOKEN` and optional `BETA_WITNESS_CA_FILE`.
 

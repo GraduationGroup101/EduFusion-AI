@@ -2,6 +2,7 @@
 // or provider billing guarantee is shipped in this module.
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
+const { configuredKey } = require('./credentials');
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const boundaries = Object.freeze({
   document_generation: 'question_generator', general_message: 'general_chat',
@@ -23,7 +24,12 @@ const configuration = [
 function manifest(boundary) {
   let signingKey = 'unconfigured';
   if(process.env.CHATBOT_SIGNING_KEY_FILE)try{signingKey=hash(fs.readFileSync(process.env.CHATBOT_SIGNING_KEY_FILE,'utf8'));}catch{signingKey='unavailable';}
-  return hash({ version: 1, boundary, signingKey, configuration: configuration.map(key => [key, hash(process.env[key] || '')]) });
+  const effective = {
+    BETA_ORAL_EXAM_API_KEY: configuredKey('BETA_ORAL_EXAM_API_KEY', 'ORAL_EXAM_API_KEY'),
+    BETA_ELEVENLABS_API_KEY: configuredKey('BETA_ELEVENLABS_API_KEY', 'ELEVENLABS_API_KEY'),
+  };
+  return hash({ version: 1, boundary, signingKey,
+    configuration: configuration.map(key => [key, hash((Object.hasOwn(effective, key) ? effective[key] : process.env[key]) || '')]) });
 }
 function usdToMicro(value) {
   const match=String(value).match(/^(\d{1,15})(?:\.(\d{1,30}))?(?:e([+-]?\d{1,2}))?$/i);
