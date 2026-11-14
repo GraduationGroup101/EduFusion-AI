@@ -6,6 +6,7 @@ const { fingerprint } = require('../lectureStudy/validation');
 const { fail } = require('./lectureSource');
 const { ownerKey } = require('../lib/owner');
 const materialTools = require('../oralExam/material');
+const { configuredKey } = require('./spend/credentials');
 const scope = new AsyncLocalStorage();
 const enabled = () => process.env.PRIVATE_BETA_ENABLED === 'true' && process.env.PRIVATE_BETA_AI_ENABLED === 'true'
   && process.env.PRIVATE_BETA_ORAL_ENABLED === 'true';
@@ -13,7 +14,8 @@ const profile=()=>fingerprint({version:1,model:require('../oralExam/modelProvide
   endpoint:require('../oralExam/modelProvider').oralExam.endpoint(),tts:'eleven_flash_v2_5',stt:'scribe_v2_realtime',
   voices:[process.env.ELEVENLABS_EN_VOICE_ID,process.env.ELEVENLABS_AR_VOICE_ID],
   credential_fingerprints:[fingerprint(process.env.ORAL_EXAM_API_KEY||''),fingerprint(process.env.ELEVENLABS_API_KEY||'')],
-  beta_credential_fingerprints:[fingerprint(process.env.BETA_ORAL_EXAM_API_KEY||''),fingerprint(process.env.BETA_ELEVENLABS_API_KEY||'')],
+  beta_credential_fingerprints:[fingerprint(configuredKey('BETA_ORAL_EXAM_API_KEY','ORAL_EXAM_API_KEY')||''),
+    fingerprint(configuredKey('BETA_ELEVENLABS_API_KEY','ELEVENLABS_API_KEY')||'')],
   liabilities:[150000,1000,100000],ceiling:5000000});
 const spendEnabled = () => enabled() && process.env.PRIVATE_BETA_ORAL_SPEND_ENABLED === 'true'
   && require('../oralExam/config').configured() && process.env.PRIVATE_BETA_ORAL_PRICING_APPROVED === 'true'
