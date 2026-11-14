@@ -110,12 +110,14 @@ test('Early Access shows released lecture capabilities and keeps direct transcri
 
 test('Early Access can review and copy a saved quiz without new provider work',async({context,page})=>{
  const state=await mock(context,{accountTrial:true,fourTools:true});
+ await context.grantPermissions(['clipboard-read','clipboard-write']);
  state.record={...operation,kind:'document_generation',feature:'document_generation',status:'completed'};
  state.recordOwner=state.identity.participant;
- state.holdResponse=({path})=>path==='/beta/operations/'+operation.id?{status:200,body:{questions:'Synthetic question text',quiz:{questions:[{type:'mcq',question:'What selects a route?',choices:['Router','Cable','Screen','Keyboard'],answer_index:0}]}}}:null;
+ state.holdResponse=({path})=>path==='/beta/operations/'+operation.id?{status:200,body:{questions:'Synthetic question text',quiz:{questions:[{id:'q001',type:'mcq',prompt:'What selects a route?',choices:['Router','Cable','Screen','Keyboard'],answer_index:0}]}}}:null;
  await page.goto('/dashboard/question-gen');
  await page.getByRole('button',{name:clientEn['bc.open'],exact:true}).click();
- await expect(page.getByRole('button',{name:'Copy questions'})).toBeVisible();
+ await page.getByRole('button',{name:'Copy questions'}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toBe('Synthetic question text');
  await page.getByRole('button',{name:'Text view'}).click();
  await expect(page.getByText('Synthetic question text')).toBeVisible();
  await page.getByRole('button',{name:'Practice view'}).click();
