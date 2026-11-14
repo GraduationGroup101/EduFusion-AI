@@ -168,13 +168,14 @@ router.get('/health', (req, res, next) => { req.authReadOnly = true; next(); }, 
 router.get('/history/:session_id', authenticate, async (req, res) => {
   try {
     const sessionId = normalizeSessionId(req.params.session_id);
+    if (req.user.early_access_trial && !identity.enabled()) throw failure('chatbot_configuration_error');
     if (identity.enabled()) {
       const data = await identity.request(req, `/api/conversations/${getConversationId(req.user, sessionId)}`);
       const turns = (data.turns || []).flatMap(turn => [
         { role: 'user', content: turn.question, created_at: turn.created_at },
         { role: 'assistant', content: turn.answer, sources: turn.sources, mode: turn.mode, created_at: turn.created_at },
       ]);
-      const academicHistory = (await getHistory(req.user, sessionId)).filter(m => m.scope === 'academic');
+      const academicHistory = req.user.early_access_trial ? [] : (await getHistory(req.user, sessionId)).filter(m => m.scope === 'academic');
       return res.json({ session_id: sessionId, messages: [...turns, ...academicHistory].sort((a,b) => String(a.created_at||'').localeCompare(String(b.created_at||''))) });
     }
     res.json({
@@ -272,6 +273,14 @@ router.post('/documents/from-lecture/:jobId', authenticate, requireCanonical, ai
   const { ownsJob } = require('../db/appStore');
   const { getStoredTranscript } = require('../db/lectureCache');
   const jobId = req.params.jobId;
+  if (req.user.early_access_trial) {
+    let source;
+    try { source = await require('../beta/lectureSource').material(req, jobId); }
+    catch (error) { if (error.code === 'beta_source_required') throw failure('not_found'); throw error; }
+    const bytes = Buffer.from(source.transcript,'utf8');
+    if (bytes.length > 2 * 1024 * 1024) return res.status(413).json({ error: 'Transcript too large' });
+    return betaChatbot.send(res, await betaChatbot.ingest(req, `lecture-${jobId}.txt`, bytes));
+  }
   if (!/^[a-zA-Z0-9_-]{1,100}$/.test(jobId) || !await ownsJob(req.user, jobId))
     return res.status(404).json({ error: 'Lecture not found' });
   // Ownership is checked before touching the shared transcript cache. Never

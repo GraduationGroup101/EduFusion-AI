@@ -21,7 +21,11 @@ const wrap=fn=>async(req,res)=>{try{await fn(req,res);}catch(error){
 }};
 router.use(authenticate);
 router.use(async(req,res,next)=>{try{req.betaParticipant ||= await require('../beta/store').findParticipant(req.user);
-  if(req.betaParticipant)return require('./betaOral')(req,res,next);return next();
+  // File extraction is local, already bounded and does not create an exam.
+  if(req.betaParticipant && !(req.user.early_access_trial && req.method==='POST' && req.path==='/materials/extract')) {
+    return require('./betaOral')(req,res,next);
+  }
+  return next();
 }catch{return res.status(503).json({code:'beta_oral_unavailable'});}});
 router.get('/status',(_req,res)=>res.json({enabled:configured(),max_duration_seconds:600}));
 router.use((_req,res,next)=>configured()?next():res.status(503).json({error:'Oral Exam is not enabled yet'}));

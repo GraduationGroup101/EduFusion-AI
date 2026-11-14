@@ -13,7 +13,7 @@ const tools = {
   study_chat:['lecture_message',access.studyEnabled], study_quiz:['lecture_quiz',access.studyEnabled],
   oral_session:['oral_session',()=>require('./oral').spendEnabled()],
 };
-async function snapshot(participant) {
+async function snapshot(participant, { accountTrial = false, user } = {}) {
   const value = (await db.readQuery(`SELECT p.expires_at,p.revoked_at,c.work_enabled,clock_timestamp() AS server_now,
     p.expires_at<=clock_timestamp() AS expired,EXISTS(SELECT 1 FROM beta_operator_cases WHERE participant_id=p.id AND state<>'resolved') AS held,
     f.paused, (SELECT COALESCE(sum(accounted),0) FROM beta_spend_reservations)>=f.ceiling AS budget_exhausted
@@ -22,7 +22,32 @@ async function snapshot(participant) {
   const rows = (await db.readQuery('SELECT feature,base_units,extra_units,reserved_units,committed_units FROM beta_allowances WHERE participant_id=$1 ORDER BY feature',[participant.id])).rows;
   const allowances = rows.map(row=>({...row,remaining:Math.max(0,row.base_units+row.extra_units-row.reserved_units-row.committed_units),
     max_seconds:policy[row.feature]?.maxSeconds??null,max_questions:policy[row.feature]?.maxQuestions??null}));
-  const financial = value.budget_exhausted?'budget_exhausted':value.paused||!require('./spend').enabled()?'financially_blocked':'checks_required';
+  const trial = require('./earlyAccessTrial');
+  const allowed = require('./spend/contracts').boundaries;
+  const toolBoundary = (tool,feature) => tool.startsWith('study_') ? tool : allowed[feature];
+  const available = {};
+  if (accountTrial && trial.configured() && !value.paused && value.work_enabled && !value.expired && !value.revoked_at && !value.held) {
+    let studyOnline;
+    await Promise.all(Object.entries(tools).map(async ([tool,[feature,enabled]])=>{
+      const boundary = toolBoundary(tool,feature);
+      if (!enabled() || !trial.allowsBoundary(boundary)) return;
+      try {
+        const pricing = await require('./spend').profile({ query:db.readQuery },boundary);
+        if (boundary === 'oral_session') require('./oral').trialTransportReady();
+        if (boundary.startsWith('study_')) {
+          require('./spend/witness').producerConfig(boundary);
+          studyOnline ||= require('./study').workerOnline().catch(()=>false);
+          available[tool] = await studyOnline;
+        } else {
+          const producer = require('./spend/producer');
+          available[tool] = Object.hasOwn(producer.paths,boundary) || producer.chatbotBoundaries.includes(boundary)
+            ? await producer.available(boundary, pricing, user) : true;
+        }
+      } catch (error) { if (!['beta_spend_pricing','beta_spend_configuration','beta_spend_credentials_required'].includes(error.code)) throw error; }
+    }));
+  }
+  const pricingReady = !accountTrial || Object.values(available).some(Boolean);
+  const financial = value.budget_exhausted?'budget_exhausted':value.paused||!require('./spend').enabled()||!pricingReady?'financially_blocked':'checks_required';
   const state = value.revoked_at?'revoked':value.expired?'trial_expired':value.held?'reconciliation_required':!value.work_enabled?'campaign_paused':financial;
   const uiEnabled=process.env.PRIVATE_BETA_CLIENT_ENABLED==='true';
   const canRequest=uiEnabled&&!value.revoked_at&&!value.expired&&!value.held&&value.work_enabled&&financial==='checks_required';
@@ -33,7 +58,8 @@ async function snapshot(participant) {
   const oral=oralBinding?.owned_id?{session_id:oralBinding.session_id,paid_work_held:oralBinding.paid_work_held}:null;
   return {ui_enabled:uiEnabled,server_now:value.server_now,expires_at:value.expires_at,revoked:Boolean(value.revoked_at),expired:value.expired,
     admission_state:inconsistent?'reconciliation_required':state,financial_state:financial,launch_ready:false,activation_held:true,allowances,
-    tools:Object.fromEntries(Object.entries(tools).map(([name,[feature,enabled]])=>[name,{feature,new_work_enabled:Boolean(canRequest&&!inconsistent&&enabled()&&(!require('./spend/pilot').enabled()||name==='general_chat'))}])),
+    tools:Object.fromEntries(Object.entries(tools).map(([name,[feature,enabled]])=>[name,{feature,new_work_enabled:Boolean(canRequest&&!inconsistent&&enabled()
+      && (accountTrial ? available[name] : !require('./spend/pilot').enabled()||name==='general_chat'))}])),
     lecture_source:source?{operation_id:source.id,job_id:'beta-'+source.id,status:source.status}:null,study:study||null,oral:oral||null};
 }
 function view(row) {

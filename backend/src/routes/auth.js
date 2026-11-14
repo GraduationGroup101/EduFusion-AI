@@ -188,7 +188,7 @@ router.get('/me', authenticate, async (req, res) => {
     const betaParticipant=betaInstalled?await require('../beta/store').findParticipant(req.user):null;
     res.json({
       user: publicUser(req.user),
-      ...(betaParticipant?{beta_participant:{id:betaParticipant.id}}:{}),
+      ...(betaParticipant?{beta_participant:{id:betaParticipant.id,...(req.user.early_access_trial?{account_trial:true}:{})}}:{}),
       session: {
         id: req.authSession.id,
         auth_method: req.authSession.auth_method,

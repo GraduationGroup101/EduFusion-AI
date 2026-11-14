@@ -5,6 +5,7 @@ const { PostgresRateLimitStore } = require('../lib/rateLimitStore');
 const db = require('../db');
 const invitations = require('../beta/invitations');
 const earlyAccess = require('../beta/earlyAccess');
+const earlyAccessTrial = require('../beta/earlyAccessTrial');
 const { resolveSession, revokeSession, clearSessionCookie } = require('../lib/session');
 const activation = require('../beta/spend/activation');
 const { findParticipant } = require('../beta/store');
@@ -39,7 +40,7 @@ const limiter = (prefix, limit, keyGenerator) => rateLimit({
 publicRouter.get('/campaign', wrap(async (_req, res) => {
   if (!invitations.available()) return res.json({ enabled: false, campaigns: [] });
   const result = await db.readQuery('SELECT id,name FROM beta_campaigns WHERE applications_open ORDER BY created_at DESC');
-  res.json({ enabled: true, campaigns: result.rows, ...(activation.configured()?{activation_available:true}:{}) });
+  res.json({ enabled: true, campaigns: result.rows, ...(activation.legacyConfigured()?{activation_available:true}:{}) });
 }));
 publicRouter.post('/applications', available, ajax, limiter('beta-application-ip', 10),
   limiter('beta-application-email', 3, req => String(req.body?.email || '').trim().toLowerCase().slice(0, 254)),
@@ -51,7 +52,8 @@ publicRouter.post('/applications', available, ajax, limiter('beta-application-ip
 publicRouter.get('/onboarding/account', wrap(async (req, res) => {
   const session = await resolveSession(req, res, { scope: 'early_access' });
   if (!session) return res.status(401).json({ code: 'unauthenticated' });
-  res.json({ account: { display_name: session.user.display_name, access: 'account_only' } });
+  const participant = await earlyAccessTrial.participantFor(session.user.id);
+  res.json({ account: { display_name: session.user.display_name, access: 'account_only', ...(participant ? { trial_enrolled: true } : {}) } });
 }));
 publicRouter.post('/onboarding/logout', ajax, wrap(async (req, res) => {
   const session = await resolveSession(req, res, { scope: 'early_access', touch: false });
@@ -63,7 +65,7 @@ publicRouter.get('/me', authenticate, wrap(async (req, res) => {
   const participant = await findParticipant(req.user);
   res.set('Cache-Control','no-store');
   res.json({ participant: participant || null, ai_access: participant ? 'awaiting_launch' : 'existing_account',
-    ...(participant?{client:await require('../beta/client').snapshot(participant)}:{}) });
+    ...(participant?{client:await require('../beta/client').snapshot(participant, { accountTrial: req.user.early_access_trial === true, user:req.user })}:{}) });
 }));
 for(const route of ['client/operations','client/requests/:key'])publicRouter.get('/'+route,authenticate,wrap(async(req,res)=>{
   res.set('Cache-Control','no-store');
@@ -118,7 +120,7 @@ adminRouter.get('/campaigns', wrap(async (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({
     campaigns: rows,
-    activation_configured: activation.configured(),
+    activation_configured: activation.legacyConfigured(),
     mail_enabled: process.env.PRIVATE_BETA_MAIL_ENABLED === 'true',
     account_onboarding_configured: earlyAccess.configured(),
   });
@@ -140,10 +142,14 @@ adminRouter.get('/applications', wrap(async (req, res) => {
       WHEN a.onboarding_hash IS NOT NULL AND a.onboarding_expires_at > clock_timestamp() THEN 'authorized'
       WHEN a.onboarding_hash IS NOT NULL THEN 'expired' ELSE 'none' END AS account_status,
     a.onboarding_expires_at,
+    CASE WHEN a.account_user_id IS NOT NULL AND p.id IS NOT NULL THEN
+      CASE WHEN p.revoked_at IS NOT NULL THEN 'revoked' WHEN p.expires_at<=clock_timestamp() THEN 'expired' ELSE 'enrolled' END
+    END AS trial_status,
     (a.decision_reserved AND i.id IS NULL AND a.status='approved') AS can_authorize_account
     FROM beta_applications a
     LEFT JOIN LATERAL (SELECT * FROM beta_invitations WHERE application_id=a.id ORDER BY issued_at DESC LIMIT 1) i ON true
     LEFT JOIN beta_invitation_mail m ON m.invitation_id=i.id
+    LEFT JOIN beta_participants p ON p.application_id=a.id AND p.app_user_id=a.account_user_id
     WHERE a.campaign_id=$1 ORDER BY a.created_at DESC,a.id LIMIT 50 OFFSET $2`, [id(req.query.campaign_id), offset]);
   res.set('Cache-Control', 'no-store');
   res.json({ applications: result.rows, offset });

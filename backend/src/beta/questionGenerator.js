@@ -2,6 +2,8 @@ const { createHash } = require('node:crypto');
 const db = require('../db');
 const store = require('./store');
 const { questionGeneratorEnabled } = require('./access');
+const spend = require('./spend');
+const producer = require('./spend/producer');
 
 function fail(code) { throw Object.assign(new Error(code), { code }); }
 async function readResult(participantId, operationId) {
@@ -35,9 +37,14 @@ async function generate(req, form, runProvider) {
   const questionCount = ['num_mcq', 'num_tf', 'num_essay'].reduce((sum, field) => sum + Number(form.get(field)), 0);
   if (questionCount < 1 || questionCount > 10) fail('beta_invalid_question_count');
   const participantId = req.betaParticipant.id;
+  const payloadDigest = await requestHash(form);
+  if (req.user.early_access_trial) {
+    const pricing = await spend.profile({query: db.readQuery}, 'question_generator');
+    await producer.assertReady('question_generator', pricing, req.user);
+  }
   const { operation } = await store.reserve({
     participantId, feature: 'document_generation', key: req.get('Idempotency-Key'),
-    requestHash: await requestHash(form), questionCount,
+    requestHash: payloadDigest, questionCount,
   });
   if (operation.status !== 'reserved') return readResult(participantId, operation.id);
   if (!questionGeneratorEnabled()) fail('beta_launch_pending');
@@ -55,8 +62,9 @@ async function generate(req, form, runProvider) {
     fail('beta_launch_pending');
   }
   try {
-    await require('./spend').take(participantId, operation.id);
-    const receipt = await runProvider();
+    const grant = await spend.take(participantId, operation.id, req.user.early_access_trial
+      ? producer.dispatch(participantId, payloadDigest) : {});
+    const receipt = await runProvider(req.user.early_access_trial ? grant : null);
     await store.transition({ participantId, operationId: operation.id, action: 'commit', receipt });
     return receipt;
   } catch {
@@ -84,4 +92,4 @@ function sendError(res, error) {
     error: 'Beta generation could not be completed' });
 }
 
-module.exports = { generate, readResult, sendError };
+module.exports = { generate, readResult, sendError, requestHash };

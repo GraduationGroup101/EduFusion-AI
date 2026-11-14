@@ -115,7 +115,8 @@ export function EarlyAccessAccount() {
     {state.error && <p role="status">{t(state.error)}</p>}
     {state.account && <section className="space-y-4 rounded-xl border border-border p-4">
       <h2 className="font-semibold" dir="auto">{state.account.display_name}</h2>
-      <p>{t('ea.accountOnly')}</p>
+      <p>{t(state.account.trial_enrolled ? 'ea.trialSignInAgain' : 'ea.accountOnly')}</p>
+      {state.account.trial_enrolled && <Link to="/login" className="button-primary">{t('ea.trialGoogleSignIn')}</Link>}
       {error && <p role="alert">{t(error)}</p>}
       <button type="button" className="button-outline" onClick={signOut} disabled={busy}>{t('ea.signOut')}</button>
     </section>}
@@ -174,7 +175,7 @@ function ApplicationReview({ application, approvalsOpen, deliveryAvailable, acco
       <div><dt className="font-semibold">{t('beta.intended')}</dt><dd className="whitespace-pre-wrap break-words" dir="auto">{intended_use}</dd></div>
       <div><dt className="font-semibold">{t('ea.onboardingStatus')}</dt><dd>{t('ea.state.' + accountStatus)}</dd></div>
       <div><dt className="font-semibold">{t('ea.invitationStatus')}</dt><dd>{t('ea.invitation.' + invitationStatus)}</dd></div>
-      <div><dt className="font-semibold">{t('ea.paidStatus')}</dt><dd>{t(status === 'active' && accountStatus !== 'activated' ? 'ea.paidParticipant' : 'ea.noPaidAccess')}</dd></div>
+      <div><dt className="font-semibold">{t('ea.paidStatus')}</dt><dd>{t(application.trial_status ? 'ea.trial.'+application.trial_status : status === 'active' && accountStatus !== 'activated' ? 'ea.paidParticipant' : 'ea.noPaidAccess')}</dd></div>
       {invitation_id && <div className="grid gap-2 rounded-xl border border-border p-3 sm:grid-cols-2">
         <div><dt className="font-semibold">{t('beta.delivery')}</dt><dd>{t('beta.delivery.' + delivery_status)}</dd></div>
         <div><dt className="font-semibold">{t('beta.expires')}</dt><dd><time dateTime={expires_at}>{new Date(expires_at).toLocaleString(lang)}</time></dd></div>

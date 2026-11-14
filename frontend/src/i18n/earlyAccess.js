@@ -1,4 +1,12 @@
 export const earlyAccessEn = {
+  "ea.trialDocumentsHeld": "Private document upload and chat are unavailable for this trial.",
+  "ea.trialSignInAgain": "Your trial is ready. Sign in again with the Google account linked to your application.",
+  "ea.trialGoogleSignIn": "Sign in with Google",
+  "ea.trial.enrolled": "Trial enrolled",
+  "ea.trial.expired": "Trial expired",
+  "ea.trial.revoked": "Trial revoked",
+  "ea.openChat": "Open Academic Chatbot",
+  "ea.trialUnavailable": "New trial messages are unavailable. Check your quota and trial status below.",
   "ea.continueGoogle": "Set up with Google",
   "ea.invitationStatus": "Paid invitation",
   "ea.invitation.none": "Not issued",
@@ -42,6 +50,14 @@ export const earlyAccessEn = {
 };
 
 export const earlyAccessAr = {
+  "ea.trialDocumentsHeld": "رفع المستندات الخاصة والمحادثة بشأنها غير متاحين في هذه التجربة.",
+  "ea.trialSignInAgain": "تجربتك جاهزة. سجّل الدخول مجددًا بحساب Google المرتبط بطلبك.",
+  "ea.trialGoogleSignIn": "سجّل الدخول باستخدام Google",
+  "ea.trial.enrolled": "مسجّل في التجربة",
+  "ea.trial.expired": "انتهت التجربة",
+  "ea.trial.revoked": "أُلغي الوصول إلى التجربة",
+  "ea.openChat": "افتح Academic Chatbot",
+  "ea.trialUnavailable": "الرسائل الجديدة غير متاحة في التجربة. راجع حصتك وحالة التجربة أدناه.",
   "ea.continueGoogle": "\u0625\u0639\u062f\u0627\u062f \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 Google",
   "ea.invitationStatus": "\u062f\u0639\u0648\u0629 \u0627\u0644\u0625\u0635\u062f\u0627\u0631 \u0627\u0644\u062a\u062c\u0631\u064a\u0628\u064a \u0627\u0644\u0645\u062f\u0641\u0648\u0639",
   "ea.invitation.none": "\u0644\u0645 \u062a\u0635\u062f\u0631",

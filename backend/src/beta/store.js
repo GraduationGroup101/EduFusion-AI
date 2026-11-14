@@ -14,6 +14,7 @@ function requireEnabled() {
 // ordinary account behavior. A lookup error must propagate to the caller.
 async function findParticipant(user) {
   if (user?.role !== 'learner') return null;
+  if (user.early_access_trial) return user.trialParticipant ?? null;
   const { rows } = await db.readQuery(
     'SELECT id, campaign_id, expires_at, revoked_at FROM public.beta_participants WHERE app_user_id = $1',
     [user.id],

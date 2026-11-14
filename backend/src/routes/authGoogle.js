@@ -20,6 +20,7 @@ const {
 const router = express.Router();
 const betaInvitations = require('../beta/invitations');
 const earlyAccess = require('../beta/earlyAccess');
+const earlyAccessTrial = require('../beta/earlyAccessTrial');
 
 const MINUTE = 60 * 1000;
 // Time to choose a Google account, then to fill in the learner profile.
@@ -127,13 +128,19 @@ router.post('/start', requireGoogle, requireAjax, startLimiter, async (req, res)
   }
 });
 
+const finishEarlyAccessSignIn = async (req, res, owner, profile) => {
+  await earlyAccess.ownerForLogin(owner, profile.email);
+  if (await earlyAccessTrial.participantFor(owner.id) || await earlyAccessTrial.enrollVerified(owner.id, profile)) {
+    await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access_trial' });
+    return res.redirect(303, '/dashboard');
+  }
+  await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access' });
+  return res.redirect(303, '/beta/account');
+};
+
 const finishSignIn = async (req, res, identity, profile, flow) => {
   const owner = await loadOwner(identity);
-  if (owner?.early_access_only && flow.intent === 'login') {
-    await earlyAccess.ownerForLogin(owner, profile.email);
-    await createSession(req, res, owner, { authMethod: 'google', scope: 'early_access' });
-    return res.redirect(303, '/beta/account');
-  }
+  if (owner?.early_access_only && flow.intent === 'login') return finishEarlyAccessSignIn(req, res, owner, profile);
   if (!owner?.is_active) return redirectWithError(res, flow.intent, 'account_disabled');
   await createSession(req, res, owner, { authMethod: 'google' });
   await touchIdentity(identity.id, profile.email);
@@ -167,9 +174,8 @@ router.get('/callback', requireGoogle, async (req, res) => {
     const profile = await verifyAuthorizationCode({ code: req.query.code, codeVerifier: flow.code_verifier, nonce: flow.nonce });
     if (intent === 'early_access') {
       const id = await earlyAccess.activate(flow.onboarding_hash, profile, sha256(flowId));
-      await createSession(req, res, await getUserById(id), { authMethod: 'google', scope: 'early_access' });
       clearFlowCookie(res);
-      return res.redirect(303, '/beta/account');
+      return await finishEarlyAccessSignIn(req, res, await getUserById(id), profile);
     }
     const identity = await findIdentity('google', profile.subject);
 

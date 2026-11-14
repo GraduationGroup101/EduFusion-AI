@@ -73,14 +73,23 @@ export const betaRead = {
   result:id=>betaGet('/beta/operations/'+encodeURIComponent(id)),
   documents:()=>betaGet('/chatbot/documents'),history:id=>betaGet('/chatbot/history/'+encodeURIComponent(id)),
   lectures:()=>betaGet('/lecture-scribe/jobs'),lecture:id=>betaGet('/lecture-scribe/jobs/'+encodeURIComponent(id)),
-  transcript:id=>betaGet('/lecture-scribe/jobs/'+encodeURIComponent(id)+'/transcript',{params:{kind:'cleaned'},responseType:'text'}),
+  transcript:(id,kind='cleaned')=>betaGet('/lecture-scribe/jobs/'+encodeURIComponent(id)+'/transcript',{params:{kind},responseType:'text'}),
   visual:()=>betaGet('/lecture-scribe/visual/requests'),
   lectureHistory:id=>betaGet('/lecture-scribe/jobs/'+encodeURIComponent(id)+'/chat'),quizzes:id=>betaGet('/lecture-scribe/jobs/'+encodeURIComponent(id)+'/quizzes'),
   study:()=>betaGet('/lecture-study/lectures'),studyLecture:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)),studyMessages:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)+'/messages'),
   studyQuizzes:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)+'/quizzes'),studyQuiz:id=>betaGet('/lecture-study/quizzes/'+encodeURIComponent(id)),
   studyAttempts:id=>betaGet('/lecture-study/lectures/'+encodeURIComponent(id)+'/attempts'),
+  oralMaterials:()=>betaGet('/oral-exam/materials'),
   oralSessions:()=>betaGet('/oral-exam/sessions'),oral:id=>betaGet('/oral-exam/sessions/'+encodeURIComponent(id)),
 };
+export function clearBetaChat(id) {
+  const identity=capture();
+  return current(identity,()=>api.delete('/chatbot/history/'+encodeURIComponent(id),options(identity)));
+}
+export function deleteBetaDocument(id) {
+  const identity=capture();
+  return current(identity,()=>api.delete('/chatbot/documents/'+encodeURIComponent(id),options(identity)));
+}
 // These resume/close/read actions cannot create another Oral session. The
 // server retains the original deadline and paid-action fences on every call.
 async function oralControl(id,action) {

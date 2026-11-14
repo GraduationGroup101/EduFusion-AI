@@ -26,10 +26,18 @@ function studyEnabled() {
     && process.env.PRIVATE_BETA_STUDY_ENABLED === 'true';
 }
 
-// Only the completed, opt-in adapter is admitted. Every other feature,
-// including WebSockets, retains the launch barrier during incremental review.
+// Keep scoped trial sessions on the same participant-owned adapters as other
+// metered learners. Ordinary accounts retain their established authorization.
 async function assertBetaLaunchReady(user, req) {
   const participant = await findParticipant(user);
+  if (user?.early_access_trial) {
+    const trial = require('./earlyAccessTrial');
+    const path = req?.originalUrl?.split('?')[0].replace(/\/$/, '');
+    if (participant && ((req?.method === 'POST' && trial.allowsRequest(req)
+      && (path !== '/api/chatbot/chat' || trial.allowsBoundary((req.body?.mode ?? 'general') === 'general' ? 'general_chat' : 'document_chat')))
+      || (req?.method === 'WS' && path === '/api/oral-exam/realtime' && trial.allowsBoundary('oral_session')))) return participant;
+    throw Object.assign(new Error('Beta AI access is awaiting launch'), { statusCode: 403, code: 'beta_launch_pending' });
+  }
   if (participant) {
     if(require('./spend/pilot').enabled() && (isAIWrite(req) || req?.method==='WS')
       && !(req.method==='POST' && /^\/api\/chatbot\/chat\/?(?:\?.*)?$/.test(req.originalUrl)

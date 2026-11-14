@@ -45,10 +45,12 @@ router.post('/generate',aiLimiter,learnerBudget('upload'),async(req,res)=>{
   try {
     const body=await readForm(req);
     const headers = providerHeaders('quiz',req.user);
-    const runProvider = async () => {
+    const runProvider = async permit => {
       // A beta dispatch continues to a durable result even if the browser leaves.
-      const response = await requestUpstream(req.betaParticipant ? null : req, `${BASE}/generate`,
-        { method: 'POST', body, headers }, { timeoutMs: 170000, retries: 0,
+      const producer = require('../beta/spend/producer');
+      const response = await requestUpstream(req.betaParticipant ? null : req, BASE + (permit ? producer.quizPath : '/generate'),
+        { method: 'POST', body, headers: permit ? { ...headers, ...producer.header(permit) } : headers,
+          ...(permit ? { redirect:'error' } : {}) }, { timeoutMs: 170000, retries: 0,
           ...(req.betaParticipant ? { maxBytes: 256 * 1024 } : {}) });
       const data = await readJson(response);
       if (response.ok && data?.success === true) data.quiz = practiceQuiz(data.questions,body);

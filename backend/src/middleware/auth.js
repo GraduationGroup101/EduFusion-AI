@@ -15,6 +15,9 @@ const authenticate = async (req, res, next) => {
     }
     req.user = resolved.user;
     req.authSession = resolved.session;
+    if (req.user.early_access_trial && !require('../beta/earlyAccessTrial').allowsRequest(req)) {
+      return res.status(403).json({ code: 'beta_launch_pending' });
+    }
     if(req.get('X-Beta-Participant')) {
       const participant=await require('../beta/store').findParticipant(req.user);
       if(participant?.id!==req.get('X-Beta-Participant'))return res.status(403).json({code:'beta_identity_changed',retryable:false});

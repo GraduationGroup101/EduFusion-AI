@@ -5,10 +5,14 @@ import {useOralExamVoice} from '../../hooks/useOralExamVoice';
 import {betaRead,betaOral} from '../../services/betaClient';
 import {useBeta} from './BetaContext';
 import {BetaFrame} from './BetaSummary';
+import {useAuth} from '../../context/AuthContext';
+import MaterialUpload, {MAX_MATERIAL_CHARS} from '../oralExam/MaterialUpload';
 import {Panel,Field,LanguageField,Submit,isResume,fieldClass,useBetaAction,BetaOperations,messageKey} from './BetaOperations';
 const ended=s=>['completed','timed_out','aborted','failed'].includes(s?.status);
 export default function BetaOralPage() {
   const beta=useBeta(),t=useT(),{lang}=useLanguage();const [params,setParams]=useSearchParams();
+  const trial=useAuth()?.user?.early_access_trial;
+  const [materials,setMaterials]=useState([]);
   const [session,setSession]=useState(null),[history,setHistory]=useState([]),[text,setText]=useState(''),[title,setTitle]=useState(''),[source,setSource]=useState('text'),[language,setLanguage]=useState(lang),[error,setError]=useState(''),[busy,setBusy]=useState(false),[seconds,setSeconds]=useState(null);
   const create=useBetaAction('oral_session'),clock=useRef(null),snapshot=useRef(null),locked=useRef(false);
   const update=useCallback(next=>{
@@ -21,6 +25,18 @@ export default function BetaOralPage() {
   },[]);
   const voice=useOralExamVoice(update);
   const id=params.get('session')||beta.data?.oral?.session_id;
+  useEffect(()=>{
+    if(!trial)return;
+    let active=true;
+    betaRead.oralMaterials().then(({data})=>{
+      if(!active)return;
+      const items=data.materials||[];
+      setMaterials(items);
+      const preset=items.find(item=>item.id===params.get(item.kind));
+      if(preset)setSource(preset.id);
+    }).catch(()=>{});
+    return()=>{active=false;};
+  },[trial,params,beta.data?.study?.id,beta.data?.lecture_source?.status]);
   const refresh=async()=>{setError('');try{const [saved,current]=await Promise.all([betaRead.oralSessions(),id?betaRead.oral(id):Promise.resolve(null)]);setHistory(saved.data.sessions||[]);if(current)update(current.data.session);}catch(e){setError(messageKey(e));}beta.refresh();};
   useEffect(()=>{let active=true;betaRead.oralSessions().then(({data})=>{if(active)setHistory(data.sessions||[]);}).catch(e=>{if(active)setError(messageKey(e));});return()=>{active=false;};},[]);
   useEffect(()=>{let active=true;if(id)betaRead.oral(id).then(({data})=>{if(active)update(data.session);}).catch(e=>{if(active)setError(messageKey(e));});return()=>{active=false;};},[id,update]);
@@ -41,10 +57,12 @@ export default function BetaOralPage() {
     <Panel title={t('bc.answers')}><button type="button" className="button-outline" disabled={busy} onClick={refresh}>{t('bc.refresh')}</button>
       <ul className="space-y-2">{history.map(s=><li key={s.id}><button type="button" className="text-secondary underline text-start" onClick={()=>{voice.stop();setParams({session:s.id});}}>{s.material_title}</button></li>)}</ul>
     </Panel>
-    {!session&&!beta.data?.oral&&<Panel title={t('bc.createExam')}><form className="space-y-3" onSubmit={async e=>{e.preventDefault();const material=source==='text'?{kind:'text',title,text}:{kind:'transcript',id:beta.data.lecture_source.job_id};
+    {!session&&!beta.data?.oral&&<Panel title={t('bc.createExam')}><form className="space-y-3" onSubmit={async e=>{e.preventDefault();const selected=materials.find(item=>item.id===source);const material=source==='text'?{kind:'text',title,text}:trial?(selected&&{kind:selected.kind,id:selected.id}):{kind:'transcript',id:beta.data.lecture_source.job_id};
+      if(!material)return;
       const data=await create.execute('/oral-exam/sessions',{source:material,language},{resume:isResume(e)});const sessionId=data?.session?.id||data?.session_id;if(sessionId){if(data.session)update(data.session);setParams({session:sessionId});}}}>
-      {beta.data?.lecture_source?.status==='committed'&&<Field label={t('bc.materialSource')}><select className={fieldClass} value={source} onChange={e=>setSource(e.target.value)}><option value="text">{t('bc.material')}</option><option value="transcript">{t('bc.scribe')}</option></select></Field>}
-      {source==='text'&&<><Field label={t('bc.materialTitle')}><input className={fieldClass} required maxLength={200} value={title} onChange={e=>setTitle(e.target.value)}/></Field><Field label={t('bc.material')}><textarea className={fieldClass} dir="auto" required minLength={100} maxLength={60000} rows={6} value={text} onChange={e=>setText(e.target.value)}/></Field></>}
+      {(trial?materials.length>0:beta.data?.lecture_source?.status==='committed')&&<Field label={t('bc.materialSource')}><select className={fieldClass} value={source} onChange={e=>setSource(e.target.value)}><option value="text">{t('bc.material')}</option>{trial?materials.map(item=><option key={item.id} value={item.id}>{item.title}</option>):<option value="transcript">{t('bc.scribe')}</option>}</select></Field>}
+      {trial&&source==='text'&&<MaterialUpload disabled={busy} onExtracted={m=>{setText(m.text);setTitle(m.title);}} onCleared={()=>{setText('');setTitle('');}}/>}
+      {source==='text'&&<><Field label={t('bc.materialTitle')}><input className={fieldClass} required maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></Field><Field label={t('bc.material')}><textarea className={fieldClass} dir="auto" required minLength={100} maxLength={MAX_MATERIAL_CHARS} rows={6} value={text} onChange={e=>setText(e.target.value)}/></Field></>}
       <LanguageField value={language} onChange={setLanguage}/><Submit tool="oral_session" action={create} invalid={source==='text'&&(!title.trim()||text.trim().length<100)} label={t('bc.createExam')}/>
     </form>{create.feedback}</Panel>}
     {error&&<p role="alert">{t(error)}</p>}{beta.data?.oral?.paid_work_held&&<p role="status">{t('bc.uncertainHint')}</p>}

@@ -1,5 +1,5 @@
 import { Suspense, useRef, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { Menu, ChevronRight, ShieldCheck } from "lucide-react";
 import Sidebar from "./Sidebar";
 import Brand from "../Brand";
@@ -32,10 +32,13 @@ export default function DashboardLayout() {
   const t=useT(),{lang,dir}=useLanguage();const isBeta=Boolean(user?.beta_participant_id);
   const betaTitles={'/dashboard':'bc.account','/dashboard/beta':'bc.account','/dashboard/chatbot':'nav.chatbot','/dashboard/question-gen':'bc.feature.document_generation','/dashboard/lecturescribe':'bc.scribe','/dashboard/oral-exam':'bc.oral','/dashboard/account':'bc.security'};
   const route = pathname.replace(/\/+$/, '');
+  if (user?.early_access_trial && !['/dashboard', '/dashboard/beta', '/dashboard/chatbot', '/dashboard/lecturescribe', '/dashboard/youtube', '/dashboard/question-gen', '/dashboard/oral-exam'].includes(route)) {
+    return <Navigate to="/dashboard" replace />;
+  }
   const title = route === '/dashboard/admin/beta' ? t('beta.admin')
     : route === '/dashboard/admin/beta-feedback' ? t('bfa.title')
     : route === '/dashboard/admin/beta-reports' ? t('nav.betaReports')
-    : t((isBeta && betaTitles[route]) || titles[route] || 'nav.overview');
+    : t((isBeta && (!user?.early_access_trial || route==='/dashboard/beta') && betaTitles[route]) || titles[route] || 'nav.overview');
   return (
     // The tour exists only for public learners; other roles never mount it.
     <LearnerTourProvider enabled={user?.role === "learner"&&!user?.beta_participant_id} user={user}>

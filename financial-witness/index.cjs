@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const https = require('node:https');
 const { createHash, createPublicKey, sign, verify, timingSafeEqual } = require('node:crypto');
+const learner = require('./learner-policy.cjs');
 function canonical(v) { return Array.isArray(v) ? v.map(canonical) : v && typeof v === 'object'
   ? Object.fromEntries(Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => [k,canonical(v[k])])) : v; }
 const digest = v => createHash('sha256').update(JSON.stringify(canonical(v))).digest('hex');
@@ -27,6 +28,7 @@ class Witness {
     must(t.model==='openai/gpt-oss-120b' && t.provider==='groq' && t.input_tokens===131072 && t.output_tokens===2400
       && t.question_bytes===4000 && t.context_bytes===8192 && t.prompt_usd_per_million==='0.15'
       && t.completion_usd_per_million==='0.60' && t.maximum_micro_usd===21101 && t.embeddings===false && t.byok===false,'transport_policy');
+    if (p.learner_profiles !== undefined) must(learner.valid(p),'learner_policy_invalid');
     must(createPublicKey(signingKey).asymmetricKeyType==='ed25519', 'signing_key');
     must(!createPublicKey(signingKey).export({type:'spki',format:'der'}).equals(createPublicKey(approvalKey).export({type:'spki',format:'der'})), 'independent_approver_required');
     this.sequence=0;this.head='0'.repeat(64);this.reservations=new Map();this.calls=new Map();this.consumed=new Set();this.activationNonces=new Set();
@@ -70,60 +72,86 @@ class Witness {
   grant(input) {
     const p=this.policy;
     must(!this.poisoned && Date.parse(p.expires_at)>Date.now(),'policy_expired_or_io_hold');
+    if(p.activation?.admission==='account_trial') must(this.accountTrialApproved(),'activation_approval_required');
     must(input.v===1 && input.epoch===p.epoch && input.sequence===this.sequence && input.previous_head===this.head,'restore_or_sequence_hold');
     if(input.command==='activation')return this.activation(input);
-    must(input.profile_id===p.profile_id && integer(input.amount),'profile_binding');
+    must(p.activation?.admission==='account_trial'?input.admission==='account_trial':input.admission===undefined,'activation_admission');
+    const parent = this.reservations.get(input.reservation_id);
+    const boundary = input.command==='reserve' ? input.boundary : parent?.boundary;
+    const extra = p.learner_profiles && Object.hasOwn(p.learner_profiles, boundary) ? p.learner_profiles[boundary] : null;
+    must(input.profile_id===(extra?.profile_id || p.profile_id) && integer(input.amount),'profile_binding');
     if(input.command==='reserve') {
-      must(input.boundary===p.boundary && input.manifest===p.manifest && input.approval_evidence_digest===p.approval_evidence_digest
-        && input.amount===p.amount && input.campaign_id===p.campaign_id && input.target_kind==='operation'
-        && digest(input.pricing)===p.profile_id && digest(input.pricing.chatbot)===digest(p.transport) && input.cohort_limit===5
+      must(input.campaign_id===p.campaign_id && input.cohort_limit===5
+        && learner.isMoney(input.pilot_ceiling) && learner.isMoney(input.participant_ceiling)
         && input.pilot_ceiling<=p.ceiling && input.participant_ceiling<=p.participant_ceiling
-        && !this.reservations.has(input.reservation_id),'reserve_binding');
+        && !parent,'reserve_binding');
+      if (!extra) must(input.boundary===p.boundary && input.manifest===p.manifest && input.approval_evidence_digest===p.approval_evidence_digest
+        && input.amount===p.amount && input.target_kind==='operation'
+        && digest(input.pricing)===p.profile_id && digest(input.pricing.chatbot)===digest(p.transport),'reserve_binding');
       const rows=[...this.reservations.values()];
+      if (extra) learner.checkReserve(input,extra,rows,digest,must);
+      if (p.learner_profiles) learner.checkProviders(input,p,rows,must);
       must(!rows.some(r=>r.target_id===input.target_id),'duplicate_target');
       must(rows.reduce((n,r)=>n+r.amount,0)+input.amount<=Math.min(p.ceiling,input.pilot_ceiling),'campaign_limit');
       must(rows.filter(r=>r.participant_id===input.participant_id).reduce((n,r)=>n+r.amount,0)+input.amount<=Math.min(p.participant_ceiling,input.participant_ceiling),'participant_limit');
-      must(rows.filter(r=>r.participant_id===input.participant_id).length<15,'participant_message_limit');
+      if (!extra) must(rows.filter(r=>r.boundary===p.boundary && r.participant_id===input.participant_id).length<15,'participant_message_limit');
       must(new Set([...rows.map(r=>r.participant_id),input.participant_id]).size<=5,'cohort_limit');
     } else {
       must(input.command==='spend','manual_settlement_required');
-      const r=this.reservations.get(input.reservation_id);
-      must(r && r.target_id===input.target_id && input.amount===0 && input.call_key==='dispatch' && input.call_kind==='dispatch'
+      must(parent && parent.profile_id===input.profile_id && !this.calls.has(input.call_id),'spend_binding');
+      if (extra) learner.checkSpend(input,parent,extra,[...this.calls.values()].filter(c=>c.input.reservation_id===input.reservation_id),must);
+      else must(parent.target_id===input.target_id && input.amount===0 && input.call_key==='dispatch' && input.call_kind==='dispatch'
         && ![...this.calls.values()].some(c=>c.input.reservation_id===input.reservation_id)
         && !this.calls.has(input.call_id) && /^[a-f0-9]{64}$/.test(input.context?.subject || '')
         && /^[a-f0-9]{64}$/.test(input.context?.payload_digest || ''),'spend_binding');
     }
     const claim={v:1,kid:p.kid,command:input.command,epoch:p.epoch,sequence:this.sequence+1,previous_head:this.head,
-      head:digest([this.head,input]),reservation_id:input.reservation_id,amount:input.amount,profile_id:p.profile_id,
+      head:digest([this.head,input]),reservation_id:input.reservation_id,amount:input.amount,profile_id:input.profile_id,
       request_digest:digest(input),created:true,expires_at:new Date(Math.min(Date.now()+30000,Date.parse(p.expires_at))).toISOString(),
       bounds_verified:true,provider_controls_verified:true,
       ...(input.command==='spend'?{call_id:input.call_id,call_key:input.call_key,call_kind:input.call_kind,
-        subject:input.context.subject,payload_digest:input.context.payload_digest,target_id:input.target_id,
-        credential_sha256:p.credential_sha256,transport:p.transport}: {})};
+        ...(input.call_kind==='dispatch' ? {subject:input.context.subject,payload_digest:input.context.payload_digest} : {}),
+        target_id:input.target_id,
+        ...(extra ? {boundary,producer_revision:extra.producer_revision,
+          ...(Object.hasOwn(learner.chatbotCosts,boundary) ? {participant_id:parent.participant_id} : {})}
+          : {credential_sha256:p.credential_sha256,transport:p.transport})}: {})};
     this.append({kind:'grant',input,claim});
     return {claim,signature:sign(null,Buffer.from(digest(claim)),this.signingKey).toString('base64url')};
   }
   consume(envelope) {
     const c=envelope?.claim,saved=this.calls.get(c?.call_id);
-    must(!this.poisoned && saved && digest(c)===digest(saved.claim) && !this.consumed.has(c.call_id)
+    must(!this.poisoned && saved && c.profile_id===(c.boundary===undefined ? this.policy.profile_id
+      : this.policy.learner_profiles?.[c.boundary]?.profile_id)
+      && digest(c)===digest(saved.claim) && !this.consumed.has(c.call_id)
       && Date.parse(c.expires_at)>Date.now() && Date.parse(this.policy.expires_at)>Date.now()
+      && (saved.input.admission==='account_trial'
+        ? this.policy.activation?.admission==='account_trial'&&this.accountTrialApproved()
+        : this.policy.activation?.admission!=='account_trial')
       && verify(null,Buffer.from(digest(c)),createPublicKey(this.signingKey),Buffer.from(envelope.signature,'base64url')),'permit_unavailable');
     this.append({kind:'consume',call:c.call_id});return {consumed:true,call_id:c.call_id};
   }
+  accountTrialApproved() {
+    const p=this.policy,a=p.activation;
+    return a?.authorized===true && Date.parse(a.expires_at)>Date.now() && Date.parse(a.expires_at)<=Date.parse(p.expires_at)
+      && /^[a-f0-9]{64}$/.test(a.external_evidence_sha256||'') && /^[a-f0-9]{64}$/.test(a.operator_acceptance_sha256||'')
+      && a.external_maximum_micro_usd>=p.ceiling && a.external_maximum_micro_usd<=50000000;
+  }
   activation(input) {
     const p=this.policy,a=p.activation;
-    must(a?.authorized===true && Date.parse(a.expires_at)>Date.now() && Date.parse(a.expires_at)<=Date.parse(p.expires_at)
-      && /^[a-f0-9]{64}$/.test(a.external_evidence_sha256||'') && /^[a-f0-9]{64}$/.test(a.operator_acceptance_sha256||'')
-      && a.external_maximum_micro_usd>0 && a.external_maximum_micro_usd<=50000000
-      && a.external_maximum_micro_usd>=p.ceiling,'activation_approval_required');
+    must(this.accountTrialApproved(),'activation_approval_required');
+    const accountTrial=input.admission==='account_trial';
+    must(accountTrial
+      ? a.admission==='account_trial' && /^[a-f0-9]{64}$/.test(input.enrollment_digest||'')
+      : input.admission===undefined && a.admission===undefined && input.enrollment_digest===undefined,'activation_admission');
     must(/^[a-f0-9-]{36}$/.test(input.nonce||'') && !this.activationNonces.has(input.nonce)
       && input.campaign_id===p.campaign_id && input.profile_id===p.profile_id && input.manifest===p.manifest
       && input.approval_evidence_digest===p.approval_evidence_digest && input.cohort_limit===5
-      && integer(input.pilot_ceiling) && input.pilot_ceiling>0 && input.pilot_ceiling<=Math.min(p.ceiling,1600000)
-      && integer(input.participant_ceiling) && input.participant_ceiling>0 && input.participant_ceiling<=Math.min(p.participant_ceiling,320000),'activation_binding');
+      && integer(input.pilot_ceiling) && input.pilot_ceiling>0 && input.pilot_ceiling<=(p.learner_profiles?p.ceiling:Math.min(p.ceiling,1600000))
+      && integer(input.participant_ceiling) && input.participant_ceiling>0 && input.participant_ceiling<=(p.learner_profiles?p.participant_ceiling:Math.min(p.participant_ceiling,320000))
+      && (p.learner_profiles ? digest(input.profiles)===digest(learner.bindings(p)) : input.profiles===undefined),'activation_binding');
     const claim={v:1,kid:p.kid,command:'activation',nonce:input.nonce,request_digest:digest(input),epoch:p.epoch,
       campaign_id:p.campaign_id,profile_id:p.profile_id,sequence:this.sequence,head:this.head,
-      external_controls_verified:true,activation_authorized:true,
+      external_controls_verified:true,activation_authorized:true,...(accountTrial?{admission:'account_trial'}:{}),
       expires_at:new Date(Math.min(Date.now()+15000,Date.parse(a.expires_at))).toISOString()};
     this.append({kind:'activation',nonce:input.nonce,request_digest:digest(input),claim});
     return {claim,signature:sign(null,Buffer.from(digest(claim)),this.signingKey).toString('base64url')};
@@ -131,11 +159,17 @@ class Witness {
   validateRenewal(envelope) {
     const next=envelope.claim,old=this.policy;
     must(verify(null,Buffer.from(digest(next)),this.approvalKey,Buffer.from(envelope.signature,'base64url')),'renewal_signature');
-    const mutable=new Set(['profile_id','approval_evidence_digest','expires_at','activation','supersedes']);
+    const mutable=new Set(['profile_id','approval_evidence_digest','expires_at','activation','supersedes','learner_profiles']);
     const fixed=p=>Object.fromEntries(Object.entries(p).filter(([key])=>!mutable.has(key)));
     must(next.supersedes===digest(old)&&digest(fixed(next))===digest(fixed(old))
       && /^[a-f0-9]{64}$/.test(next.profile_id)&&/^[a-f0-9]{64}$/.test(next.approval_evidence_digest)
       && Date.parse(next.expires_at)>Date.parse(old.expires_at),'renewal_binding');
+    if (old.learner_profiles || next.learner_profiles) {
+      must(learner.valid(next) && old.learner_profiles, 'learner_policy_invalid');
+      const previous = learner.fixedProfiles(old), updated = learner.fixedProfiles(next);
+      must(Object.entries(previous).every(([name, profile])=>Object.hasOwn(updated,name) && digest(updated[name])===digest(profile))
+        && Object.keys(updated).every(name=>Object.hasOwn(previous,name) || Object.hasOwn(learner.chatbotCosts,name)), 'learner_policy_invalid');
+    }
   }
   renew(envelope) {
     must(!this.poisoned,'io_hold');this.validateRenewal(envelope);
@@ -154,15 +188,25 @@ function serve(config) {
       && (st.mode&0o077)===0&&st.uid===process.getuid(),'private_state_permissions');
   }
   must(config.app_token?.length>=32 && config.producer_token?.length>=32 && config.app_token!==config.producer_token,'separate_tokens_required');
+  const producerTokens = config.learner_producer_tokens || {};
+  const tokens = [config.app_token, config.producer_token, ...Object.values(producerTokens)];
+  must(Object.keys(producerTokens).every(name=>Object.hasOwn(learner.boundaries,name))
+    && tokens.every(token=>typeof token==='string'&&token.length>=32) && new Set(tokens).size===tokens.length,'separate_tokens_required');
   const witness=new Witness({directory:config.directory,policy:JSON.parse(fs.readFileSync(config.policy_file)),
     approvalKey:fs.readFileSync(config.approval_key_file),signingKey:fs.readFileSync(config.signing_key_file),initialize:process.argv.includes('--initialize')});
   const server=https.createServer({key:fs.readFileSync(config.tls_key_file),cert:fs.readFileSync(config.tls_cert_file)},async(req,res)=>{
     try {
       must(req.method==='POST' && ['/grant','/consume'].includes(req.url),'route');
-      must(authenticate(req.headers.authorization,req.url==='/grant'?config.app_token:config.producer_token),'unauthorized');
+      if (req.url==='/grant') must(authenticate(req.headers.authorization,config.app_token),'unauthorized');
       must(!config.hold_file || !fs.existsSync(config.hold_file),'operator_hold');
       const parts=[];let n=0;for await(const part of req){n+=part.length;must(n<=16384,'body_size');parts.push(part);}
-      const input=JSON.parse(Buffer.concat(parts));const result=req.url==='/grant'?witness.grant(input):witness.consume(input);
+      const input=JSON.parse(Buffer.concat(parts));
+      if (req.url==='/consume') {
+        const boundary = input?.claim?.boundary;
+        const token = boundary === undefined ? config.producer_token : Object.hasOwn(producerTokens,boundary) && producerTokens[boundary];
+        must(token && authenticate(req.headers.authorization,token),'unauthorized');
+      }
+      const result=req.url==='/grant'?witness.grant(input):witness.consume(input);
       res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(result));
     } catch { res.writeHead(409,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end('{"code":"witness_hold"}'); }
   });

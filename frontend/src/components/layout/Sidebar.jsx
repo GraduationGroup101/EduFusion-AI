@@ -52,7 +52,8 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
   const navigate = useNavigate();
   const tour = useLearnerTour();
   const compact = collapsed && !isMobile;
-  const groups = user?.beta_participant_id ? [{title:'bc.title',items:[{path:'/dashboard/beta',icon:ShieldCheck,label:'bc.account'},
+  const groups = user?.early_access_trial ? learnerGroups.filter(group => !group.institutional)
+    : user?.beta_participant_id ? [{title:'bc.title',items:[{path:'/dashboard/beta',icon:ShieldCheck,label:'bc.account'},
     {path:'/dashboard/lecturescribe',icon:Youtube,label:'bc.scribe'},{path:'/dashboard/chatbot',icon:MessageSquare,label:'nav.chatbot'},
     {path:'/dashboard/question-gen',icon:FileQuestion,label:'bc.feature.document_generation'},{path:'/dashboard/oral-exam',icon:Mic,label:'bc.oral'}]}] : user?.role === 'learner' ? learnerGroups : [
     { title: 'nav.overview', items: [overview] },
@@ -138,7 +139,7 @@ export default function Sidebar({ mobileOpen = false, onMobileClose, menuRef }) 
       </div>)}
     </nav>
     <div className="sidebar-account">
-      <NavLink to="/dashboard/account" onClick={onMobileClose} title={t(user?.beta_participant_id ? 'bc.security' : 'nav.accountAndSecurity')} aria-label={compact ? t(user?.beta_participant_id ? 'bc.security' : 'nav.accountAndSecurity') : undefined}
+      <NavLink to={user?.early_access_trial ? '/dashboard/beta' : '/dashboard/account'} onClick={onMobileClose} title={t(user?.early_access_trial ? 'bc.account' : user?.beta_participant_id ? 'bc.security' : 'nav.accountAndSecurity')} aria-label={compact ? t(user?.early_access_trial ? 'bc.account' : user?.beta_participant_id ? 'bc.security' : 'nav.accountAndSecurity') : undefined}
         className={({isActive}) => `account-identity account-link ${isActive ? 'sidebar-item-active' : ''}`}><span className="account-avatar"><User size={17}/></span>
         {!compact && <div className="min-w-0 flex-1"><p className="truncate font-semibold" dir="auto">{user?.student_name || user?.display_name || user?.username}</p><p className="truncate text-xs text-muted"><span className="capitalize">{t('nav.role.' + (user?.role || 'staff'))}</span>{user?.student_name ? ` · ${user.username}` : ''}</p></div>}
         {!compact && <ShieldCheck size={15} className="shrink-0 text-muted" aria-hidden="true"/>}

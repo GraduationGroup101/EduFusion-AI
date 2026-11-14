@@ -54,6 +54,11 @@ async function execute(req, { feature, payload, run, providerPayload }) {
   if (!chatbotEnabled()) fail('beta_launch_pending');
   if (!identity.enabled()) throw failure('chatbot_configuration_error');
   const participantId = req.betaParticipant.id;
+  const boundary = require('./spend/contracts').boundaries[feature];
+  if (req.user.early_access_trial && boundary !== 'general_chat') {
+    const spend = require('./spend');
+    await require('./spend/producer').assertReady(boundary, await spend.profile({query:db.readQuery}, boundary), req.user);
+  }
   const { operation } = await store.reserve({ participantId, feature,
     key: req.get('Idempotency-Key'), requestHash: hash(payload) });
   req.betaOperationId = operation.id;
@@ -73,7 +78,7 @@ async function execute(req, { feature, payload, run, providerPayload }) {
   }
   let receipt;
   try {
-    const pilot=require('./spend/pilot').enabled();
+    const pilot=require('./spend/pilot').enabled() || req.user.early_access_trial;
     const work=detached(req,operation.id);
     const permit=await require('./spend').take(participantId, operation.id, pilot ? {
       producerPermit:true,context:{subject:identity.claims(req.user).sub,
@@ -155,8 +160,9 @@ async function chat(req, { question, sessionId, conversation }) {
 
 async function ingest(req, filename, bytes) {
   if (!bytes.length) throw failure('invalid_request');
-  return execute(req, { feature: 'document_ingest', payload: ['ingest', filename,
-    createHash('sha256').update(bytes).digest('hex')], run: async work => {
+  const contentHash = createHash('sha256').update(bytes).digest('hex');
+  return execute(req, { feature: 'document_ingest', payload: ['ingest', filename, contentHash],
+    providerPayload:{filename,content_sha256:contentHash}, run: async work => {
     const data = await identity.request(work, '/api/documents?filename=' + encodeURIComponent(filename), {
       betaAccounting: true, method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes,
     });
