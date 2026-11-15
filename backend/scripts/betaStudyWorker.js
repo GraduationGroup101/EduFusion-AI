@@ -20,7 +20,24 @@ async function checkDatabase() {
   });
 }
 
+async function checkModel() {
+  const configured = process.env.LECTURE_STUDY_OLLAMA_URL;
+  if (!configured) throw new Error('Study model endpoint is not configured');
+  const endpoint = new URL(configured);
+  if (!['http:','https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password
+    || endpoint.search || endpoint.hash) throw new Error('Invalid Study model endpoint');
+  endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/api/tags';
+  const response = await fetch(endpoint, { redirect:'error', signal:AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error('Study model metadata is unavailable');
+  const { models } = await response.json();
+  const model = process.env.LECTURE_STUDY_MODEL || 'qwen2.5:7b-instruct';
+  if (!Array.isArray(models) || !models.some(entry => entry?.name === model && /^[a-f0-9]{64}$/.test(entry.digest))) {
+    throw new Error('Configured Study model is not installed');
+  }
+}
+
 async function run() {
+  if (process.argv.includes('--check-model')) return checkModel();
   if (process.argv.includes('--check-database')) {
     try { await checkDatabase(); }
     finally { await learning.close(); await primary.pool.end(); }
@@ -47,4 +64,4 @@ async function run() {
   } finally { if (timer) clearInterval(timer); processor.stop(); await learning.close(); await primary.pool.end(); }
 }
 if (require.main === module) run().catch(error => { console.error('Beta Study worker stopped:', error.code || error.name); process.exitCode = 1; });
-module.exports = { run, checkDatabase };
+module.exports = { run, checkDatabase, checkModel };

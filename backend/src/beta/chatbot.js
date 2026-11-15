@@ -55,7 +55,7 @@ async function execute(req, { feature, payload, run, providerPayload }) {
   if (!identity.enabled()) throw failure('chatbot_configuration_error');
   const participantId = req.betaParticipant.id;
   const boundary = require('./spend/contracts').boundaries[feature];
-  if (req.user.early_access_trial && boundary !== 'general_chat') {
+  if (req.user.early_access_trial && (boundary !== 'general_chat' || require('./spend/postgres').enabled())) {
     const spend = require('./spend');
     await require('./spend/producer').assertReady(boundary, await spend.profile({query:db.readQuery}, boundary), req.user);
   }

@@ -40,7 +40,7 @@ async function snapshot(participant, { accountTrial = false, user } = {}) {
           available[tool] = await studyOnline;
         } else {
           const producer = require('./spend/producer');
-          available[tool] = Object.hasOwn(producer.paths,boundary) || producer.chatbotBoundaries.includes(boundary)
+          available[tool] = Object.hasOwn(producer.paths,boundary) || producer.isChatbotBoundary(boundary)
             ? await producer.available(boundary, pricing, user) : true;
         }
       } catch (error) { if (!['beta_spend_pricing','beta_spend_configuration','beta_spend_credentials_required'].includes(error.code)) throw error; }

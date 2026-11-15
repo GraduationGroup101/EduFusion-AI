@@ -101,6 +101,9 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
     await assert.rejects(consume({revision:'f'.repeat(40)}), /beta_spend_required/);
     await assert.rejects(consume({subject:'f'.repeat(64)}), /beta_spend_required/);
     await assert.rejects(consume({boundary:'document_chat'}), /beta_spend_required/);
+    await db.query("UPDATE beta_database_spend_tickets SET expires_at=clock_timestamp()-interval '1 second' WHERE call_id=$1",[call]);
+    await assert.rejects(consume(), /beta_spend_required/);
+    await db.query("UPDATE beta_database_spend_tickets SET expires_at=clock_timestamp()+interval '30 seconds' WHERE call_id=$1",[call]);
     await db.query('UPDATE beta_spend_fund SET paused=true');
     await assert.rejects(consume(), /beta_spend_paused/);
     await db.query('UPDATE beta_spend_fund SET paused=false');
@@ -166,4 +169,25 @@ test('producer redemption requires an enabled mode and an unshared credential fo
   process.env.BETA_DATABASE_SPEND_QUIZ_TOKEN=quiz;
   assert.deepEqual(await redeem(chatbot),{consumed:true,call_id:callId});
   assert.equal(calls,1);
+});
+
+test('database spending mode rejects a producer that advertises only legacy Witness consumption', async t => {
+  const name = 'PRIVATE_BETA_DATABASE_SPEND_ENABLED';
+  const saved = process.env[name];
+  const identity = require('../src/lib/chatbotIdentity');
+  const original = identity.trialReady;
+  t.after(() => {
+    identity.trialReady = original;
+    if (saved === undefined) delete process.env[name];
+    else process.env[name] = saved;
+  });
+  const producer = require('../src/beta/spend/producer');
+  const revision = 'a'.repeat(40), profile = 'b'.repeat(64);
+  const pricing = { id:profile,profile:{producer_revision:revision} };
+  const user = {early_access_trial:true};
+  process.env[name] = 'true';
+  identity.trialReady = async (_user,boundary) => ({ boundary,revision,profile_id:profile,protocol:1,witness_consume:true });
+  await assert.rejects(producer.assertReady('general_chat',pricing,user), {code:'beta_spend_producer_unverified'});
+  identity.trialReady = async (_user,boundary) => ({ boundary,revision,profile_id:profile,protocol:2,database_consume:true });
+  await producer.assertReady('general_chat',pricing,user);
 });
