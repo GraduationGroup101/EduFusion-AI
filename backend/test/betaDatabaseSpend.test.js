@@ -3,6 +3,7 @@ const { randomUUID } = require('node:crypto');
 const { test } = require('node:test');
 const db = require('../src/db');
 const { openBetaDatabase } = require('./helpers/betaDatabase');
+const postgres = require('../src/beta/spend/postgres');
 
 for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
   ? [true] : [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
@@ -27,7 +28,9 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
     await db.query("INSERT INTO beta_allowances(participant_id,feature,base_units) VALUES($1,'general_message',15)", [learner]);
     const profile = 'a'.repeat(64);
     await db.query(`INSERT INTO beta_spend_profiles(id,boundary,manifest,amount,provider,provider_ceiling,feature_ceiling,profile,evidence,expires_at,actor_id)
-      VALUES($1,'general_chat',$1,2600000,'synthetic',50000000,50000000,'{}','{}',clock_timestamp()+interval '1 hour',$2)`, [profile,actor]);
+      VALUES($1,'general_chat',$1,2600000,'synthetic',50000000,50000000,
+      jsonb_build_object('producer_revision',$3::TEXT),'{}',clock_timestamp()+interval '1 hour',$2)`, [profile,actor,'b'.repeat(40)]);
+    await db.query("INSERT INTO beta_spend_profile_providers(profile_id,provider,amount,ceiling) VALUES($1,'synthetic',2600000,50000000)", [profile]);
     const operation = async () => {
       const id = randomUUID();
       await db.query("INSERT INTO beta_operations(id,participant_id,feature) VALUES($1,$2,'general_message')", [id,learner]);
@@ -39,6 +42,10 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
       [learner,target,profile,reservation,epoch]);
     const monitor = (alerts, age = 0) => db.query(`INSERT INTO beta_spend_audit(event,data,created_at)
       VALUES('monitor',jsonb_build_object('active',$1::jsonb),clock_timestamp()-$2::int*interval '1 minute')`, [JSON.stringify(alerts),age]);
+    const headroom = (remaining, ordinary, age = 0) => db.query(`INSERT INTO beta_database_spend_headroom
+      (epoch,provider,remaining_micro_usd,ordinary_pending_micro_usd,observed_at,evidence_reference)
+      VALUES($1,'synthetic',$2,$3,clock_timestamp()-$4::int*interval '1 minute','synthetic provider observation')`,
+      [epoch,remaining,ordinary,age]);
 
     await assert.rejects(check(), /beta_spend_paused/);
     await db.query('UPDATE beta_spend_fund SET paused=false');
@@ -60,6 +67,13 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
 
     const [first, second] = await Promise.all([operation(),operation()]);
     const ids = [randomUUID(),randomUUID()];
+    await assert.rejects(admit(first,ids[0]), /beta_spend_provider_headroom/);
+    await headroom(49000000,10000,11);
+    await assert.rejects(admit(first,ids[0]), /beta_spend_provider_headroom/);
+    await headroom(3000000,500000);
+    await assert.rejects(admit(first,ids[0]), /beta_spend_provider_headroom/);
+    assert.equal((await db.query('SELECT id FROM beta_spend_reservations')).rowCount,0);
+    await headroom(49000000,10000);
     const dispatches = await Promise.allSettled([admit(first,ids[0]),admit(second,ids[1])]);
     const winner = dispatches.findIndex(result => result.status === 'fulfilled');
     assert.notEqual(winner, -1);
@@ -74,6 +88,29 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
     assert.equal(committed[0].witness, null);
     assert.equal(committed[0].state, 'dispatched');
     await assert.rejects(admit([first,second][winner], ids[winner]), /beta_spend_already_admitted/);
+    const target = [first,second][winner];
+    const call = randomUUID(), ticket = 'c'.repeat(64), digest = 'd'.repeat(64), subjectDigest = 'e'.repeat(64);
+    const take = () => db.query(`SELECT beta_database_spend_take($1,$2,$3,$4,$5,'dispatch','dispatch',0,$6,$7,$8)`,
+      [learner,target,epoch,profile,call,ticket,subjectDigest,digest]);
+    const consume = ({ body = digest, revision = 'b'.repeat(40), subject = subjectDigest, boundary = 'general_chat' } = {}) =>
+      db.query('SELECT beta_database_spend_consume($1,$2,$3,$4,$5,$6,$7) AS id',
+        [epoch,ticket,boundary,profile,revision,subject,body]);
+    await take();
+    await assert.rejects(take(), /beta_spend_already_admitted/);
+    await assert.rejects(consume({body:'f'.repeat(64)}), /beta_spend_required/);
+    await assert.rejects(consume({revision:'f'.repeat(40)}), /beta_spend_required/);
+    await assert.rejects(consume({subject:'f'.repeat(64)}), /beta_spend_required/);
+    await assert.rejects(consume({boundary:'document_chat'}), /beta_spend_required/);
+    await db.query('UPDATE beta_spend_fund SET paused=true');
+    await assert.rejects(consume(), /beta_spend_paused/);
+    await db.query('UPDATE beta_spend_fund SET paused=false');
+    await headroom(3000000,500000);
+    await assert.rejects(consume(), /beta_spend_provider_headroom/);
+    await headroom(49000000,10000);
+    const attempts = await Promise.allSettled([consume(),consume()]);
+    assert.equal(attempts.filter(result => result.status==='fulfilled' && result.value.rows[0].id===call).length,1);
+    assert.equal(attempts.filter(result => result.status==='rejected' && /beta_spend_required/.test(result.reason.message)).length,1);
+    await assert.rejects(consume(), /beta_spend_required/);
     await db.query("UPDATE beta_spend_reservations SET state='uncertain' WHERE id=$1", [ids[winner]]);
     await assert.rejects(check(), /beta_spend_monitor_hold/);
     await db.query('UPDATE beta_spend_fund SET paused=true');
@@ -81,6 +118,7 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
     for (const role of ['edufusion_backend_runtime','edufusion_beta_operator','edufusion_beta_monitor']) {
       const { allowed } = (await db.query(`SELECT
         has_function_privilege($1,'beta_database_spend_admit(uuid,text,uuid,text,text,uuid,uuid)','EXECUTE')
+        OR has_function_privilege($1,'beta_database_spend_consume(uuid,text,text,text,text,text,text)','EXECUTE')
         OR has_table_privilege($1,'beta_database_spend_campaign','INSERT') AS allowed`, [role])).rows[0];
       assert.equal(allowed,false);
     }
@@ -88,3 +126,44 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
       row => [Number(row.witness_sequence),row.witness_head]), [[0,'0'.repeat(64)]]);
   });
 }
+
+test('producer redemption requires an enabled mode and an unshared credential for the matching boundary', async t => {
+  const names = ['PRIVATE_BETA_DATABASE_SPEND_ENABLED','BETA_DATABASE_SPEND_CHATBOT_TOKEN',
+    'BETA_DATABASE_SPEND_QUIZ_TOKEN','BETA_DATABASE_SPEND_LECTURE_TOKEN'];
+  const saved = Object.fromEntries(names.map(name => [name,process.env[name]]));
+  const query = db.query;
+  t.after(() => {
+    db.query = query;
+    for (const name of names) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+  });
+  let calls = 0;
+  const callId = randomUUID();
+  db.query = async () => { calls++; return { rows:[{call_id:callId}] }; };
+  const chatbot = 'synthetic-chatbot-only-credential'.repeat(2);
+  const quiz = 'synthetic-quiz-only-credential'.repeat(2);
+  Object.assign(process.env, {
+    BETA_DATABASE_SPEND_CHATBOT_TOKEN:chatbot, BETA_DATABASE_SPEND_QUIZ_TOKEN:quiz,
+    BETA_DATABASE_SPEND_LECTURE_TOKEN:'synthetic-lecture-only-credential'.repeat(2),
+  });
+  const body = {
+    ticket:'t'.repeat(43), boundary:'document_chat', profile_id:'a'.repeat(64),
+    subject:'b'.repeat(64), payload_digest:'c'.repeat(64), producer_revision:'d'.repeat(40),
+  };
+  const redeem = (token, input = body) => postgres.redeem(
+    {body:input,get:() => 'Bearer '+token},
+    {sendStatus:status => status,json:payload => payload});
+  process.env.PRIVATE_BETA_DATABASE_SPEND_ENABLED = 'false';
+  assert.equal(await redeem(chatbot),404);
+  process.env.PRIVATE_BETA_DATABASE_SPEND_ENABLED = 'true';
+  assert.equal(await redeem(quiz),403);
+  assert.equal(await redeem(chatbot,{...body,ticket:''}),400);
+  process.env.BETA_DATABASE_SPEND_QUIZ_TOKEN=chatbot;
+  assert.equal(await redeem(chatbot),403);
+  assert.equal(calls,0);
+  process.env.BETA_DATABASE_SPEND_QUIZ_TOKEN=quiz;
+  assert.deepEqual(await redeem(chatbot),{consumed:true,call_id:callId});
+  assert.equal(calls,1);
+});

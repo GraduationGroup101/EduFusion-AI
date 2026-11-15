@@ -234,8 +234,8 @@
       },
       {
         "path": "backend/migrations/038_beta_database_spend_admission.sql",
-        "sha256": "eb26ab5f68dd61661882f02af93c3c7aa807a3b8c1256e7be94df4e31ac76140",
-        "lf_sha256": "eb26ab5f68dd61661882f02af93c3c7aa807a3b8c1256e7be94df4e31ac76140"
+        "sha256": "7f9dc506162be233564325ad744ad2010fa88ec1b4e7cd68e04bc326037fe5e9",
+        "lf_sha256": "7f9dc506162be233564325ad744ad2010fa88ec1b4e7cd68e04bc326037fe5e9"
       }
     ],
     "learning": [

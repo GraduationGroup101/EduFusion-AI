@@ -39,6 +39,8 @@ const profileSchema = z.object({ boundary: z.enum(names), manifest: digest, prov
     if(!valid)ctx.addIssue({code:'custom',path:['costs'],message:'Chatbot profile fields must match the approved boundary'});
   });
 const enabled = () => process.env.PRIVATE_BETA_SPEND_ADMIN_ENABLED === 'true';
+const databaseCommand = name => process.env.PRIVATE_BETA_DATABASE_SPEND_ENABLED === 'true' && ['profile','report'].includes(name);
+const operatorEvidence = z.object({ reference: z.string().trim().min(10).max(500), sha256:digest }).strict();
 function proof(evidence, { epoch, command, payload }) {
   const claim = z.object({ v: z.literal(1), kid: z.string().min(1).max(100), epoch: uuid,
     command: z.enum(['profile','limits','expand','report','settle']), payload_digest: digest,
@@ -128,7 +130,10 @@ async function command(req) {
   let input = { command: body.command, reason: body.reason, client_request_hash: clientHash, approval_payload:payload };
   if (body.command !== 'pause') {
     if (process.env.PRIVATE_BETA_AI_ENABLED === 'true' || process.env.PRIVATE_BETA_ORAL_SPEND_ENABLED === 'true') fail('beta_spend_launch_live');
-    input = { ...input, epoch: uuid.parse(body.epoch), evidence: proof(body.evidence, { epoch: body.epoch, command: body.command, payload }) };
+    const evidence = databaseCommand(body.command)
+      ? { ...operatorEvidence.parse(body.evidence), authority:'operator' }
+      : proof(body.evidence, { epoch: body.epoch, command: body.command, payload });
+    input = { ...input, epoch: uuid.parse(body.epoch), evidence };
   }
   if (body.command === 'profile') {
     const p = profileSchema.parse(payload);
@@ -165,7 +170,10 @@ async function command(req) {
       });
     }
   }
-  try { return (await database.query('primary', 'SELECT beta_spend_admin($1,$2,$3::jsonb) AS data', [auth, key, JSON.stringify(input)])).rows[0].data; }
+  const sql = databaseCommand(body.command)
+    ? 'SELECT beta_database_spend_operator_command($1,$2,$3::jsonb) AS data'
+    : 'SELECT beta_spend_admin($1,$2,$3::jsonb) AS data';
+  try { return (await database.query('primary', sql, [auth, key, JSON.stringify(input)])).rows[0].data; }
   catch (error) { const saved = (await database.query('primary', 'SELECT beta_spend_cached($1,$2,$3) AS data', [auth,key,clientHash])).rows[0].data;
     if (saved) return saved; throw error; }
 }

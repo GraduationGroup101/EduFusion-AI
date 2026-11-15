@@ -35,7 +35,7 @@ async function snapshot(participant, { accountTrial = false, user } = {}) {
         const pricing = await require('./spend').profile({ query:db.readQuery },boundary);
         if (boundary === 'oral_session') require('./oral').trialTransportReady();
         if (boundary.startsWith('study_')) {
-          require('./spend/witness').producerConfig(boundary);
+          if (!require('./spend/postgres').enabled()) require('./spend/witness').producerConfig(boundary);
           studyOnline ||= require('./study').workerOnline().catch(()=>false);
           available[tool] = await studyOnline;
         } else {

@@ -2,6 +2,7 @@ const { randomUUID } = require('node:crypto');
 const db = require('../../db');
 const { boundaries, manifest } = require('./contracts');
 const witness = require('./witness');
+const postgres = require('./postgres');
 const fail = code => { throw Object.assign(new Error(code), { code }); };
 const enabled = () => process.env.PRIVATE_BETA_SPEND_ENABLED === 'true';
 async function prepare(input) {
@@ -39,6 +40,12 @@ async function profile(client, boundary) {
 }
 async function admit(client, { participantId, operationId, feature, boundary = boundaries[feature], kind = 'operation' }) {
   const pricing = await module.exports.profile(client, boundary);
+  if (postgres.enabled() && (await trialAdmission(client, participantId, boundary)).admission) {
+    // Study preparation already reserves its cost before claiming the job.
+    const { rows } = await client.query('SELECT id FROM beta_spend_reservations WHERE target_kind=$1 AND target_id=$2',
+      [kind, operationId]);
+    return postgres.admit(client, participantId, kind, operationId, boundary, pricing.id, rows[0]?.id || randomUUID());
+  }
   const fund = (await client.query('SELECT beta_spend_runtime_fund() AS data')).rows[0].data;
   if(fund.paused)fail('beta_spend_paused');
   if (process.env.BETA_SPEND_EPOCH !== fund.epoch) fail('beta_spend_restore_hold');
@@ -77,6 +84,14 @@ async function observe(targetId, state, client) {
 }
 async function take(participantId,targetId,{key='dispatch',kind='dispatch',callId=randomUUID(),context={},producerPermit=false,liability=0}={},client) {
   const run = async c => {
+    if (postgres.enabled()) {
+      const { rows: [row] } = await c.query('SELECT boundary FROM beta_spend_reservations WHERE participant_id=$1 AND target_id=$2',
+        [participantId,targetId]);
+      if (row && (await trialAdmission(c, participantId, row.boundary)).admission) {
+        if (kind==='dispatch' && !producerPermit) fail('beta_spend_binding');
+        return postgres.take(c, participantId, targetId, manifest(row.boundary), { callId, key, kind, liability, context });
+      }
+    }
     const fund=(await c.query('SELECT beta_spend_runtime_fund() AS data')).rows[0].data;
     const id=await assertLive(participantId,targetId,c);
     const parent=(await c.query('SELECT r.*,p.profile FROM beta_spend_reservations r JOIN beta_spend_profiles p ON p.id=r.profile_id WHERE r.id=$1',[id])).rows[0];
