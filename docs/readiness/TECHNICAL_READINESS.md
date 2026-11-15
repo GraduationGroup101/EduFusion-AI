@@ -1,5 +1,7 @@
 # Technical readiness report
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 **NO-GO for five participants.** Development integration has extensive mocked and
 disposable-database coverage, but launch prerequisites remain unfulfilled. There
 is also a newly reproduced client-session defect and a fresh failing provider UI

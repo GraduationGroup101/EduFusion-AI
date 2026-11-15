@@ -1,5 +1,7 @@
 # Provider and financial risk matrix
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 **Launch BLOCKED.** The $50 fund is an internal lifetime liability ledger, not an
 external invoice cap. The $5 Oral counter is an internal per-session liability
 bound, not an ElevenLabs/OpenRouter billing guarantee. No real tariff, account

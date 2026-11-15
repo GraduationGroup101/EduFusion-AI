@@ -1,5 +1,7 @@
 # Sessions and Google sign-in
 
+> **Current policy context — 15 November 2026:** This describes implemented sessions and generic signup capabilities. The controlled pilot uses Admin approvals and separately authorized Google account setup, not unrestricted signup. See [current architecture](../current-architecture.md#identity-registration-and-admin-approval) and [account onboarding](../operations/EARLY_ACCESS_ACCOUNT_ONBOARDING.md). Runtime flags/readiness must be verified on the accepted release; older rollout observations are dated.
+
 ## Why this changed
 
 Before this change, sign-in issued a 24-hour HS256 JWT that the browser kept in `localStorage`. That design had four problems:
@@ -79,7 +81,7 @@ The backend enforces the limits, not the interface:
 
 #### Usage limits for public accounts
 
-Anyone with a Google account can sign up, and one person can open several
+When ordinary public signup is enabled and invitation policy permits it, a verified Google account can sign up; one person can open several
 accounts. Every costly tool therefore has two daily budgets for learners, kept
 in Postgres (`auth_rate_limits`) so restarts and extra instances share them:
 one per learner and one shared by all learners. Students and staff skip both;

@@ -1,5 +1,7 @@
 # Chatbot staging integration
 
+> **Dated activation plan, not current runtime inventory.** The original NOT-deployed status and setup sequence below apply to their recorded review. [Current architecture](current-architecture.md) and [source evidence](architecture-evidence.md#chatbot) cover the current canonical service, explicit OpenRouter embedding contract and storage ownership. Do not infer present deployment or provider readiness from this historical plan.
+
 Status on 2026-10-23: implemented on development branches; NOT deployed.
 Paid model, audio and transcription acceptance is PENDING MANUAL.
 

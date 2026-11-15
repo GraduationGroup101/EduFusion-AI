@@ -1,5 +1,7 @@
 # Independent Quiz provider — 2026-10-09
 
+> **Historical 9 October Render verification.** The active independent repository remains [nezarYousef/question-generator-ai](https://github.com/nezarYousef/question-generator-ai); the endpoint and release-hold statements below are dated observations. The current decision retains existing OVH/guarded infrastructure. Use [current architecture](../current-architecture.md) and [pinned provider evidence](../architecture-evidence.md#active-independent-quiz) for source contracts and pending work.
+
 Intended Quiz repository: https://github.com/nezarYousef/question-generator-ai
 
 Intended endpoint: https://edufusion-quiz-generator.onrender.com

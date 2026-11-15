@@ -1,5 +1,7 @@
 # Formal readiness and bilingual acceptance matrix
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 Read with the [status definitions](README.md) and [test record](TEST_EVIDENCE.md).
 PASS applies only to the evidence named in the row. Tests use synthetic accounts,
 mocked external services and disposable databases. No production/staging migration

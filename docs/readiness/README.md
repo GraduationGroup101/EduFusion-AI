@@ -1,5 +1,7 @@
 # Private Beta end-to-end readiness review
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 Review date: **2026-11-09 (Asia/Hebron)**. Recommendation: **NO-GO for the five-person pilot**.
 
 This is an evidence and documentation change stacked on Draft PR #79, not launch,

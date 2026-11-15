@@ -1,5 +1,7 @@
 # PostgreSQL target decision — 2026-10-09
 
+> **Dated evidence — retained for audit.** Host choices, migration inventories, readiness verdicts and observations below apply to the named revision/date, not automatically to current Staging. See [current architecture](../current-architecture.md) for the OVH/API deployment decision, subsequent evidence and incomplete pilot work. Historical values are preserved.
+
 The user selected **PostgreSQL 18 inside Dokploy on the same EduFusion VPS** as the eventual primary. This supersedes the October 8 plan's recommendation of an external managed primary. No database migration, purchase, upgrade or infrastructure change was performed.
 
 Required before migration: private internal networking with no published PostgreSQL port; named persistent storage surviving application redeployments; controlled migrations separate from application startup; separate runtime/migration/admin credentials where practical; bounded connections and a measured pooling strategy; disk/DB/backup monitoring; encrypted backups outside the VPS; independent recovery-key custody; and demonstrated restore/disaster recovery. Plan for PostgreSQL 18's container volume parent `/var/lib/postgresql` with the chosen official image.

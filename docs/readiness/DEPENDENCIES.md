@@ -1,5 +1,7 @@
 # Exact dependency and migration graph
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 Observed 2026-11-09. All listed PRs are open Drafts and unmerged. Base-to-head ancestry was verified locally for every listed edge. Exact metadata and SQL SHA-256 values are in the adjacent JSON manifests. No PR was merged or retargeted.
 
 ## EduFusion stack

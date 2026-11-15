@@ -1,5 +1,7 @@
 # Staging pilot stores and private connections
 
+> **Transition status — 15 November 2026:** [Current architecture](../../docs/current-architecture.md) takes precedence for the pilot decision. PR #94 verified an isolated OVH PostgreSQL 18.6 rehearsal with synthetic data; it did not establish accepted live auxiliary stores, service logins or paid inference. The intended pilot uses hosted APIs and no independent Financial Witness/signatures; [Draft PR #95](https://github.com/GraduationGroup101/EduFusion-AI/pull/95) is implementing the replacement and is not fully merged or deployed. Preserve historical configuration/journal evidence.
+
 This package covers the existing OVH PostgreSQL 18 instance, two empty
 auxiliary databases, and the existing Study worker. It does not run academic
 migrations, modify Migration 037, publish a database port, change the six
@@ -58,20 +60,21 @@ libpq `sslmode=verify-full` and its mounted public CA. Apply any changed service
 configuration through the protected same-image workflow. Retain the other
 flags, image pins and preflight baselines.
 
-## Study and Witness verification with the fund paused
+## Study implementation gap and historical Witness checks
 
 Build `backend/Dockerfile --target study-worker` from the accepted Backend
 source and verify its revision and immutable image. The worker uses the
 existing engine's lexical mode in this image. Use the same reviewed
 `LECTURE_STUDY_EMBEDDINGS=false` configuration on Backend when registering
-these Study profiles. Supply an approved private Ollama endpoint with the exact
-model present. Run `node scripts/betaStudyWorker.js --check-database` from the
+these Study profiles. **Main still calls Ollama; its hosted API migration is pending.** Do not provision local Qwen/Ollama as a Staging prerequisite. The draft Study API work in PR #95 needs completion, review and deployment acceptance. Lexical retrieval does not replace generation. See [Codex follow-up](../../docs/architecture-follow-up.md#lecture-study-hosted-api-migration). For the non-inference database check, run `node scripts/betaStudyWorker.js --check-database` from the
 worker image with its restricted Learning credential. This checks encrypted
 transport and heartbeat permissions in a read-only transaction without
 starting a worker or inference. The normal worker still requires its existing
 Study launch gates and independent admission for every model call.
 
-On the independently administered OVH host, use the existing
+The following paragraph describes the retained historical/main Witness design, not the intended pilot prerequisite. Do not provision it as a workaround for the incomplete PostgreSQL replacement, disable existing guards, or delete prior journal evidence.
+
+Historically, on the independently administered OVH host, the procedure used the existing
 `financial-witness/edufusion-financial-witness.service`. Keep the journal on
 its private persistent storage, preserve the existing journal and genesis
 policy if present, and keep the operator hold in place. Application operators

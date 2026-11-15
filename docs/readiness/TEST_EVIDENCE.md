@@ -1,5 +1,7 @@
 # Test execution evidence and limits
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 Source under review is EduFusion `01c72e212ad70b779f73b78b59b9642c3aec3c9b`
 and provider `42ac7011e1baa2645df15361765fd377d0c0a999`. Documentation commits
 change neither executable application code nor test assertions. Final review-PR

@@ -1,5 +1,7 @@
 # Backend canonical main: staging acceptance, 2026-10-25
 
+> **Dated evidence — retained for audit.** Host choices, migration inventories, readiness verdicts and observations below apply to the named revision/date, not automatically to current Staging. See [current architecture](../current-architecture.md) for the OVH/API deployment decision, subsequent evidence and incomplete pilot work. Historical values are preserved.
+
 ## Accepted release
 
 The existing guarded staging controller automatically deployed canonical

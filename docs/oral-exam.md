@@ -1,14 +1,16 @@
 # Oral Exam
 
+> **Current architecture — 15 November 2026:** The intended deployment is the existing OVH long-lived Backend Gateway, same-origin cookie authentication, OpenRouter examiner and ElevenLabs STT/TTS. See [current architecture](current-architecture.md). The dated Render/Vercel acceptance history below is preserved as historical evidence and does not establish current Staging enablement or pilot spending readiness.
+
 Oral Exam adds a private, adaptive voice practice exam to the existing dashboard and a **Start Oral Exam** action to completed LectureScribe study workspaces. It does not change academic grades, predictions, the chatbot corpus, or the Quiz Generator API.
 
 ## Architecture and reference implementation
 
-The existing Render Express backend owns HTTP and WebSocket traffic. The old Free PostgreSQL instance was replaced with a new Free PostgreSQL 18 instance after a verified backup; no additional database remains. The Vercel React frontend uses the existing authentication token and directs only Oral Exam requests to Render through `VITE_ORAL_EXAM_API_URL`. Existing tools retain `VITE_API_URL`.
+The Express Backend Gateway owns HTTP and WebSocket traffic. The frontend and `/api` share one HTTPS origin through nginx/Traefik on the existing OVH infrastructure. Account/session state and exam records live in PostgreSQL. Browser authentication uses an httpOnly session cookie; provider keys stay server-side. Split Render/Vercel routes and `VITE_ORAL_EXAM_API_URL` are retained compatibility/history, not the Staging setup procedure.
 
 Studied Candidexa at commit `b3c7dacf00156b4755ba8eb255e25ad041c89df4`, especially `apps/web/server/realtime/{server,auth,connection}.ts`, `server/voice/providers/elevenlabs-realtime.ts`, `features/voice-capture/pcm16.ts`, and the transport, composed-voice, deployment, and reconnect documentation. Adapted patterns rather than importing its interview domain or Supabase implementation:
 
-- Exact-origin WebSocket upgrade validation; access token in the first frame, never the URL.
+- Exact-origin WebSocket upgrade validation; current authentication comes from the session cookie during upgrade, never a URL token.
 - Server-only speech credentials, 16 kHz mono PCM16 microphone frames, bounded buffers and disposable audio.
 - Separate streaming STT, adaptive reasoning, and TTS responsibilities.
 - Heartbeats, cancellation, bounded reconnect backoff, rehydration from persisted questions, and graceful shutdown.
@@ -38,7 +40,7 @@ The database fixes `expires_at = started_at + 10 minutes`. Repeated start and re
 
 Final transcripts are saved before model work. An interrupted assessment can resume from that saved answer; an in-time transcript remains reviewable if assessment exceeds the deadline, but unassessed answers receive no invented marks. Uncommitted partial speech and audio are intentionally not replayed or stored. Two sockets cannot hold a valid lease simultaneously; stale sockets cannot publish or end a newer connection's active exam. Migration `007_oral_exam_connection.sql` adds a private per-tab browser capability so that tab can reclaim its own orphaned socket immediately while rotating the server-only write token. The capability is kept in `sessionStorage`, so a refresh of the same tab reclaims the exam at once instead of waiting for the orphaned lease. The page also holds a Web Lock named after it for its lifetime: a duplicated tab inherits `sessionStorage` but cannot take the lock while the original is open, so it creates its own capability. The key is sent only after that check. Without Web Locks the browser uses a fresh in-memory capability, as before. Migration `008_oral_exam_connection_attempt.sql` orders attempts from one capability: the browser numbers each socket it creates, and a reclaim must carry a strictly newer attempt than the newest one recorded. The attempt counter is kept in `sessionStorage` with the capability, so attempts keep increasing across a refresh. An older or repeated attempt is refused even if the lease is free, and a normal release keeps the capability and its newest attempt. A delayed older handshake therefore cannot replace a newer socket that already received `welcome`. Another tab must wait for release/expiry; a busy lease is retried for 60 seconds, longer than the server's orphan cleanup (about 35 seconds by pong watchdog, 20 seconds by lease expiry), before the student is told the exam is open elsewhere. The capability is cleared when the exam ends and never appears in public responses or logs. Legacy clients without it retain lease-expiry recovery.
 
-All routes use existing JWT/account authentication; IDs from the browser never establish ownership. The socket performs the same JWT/account lookup and a database ownership check before creating provider connections. Foreign and missing exams both fail without exposing transcripts or results. Provider diagnostics are reduced to safe error codes/names. JWT expiry also closes the socket.
+All routes use the existing cookie session and active-account checks; IDs from the browser never establish ownership. The socket resolves that session during the same-origin upgrade and checks exam ownership before provider connections. Foreign and missing exams fail without exposing transcripts/results. Diagnostics use safe codes; authentication expiry and account/session checks remain separate from the authoritative exam deadline.
 
 Final scoring is deterministic and independent of final-model availability. Terminal responses include a usable core evaluation immediately; only detailed AI commentary can have `evaluation_status=failed`. Retry targets commentary and cannot change core scores. Concurrent retries are fenced in the database. See [the grading and lifecycle design](reviews/oral-exam-evaluation-2026-10-01.md) for formulas, coverage, closing and migration 011.
 
@@ -59,7 +61,7 @@ Turn and score semantics: an exchange never creates a turn, never receives an as
 
 ## Routes and protocol
 
-All HTTP routes are under `/api/oral-exam` and require a bearer token:
+All HTTP routes are under `/api/oral-exam` and require the httpOnly session cookie; writes require same-origin protection. Pilot participants also require the separate trial/quota/spending gates:
 
 | Method/path | Purpose |
 | --- | --- |
@@ -72,9 +74,11 @@ All HTTP routes are under `/api/oral-exam` and require a bearer token:
 | POST `/sessions/:id/end` | Stop and generate feedback |
 | POST `/sessions/:id/evaluation` | Retry a final report after terminal state |
 
-WebSocket `/api/oral-exam/realtime` accepts an exact allowed Origin, then `{type:"hello",token,sessionId,connectionKey,connectionAttempt}` within ten seconds. `connectionKey` is a private per-tab UUID that survives a refresh of that tab; older clients may omit it. When it is present, `connectionAttempt` is required: a positive integer that increases with every socket the browser creates for that key. Server messages include `welcome` (with a safe diagnostic socket ID), `clock`, `state`, `question`, `audio`, `error`, and `ended`. The browser sends 100 ms PCM16 binary frames while listening, and `{type:"played",sequence}` after actual question playback. Students cannot submit questions, evaluations, or transcript strings as socket events. Audio frames are at most 6,400 bytes; connection payload/rate/buffer caps reject oversized traffic. Tokens and provider keys never enter URLs.
+WebSocket `/api/oral-exam/realtime` accepts an exact allowed Origin, then `{type:"hello",sessionId,connectionKey,connectionAttempt}` within ten seconds. `connectionKey` is a private per-tab UUID that survives a refresh of that tab; older clients may omit it. When it is present, `connectionAttempt` is required: a positive integer that increases with every socket the browser creates for that key. Server messages include `welcome` (with a safe diagnostic socket ID), `clock`, `state`, `question`, `audio`, `error`, and `ended`. The browser sends 100 ms PCM16 binary frames while listening, and `{type:"played",sequence}` after actual question playback. Students cannot submit questions, evaluations, or transcript strings as socket events. Audio frames are at most 6,400 bytes; connection payload/rate/buffer caps reject oversized traffic. Tokens and provider keys never enter URLs.
 
-## Deployment
+## Historical deployment and provider change records
+
+The following September/October records retain their original observations. Their old host settings, secret rotation, database counts and commands are not instructions for current OVH Staging. Use the [guarded controller](../deploy/staging-cicd/README.md), [current configuration map](current-architecture.md#configuration-and-secret-ownership) and [pending implementation notes](architecture-follow-up.md) for the present deployment decision.
 
 As of 2026-09-28, the verified custom-format backup was restored into the replacement Render PostgreSQL 18 Free database. Schema, migration ledger, table names, indexes, foreign keys, and key record counts matched the old database before migration. The repository's `backend/scripts/migrate.js` then applied `005_oral_exam.sql`; the production ledger contains 001–005 and both Oral Exam tables exist. The old database was deleted. The replacement Free database's lifecycle remains an operational item to monitor.
 
@@ -108,7 +112,7 @@ The dense-material optimisation is untouched: grounded requests still send the c
 
 The lecture tools and the academic assistant share Oral Exam's chat-completions transport, so that transport now takes a provider descriptor. Both keep their own Groq connection, `GROQ_API_KEY`, endpoint, `reasoning_effort` spelling and request shape; only their model variable is decoupled from Oral Exam's, as optional `GROQ_MODEL` with the same `openai/gpt-oss-120b` default. ElevenLabs is unchanged.
 
-Rollback: disable Oral Exam on Render and roll back the feature UI/backend deployment. Keep additive tables and existing student credentials. If explicitly uninstalling after exporting exam data, drop turns before sessions and remove only this migration's ledger row in a reviewed transaction. No destructive down migration runs automatically.
+Historical Render rollback guidance: disable Oral Exam on Render and roll back the feature UI/backend deployment. Keep additive tables and existing student credentials. If explicitly uninstalling after exporting exam data, drop turns before sessions and remove only this migration's ledger row in a reviewed transaction. No destructive down migration runs automatically.
 
 ## Verification
 
