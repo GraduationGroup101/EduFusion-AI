@@ -1,6 +1,8 @@
 # Academic Chatbot reliability remediation — local implementation
 
-> Release decisions must use the subsequent [independent pre-release review](C:/Users/HP/.codex/worktrees/chatbot-reliability/EduFusion-AI/docs/operations/CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md). It found and fixed additional cancellation, deadline, parsing, retry-order and consumer defects. Its final receipt is 712 application tests passed plus 55 controller tests passed; the 679-test receipt below records the earlier implementation state. Staging remains blocked and publication/deployment is not authorized.
+> **Dated evidence — retained for audit.** Host choices, migration inventories, readiness verdicts and observations below apply to the named revision/date, not automatically to current Staging. See [current architecture](../current-architecture.md) for the OVH/API deployment decision, subsequent evidence and incomplete pilot work. Historical values are preserved.
+
+> Release decisions must use the subsequent [independent pre-release review](CHATBOT_RELIABILITY_PRE_RELEASE_REVIEW_2026-10-26.md). It found and fixed additional cancellation, deadline, parsing, retry-order and consumer defects. Its final receipt is 712 application tests passed plus 55 controller tests passed; the 679-test receipt below records the earlier implementation state. Staging remains blocked and publication/deployment is not authorized.
 
 ## A. Executive summary
 

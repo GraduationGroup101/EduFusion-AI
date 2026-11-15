@@ -1,5 +1,7 @@
 # Security and privacy findings
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 Severity describes the consequence **if the relevant feature is later enabled**.
 All launch flags remain off. BLOCKED findings are not claims of a current production
 incident. No real account or participant data was accessed.

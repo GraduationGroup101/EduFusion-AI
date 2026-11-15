@@ -1,5 +1,7 @@
 # Google signup diagnosis and restricted registration fix
 
+> **Dated evidence — retained for audit.** Host choices, migration inventories, readiness verdicts and observations below apply to the named revision/date, not automatically to current Staging. See [current architecture](../current-architecture.md) for the OVH/API deployment decision, subsequent evidence and incomplete pilot work. Historical values are preserved.
+
 ## Observed staging evidence (2026-10-28)
 
 The Backend was healthy at source revision

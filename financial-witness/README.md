@@ -1,5 +1,7 @@
 # Chatbot-only witness (not launch approval)
 
+> **Superseded design; retained implementation/audit evidence — 15 November 2026.** The intended pilot no longer requires independent financial signatures or a Financial Witness. Main still contains these gates; preserve journals, receipts and old liabilities. [Current architecture](../docs/current-architecture.md#financial-witness-history-and-replacement) and [Codex follow-up](../docs/architecture-follow-up.md#postgresql-spending-admission) describe the PostgreSQL replacement in Draft PR #95, which is not fully merged or deployed. These procedures are not current pilot setup instructions.
+
 This is the existing financial witness protocol's independent single-writer
 implementation, not another application spending ledger. Primary PostgreSQL
 retains reservations, quotas, settlement and authorized budget controls. The

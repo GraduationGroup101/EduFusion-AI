@@ -1,12 +1,14 @@
 # Early Access learner trial
 
-The existing Google-linked learner enters the normal dashboard after approval and signed trial admission. The same five-person campaign, seven-day term, and nine allowances apply. EduPredict, institutional records, and Admin routes are outside this session scope.
+> **Historical/main Witness implementation — superseded pilot decision, 15 November 2026.** Preserve the nine original allowances below. [Current architecture](../current-architecture.md#early-access-pilot-contract) defines the intended API-based pilot with existing credentials/infrastructure, five approved learners, seven days, $50 overall and $5 per learner, Admin approvals and Google onboarding. Independent financial signatures and a Financial Witness are no longer intended prerequisites. Main still contains those checks; the PostgreSQL replacement in [Draft PR #95](https://github.com/GraduationGroup101/EduFusion-AI/pull/95) is incomplete, unmerged and not fully deployed. The old release sequence below is retained for audit, not current launch instructions. Local Ollama/Qwen is not a Staging prerequisite; Study API migration is pending.
+
+The existing Google-linked learner enters the normal dashboard after approval and the historically implemented signed trial admission. The same five-person campaign, seven-day term, and nine allowances apply. EduPredict, institutional records, and Admin routes are outside this session scope.
 
 ## Capability and allowance matrix
 
 Code-ready means the trial path was exercised with synthetic provider traffic. Live spending, credentials and provider limits still require independent verification and separate authorization. Existing rate limits, ownership and reconciliation continue to apply.
 
-| Existing allowance | Learner operation and actual boundary | Draft readiness |
+| Existing allowance | Learner operation and actual boundary | Historical implementation readiness |
 | --- | --- | --- |
 | `general_message` · 15 | Academic Chatbot general conversation, history and clearing the owned conversation. `general_chat` uses the pinned OpenRouter/Groq transport and one-time producer permit. | Code-ready. |
 | `document_ingest` · 1 | Upload a private document or import an owned transcript. Both use `document_ingest` and the same allowance. The producer consumes a bound permit before the first embedding. The signed profile accounts for extraction, embedding, indexing and retained storage. | Code-ready. Requires the approved embedding and storage evidence below. |
@@ -18,7 +20,7 @@ Code-ready means the trial path was exercised with synthetic provider traffic. L
 | `document_generation` · 2, up to 10 questions each | Quiz Generator file-based extraction and generation via `question_generator`. Its existing practice view, text view and copy use saved results. | Code-ready. |
 | `oral_session` · 1, up to 600 seconds | Oral Exam from pasted text, a locally extracted file, an owned transcript or a prepared Study lecture. `oral_session` meters model, STT and TTS. The existing exam record can be reopened. | Code-ready. Trial session deletion, repeat exams and redispatch remain fenced by the existing journal and allowance. |
 
-## Coordinated guarded Staging release
+## Historical coordinated Witness release sequence
 
 1. Complete review of [EduFusion AI #91](https://github.com/GraduationGroup101/EduFusion-AI/pull/91), [Quiz Generator #6](https://github.com/nezarYousef/question-generator-ai/pull/6), [LectureScribe #68](https://github.com/GraduationGroup101/LectureScribe-AI/pull/68) and [EduFusion Chatbot #3](https://github.com/GraduationGroup101/EduFusion-Chatbot/pull/3). Pin all four approved immutable revisions. Retain the accepted images and prior configuration baselines. Keep account-trial work, paid activation, mail and the fund closed during release.
 2. Under separate release authorization, approve migration 037's existing normalized SHA-256 `48b4ccda6ea625bc7b7a34bc777883f323ab9e7e13395d07efe7a5effe702e7a`. The controller must verify the encrypted backup, isolated restore, rehearsal, prior readers and health under its existing lock. Verify the existing Learning and LectureScribe migration inventories and protected privileges. This correction adds no migration.

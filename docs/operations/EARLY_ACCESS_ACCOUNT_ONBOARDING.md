@@ -1,5 +1,7 @@
 # Early Access approval and account-only onboarding
 
+> **Scope — 15 November 2026:** This implemented account-only procedure is separate from paid trial enrollment and remains the Admin/Google onboarding reference. Live Google redemption and end-to-end pilot acceptance are not established by merged code. [Current architecture](../current-architecture.md) records the five-learner/seven-day/$50/$5 decision and the incomplete, unmerged PostgreSQL spending replacement; historical paid invitation/Witness paths mentioned below are not requirements of the intended pilot.
+
 ## Flow and access
 
 1. Public intake still writes a pending application. Admin approval reserves a campaign seat and appends a review event. It requires neither the mail encryption key nor a Financial Witness call.

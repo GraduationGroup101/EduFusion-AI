@@ -1,5 +1,7 @@
 # Approval-order rollout proposal — UNAPPROVED
 
+> **Historical readiness review at the recorded revisions.** Preserve its findings and NO-GO evidence; it does not establish today's deployment state. [Current architecture](../current-architecture.md) supersedes the old Witness/local-model requirements with the owner's hosted-API/PostgreSQL replacement decision, while explicitly retaining the incomplete/unmerged status. This update grants no launch approval.
+
 **Do not execute this proposal from this review.** No merge, staging/production
 migration, deployment, billing setting, participant activation, feedback processing
 or launch flag is authorized. All changes below require their own review. No date

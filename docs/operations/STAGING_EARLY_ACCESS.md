@@ -1,5 +1,7 @@
 # Staging Early Access intake and Admin review
 
+> **Historical pre-036 checklist:** The 12 November observation below is dated. For current Admin-controlled account setup use [account onboarding](EARLY_ACCESS_ACCOUNT_ONBOARDING.md); for intended trial allowances, hosted APIs and the incomplete PostgreSQL spending replacement use [current architecture](../current-architecture.md#early-access-pilot-contract). The Witness/mail-encryption issuance steps below describe the earlier flow and are not present pilot requirements.
+
 This checklist describes the release before migration 036. After the guarded controller accepts a release containing that migration, follow the [account-only onboarding procedure](EARLY_ACCESS_ACCOUNT_ONBOARDING.md) for separate approval and setup. Approval on that release reserves a seat without issuing an invitation.
 
 This checklist requires an authorized Staging release and campaign owner. The public tab is available in the frontend and displays a closed state until the Staging backend exposes an open campaign. On 12 November 2026 the public Staging discovery endpoint returned `{"enabled":false,"campaigns":[]}`. Operators should verify the running settings before making changes.

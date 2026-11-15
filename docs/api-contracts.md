@@ -1,5 +1,7 @@
 # Gateway contracts
 
+> Provider and deployment status: [current architecture](current-architecture.md) is canonical. Source defaults and legacy adapters below are not verified Staging settings. The Early Access spending replacement in [Draft PR #95](https://github.com/GraduationGroup101/EduFusion-AI/pull/95) remains unmerged/not fully deployed; no endpoint list implies paid access is open.
+
 All protected endpoints require the httpOnly session cookie (`__Host-ef_session` in production, `ef_session` locally) set by sign-in. Bearer tokens are not accepted. Cookie-authenticated writes must send `X-Requested-With` and, when present, a same-site `Origin`; otherwise `403 {code:'csrf_rejected'}`. Error bodies carry a stable `code` next to `error`. A provider's `401/403` maps to `502`; it must never invalidate an EduFusion session. Account lookup outages return `503`. Invalid user credentials return `401`; inadequate roles return `403`.
 
 ## Sign-in, sessions and Google
@@ -9,10 +11,11 @@ All protected endpoints require the httpOnly session cookie (`__Host-ef_session`
 - `POST /api/auth/logout` ends the current session; `POST /api/auth/logout-all` ends every session of the account. `GET /api/auth/sessions` lists active sessions (`current` marks this one); `DELETE /api/auth/sessions/:id` ends one of the caller's own sessions (`404` otherwise).
 - `POST /api/auth/change-credential` `{current_secret, new_secret}`: a student PIN needs 6+ characters, a staff password 12+, both at most 72 bytes. The current secret is not needed within 10 minutes of a Google sign-in (`recently_verified`), which is how a forgotten PIN is reset. Every other session is signed out. `401 invalid_current_credential`.
 - `GET /api/auth/providers` → `{google, google_signup, pin_signup}`.
-- `POST /api/auth/google/start` `{intent:'login'|'signup'|'link', returnTo?}` (needs `X-Requested-With`; `link` needs a session) → `{url}` and an httpOnly flow cookie. The browser then navigates to `url` (Authorization Code with PKCE S256, `state` and `nonce`).
-- `GET /api/auth/google/callback` (Google's redirect) consumes the flow once and redirects: a linked account gets a session and goes to `returnTo` or `/dashboard`; `link` goes to `/dashboard/account?linked=google`; a new student with sign-up enabled goes to `/auth/google/complete`. Failures redirect to `/login`, `/register` or `/dashboard/account` with `?google_error=` one of `google_not_linked`, `google_already_linked`, `signup_disabled`, `domain_not_allowed`, `email_unverified`, `flow_expired`, `account_disabled`, `google_unavailable`. Identities are matched only by Google's `sub`, never by email.
-- `GET /api/auth/google/pending` → `{email, name}` for an unfinished Google sign-up. `POST /api/auth/google/complete-signup` takes the student registration profile (the email comes from Google) and returns `201 {user}` with a session; `409 student_exists`, `409 google_already_linked`, `410 flow_expired`. `POST /api/auth/register-student` returns `403 registration_closed` unless `PIN_SIGNUP_ENABLED=true`; then it takes the same profile (with an optional `email`), needs `X-Requested-With`, and returns `201 {user}` with a session (`409 student_exists`, `400 invalid_request`).
-- `DELETE /api/auth/google/link` unlinks Google from the signed-in account.
+- `POST /api/auth/google/start` takes `intent:'login'|'signup'|'link'|'early_access'`, optional safe `returnTo` and, for the gated flows, `betaToken` or `onboardingToken`. It requires `X-Requested-With`; linking requires a session. It returns Google's URL and a flow cookie for Authorization Code/PKCE/state/nonce.
+- `GET /api/auth/google/callback` consumes the flow once. Linked identities match Google's `sub`, never an unverified email. Ordinary signup creates a **public learner**, not a student, only when enabled and invitation policy allows it. `GET /api/auth/google/pending` exposes the unfinished verified profile; `POST /api/auth/google/complete-signup` accepts the learner profile with email derived from Google.
+- Early Access application/approval/account-setup flows are separate. Admin approval reserves a seat; a distinct authorization issues a one-time 72-hour setup link. Google redemption verifies the exact approved email. Account-only activation creates no paid entitlement; trial enrollment remains separately gated. See [account onboarding](operations/EARLY_ACCESS_ACCOUNT_ONBOARDING.md).
+- Optional institutional registration requires `PIN_SIGNUP_ENABLED` and mail availability: `POST /api/auth/signup/email` starts email-code verification, `POST /api/auth/signup/verify` verifies it, then `POST /api/auth/register-student` completes the academic profile under that verified flow. It is not the Google public-learner path.
+- `DELETE /api/auth/google/link` unlinks Google for eligible accounts; Google-only learners receive `403 google_only_account`. Credential changes are likewise denied for Google-only learners.
 
 ## Prediction and scenarios
 
@@ -30,10 +33,11 @@ All protected endpoints require the httpOnly session cookie (`__Host-ef_session`
 ## Chat
 
 - `POST /api/chatbot/chat`: `{question: string (1–2000 chars), session_id?: string (1–100 chars)}`.
-- Provider: `POST /api/chat/guest` with `question`, opaque `conversation_id`, and the last five complete `{user,assistant}` turns.
-- `GET /api/chatbot/history/:session_id` returns persisted `{session_id,messages}`; `DELETE` removes that owner's session only.
-- Persistence: PostgreSQL, 24-hour expiry, up to 20 stored sessions per account and 100 messages per session. Account types are separate namespaces. Expired content is not returned; inactive owners' expired rows are removed by the maintenance command.
-- The upstream request has one 80-second total budget; the browser has 90 seconds. No automatic POST retry. Health uses a 20-second total budget, including at most one retry.
+- With `CHATBOT_IDENTITY_MODE=rs256`, the Gateway derives a canonical opaque subject/workspace, signs a short-lived service JWT, provisions an individual grant and calls the independent Chatbot `POST /api/chat/gateway`. This is distinct from browser cookie authentication.
+- Canonical Chatbot owns private documents, shared-knowledge retrieval, general conversation persistence and lineage in MongoDB/Qdrant. Gateway academic-record answers/history remain separately authorized and stored in PostgreSQL.
+- The retained non-identity adapter calls `POST /api/chat/guest` with question, opaque conversation ID and bounded history. Its PostgreSQL history has 24-hour expiry, 20-session and 100-message caps. Those legacy caps are not a description of canonical Chatbot storage.
+- `GET /api/chatbot/history/:session_id` and `DELETE` read/clear only that owner's history, using the configured mode. Canonical document and shared-management routes require service identity; shared writes additionally require Gateway Admin authorization.
+- Existing request deadlines and bounded response validation apply; general chat POSTs are not automatically retried. See [identity transport](../backend/src/lib/chatbotIdentity.js) and [route source](../backend/src/routes/chatbot.js).
 
 ## LectureScribe
 
@@ -62,7 +66,7 @@ The page lives at `/dashboard/lecturescribe`; old `/dashboard/youtube` links red
 
 ## Lecture tools
 
-Grounded chat and practice questions over a saved transcript. Available on any backend with `GROQ_API_KEY`; the frontend routes these calls to `VITE_LECTURE_TOOLS_API_URL`, then `VITE_ORAL_EXAM_API_URL`, then `VITE_API_URL`.
+Grounded chat and practice questions over an owned saved transcript. In canonical RS256 identity mode, chat calls independent Chatbot `/api/lecture/answer` and ordinary quizzes call independent Quiz `/generate`; trial quizzes call `/internal/beta/generate/lecture` with the bound producer permit. These require the service settings/credentials. The retained non-identity mode uses `GROQ_API_KEY`. Optional split frontend API variables remain compatibility paths; OVH uses same-origin `/api`. See [lectureTools/index.js](../backend/src/lectureTools/index.js).
 
 - `GET /api/lecture-scribe/tools/status` returns `{enabled}`. Every other tool route returns `503` when disabled and `404` for jobs the account does not own.
 - `POST /api/lecture-scribe/jobs/:id/chat`: `{question: 1–2000 chars}` → `{answer, sources: [verbatim quotes], covered}`. History is kept in `edufusion_chat_history` under session `lecture:<job_id>`. It lasts as long as the saved lecture and does not count towards the chatbot's 20-session cap. `GET` returns `{messages}` and `DELETE` clears it.
@@ -70,6 +74,8 @@ Grounded chat and practice questions over a saved transcript. Available on any b
 - A transcript shorter than 100 characters or not yet completed returns `409`. Model output is validated against a strict schema; malformed items are dropped and an empty result is `502`.
 
 ## Service warm-up
+
+This implemented compatibility feature can wake external/free-tier services. The Staging frontend Docker build disables automatic warm-up; its presence is not proof those old hosts are current dependencies.
 
 - `GET /api/services/warm-up` (authenticated) returns `{targets:[{name,url}], started:[names]}` for the transcription, chatbot, question-generator and prediction health endpoints, and pings each from the server at most once per minute without waiting for the response. The browser also pings every `https` target with `no-cors` after any session is established, so sleeping free-tier services wake as soon as a student signs in.
 
@@ -87,6 +93,8 @@ Grounded chat and practice questions over a saved transcript. Available on any b
 - At completion/expiry, WebSocket `state: closing` and `closing: {text}` precede optional `audio: {kind: closing}` and the final `ended: {session}`. Clients acknowledge closing playback with `played: {kind: closing}`. Closing delivery accepts no answers and never extends `expires_at`; terminal HTTP views include `closing_message` for recovery.
 
 ## Question generation
+
+The active provider is [nezarYousef/question-generator-ai](https://github.com/nezarYousef/question-generator-ai). The Gateway uses `QUESTION_GENERATOR_API_URL` and server-only `QUESTION_GENERATOR_SERVICE_KEY` (`X-Service-Key`). Ordinary `/generate` and canonical trial producer routes are distinct; the trial adds quota/spending admission. See [provider evidence](architecture-evidence.md#active-independent-quiz).
 
 - `POST /api/question-generator/generate`: multipart `file`, `num_mcq`, `num_tf`, `num_essay`, optional `difficulty` and `language`. Each count is 0–10, at least one must be positive.
 - `difficulty` is `easy`, `medium` or `hard` and is forwarded unchanged; when omitted, nothing is forwarded and the provider keeps its default level. Providers without difficulty support ignore the field.

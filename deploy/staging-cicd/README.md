@@ -1,5 +1,7 @@
 # Guarded EduFusion staging deployment controller
 
+> **Current architecture index — 15 November 2026:** This remains the existing guarded OVH release process. See [current architecture](../../docs/current-architecture.md#ovh-topology-and-guarded-release) for provider/storage boundaries and [pilot status](../../docs/current-architecture.md#early-access-pilot-contract). Original installation/bootstrap instructions and dated test counts below are not a command to recreate infrastructure. The pilot spending replacement remains incomplete; no local generative LLM or Witness setup is intended.
+
 Source for the existing guarded staging controller. `policy.review.json` is a
 disabled review template, not the live policy. Preserve the six enabled live
 targets, baselines, service specifications and native Auto Deploy=false guards.
@@ -31,7 +33,7 @@ The root service uses one global nonblocking lock across repositories. It builds
 - systemd service/timer: bounded serial polling, no public webhook ingress, no privileged GitHub Actions runner.
 - `test_guarded_release.py`: 19 offline tests for CI trust/independent waiting targets, archive safety and build-directory permissions, immutable image/source policy, Swarm convergence, accepted-runtime drift detection, ambiguous-update recovery, preservation and rollback drift denial.
 
-## Install sequence for the parent operator
+## Original installation/bootstrap reference for the parent operator
 
 1. Verify the GitHub app broker `--check` for each eligible repository. A 422 at `mint_contents_and_actions_token`, followed by `--check-contents` success and Actions probe 403, proves that the GitHub app needs **Actions read** permission approved/installed. `--check-app` returns the current App permission manifest/public owner URL only. `--check-checks` diagnoses whether the alternative Checks permission exists, but Checks alone does not replace the exact Actions push-event provenance gate. Do not silently switch to the broad CLI personal token. GitHub app installation access to each repository must also be confirmed.
 2. Inspect `policy.review.json` against the live accepted target IDs/build paths/ports/users. Confirm EduPredict's Dockerfile context and readiness port against its actual image. Never enable a target whose legacy production connection remains unverified. Keep ordinary Dokploy Auto Deploy false; the controller is the safe equivalent automated lifecycle.

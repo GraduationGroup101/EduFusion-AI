@@ -1,5 +1,7 @@
 # Independent Beta spend witness — version 1, not installed
 
+> **Superseded financial design; preserve for audit.** The intended pilot uses existing infrastructure/credentials and no independent financial signatures or Financial Witness. Main implementation still contains Witness checks. [Current architecture](../current-architecture.md#financial-witness-history-and-replacement) records the incomplete PostgreSQL replacement in Draft PR #95; this contract is not the current deployment requirement.
+
 The primary PostgreSQL ledger cannot establish that a restored copy contains all
 previous external spending. A second table, a restored authority UUID, a cached
 balance, Redis with the same rollback domain, or an expiring lock is insufficient.

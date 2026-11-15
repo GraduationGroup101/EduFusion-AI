@@ -1,5 +1,7 @@
 # Dokploy staging frontend
 
+> **Current lifecycle:** Use the existing [guarded Staging controller](../deploy/staging-cicd/README.md) for reviewed exact-revision releases. [Current architecture](../docs/current-architecture.md) distinguishes deployed evidence from source configuration. This is the existing same-origin frontend; do not create split-site cookie authentication or include provider credentials in Vite builds.
+
 This Dockerfile produces a production static server for **EduFusion staging**. Its
 proxy explicitly targets `edufusion-stagingbackend-gubtpa:5000`; review that upstream
 before reusing it for another environment. Build context must be `frontend/`.
@@ -11,7 +13,7 @@ Dokploy settings:
   Docker Context Path: `./frontend` (relative to repository root in Dokploy 0.30.8);
   Docker Build Stage: empty (final stage). Build Path locates the Dockerfile; it does
   not make `.` use the frontend directory as Docker's context.
-- Auto Deploy: disabled during verification. Do not change Backend source or Auto Deploy.
+- Native Auto Deploy: keep disabled under the guarded controller lifecycle. Do not change Backend source or bypass its release gates.
 - Only `dokploy-network`; no database network, mounts, database URLs or provider keys.
 - Container port: 8080, internal only. Add an approved HTTPS domain through Traefik;
   do not publish the container port directly to the host.

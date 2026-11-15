@@ -1,5 +1,7 @@
 # Five-student Chatbot pilot: installation and approval boundary
 
+> **Superseded design; retained implementation/audit evidence — 15 November 2026.** The intended pilot no longer requires independent financial signatures or a Financial Witness. Main still contains these gates; preserve journals, receipts and old liabilities. [Current architecture](../docs/current-architecture.md#financial-witness-history-and-replacement) and [Codex follow-up](../docs/architecture-follow-up.md#postgresql-spending-admission) describe the PostgreSQL replacement in Draft PR #95, which is not fully merged or deployed. These procedures are not current pilot setup instructions.
+
 This candidate does not install services, approve evidence, change billing,
 send invitations or enable any flag. No signed production policy is included.
 

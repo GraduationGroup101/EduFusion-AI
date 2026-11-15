@@ -1,5 +1,7 @@
 # Phase 0/1 security baseline and operational handoff
 
+> **Dated evidence — retained for audit.** Host choices, migration inventories, readiness verdicts and observations below apply to the named revision/date, not automatically to current Staging. See [current architecture](../current-architecture.md) for the OVH/API deployment decision, subsequent evidence and incomplete pilot work. Historical values are preserved.
+
 This package implements the code safeguards in Phases 0 and 1 of the approved `EDUFUSION_REFACTOR_AND_DOKPLOY_MIGRATION_PLAN.md`. It does not implement Phase 2, identity unification, organizations, new quotas, retrieval restructuring, PDF expansion or infrastructure migration. Nothing has been deployed or merged, and no production data, infrastructure settings, DNS or environment variables have been changed. Production inspection used read-only transactions.
 
 ## Release and schema evidence

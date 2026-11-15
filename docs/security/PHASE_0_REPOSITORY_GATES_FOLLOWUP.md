@@ -1,5 +1,7 @@
 # Phase 0 repository gates follow-up — 2026-10-09
 
+> **Dated evidence — retained for audit.** Host choices, migration inventories, readiness verdicts and observations below apply to the named revision/date, not automatically to current Staging. See [current architecture](../current-architecture.md) for the OVH/API deployment decision, subsequent evidence and incomplete pilot work. Historical values are preserved.
+
 This follow-up supersedes the Quiz/Lecture repository findings in the earlier operational report. Infrastructure and database inspection evidence there remains historical, not freshly reverified. No merge, deployment, production operation, migration or Phase 2 change is authorized or performed.
 
 ## Current outcome
