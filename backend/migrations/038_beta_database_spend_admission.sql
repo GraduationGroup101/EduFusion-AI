@@ -1,5 +1,5 @@
 -- Database admission is opt-in for one account-trial campaign and fund epoch.
--- The migration creates no binding and grants no service access to the new paths.
+-- The migration creates no binding or provider headroom records.
 CREATE TABLE public.beta_database_spend_campaign (
   fund_id BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (fund_id),
   campaign_id UUID NOT NULL UNIQUE REFERENCES public.beta_campaigns(id),
@@ -164,9 +164,13 @@ BEGIN
       IF sequence_limit IS NULL OR key !~ '^inference:[1-9][0-9]{0,2}$'
         OR split_part(key,':',2)::INTEGER>sequence_limit
       THEN RAISE EXCEPTION 'beta_spend_binding'; END IF;
-      -- The existing Study lease and both inference counters fence the local
-      -- model. The parent reservation retains the full work liability.
-      amount:=0;
+      -- Both durable Study counters fence inference. Bound the pinned cloud
+      -- route at its full 131072 input tokens and 4096 output tokens, rounding
+      -- each component upward at the configured OpenRouter/Groq price maxima.
+      amount:=22119;
+      IF amount+(SELECT COALESCE(sum(d.amount),0) FROM public.beta_spend_dispatches d
+        WHERE d.reservation_id=r.id AND d.kind='inference')>r.amount
+      THEN RAISE EXCEPTION 'beta_spend_session_limit'; END IF;
     WHEN 'model','tts','stt' THEN
       IF r.boundary<>'oral_session' THEN RAISE EXCEPTION 'beta_spend_binding'; END IF;
       amount:=(p.profile->'meters'->>call_kind)::BIGINT;
@@ -257,4 +261,45 @@ DO $$ DECLARE grantee TEXT; BEGIN
       public.beta_database_spend_check_headroom(TEXT,UUID),
       public.beta_database_spend_operator_command(TEXT,UUID,JSONB) FROM %I',grantee);
   END LOOP;
+END $$;
+
+CREATE FUNCTION public.beta_database_spend_activation(campaign UUID, expected_epoch UUID, profiles TEXT[])
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE binding public.beta_database_spend_campaign; fund public.beta_spend_fund;
+  monitor public.beta_spend_audit; profile_hash TEXT;
+BEGIN
+  SELECT * INTO fund FROM public.beta_spend_fund WHERE id FOR UPDATE;
+  SELECT * INTO binding FROM public.beta_database_spend_campaign
+    WHERE fund_id AND campaign_id=campaign AND epoch=expected_epoch FOR SHARE;
+  IF binding.campaign_id IS NULL OR fund.epoch IS DISTINCT FROM expected_epoch
+    OR fund.paused IS DISTINCT FROM FALSE OR fund.cohort_limit<>5
+    OR fund.ceiling>50000000 OR fund.participant_ceiling>5000000
+    OR COALESCE(cardinality(profiles),0)=0
+    OR EXISTS(SELECT 1 FROM public.beta_spend_reservations WHERE state='uncertain' OR accounted>amount)
+  THEN RAISE EXCEPTION 'beta_spend_paused'; END IF;
+  SELECT * INTO monitor FROM public.beta_spend_audit WHERE event='monitor' ORDER BY id DESC LIMIT 1;
+  IF monitor.id IS NULL OR monitor.created_at<binding.bound_at
+    OR monitor.created_at<clock_timestamp()-interval '10 minutes'
+    OR jsonb_typeof(monitor.data->'active') IS DISTINCT FROM 'array'
+    OR (monitor.data->'active') - 'budget_low'::text <> '[]'::jsonb
+  THEN RAISE EXCEPTION 'beta_spend_monitor_hold'; END IF;
+  FOREACH profile_hash IN ARRAY profiles LOOP
+    PERFORM public.beta_database_spend_check_headroom(profile_hash,expected_epoch);
+  END LOOP;
+END $$;
+
+DO $$ DECLARE grantee TEXT; BEGIN
+  REVOKE ALL ON FUNCTION public.beta_database_spend_activation(UUID,UUID,TEXT[]) FROM PUBLIC;
+  FOR grantee IN SELECT rolname FROM pg_roles WHERE rolname<>current_user AND rolname NOT LIKE 'pg_%' LOOP
+    EXECUTE format('REVOKE ALL ON FUNCTION public.beta_database_spend_activation(UUID,UUID,TEXT[]) FROM %I',grantee);
+  END LOOP;
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_backend_runtime') THEN
+    GRANT EXECUTE ON FUNCTION public.beta_database_spend_activation(UUID,UUID,TEXT[]),
+      public.beta_database_spend_admit(UUID,TEXT,UUID,TEXT,TEXT,UUID,UUID),
+      public.beta_database_spend_take(UUID,UUID,UUID,TEXT,UUID,TEXT,TEXT,BIGINT,TEXT,TEXT,TEXT),
+      public.beta_database_spend_consume(UUID,TEXT,TEXT,TEXT,TEXT,TEXT,TEXT) TO edufusion_backend_runtime;
+  END IF;
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_beta_operator') THEN
+    GRANT EXECUTE ON FUNCTION public.beta_database_spend_operator_command(TEXT,UUID,JSONB) TO edufusion_beta_operator;
+  END IF;
 END $$;

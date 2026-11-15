@@ -68,8 +68,8 @@ async function admit(work, admission) {
   const callId = randomUUID();
   const grant = await require('./spend').take(work.participant_id,work.id,{key:'inference:'+admission.sequence,kind:'inference',callId,
     producerPermit:trial,context:{sequence:admission.sequence,purpose:admission.purpose,worker_token:work.token}});
-  if (trial && grant.protocol !== 'postgresql') await require('./spend/witness').consume(grant);
-  if (trial && grant.protocol === 'postgresql' && grant.call_id !== callId) fail('beta_spend_binding');
+  if (trial && grant?.protocol !== 'postgresql') await require('./spend/witness').consume(grant);
+  if (trial && grant?.protocol === 'postgresql' && grant.call_id !== callId) fail('beta_spend_binding');
   await guard(work);
 }
 async function context(work, settlement = false) {

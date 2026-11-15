@@ -21,19 +21,19 @@ async function checkDatabase() {
 }
 
 async function checkModel() {
-  const configured = process.env.LECTURE_STUDY_OLLAMA_URL;
-  if (!configured) throw new Error('Study model endpoint is not configured');
-  const endpoint = new URL(configured);
-  if (!['http:','https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password
-    || endpoint.search || endpoint.hash) throw new Error('Invalid Study model endpoint');
-  endpoint.pathname = endpoint.pathname.replace(/\/+$/, '') + '/api/tags';
-  const response = await fetch(endpoint, { redirect:'error', signal:AbortSignal.timeout(5000) });
+  require('../src/beta/spend/credentials').key('BETA_ORAL_EXAM_API_KEY','ORAL_EXAM_API_KEY');
+  const model = process.env.LECTURE_STUDY_MODEL || 'openai/gpt-oss-120b';
+  if (model !== 'openai/gpt-oss-120b') throw new Error('Unsupported Study model');
+  const response = await fetch('https://openrouter.ai/api/v1/models/' + model + '/endpoints', {
+    redirect:'error', signal:AbortSignal.timeout(5000),
+  });
   if (!response.ok) throw new Error('Study model metadata is unavailable');
-  const { models } = await response.json();
-  const model = process.env.LECTURE_STUDY_MODEL || 'qwen2.5:7b-instruct';
-  if (!Array.isArray(models) || !models.some(entry => entry?.name === model && /^[a-f0-9]{64}$/.test(entry.digest))) {
-    throw new Error('Configured Study model is not installed');
-  }
+  const { data } = await response.json();
+  const ready = data?.endpoints?.some(endpoint => endpoint.provider_name?.toLowerCase()==='groq'
+    && Number(endpoint.pricing?.prompt)<=0.00000015 && Number(endpoint.pricing?.completion)<=0.00000060
+    && Number(endpoint.pricing?.request)===0
+    && endpoint.supported_parameters?.includes('response_format'));
+  if (!ready) throw new Error('Configured Study model route is unavailable');
 }
 
 async function run() {

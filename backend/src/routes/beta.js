@@ -156,6 +156,7 @@ adminRouter.get('/applications', wrap(async (req, res) => {
 }));
 for (const action of ['approve', 'reject', 'resend']) {
   adminRouter.post('/applications/:id/' + action, wrap(async (req, res) => {
+    if (action === 'approve') return res.json(await earlyAccess.approve(req.user.id, id(req.params.id), req.body?.reason));
     res.json({ invitation_id: await invitations.review(req.user.id, id(req.params.id), action, req.body?.reason) });
   }));
 }

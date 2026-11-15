@@ -47,6 +47,8 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
       VALUES($1,'synthetic',$2,$3,clock_timestamp()-$4::int*interval '1 minute','synthetic provider observation')`,
       [epoch,remaining,ordinary,age]);
 
+    const activate = () => db.query('SELECT beta_database_spend_activation($1,$2,$3)',[campaign,epoch,[profile]]);
+    await assert.rejects(activate(), /beta_spend_paused/);
     await assert.rejects(check(), /beta_spend_paused/);
     await db.query('UPDATE beta_spend_fund SET paused=false');
     await monitor([]);
@@ -74,6 +76,7 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
     await assert.rejects(admit(first,ids[0]), /beta_spend_provider_headroom/);
     assert.equal((await db.query('SELECT id FROM beta_spend_reservations')).rowCount,0);
     await headroom(49000000,10000);
+    await activate();
     const dispatches = await Promise.allSettled([admit(first,ids[0]),admit(second,ids[1])]);
     const winner = dispatches.findIndex(result => result.status === 'fulfilled');
     assert.notEqual(winner, -1);
@@ -118,7 +121,7 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true'
     await assert.rejects(check(), /beta_spend_monitor_hold/);
     await db.query('UPDATE beta_spend_fund SET paused=true');
     await assert.rejects(check(), /beta_spend_paused/);
-    for (const role of ['edufusion_backend_runtime','edufusion_beta_operator','edufusion_beta_monitor']) {
+    for (const role of ['edufusion_beta_operator','edufusion_beta_monitor']) {
       const { allowed } = (await db.query(`SELECT
         has_function_privilege($1,'beta_database_spend_admit(uuid,text,uuid,text,text,uuid,uuid)','EXECUTE')
         OR has_function_privilege($1,'beta_database_spend_consume(uuid,text,text,text,text,text,text)','EXECUTE')

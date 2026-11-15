@@ -1,10 +1,41 @@
 import os
 os.environ["LECTURE_STUDY_EMBEDDINGS"] = "false"
 import unittest
+import io
+import json
+from unittest.mock import patch
 from engine import Engine, validate_citations
 
 
 class EngineTests(unittest.TestCase):
+    def test_cloud_generation_is_fenced_and_uses_pinned_structured_transport(self):
+        schema = {"type": "object"}
+        events = []
+        engine = Engine(admission=lambda event: events.append(event["purpose"]))
+        engine.beta = True
+        with patch.dict(os.environ, {"PRIVATE_BETA_DATABASE_SPEND_ENABLED": "false"}):
+            with self.assertRaisesRegex(RuntimeError, "database spending"):
+                engine.generate("Summarize", {}, schema)
+        def provider_response(request, timeout):
+            self.assertEqual(request.full_url, "https://openrouter.ai/api/v1/chat/completions")
+            self.assertEqual(request.get_header("Authorization"), "Bearer synthetic-key")
+            body = json.loads(request.data)
+            self.assertEqual(body["provider"]["only"], ["groq"])
+            self.assertFalse(body["provider"]["allow_fallbacks"])
+            self.assertEqual(body["response_format"]["json_schema"]["schema"], schema)
+            self.assertEqual(timeout, 60)
+            return io.BytesIO(json.dumps({"choices": [
+                {"finish_reason": "stop", "message": {"content": "{}"}}
+            ]}).encode())
+        with patch.dict(os.environ, {"PRIVATE_BETA_DATABASE_SPEND_ENABLED": "true",
+                                     "BETA_ORAL_EXAM_API_KEY": "synthetic-key",
+                                     "LECTURE_STUDY_MODEL": "openai/gpt-oss-120b"}):
+            with patch("engine.urllib.request.build_opener") as opener:
+                opener.return_value.open.side_effect = provider_response
+                self.assertEqual(engine.generate("Summarize", {}, schema), {})
+                opener.return_value.open.assert_called_once()
+        self.assertEqual(events, ["generation", "generation"])
+
     def test_chunking_preserves_the_end_of_long_lectures(self):
         text = "\n\n".join(("Paragraph %d: " % index) + "lecture content " * 150 for index in range(25))
         chunks = Engine().chunks(text + "\n\nFINAL_UNIQUE_SECTION")
