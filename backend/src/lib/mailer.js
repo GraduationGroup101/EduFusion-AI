@@ -90,4 +90,15 @@ const sendBetaInvitation = async (to, link, lang = 'en', expiresAt) => {
   });
 };
 
-module.exports = { mailConfig, mailAvailable, setMailSender, sendVerificationCode, sendAlreadyRegistered, sendBetaInvitation };
+const accountSetupMailAvailable = () => mailConfig().configured || sender !== defaultSend;
+const sendAccountSetup = (to, link, lang, expiresAt) => {
+  const expires = new Date(expiresAt).toISOString();
+  return sender({ to,
+    subject: lang === 'ar' ? 'إعداد حساب EduFusion' : 'Set up your EduFusion account',
+    text: lang === 'ar'
+      ? `تم قبول طلبك للوصول المبكر. استخدم حساب Google المطابق لبريدك لإعداد حسابك. ينتهي الرابط في ${expires}.\n\n${link}`
+      : `Your Early Access application was approved. Use the Google account matching this email to set up your account. This link expires at ${expires}.\n\n${link}`,
+  });
+};
+
+module.exports = { mailConfig, mailAvailable, setMailSender, sendVerificationCode, sendAlreadyRegistered, sendBetaInvitation, accountSetupMailAvailable, sendAccountSetup };

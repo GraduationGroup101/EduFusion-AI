@@ -64,7 +64,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --prefix backend
-      - run: node --test --test-concurrency=1 backend/test/betaPilotActivation.test.js backend/test/betaFoundation.test.js backend/test/betaApplications.test.js backend/test/earlyAccessAccount.test.js backend/test/betaQuestionGenerator.test.js backend/test/betaChatbot.test.js backend/test/betaVideo.test.js backend/test/betaLectureTools.test.js backend/test/betaStudy.test.js backend/test/betaOral.test.js backend/test/betaOperator.test.js backend/test/betaSpend.test.js backend/test/betaClient.test.js backend/test/betaFeedback.test.js backend/test/betaFeedbackAdmin.test.js backend/test/betaFeedbackConsent.test.js
+      - run: node --test --test-concurrency=1 backend/test/betaPilotActivation.test.js backend/test/betaFoundation.test.js backend/test/betaApplications.test.js backend/test/earlyAccessAccount.test.js backend/test/earlyAccessDatabaseJourney.test.js backend/test/betaQuestionGenerator.test.js backend/test/betaChatbot.test.js backend/test/betaVideo.test.js backend/test/betaLectureTools.test.js backend/test/betaStudy.test.js backend/test/betaOral.test.js backend/test/betaOperator.test.js backend/test/betaSpend.test.js backend/test/betaDatabaseSpend.test.js backend/test/betaDatabasePolicy.test.js backend/test/betaDatabaseProducer.test.js backend/test/betaClient.test.js backend/test/betaFeedback.test.js backend/test/betaFeedbackAdmin.test.js backend/test/betaFeedbackConsent.test.js
         env:
           BETA_TEST_PG_PORT: '5432'
           BETA_TEST_PG_PASSWORD: beta-test-only

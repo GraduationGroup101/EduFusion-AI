@@ -481,25 +481,63 @@ for (const real of process.env.BETA_TEST_PG_ONLY === 'true' ? [true] : [false, .
         assert.equal(inferences, before);
         assert.equal((await call(legacy, 'get', '/lectures')).body.lectures.length, 1);
       });
-      await t.test('real JSONL processor and Python engine use mocked loopback inference with per-call admission', async () => {
-        const owner = await fixture(); await importSource(owner); const [row] = await rows(owner);
+      await t.test('real JSONL Study preparation, grounded chat and quiz use hosted responses and one permit per request', async () => {
+        const owner = await fixture();
+        const imported=await importSource(owner);
+        assert.equal(imported.status,202);
+        owner.lectureId=imported.body.lecture.id;
+        const [row] = await rows(owner);
         let calls = 0;
         const server = http.createServer(async (req, res) => {
           let body = ''; for await (const chunk of req) body += chunk;
           const input = JSON.parse(body), data = JSON.parse(input.messages[1].content); calls++;
           res.setHeader('Content-Type','application/json');
-          res.end(JSON.stringify({ message: { content: JSON.stringify({ title: 'Routing', summary: 'Routers select paths.', concepts: ['Routing'], citations: [data.evidence[0].id] }) } }));
+          assert.equal(input.model,'openai/gpt-oss-120b');
+          assert.equal(input.provider.allow_fallbacks,false);
+          assert.equal(input.response_format.type,'json_schema');
+          const properties=input.response_format.json_schema.schema.properties;
+          const citations=[data.evidence[0].id];
+          let answer;
+          if(properties.answerable) answer={answerable:true};
+          else if(properties.answer) answer={answer:'Routers select paths.',citations};
+          else if(properties.questions) answer={questions:[{type:'mcq',prompt:'Which device selects paths?',choices:['Router','Monitor','Printer','Mouse'],answer:'Router',explanation:'Routers select paths.',concept:'Routing',citations,rubric:[]}]};
+          else answer={title:'Routing',summary:'Routers select paths.',concepts:['Routing'],citations};
+          res.end(JSON.stringify({id:'synthetic-study-response-'+calls,usage:{cost:0.000012},choices:[{finish_reason:'stop',message:{content:JSON.stringify(answer)}}]}));
         });
         await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-        const previous = process.env.LECTURE_STUDY_OLLAMA_URL;
-        process.env.LECTURE_STUDY_OLLAMA_URL = 'http://127.0.0.1:' + server.address().port;
+        const names=['PYTHONPATH','EDUFUSION_TEST_OPENROUTER_URL','ORAL_EXAM_API_KEY','BETA_ORAL_EXAM_API_KEY','PRIVATE_BETA_DATABASE_SPEND_ENABLED'];
+        const previous=Object.fromEntries(names.map(name=>[name,process.env[name]]));
+        process.env.PYTHONPATH=path.join(__dirname,'fixtures/studyCloud');
+        process.env.EDUFUSION_TEST_OPENROUTER_URL='http://127.0.0.1:'+server.address().port;
+        process.env.ORAL_EXAM_API_KEY='synthetic-study-cloud-key';
+        process.env.BETA_ORAL_EXAM_API_KEY='synthetic-study-cloud-key';
+        process.env.PRIVATE_BETA_DATABASE_SPEND_ENABLED='true';
         const realProcessor = new Processor();
         try {
           await worker.execute(row, realProcessor);
           assert.equal((await work(row.id)).state, 'published');
           assert.equal(calls, 1); assert.equal((await work(row.id)).inference_count, 1);
+          const prefix='/lectures/'+owner.lectureId;
+          const chat=await call(owner,'post',prefix+'/messages',{question:'How do routers select paths?'});
+          assert.equal(chat.status,202);
+          await worker.execute(await work(chat.body.job.id),realProcessor);
+          const message=await work(chat.body.job.id);
+          assert.equal(message.state,'published');
+          assert.equal(message.inference_count,2);
+          assert.equal(message.receipt.body.job.result.answer,'Routers select paths.');
+          assert.deepEqual(message.receipt.body.job.result.citations,['c0001']);
+          const quiz=await call(owner,'post',prefix+'/quizzes',{mcq:1,tf:0,essay:0});
+          assert.equal(quiz.status,202);
+          await worker.execute(await work(quiz.body.job.id),realProcessor);
+          const result=await work(quiz.body.job.id);
+          assert.equal(result.state,'published');
+          assert.equal(result.inference_count,1);
+          assert.equal((await call(owner,'get','/quizzes/'+result.id)).body.quiz.questions.length,1);
+          await worker.execute(await work(chat.body.job.id),realProcessor);
+          await worker.execute(await work(quiz.body.job.id),realProcessor);
+          assert.equal(calls,4,'Completed jobs must not submit another paid request');
         } finally { realProcessor.stop(); await new Promise(resolve => server.close(resolve));
-          if (previous === undefined) delete process.env.LECTURE_STUDY_OLLAMA_URL; else process.env.LECTURE_STUDY_OLLAMA_URL = previous; }
+          for(const name of names){if(previous[name]===undefined)delete process.env[name];else process.env[name]=previous[name];} }
       });
     } finally {
       global.fetch = originalFetch;

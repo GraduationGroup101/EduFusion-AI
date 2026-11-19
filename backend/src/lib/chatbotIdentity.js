@@ -71,7 +71,7 @@ async function ready(req) {
 async function trialReady(user, boundary) {
   const config = configured();
   const participant = user?.trialParticipant;
-  if (!participant || !require('../beta/spend/producer').chatbotBoundaries.includes(boundary)) throw failure('permission_denied');
+  if (!participant || !require('../beta/spend/producer').isChatbotBoundary(boundary)) throw failure('permission_denied');
   const response = await contact({}, config.base + `/internal/beta/chatbot/${boundary}/ready`, {
     headers: { Authorization: `Bearer ${sign(user, true, config, {beta_participant:participant.id})}` },
   }, 8000, 4096);

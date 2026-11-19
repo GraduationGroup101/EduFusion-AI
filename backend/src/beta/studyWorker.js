@@ -64,10 +64,12 @@ async function admit(work, admission) {
   await guard(work);
   const trial = (await db.readQuery(`SELECT 1 FROM beta_participants p JOIN beta_applications a ON a.id=p.application_id
     WHERE p.id=$1 AND a.account_user_id=p.app_user_id`, [work.participant_id])).rowCount > 0;
-  if (trial) require('./spend/witness').producerConfig('study_'+work.kind);
-  const grant = await require('./spend').take(work.participant_id,work.id,{key:'inference:'+admission.sequence,kind:'inference',
+  if (trial && !require('./spend/postgres').enabled()) require('./spend/witness').producerConfig('study_'+work.kind);
+  const callId = randomUUID();
+  const grant = await require('./spend').take(work.participant_id,work.id,{key:'inference:'+admission.sequence,kind:'inference',callId,
     producerPermit:trial,context:{sequence:admission.sequence,purpose:admission.purpose,worker_token:work.token}});
-  if (trial) await require('./spend/witness').consume(grant);
+  if (trial && grant?.protocol !== 'postgresql') await require('./spend/witness').consume(grant);
+  if (trial && grant?.protocol === 'postgresql' && grant.call_id !== callId) fail('beta_spend_binding');
   await guard(work);
 }
 async function context(work, settlement = false) {

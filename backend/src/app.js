@@ -18,6 +18,10 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '128kb' }));
+app.post('/internal/beta/database-spend/consume', require('./beta/spend/postgres').redeem);
+app.post('/internal/beta/database-spend/call', require('./beta/spend/postgres').authorize);
+app.post('/internal/beta/database-spend/report', require('./beta/spend/postgres').report);
+app.post('/internal/beta/database-spend/complete', require('./beta/spend/postgres').complete);
 app.use('/api', requireSameOrigin);
 app.use('/api/beta/feedback',require('./routes/betaFeedback'));
 const betaRoutes = require('./routes/beta');

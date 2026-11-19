@@ -79,6 +79,41 @@ for (const real of [false, ...(process.env.BETA_TEST_PG_PORT ? [true] : [])]) {
         (SELECT count(*)::int FROM beta_invitation_mail) AS mail`)).rows[0];
       const financialBefore = await snapshot();
       assert.equal(financialBefore.fund.paused, true);
+      await t.test('approval emails the existing setup grant once and preserves paid gates', async () => {
+        const mailer = require('../src/lib/mailer');
+        const messages = [];
+        const flags = ['PRIVATE_BETA_ACCOUNT_ONBOARDING_ENABLED','PRIVATE_BETA_ACCOUNT_ONBOARDING_MAIL_ENABLED'];
+        const saved = Object.fromEntries(flags.map(name => [name,process.env[name]]));
+        for (const name of flags) process.env[name] = 'true';
+        mailer.setMailSender(async message => { messages.push(message); });
+        try {
+          const applicant = await apply(await campaign());
+          const approvals = await Promise.all([manage(applicant.id,'approve'),manage(applicant.id,'approve')]);
+          assert.deepEqual(approvals.map(result => result.status),[200,200]);
+          assert.equal(messages.length,1);
+          assert.equal(messages[0].to,applicant.email);
+          const token = messages[0].text.match(/https:\/\/edufusion\.test\/beta\/onboard#token=([A-Za-z0-9_-]{43})/)[1];
+          assert.equal(JSON.stringify(approvals.map(result => result.body)).includes(token),false);
+          assert.equal((await db.query('SELECT onboarding_hash FROM beta_applications WHERE id=$1',[applicant.id])).rows[0].onboarding_hash,sha256(token));
+          const started = await googleStart('early_access',token);
+          assert.equal(started.status,200);
+          assert.equal((await googleCallback(started,{email:applicant.email})).status,303);
+          assert.equal((await db.query('SELECT status FROM beta_applications WHERE id=$1',[applicant.id])).rows[0].status,'active');
+          assert.equal((await googleStart('early_access',token)).status,410);
+          assert.deepEqual(await snapshot(),financialBefore);
+          mailer.setMailSender(async message => { messages.push(message); throw new Error('Synthetic lost SMTP response'); });
+          const uncertain = await apply(await campaign());
+          assert.equal((await manage(uncertain.id,'approve')).body.account_setup_delivery,'uncertain');
+          await manage(uncertain.id,'approve');
+          assert.equal(messages.length,2);
+        } finally {
+          mailer.setMailSender();
+          for (const name of flags) {
+            if (saved[name] === undefined) delete process.env[name];
+            else process.env[name] = saved[name];
+          }
+        }
+      });
       let approved, loser, granted;
       await t.test('approval reserves capacity with no invitation, encryption or fund write', async () => {
         const id = await campaign();

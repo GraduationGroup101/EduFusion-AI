@@ -29,6 +29,7 @@ function manifest(boundary) {
     BETA_ELEVENLABS_API_KEY: configuredKey('BETA_ELEVENLABS_API_KEY', 'ELEVENLABS_API_KEY'),
   };
   return hash({ version: 1, boundary, signingKey,
+    ...(boundary?.startsWith('study_') ? { studyTransport:'openrouter-groq-json-v1' } : {}),
     configuration: configuration.map(key => [key, hash((Object.hasOwn(effective, key) ? effective[key] : process.env[key]) || '')]) });
 }
 function usdToMicro(value) {

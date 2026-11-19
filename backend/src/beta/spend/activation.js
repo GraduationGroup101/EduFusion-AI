@@ -54,6 +54,13 @@ async function assertActivation(client,campaignId,{accountTrial=null}={}) {
       catch (error) { if (error.code !== 'beta_spend_pricing') throw error; }
     }
   }
+  if (accountTrial && require('./postgres').enabled()) {
+    const profileIds = boundaries().map(boundary => boundary === 'general_chat'
+      ? pricing.id : profiles[boundary]?.profile_id);
+    if (profileIds.some(id => !id)) fail();
+    await client.query('SELECT beta_database_spend_activation($1,$2,$3)', [campaignId, fund.epoch, profileIds]);
+    return;
+  }
   const input={v:1,command:'activation',nonce:randomUUID(),epoch:fund.epoch,campaign_id:campaignId,
     sequence:Number(fund.witness_sequence),previous_head:fund.witness_head,profile_id:pricing.id,
     manifest:pricing.manifest,approval_evidence_digest:fingerprint(pricing.evidence),

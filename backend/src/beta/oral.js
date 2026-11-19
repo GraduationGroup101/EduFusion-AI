@@ -24,7 +24,7 @@ function trialTransportReady() {
   const credentials = require('./spend/credentials');
   credentials.key('BETA_ORAL_EXAM_API_KEY','ORAL_EXAM_API_KEY');
   credentials.key('BETA_ELEVENLABS_API_KEY','ELEVENLABS_API_KEY');
-  require('./spend/witness').producerConfig();
+  if (!require('./spend/postgres').enabled()) require('./spend/witness').producerConfig();
 }
 async function bound(id, client) {
   const query = client ? client.query.bind(client) : db.readQuery;
@@ -194,7 +194,8 @@ async function transport(kind,cost,run) {
     return admitted.b.account_trial ? grant : null;
   });
   try{
-    if (permit) await require('./spend/witness').consume(permit);
+    if (permit && permit.protocol !== 'postgresql') await require('./spend/witness').consume(permit);
+    if (permit?.protocol === 'postgresql' && permit.call_id !== id) fail('beta_spend_binding');
     const result=await run();await db.query("UPDATE beta_oral_calls SET state='done' WHERE id=$1",[id]);ctx.lastCall=id;return result;
   }
   catch(error){ctx.poisoned=true;await db.query("UPDATE beta_oral_calls SET state='uncertain' WHERE id=$1",[id]);throw error;}

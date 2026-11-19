@@ -20,7 +20,24 @@ async function checkDatabase() {
   });
 }
 
+async function checkModel() {
+  require('../src/beta/spend/credentials').key('BETA_ORAL_EXAM_API_KEY','ORAL_EXAM_API_KEY');
+  const model = process.env.LECTURE_STUDY_MODEL || 'openai/gpt-oss-120b';
+  if (model !== 'openai/gpt-oss-120b') throw new Error('Unsupported Study model');
+  const response = await fetch('https://openrouter.ai/api/v1/models/' + model + '/endpoints', {
+    redirect:'error', signal:AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error('Study model metadata is unavailable');
+  const { data } = await response.json();
+  const ready = data?.endpoints?.some(endpoint => endpoint.provider_name?.toLowerCase()==='groq'
+    && Number(endpoint.pricing?.prompt)<=0.00000015 && Number(endpoint.pricing?.completion)<=0.00000060
+    && Number(endpoint.pricing?.request)===0
+    && endpoint.supported_parameters?.includes('response_format'));
+  if (!ready) throw new Error('Configured Study model route is unavailable');
+}
+
 async function run() {
+  if (process.argv.includes('--check-model')) return checkModel();
   if (process.argv.includes('--check-database')) {
     try { await checkDatabase(); }
     finally { await learning.close(); await primary.pool.end(); }
@@ -47,4 +64,4 @@ async function run() {
   } finally { if (timer) clearInterval(timer); processor.stop(); await learning.close(); await primary.pool.end(); }
 }
 if (require.main === module) run().catch(error => { console.error('Beta Study worker stopped:', error.code || error.name); process.exitCode = 1; });
-module.exports = { run, checkDatabase };
+module.exports = { run, checkDatabase, checkModel };

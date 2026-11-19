@@ -124,7 +124,7 @@ async function configure(adminId, id, body) {
   });
 }
 
-async function review(adminId, id, action, reason) {
+async function review(adminId, id, action, reason, onApprove) {
   requireAvailable();
   return db.transaction(async (client) => {
     const { config, row } = await application(client, id);
@@ -145,7 +145,7 @@ async function review(adminId, id, action, reason) {
       if (await occupied(client, config.id, id) >= config.capacity) fail('beta_capacity_reached');
       await client.query("UPDATE beta_applications SET status='approved',decision_reserved=TRUE WHERE id=$1", [id]);
       await audit(client, adminId, config.id, id, action, reason);
-      return null;
+      return onApprove ? onApprove(client, config, row) : null;
     }
     if (action !== 'resend') fail('beta_invalid_input', 400);
     if (row.status !== 'approved') fail('beta_not_approved');

@@ -3,6 +3,7 @@ const { linkIdentity } = require('../db/identities');
 const { lockRegistrationEmail } = require('../db/registrationEmail');
 const { googleConfig, randomToken, sha256 } = require('../lib/googleOAuth');
 const invitations = require('./invitations');
+const mailer = require('../lib/mailer');
 
 const configured = () => invitations.available() && googleConfig().enabled
   && process.env.PRIVATE_BETA_ACCOUNT_ONBOARDING_ENABLED === 'true';
@@ -13,6 +14,12 @@ async function authorize(adminId, applicationId, reason, previousExpiry) {
   requireOnboarding();
   return transaction(async (client) => {
     const { config, row } = await invitations.lockApplication(client, applicationId);
+    return authorizeLocked(client, config, row, adminId, reason, previousExpiry);
+  });
+}
+
+async function authorizeLocked(client, config, row, adminId, reason, previousExpiry) {
+    const applicationId = row.id;
     if (!config.approvals_open) fail('beta_approvals_closed', 403);
     if (row.status !== 'approved' || !row.decision_reserved) fail('ea_approval_required');
     if (row.onboarding_hash ? typeof previousExpiry !== 'string' ||
@@ -32,7 +39,32 @@ async function authorize(adminId, applicationId, reason, previousExpiry) {
     await invitations.audit(client, adminId, config.id, applicationId,
       row.onboarding_hash ? 'replace_account_authorization' : 'authorize_account', reason);
     return { token, expires_at: issued.rows[0].onboarding_expires_at };
+}
+
+async function approve(adminId, applicationId, reason) {
+  if (process.env.PRIVATE_BETA_ACCOUNT_ONBOARDING_MAIL_ENABLED !== 'true') {
+    return { invitation_id: await invitations.review(adminId, applicationId, 'approve', reason) };
+  }
+  requireOnboarding();
+  let origin;
+  try {
+    const url = new URL(process.env.APP_ORIGIN);
+    if (url.protocol !== 'https:' || url.href !== url.origin + '/') throw new Error();
+    origin = url.origin;
+  } catch { fail('beta_mail_configuration', 503); }
+  if (!mailer.accountSetupMailAvailable()) fail('beta_mail_configuration', 503);
+  const grant = await invitations.review(adminId, applicationId, 'approve', reason, async (client, config, row) => {
+    const issued = await authorizeLocked(client, config, { ...row, status:'approved', decision_reserved:true }, adminId, reason);
+    return { ...issued, email:row.email, lang:row.lang };
   });
+  if (!grant) return { invitation_id:null };
+  try {
+    await mailer.sendAccountSetup(grant.email, origin + '/beta/onboard#token=' + grant.token, grant.lang, grant.expires_at);
+    return { invitation_id:null, account_setup_delivery:'sent' };
+  } catch {
+    // SMTP may already have accepted the message. Never replay this delivery.
+    return { invitation_id:null, account_setup_delivery:'uncertain' };
+  }
 }
 
 async function grantByToken(token) {
@@ -83,4 +115,4 @@ async function ownerForLogin(owner, email) {
   if (!result.rowCount) fail('ea_email_mismatch', 403);
 }
 
-module.exports = { configured, authorize, grantByToken, activate, ownerForLogin };
+module.exports = { configured, authorize, approve, grantByToken, activate, ownerForLogin };
