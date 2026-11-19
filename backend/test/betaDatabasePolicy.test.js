@@ -59,7 +59,7 @@ test('database spending narrow capabilities and final settlement on '+(real?'Pos
    const result=await settle();assert.equal(result.rows[0].data.command,'settle');
    assert.deepEqual((await settle()).rows[0].data,result.rows[0].data);
    assert.equal((await db.query('SELECT state FROM beta_spend_reservations WHERE id=$1',[issued.reservation])).rows[0].state,'released');
-   assert.equal((await db.query('SELECT witness_sequence FROM beta_spend_fund')).rows[0].witness_sequence,0);
+   assert.equal(BigInt((await db.query('SELECT witness_sequence FROM beta_spend_fund')).rows[0].witness_sequence),0n);
  });
 });
 }
