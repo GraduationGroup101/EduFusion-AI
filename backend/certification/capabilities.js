@@ -26,11 +26,14 @@ const partialInsert = {
   beta_operator_incidents: ['target_kind','target_id','code'],
 };
 const functions = {
-  [runtime]: ['beta_pilot_activation_snapshot()','beta_spend_child(uuid,uuid,text,text,bigint,jsonb)','beta_spend_reserve(uuid,text,uuid,text,text,uuid)',
+  [runtime]: ['beta_database_spend_activation(uuid,uuid,text[])','beta_database_spend_admit(uuid,text,uuid,text,text,uuid,uuid)',
+    'beta_database_spend_consume(uuid,text,text,text,text,text,text)','beta_database_spend_take(uuid,uuid,uuid,text,uuid,text,text,bigint,text,text,text)',
+    'beta_database_spend_call(uuid,text,jsonb,uuid,text,text,text,jsonb)','beta_database_spend_report(uuid,text,jsonb,uuid,text,jsonb)',
+    'beta_database_spend_complete(uuid,text,jsonb,text)','beta_pilot_activation_snapshot()','beta_spend_child(uuid,uuid,text,text,bigint,jsonb)','beta_spend_reserve(uuid,text,uuid,text,text,uuid)',
     'beta_spend_dispatch(uuid,bigint,text,jsonb)','beta_spend_runtime_fund()','beta_spend_observe(uuid,text)',
     'beta_spend_meter(uuid,uuid,text)','beta_spend_provider_cost(uuid,text,bigint)','beta_feedback_api(text,text,jsonb)',
     'edufusion_register_early_access_learner(text,text,text)'],
-  edufusion_beta_operator: ['beta_operator_command(text,uuid,jsonb)','beta_operator_read(text,text,uuid)',
+  edufusion_beta_operator: ['beta_database_spend_operator_command(text,uuid,jsonb)','beta_operator_command(text,uuid,jsonb)','beta_operator_read(text,text,uuid)',
     'beta_spend_read(text)','beta_spend_admin(text,uuid,jsonb)','beta_spend_cached(text,uuid,text)',
     'beta_spend_lock(text)','beta_spend_command_lock(text,uuid)','beta_spend_final_target(text,uuid)','beta_spend_queue(text,uuid)'],
   edufusion_beta_monitor: ['beta_operator_monitor()','beta_operator_monitor_authority()','beta_spend_monitor()'],

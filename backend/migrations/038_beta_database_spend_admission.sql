@@ -303,3 +303,255 @@ DO $$ DECLARE grantee TEXT; BEGIN
     GRANT EXECUTE ON FUNCTION public.beta_database_spend_operator_command(TEXT,UUID,JSONB) TO edufusion_beta_operator;
   END IF;
 END $$;
+
+-- The consumed dispatch is an operation capability, not reusable authority for
+-- billable HTTP. Each producer must obtain a distinct, target-bound child first.
+ALTER TABLE public.beta_database_spend_tickets
+  ADD COLUMN completed_at TIMESTAMPTZ,
+  ADD COLUMN outcome TEXT CHECK(outcome IN ('completed','uncertain'));
+
+CREATE TABLE public.beta_database_spend_calls (
+  id UUID PRIMARY KEY,
+  dispatch_id UUID NOT NULL REFERENCES public.beta_database_spend_tickets(call_id),
+  call_key TEXT NOT NULL CHECK(call_key ~ '^[a-zA-Z0-9:_.-]{1,100}$'),
+  kind TEXT NOT NULL CHECK(kind IN ('generation','embedding','transcription','formatting','vision')),
+  request_digest TEXT NOT NULL CHECK(request_digest ~ '^[a-f0-9]{64}$'),
+  target JSONB NOT NULL,
+  amount BIGINT NOT NULL CHECK(amount>=0),
+  state TEXT NOT NULL DEFAULT 'admitted' CHECK(state IN ('admitted','confirmed','uncertain')),
+  report JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+  UNIQUE(dispatch_id,call_key)
+);
+
+CREATE FUNCTION public.beta_database_spend_target(expected_epoch UUID,ticket_hash TEXT,binding JSONB,live BOOLEAN)
+RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE parent UUID; participant UUID;
+BEGIN
+  SELECT t.call_id,r.participant_id INTO parent,participant
+    FROM public.beta_database_spend_tickets t
+    JOIN public.beta_spend_dispatches d ON d.id=t.call_id
+    JOIN public.beta_spend_reservations r ON r.id=d.reservation_id
+    JOIN public.beta_spend_profiles p ON p.id=r.profile_id
+    WHERE t.token_hash=ticket_hash AND t.subject_digest=binding->>'subject'
+      AND t.payload_digest=binding->>'payload_digest' AND t.consumed_at IS NOT NULL
+      AND r.boundary=binding->>'boundary' AND r.profile_id=binding->>'profile_id'
+      AND p.profile->>'producer_revision'=binding->>'producer_revision'
+      AND r.witness IS NULL
+      AND EXISTS(SELECT 1 FROM public.beta_spend_audit a WHERE a.event='database_dispatch'
+        AND a.data->>'reservation'=r.id::TEXT AND a.data->>'epoch'=expected_epoch::TEXT);
+  IF parent IS NULL THEN RAISE EXCEPTION 'beta_spend_required'; END IF;
+  IF live THEN
+    PERFORM public.beta_database_spend_check(participant,expected_epoch);
+    PERFORM public.beta_database_spend_check_headroom(binding->>'profile_id',expected_epoch);
+  ELSE
+    PERFORM 1 FROM public.beta_spend_fund WHERE id AND epoch=expected_epoch FOR UPDATE;
+    IF NOT FOUND THEN RAISE EXCEPTION 'beta_spend_restore_hold'; END IF;
+  END IF;
+  -- Re-read after lock waits: a completed producer can never acquire a child.
+  PERFORM 1 FROM public.beta_database_spend_tickets t
+    JOIN public.beta_spend_dispatches d ON d.id=t.call_id
+    JOIN public.beta_spend_reservations r ON r.id=d.reservation_id
+    JOIN public.beta_spend_profiles p ON p.id=r.profile_id
+    WHERE t.call_id=parent AND (NOT live OR
+      (t.completed_at IS NULL AND p.expires_at>clock_timestamp() AND r.state='dispatched'))
+    FOR UPDATE OF t,r;
+  IF NOT FOUND THEN RAISE EXCEPTION 'beta_spend_required'; END IF;
+  RETURN parent;
+END $$;
+
+CREATE FUNCTION public.beta_database_spend_call(expected_epoch UUID,ticket_hash TEXT,binding JSONB,
+  child UUID,call_key TEXT,kind TEXT,request_digest TEXT,target JSONB)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE parent UUID; r public.beta_spend_reservations; limits JSONB; child_amount BIGINT; maximum INTEGER;
+BEGIN
+  parent:=public.beta_database_spend_target(expected_epoch,ticket_hash,binding,TRUE);
+  SELECT s.* INTO r FROM public.beta_spend_reservations s
+    JOIN public.beta_spend_dispatches d ON d.reservation_id=s.id WHERE d.id=parent;
+  SELECT p.profile->'calls'->kind INTO limits FROM public.beta_spend_profiles p WHERE p.id=r.profile_id;
+  child_amount:=(limits->>'maximum_micro_usd')::BIGINT; maximum:=(limits->>'maximum_calls')::INTEGER;
+  IF limits IS NULL OR child_amount IS NULL OR child_amount<0 OR maximum IS NULL OR maximum<1 OR maximum>1000
+    OR request_digest !~ '^[a-f0-9]{64}$' OR call_key !~ '^[a-zA-Z0-9:_.-]{1,100}$'
+    OR target IS DISTINCT FROM limits-'maximum_calls'-'maximum_micro_usd'-'credential_sha256'
+    OR NOT EXISTS(SELECT 1 FROM public.beta_spend_profile_providers a
+      WHERE a.profile_id=r.profile_id AND a.provider=target->>'provider' AND a.amount>=child_amount+
+        (SELECT COALESCE(sum(c.amount),0) FROM public.beta_database_spend_calls c
+          WHERE c.dispatch_id=parent AND c.target->>'provider'=a.provider))
+    OR EXISTS(SELECT 1 FROM public.beta_database_spend_calls c WHERE c.dispatch_id=parent
+      AND (c.call_key=beta_database_spend_call.call_key OR c.state='uncertain'))
+    OR (SELECT count(*) FROM public.beta_database_spend_calls c WHERE c.dispatch_id=parent AND c.kind=beta_database_spend_call.kind)>=maximum
+    OR child_amount+(SELECT COALESCE(sum(c.amount),0) FROM public.beta_database_spend_calls c WHERE c.dispatch_id=parent)>r.amount
+  THEN RAISE EXCEPTION 'beta_spend_call_binding'; END IF;
+  INSERT INTO public.beta_database_spend_calls(id,dispatch_id,call_key,kind,request_digest,target,amount)
+    VALUES(child,parent,call_key,kind,request_digest,target,child_amount);
+  INSERT INTO public.beta_spend_audit(event,data) VALUES('database_provider_call',
+    jsonb_build_object('reservation',r.id,'call_id',child,'dispatch_id',parent,'kind',kind,'amount',child_amount,'request_digest',request_digest,'target',target));
+END $$;
+
+CREATE FUNCTION public.beta_database_spend_report(expected_epoch UUID,ticket_hash TEXT,binding JSONB,
+  child UUID,request_digest TEXT,receipt JSONB)
+RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE parent UUID; c public.beta_database_spend_calls; r public.beta_spend_reservations;
+  actual BIGINT; total BIGINT; result TEXT;
+BEGIN
+  parent:=public.beta_database_spend_target(expected_epoch,ticket_hash,binding,FALSE);
+  SELECT * INTO c FROM public.beta_database_spend_calls
+    WHERE id=child AND dispatch_id=parent AND beta_database_spend_calls.request_digest=beta_database_spend_report.request_digest FOR UPDATE;
+  IF c.id IS NULL THEN RAISE EXCEPTION 'beta_spend_call_binding'; END IF;
+  IF c.report=receipt THEN RETURN; END IF;
+  IF c.report IS NOT NULL AND c.state<>'uncertain' THEN RAISE EXCEPTION 'beta_spend_conflict'; END IF;
+  result:=receipt->>'outcome';
+  IF result NOT IN ('confirmed','uncertain') THEN RAISE EXCEPTION 'beta_spend_invalid'; END IF;
+  IF result='confirmed' THEN
+    actual:=(receipt->>'actual_micro_usd')::BIGINT;
+    IF actual IS NULL OR actual<0 OR COALESCE(length(receipt->>'provider_reference'),0) NOT BETWEEN 1 AND 200
+      OR EXISTS(SELECT 1 FROM public.beta_database_spend_calls other
+        WHERE other.id<>child AND other.target->>'provider'=c.target->>'provider'
+          AND other.report->>'provider_reference'=receipt->>'provider_reference')
+    THEN RAISE EXCEPTION 'beta_spend_call_binding'; END IF;
+  END IF;
+  UPDATE public.beta_database_spend_calls SET state=result,report=receipt WHERE id=child;
+  SELECT s.* INTO r FROM public.beta_spend_reservations s
+    JOIN public.beta_spend_dispatches d ON d.reservation_id=s.id WHERE d.id=parent FOR UPDATE OF s;
+  IF result='uncertain' THEN
+    UPDATE public.beta_spend_reservations SET state='uncertain' WHERE id=r.id AND state NOT IN ('settled','released');
+  ELSE
+    SELECT COALESCE(sum((report->>'actual_micro_usd')::BIGINT),0) INTO total
+      FROM public.beta_database_spend_calls WHERE dispatch_id=parent AND state='confirmed';
+    INSERT INTO public.beta_spend_reports(id,reservation_id,provider_reference,actual_micro_usd,evidence,final)
+      VALUES(gen_random_uuid(),r.id,receipt->>'provider_reference',total,
+        jsonb_build_object('authority','producer','call_id',child,'request_digest',request_digest,'usage',receipt->'usage'),FALSE);
+    IF actual>c.amount OR total>r.amount THEN
+      UPDATE public.beta_spend_fund SET paused=TRUE WHERE id;
+      UPDATE public.beta_spend_reservations SET accounted=GREATEST(accounted,total),state='uncertain' WHERE id=r.id;
+    END IF;
+  END IF;
+  INSERT INTO public.beta_spend_audit(event,data) VALUES('database_provider_report',
+    jsonb_build_object('reservation',r.id,'call_id',child,'outcome',result,'receipt',receipt));
+END $$;
+
+CREATE FUNCTION public.beta_database_spend_complete(expected_epoch UUID,ticket_hash TEXT,binding JSONB,outcome TEXT)
+RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE parent UUID; existing TEXT; unresolved BOOLEAN; reservation UUID;
+BEGIN
+  parent:=public.beta_database_spend_target(expected_epoch,ticket_hash,binding,FALSE);
+  SELECT t.outcome INTO existing FROM public.beta_database_spend_tickets t WHERE t.call_id=parent;
+  IF existing IS NOT NULL THEN
+    IF existing IS DISTINCT FROM outcome THEN RAISE EXCEPTION 'beta_spend_conflict'; END IF;
+    RETURN parent;
+  END IF;
+  IF outcome NOT IN ('completed','uncertain') THEN RAISE EXCEPTION 'beta_spend_invalid'; END IF;
+  SELECT EXISTS(SELECT 1 FROM public.beta_database_spend_calls WHERE dispatch_id=parent AND state<>'confirmed') INTO unresolved;
+  UPDATE public.beta_database_spend_tickets SET completed_at=clock_timestamp(),outcome=beta_database_spend_complete.outcome WHERE call_id=parent;
+  SELECT reservation_id INTO reservation FROM public.beta_spend_dispatches WHERE id=parent;
+  IF unresolved OR outcome='uncertain' THEN
+    UPDATE public.beta_spend_reservations SET state='uncertain' WHERE id=reservation AND state NOT IN ('settled','released');
+  END IF;
+  INSERT INTO public.beta_spend_audit(event,data) VALUES('database_producer_complete',
+    jsonb_build_object('reservation',reservation,'dispatch_id',parent,'outcome',outcome,'unresolved',unresolved));
+  RETURN parent;
+END $$;
+
+DO $$ DECLARE grantee TEXT; BEGIN
+  REVOKE ALL ON public.beta_database_spend_calls FROM PUBLIC;
+  REVOKE ALL ON FUNCTION public.beta_database_spend_target(UUID,TEXT,JSONB,BOOLEAN),
+    public.beta_database_spend_call(UUID,TEXT,JSONB,UUID,TEXT,TEXT,TEXT,JSONB),
+    public.beta_database_spend_report(UUID,TEXT,JSONB,UUID,TEXT,JSONB),
+    public.beta_database_spend_complete(UUID,TEXT,JSONB,TEXT) FROM PUBLIC;
+  FOR grantee IN SELECT rolname FROM pg_roles WHERE rolname<>current_user AND rolname NOT LIKE 'pg_%' LOOP
+    EXECUTE format('REVOKE ALL ON public.beta_database_spend_calls FROM %I',grantee);
+    EXECUTE format('REVOKE ALL ON FUNCTION public.beta_database_spend_target(UUID,TEXT,JSONB,BOOLEAN),
+      public.beta_database_spend_call(UUID,TEXT,JSONB,UUID,TEXT,TEXT,TEXT,JSONB),
+      public.beta_database_spend_report(UUID,TEXT,JSONB,UUID,TEXT,JSONB),
+      public.beta_database_spend_complete(UUID,TEXT,JSONB,TEXT) FROM %I',grantee);
+  END LOOP;
+  IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='edufusion_backend_runtime') THEN
+    GRANT EXECUTE ON FUNCTION public.beta_database_spend_call(UUID,TEXT,JSONB,UUID,TEXT,TEXT,TEXT,JSONB),
+      public.beta_database_spend_report(UUID,TEXT,JSONB,UUID,TEXT,JSONB),
+      public.beta_database_spend_complete(UUID,TEXT,JSONB,TEXT) TO edufusion_backend_runtime;
+  END IF;
+END $$;
+
+-- A usable student result does not prove a provider's uncertain bill is free.
+CREATE OR REPLACE FUNCTION public.beta_spend_observe(target UUID,new_state TEXT) RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+BEGIN
+  IF new_state NOT IN ('uncertain','completed') THEN RAISE EXCEPTION 'beta_spend_invalid'; END IF;
+  UPDATE public.beta_spend_reservations r SET state=CASE
+    WHEN new_state='completed' AND r.witness IS NULL AND (r.accounted>r.amount OR EXISTS(
+      SELECT 1 FROM public.beta_spend_dispatches d
+      JOIN public.beta_database_spend_tickets t ON t.call_id=d.id
+      WHERE d.reservation_id=r.id AND (t.completed_at IS NULL OR t.outcome='uncertain' OR EXISTS(
+        SELECT 1 FROM public.beta_database_spend_calls c WHERE c.dispatch_id=t.call_id AND c.state<>'confirmed'))
+    )) THEN 'uncertain' ELSE new_state END
+    WHERE r.target_id=target AND r.state IN ('dispatched','uncertain');
+END $$;
+
+-- Final reconciliation uses the existing operator identity and immutable
+-- command/report/audit ledger. No independent signature or Witness adjustment.
+CREATE OR REPLACE FUNCTION public.beta_database_spend_operator_command(auth_hash TEXT,request UUID,command JSONB)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE fund public.beta_spend_fund; r public.beta_spend_reservations;
+  actor BIGINT; cached public.beta_spend_commands; digest TEXT; result JSONB; actual BIGINT; observed BIGINT; name TEXT;
+BEGIN
+  actor:=public.beta_operator_actor(auth_hash);
+  PERFORM public.beta_spend_command_lock(auth_hash,request);
+  digest:=encode(sha256(convert_to(command::TEXT,'UTF8')),'hex');
+  SELECT * INTO cached FROM public.beta_spend_commands WHERE actor_id=actor AND request_id=request;
+  IF cached.request_id IS NOT NULL THEN
+    IF cached.request_hash IS DISTINCT FROM digest THEN RAISE EXCEPTION 'beta_spend_conflict'; END IF;
+    RETURN cached.response;
+  END IF;
+  SELECT * INTO fund FROM public.beta_spend_fund WHERE id;
+  name:=command->>'command';
+  IF NOT fund.paused OR name NOT IN ('profile','report','settle')
+    OR command->>'epoch' IS DISTINCT FROM fund.epoch::TEXT
+    OR NOT EXISTS(SELECT 1 FROM public.beta_database_spend_campaign WHERE epoch=fund.epoch)
+    OR COALESCE(length(command->>'reason'),0) NOT BETWEEN 10 AND 500 OR octet_length(command::TEXT)>64000
+    OR COALESCE(length(command->'evidence'->>'reference'),0) NOT BETWEEN 10 AND 500
+    OR COALESCE(command->'evidence'->>'sha256','') !~ '^[a-f0-9]{64}$'
+    OR command->'evidence'->>'authority' IS DISTINCT FROM 'operator'
+  THEN RAISE EXCEPTION 'beta_spend_evidence'; END IF;
+  IF name='profile' THEN
+    IF command->>'boundary' IN ('general_chat','document_ingest','document_chat','lecture_chat',
+      'question_generator','lecture_quiz','scribe_video','visual_video') AND (
+      jsonb_typeof(command->'profile'->'calls') IS DISTINCT FROM 'object'
+      OR NOT EXISTS(SELECT 1 FROM jsonb_each(command->'profile'->'calls'))
+      OR (SELECT COALESCE(sum((v->>'maximum_calls')::NUMERIC*(v->>'maximum_micro_usd')::NUMERIC),0)
+        FROM jsonb_each(command->'profile'->'calls') e(k,v))>(command->>'amount')::NUMERIC
+    ) THEN RAISE EXCEPTION 'beta_spend_pricing'; END IF;
+    RETURN public.beta_spend_admin(auth_hash,request,command);
+  END IF;
+  SELECT * INTO r FROM public.beta_spend_reservations WHERE id=(command->>'reservation_id')::UUID FOR UPDATE;
+  IF r.id IS NULL OR r.witness IS NOT NULL OR r.state IN ('settled','released')
+    OR NOT EXISTS(SELECT 1 FROM public.beta_database_spend_campaign b
+      WHERE b.campaign_id=r.campaign_id AND b.epoch=fund.epoch)
+    OR NOT EXISTS(SELECT 1 FROM public.beta_spend_audit a WHERE a.event='database_dispatch'
+      AND a.data->>'reservation'=r.id::TEXT AND a.data->>'epoch'=fund.epoch::TEXT)
+  THEN RAISE EXCEPTION 'beta_spend_binding'; END IF;
+  IF name='report' THEN RETURN public.beta_spend_admin(auth_hash,request,command); END IF;
+  PERFORM public.beta_spend_final_target(auth_hash,r.id);
+  IF command->'evidence'->>'producer_fenced' IS DISTINCT FROM 'true'
+    OR command->'evidence'->>'final_billing' IS DISTINCT FROM 'true'
+    OR EXISTS(SELECT 1 FROM public.beta_spend_dispatches d
+      LEFT JOIN public.beta_database_spend_tickets t ON t.call_id=d.id
+      WHERE d.reservation_id=r.id AND d.kind='dispatch'
+        AND (t.consumed_at IS NULL OR t.completed_at IS NULL OR EXISTS(
+          SELECT 1 FROM public.beta_database_spend_calls c WHERE c.dispatch_id=d.id AND c.state<>'confirmed')))
+  THEN RAISE EXCEPTION 'beta_spend_outcome_unresolved'; END IF;
+  actual:=(command->>'actual_micro_usd')::BIGINT;
+  SELECT GREATEST(
+    (SELECT COALESCE(max(actual_micro_usd),0) FROM public.beta_spend_reports WHERE reservation_id=r.id),
+    (SELECT COALESCE(sum(o.actual_micro_usd),0) FROM public.beta_spend_provider_observations o
+      JOIN public.beta_spend_meters m ON m.id=o.call_id WHERE m.reservation_id=r.id)
+  ) INTO observed;
+  IF actual IS NULL OR actual<observed OR actual<0 OR COALESCE(length(command->>'provider_reference'),0) NOT BETWEEN 1 AND 200
+  THEN RAISE EXCEPTION 'beta_spend_evidence'; END IF;
+  INSERT INTO public.beta_spend_reports(id,reservation_id,provider_reference,actual_micro_usd,evidence,final)
+    VALUES((command->>'report_id')::UUID,r.id,command->>'provider_reference',actual,command->'evidence',TRUE);
+  UPDATE public.beta_spend_reservations SET accounted=actual,state=CASE WHEN actual=0 THEN 'released' ELSE 'settled' END WHERE id=r.id;
+  result:=jsonb_build_object('command',name,'request_id',request,'client_request_hash',command->>'client_request_hash');
+  INSERT INTO public.beta_spend_audit(actor_id,event,data) VALUES(actor,'database_settle',command);
+  INSERT INTO public.beta_spend_commands(actor_id,request_id,request_hash,response) VALUES(actor,request,digest,result);
+  RETURN result;
+END $$;

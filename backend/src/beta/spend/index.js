@@ -27,7 +27,7 @@ async function profile(client, boundary) {
     AND expires_at>clock_timestamp() ORDER BY created_at DESC,id DESC LIMIT 1`, [boundary, manifest(boundary)]);
   if (!result.rows[0]) fail('beta_spend_pricing');
   const p=result.rows[0];
-  if(boundary==='general_chat' && (require('./pilot').enabled() || require('../earlyAccessTrial').configured())) {
+  if(boundary==='general_chat' && !postgres.enabled() && (require('./pilot').enabled() || require('../earlyAccessTrial').configured())) {
     const expected=require('./chatbotProfile');
     const {fingerprint}=require('../../lectureStudy/validation');
     if(Number(p.amount)!==expected.amount || !p.profile?.chatbot

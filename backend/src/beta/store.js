@@ -24,7 +24,9 @@ async function findParticipant(user) {
 
 async function lockParticipant(client, participantId) {
   const { rows } = await client.query(
-    `SELECT p.expires_at, p.revoked_at, c.work_enabled
+    `SELECT p.expires_at, p.revoked_at, c.work_enabled, EXISTS (
+              SELECT 1 FROM public.beta_applications a WHERE a.id=p.application_id AND a.account_user_id=p.app_user_id
+            ) AS account_trial
        FROM public.beta_participants p JOIN public.beta_campaigns c ON c.id = p.campaign_id
       WHERE p.id = $1 FOR UPDATE OF p FOR SHARE OF c`,
     [participantId],
@@ -97,6 +99,13 @@ async function reserve(input) {
       return { operation, created: false };
     }
     await checkAdmission(client, participant);
+    if (participant.account_trial && require('./spend/postgres').enabled()) {
+      // Same participant → campaign → fund order as paid dispatch. A known
+      // hold must not debit the allowance of a new operation.
+      const {rows:[row]}=await client.query('SELECT beta_spend_runtime_fund() AS fund');
+      if (!row?.fund || row.fund.paused) fail('beta_spend_paused');
+      if (row.fund.epoch !== process.env.BETA_SPEND_EPOCH) fail('beta_spend_restore_hold');
+    }
     if (sourceOperationId !== null) {
       const source = await client.query("SELECT 1 FROM beta_operations o JOIN beta_operation_results r ON r.operation_id=o.id AND r.participant_id=o.participant_id WHERE o.id=$1 AND o.participant_id=$2 AND o.feature='lecture_source' AND o.status='committed' AND r.http_status BETWEEN 200 AND 299", [sourceOperationId, participantId]);
       if (!source.rowCount) fail('beta_source_required');
