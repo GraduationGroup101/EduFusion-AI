@@ -7,12 +7,15 @@ const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib
 const {providerHeaders}=require('../lib/providerAuth');
 const { parseQuizText } = require('../lectureTools/quizText');
 const betaGenerator = require('../beta/questionGenerator');
+const freeTier = require('../freeTier');
 const router = express.Router();
 const BASE=(process.env.QUESTION_GENERATOR_API_URL || 'https://edufusion-quiz-generator.onrender.com').replace(/\/+$/,'');
 const MAX_UPLOAD_BYTES=4*1024*1024;
 const OPTIONS={difficulty:['easy','medium','hard'],language:['auto','ar','en']};
 router.use(authenticate);
 router.get('/health',async(req,res)=>{
+  // Free tier: the quiz service is not contacted (or woken) for the cohort.
+  if (freeTier.closed(req)) return freeTier.deny(res);
   try { const response=await requestUpstream(req,`${BASE}/health`,{},{timeoutMs:60000});res.status(upstreamStatus(response.status)).json(await readJson(response)); }
   catch(error) { sendError(res,error); }
 });

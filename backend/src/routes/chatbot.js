@@ -13,6 +13,9 @@ const {providerHeaders}=require('../lib/providerAuth');
 const identity = require('../lib/chatbotIdentity');
 const { failure, requestId, sendFailure, upstreamFailure } = require('../lib/chatbotErrors');
 const betaChatbot = require('../beta/chatbot');
+const freeTier = require('../freeTier');
+// Free-tier accounts never reach the chatbot or identity service from here.
+const freeTierClosed = (req, res, next) => (freeTier.closed(req) ? freeTier.deny(res) : next());
 
 const router = express.Router();
 router.use((req, res, next) => {
@@ -76,6 +79,8 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
       throw failure('invalid_request');
     }
 
+    const paidClosed = freeTier.closed(req);
+    if (paidClosed && req.betaParticipant) return freeTier.deny(res);
     if (req.betaParticipant) return betaChatbot.send(res, await betaChatbot.chat(req, {
       question: trimmedQuestion, sessionId, conversation: getConversationId(req.user, sessionId),
     }));
@@ -84,12 +89,16 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
     assertActive(req);
     // Questions about a student's own standing (or, for staff, any student's) are
     // answered from EduFusion's records; the university chatbot never sees them.
-    const local = await academic.respond({ user: req.user, question: trimmedQuestion, history });
+    // Free tier: only the learner path, which never calls a model, is consulted.
+    const local = paidClosed && req.user.role !== 'learner' ? null
+      : await academic.respond({ user: req.user, question: trimmedQuestion, history });
     assertActive(req);
     if (local) {
       await appendExchange(req.user, sessionId, trimmedQuestion, local, {scope:'academic'});
       return res.json({ ...local, session_id: sessionId });
     }
+    // Never provision an identity workspace or contact the chatbot for the cohort.
+    if (paidClosed) return freeTier.deny(res);
 
     if (identity.enabled()) {
       const mode = req.body.mode || 'general';
@@ -142,7 +151,7 @@ router.post('/chat', authenticate, aiLimiter, async (req, res) => {
 });
 
 // Non-mutating readiness: never initializes a workspace or invokes AI.
-router.get('/health', (req, res, next) => { req.authReadOnly = true; next(); }, authenticate, async (req, res) => {
+router.get('/health', (req, res, next) => { req.authReadOnly = true; next(); }, authenticate, freeTierClosed, async (req, res) => {
   try {
     if (identity.enabled()) {
       await identity.ready(req);
@@ -169,7 +178,8 @@ router.get('/history/:session_id', authenticate, async (req, res) => {
   try {
     const sessionId = normalizeSessionId(req.params.session_id);
     if (req.user.early_access_trial && !identity.enabled()) throw failure('chatbot_configuration_error');
-    if (identity.enabled()) {
+    // Free tier: only the locally stored (academic) history, never the identity service.
+    if (identity.enabled() && !freeTier.closed(req)) {
       const data = await identity.request(req, `/api/conversations/${getConversationId(req.user, sessionId)}`);
       const turns = (data.turns || []).flatMap(turn => [
         { role: 'user', content: turn.question, created_at: turn.created_at },
@@ -191,7 +201,7 @@ router.get('/history/:session_id', authenticate, async (req, res) => {
 router.delete('/history/:session_id', authenticate, async (req, res) => {
   try {
     const sessionId = normalizeSessionId(req.params.session_id);
-    if (identity.enabled()) await identity.request(req, `/api/conversations/${getConversationId(req.user, sessionId)}`, { method: 'DELETE' });
+    if (identity.enabled() && !freeTier.closed(req)) await identity.request(req, `/api/conversations/${getConversationId(req.user, sessionId)}`, { method: 'DELETE' });
     await deleteHistory(req.user, sessionId);
     res.json({ success: true, session_id: sessionId });
   } catch (err) {
@@ -209,7 +219,7 @@ const documentRoute = handler => async (req, res) => {
     sendFailure(req, res, err);
   }
 };
-router.get('/documents', authenticate, requireCanonical, documentRoute(async (req, res) => {
+router.get('/documents', authenticate, freeTierClosed, requireCanonical, documentRoute(async (req, res) => {
   res.json(await identity.request(req, '/api/documents'));
 }));
 const validDocumentId = (id) => /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id);
@@ -219,18 +229,18 @@ const sendOriginal = async (req, res, path) => {
   res.set('Content-Security-Policy', "default-src 'none'; sandbox");
   res.type('application/octet-stream').send(data.content);
 };
-router.get('/documents/:id/content', authenticate, requireCanonical, documentRoute(async (req, res) => {
+router.get('/documents/:id/content', authenticate, freeTierClosed, requireCanonical, documentRoute(async (req, res) => {
   if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
   await sendOriginal(req, res, `/api/documents/${req.params.id}/content`);
 }));
-router.get('/shared/documents', authenticate, requireCanonical, documentRoute(async (req, res) => {
+router.get('/shared/documents', authenticate, freeTierClosed, requireCanonical, documentRoute(async (req, res) => {
   res.json(await identity.request(req, '/api/shared/documents'));
 }));
-router.get('/shared/documents/:id', authenticate, requireCanonical, documentRoute(async (req, res) => {
+router.get('/shared/documents/:id', authenticate, freeTierClosed, requireCanonical, documentRoute(async (req, res) => {
   if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
   res.json(await identity.request(req, `/api/shared/documents/${req.params.id}`));
 }));
-router.get('/shared/documents/:id/content', authenticate, requireCanonical, documentRoute(async (req, res) => {
+router.get('/shared/documents/:id/content', authenticate, freeTierClosed, requireCanonical, documentRoute(async (req, res) => {
   if (!validDocumentId(req.params.id)) return res.status(404).json({ error: 'Document not found' });
   await sendOriginal(req, res, `/api/shared/documents/${req.params.id}/content`);
 }));
@@ -254,7 +264,7 @@ for (const method of ['patch', 'delete']) router[method]('/shared/documents/:id'
         body: JSON.stringify({ title: text(req.body.title, 'Title', { max: 200 }) }) } : {}),
     }));
   }));
-router.post('/documents', authenticate, requireCanonical, aiLimiter, uploadBudget,
+router.post('/documents', authenticate, freeTierClosed, requireCanonical, aiLimiter, uploadBudget,
   express.raw({ type: 'application/octet-stream', limit: '2mb' }), documentRoute(async (req, res) => {
     const filename = req.query.filename;
     if (typeof filename !== 'string' || !filename || filename.length > 200 || /[/\\\\\r\n\0]/.test(filename) || !Buffer.isBuffer(req.body))
@@ -264,12 +274,12 @@ router.post('/documents', authenticate, requireCanonical, aiLimiter, uploadBudge
       method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: req.body,
     }));
   }));
-router.delete('/documents/:id', authenticate, requireCanonical, documentRoute(async (req, res) => {
+router.delete('/documents/:id', authenticate, freeTierClosed, requireCanonical, documentRoute(async (req, res) => {
   if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(req.params.id))
     return res.status(404).json({ error: 'Document not found' });
   res.json(await identity.request(req, `/api/documents/${req.params.id}`, { method: 'DELETE' }));
 }));
-router.post('/documents/from-lecture/:jobId', authenticate, requireCanonical, aiLimiter, documentRoute(async (req, res) => {
+router.post('/documents/from-lecture/:jobId', authenticate, freeTierClosed, requireCanonical, aiLimiter, documentRoute(async (req, res) => {
   const { ownsJob } = require('../db/appStore');
   const { getStoredTranscript } = require('../db/lectureCache');
   const jobId = req.params.jobId;

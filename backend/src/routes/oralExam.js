@@ -13,6 +13,7 @@ const learning=require('../lectureStudy/database');
 const legacy=require('../db/appStore');
 const library=require('../lectureLibrary');
 const {learnerBudget}=require('../middleware/limits');
+const freeTier=require('../freeTier');
 const router=express.Router();
 const wrap=fn=>async(req,res)=>{try{await fn(req,res);}catch(error){
   const status=error.name==='ZodError'?400:error.statusCode||503;
@@ -27,11 +28,14 @@ router.use(async(req,res,next)=>{try{req.betaParticipant ||= await require('../b
   }
   return next();
 }catch{return res.status(503).json({code:'beta_oral_unavailable'});}});
-router.get('/status',(_req,res)=>res.json({enabled:configured(),max_duration_seconds:600}));
+// Free tier: Oral Exam sessions are closed for the cohort.
+router.get('/status',(req,res)=>res.json({enabled:!freeTier.closed(req)&&configured(),max_duration_seconds:600}));
 router.use((_req,res,next)=>configured()?next():res.status(503).json({error:'Oral Exam is not enabled yet'}));
 router.get('/materials',wrap(async(req,res)=>{
   // Lectures that finished while nobody was watching become available here too.
-  const jobs=await library.syncPending(await legacy.listJobs(req.user),{user:req.user});
+  // Free tier: saved transcripts as stored, without polling the provider.
+  const saved=await legacy.listJobs(req.user);
+  const jobs=freeTier.closed(req)?saved:await library.syncPending(saved,{user:req.user});
   let lectures=[],libraryUnavailable=false;
   if(learning.enabled())try{
     lectures=await study.listLectures(req.user,0);

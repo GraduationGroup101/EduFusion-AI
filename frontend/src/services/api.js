@@ -119,6 +119,11 @@ export const startGoogleSignIn = async (intent, returnTo, token) => {
   window.location.assign(data.url);
 };
 
+// Read-only monthly free-plan summary; a failure only hides the summary.
+export const usageService = {
+  free: () => api.get('/usage/free', { skipAuthRedirect: true, timeout: 15000 }),
+};
+
 export const dashboardService = {
   getStats: () => api.get('/dashboard/stats'),
   getStudentSummary: () => api.get('/dashboard/student-summary'),

@@ -15,6 +15,7 @@ const messages = {
   chatbot_identity_failed: ['Your assistant access could not be verified. Please contact support.', 'تعذر التحقق من وصولك إلى المساعد. تواصل مع الدعم.'],
   chatbot_configuration_error: ['The assistant needs attention from support. Please try again later.', 'يحتاج المساعد إلى مراجعة من الدعم. حاول لاحقًا.'],
   chatbot_internal_error: ['The assistant could not complete this question. Please try again later.', 'تعذر على المساعد إكمال هذا السؤال. حاول لاحقًا.'],
+  free_feature_unavailable: ['This feature is not available on the free plan yet. Your saved work is preserved.', 'هذه الميزة غير متاحة في الخطة المجانية بعد. عملك المحفوظ باقٍ كما هو.'],
   permission_denied: ['You do not have access to this resource. Check your selection or contact support.', 'ليس لديك صلاحية لهذا المصدر. راجع اختيارك أو تواصل مع الدعم.'],
   invalid_request: ['Please check your question and selected documents.', 'راجع سؤالك والمستندات التي اخترتها.'],
   not_found: ['A selected resource is no longer available. Please check your selection.', 'أحد المصادر المختارة لم يعد متاحًا. راجع اختيارك.'],
@@ -37,7 +38,7 @@ export function chatbotFailure(error, question) {
   return { code, text: messages[code][arabic ? 1 : 0], arabic,
     connectivityFailure: ['connection_lost', 'chatbot_not_ready'].includes(code),
     provesReachable: code.startsWith('generation_') || code.startsWith('provider_') || code === 'chatbot_busy',
-    retryable: data?.retryable !== false && !['permission_denied', 'invalid_request', 'not_found', 'request_too_large',
+    retryable: data?.retryable !== false && !['free_feature_unavailable', 'permission_denied', 'invalid_request', 'not_found', 'request_too_large',
       'provider_authentication_failed', 'provider_access_denied', 'chatbot_identity_failed', 'chatbot_configuration_error'].includes(code),
     retryAfterSeconds: Number.isFinite(seconds) && seconds > 0 ? Math.min(900, Math.ceil(seconds)) : 0 };
 }

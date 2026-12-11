@@ -21,6 +21,7 @@ const router = express.Router();
 const betaInvitations = require('../beta/invitations');
 const earlyAccess = require('../beta/earlyAccess');
 const earlyAccessTrial = require('../beta/earlyAccessTrial');
+const freeTier = require('../freeTier');
 
 const MINUTE = 60 * 1000;
 // Time to choose a Google account, then to fill in the learner profile.
@@ -138,10 +139,21 @@ const finishEarlyAccessSignIn = async (req, res, owner, profile) => {
   return res.redirect(303, '/beta/account');
 };
 
+// Monthly free tier: classify a public learner as soon as its verified Google
+// identity exists. Best effort here: the authentication gate classifies again
+// on every request and fails closed, so a missed call never leaves an account
+// on legacy paid behaviour.
+const classifyFreeTier = async (user) => {
+  if (user?.role !== 'learner' || user.early_access_only) return;
+  try { await freeTier.classify(user); }
+  catch (error) { logAccountError('free_tier_classification', error.cause || error); }
+};
+
 const finishSignIn = async (req, res, identity, profile, flow) => {
   const owner = await loadOwner(identity);
   if (owner?.early_access_only && flow.intent === 'login') return finishEarlyAccessSignIn(req, res, owner, profile);
   if (!owner?.is_active) return redirectWithError(res, flow.intent, 'account_disabled');
+  await classifyFreeTier(owner);
   await createSession(req, res, owner, { authMethod: 'google' });
   await touchIdentity(identity.id, profile.email);
   res.redirect(303, flow.return_to || '/dashboard');
@@ -289,6 +301,8 @@ router.post('/complete-signup', requireGoogle, requireAjax, signupLimiter, async
 
     stage = 'google_session_creation';
     const learner = await getUserById(learnerId);
+    // After the account and its verified identity are committed together.
+    await classifyFreeTier(learner);
     await createSession(req, res, learner, { authMethod: 'google' });
     clearFlowCookie(res);
     res.status(201).json({
