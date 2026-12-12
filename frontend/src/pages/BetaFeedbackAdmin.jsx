@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {Link} from 'react-router-dom';
+export { FeedbackAdminEntry } from '../components/beta/FeedbackLinks';
 import {useAuth} from '../context/AuthContext';
 import {useLanguage,useT,LanguageToggle} from '../i18n';
 import {getSessionUser,getSessionRevision,subscribeSessionIdentity} from '../services/api';
@@ -9,7 +9,6 @@ const input='w-full rounded-lg border border-border bg-surface p-3 text-light-ac
 const purposes=['investigate_reported_issue','accessibility_review','quality_review'];
 const states=['new','reviewing','planned','resolved','dismissed'];
 const categories=['uncategorized','usability','availability','performance','content_quality','quota_information','budget_information','recovery','localization','accessibility','other'];
-export function FeedbackAdminEntry(){const t=useT(),[show,setShow]=useState(false);useEffect(()=>{let alive=true;api.status().then(s=>{if(alive)setShow(s.enabled&&(s.analytics||s.triage));}).catch(()=>{});return()=>{alive=false;};},[]);return show?<Link to="/dashboard/admin/beta-feedback" className="button-outline my-3">{t('bfa.title')}</Link>:null;}
 export default function FeedbackAdmin(){const {user}=useAuth(),t=useT(),revision=useSyncExternalStore(subscribeSessionIdentity,getSessionRevision,getSessionRevision),session=getSessionUser();if(user?.role!=='admin')return <p role="alert">{t('bfa.forbidden')}</p>;if(session?.role!=='admin'||session.id!==user.id)return <p role="status">{t('bfa.loading')}</p>;return <Workspace key={user.id+':'+revision}/>;}
 function Metric({value}){const t=useT(),{lang}=useLanguage();return <p>{value?.status==='available'?t('bfa.measure',{mean:Number(value.mean).toLocaleString(lang),n:value.n.toLocaleString(lang)}):t(value?.status==='suppressed'?'bfa.suppressed':'bfa.unavailable')}</p>;}
 function Report({data}){const t=useT(),{lang}=useLanguage();if(data.status!=='available')return <p role="status">{t(data.reason==='consent_release_hold'?'bfa.consentHold':data.reason==='release_batch'?'bfa.batch':'bfa.small')}</p>;const count=value=>value===null?t('bfa.suppressed'):Number(value).toLocaleString(lang);return <section className={card} aria-label={t('bfa.report')}><h2 className="text-xl font-semibold">{t('bfa.report')}</h2><p>{t('bfa.denominator')}</p><dl className="grid gap-4 sm:grid-cols-2">{['population','receipts','live_answers','withdrawn','expired','response_rate'].map(k=><div key={k}><dt>{t('bfa.'+k)}</dt><dd>{['withdrawn','expired'].includes(k)&&data.excluded_status_counts==='unavailable'?t('bfa.unavailable'):count(data[k])}{k==='response_rate'&&data[k]!==null?'%':''}</dd></div>)}</dl><p>{t('bfa.asOf')}: <time dateTime={data.as_of}>{new Date(data.as_of).toLocaleString(lang)}</time></p>
