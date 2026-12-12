@@ -139,3 +139,23 @@ for (const lang of ['en', 'ar']) {
     }
   }
 }
+
+test('public entry and a signed-out deep link defer the protected workspace', async ({ context, page }) => {
+  await fixture(context, 'en');
+  const scripts = [];
+  page.on('request', request => {
+    if (request.resourceType() === 'script') scripts.push(new URL(request.url()).pathname);
+  });
+  const requested = name => scripts.some(path =>
+    path.endsWith('/' + name + '.jsx') || path.includes('/' + name + '-'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  expect(requested('Auth')).toBe(false);
+  await page.goto('/dashboard/chatbot');
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.locator('form').first()).toBeVisible();
+  expect(requested('Auth')).toBe(true);
+  for (const name of ['DashboardLayout', 'BetaRoutes', 'ChatbotPage']) {
+    expect(requested(name)).toBe(false);
+  }
+});
