@@ -4,7 +4,7 @@ import {useBeta} from './BetaContext';
 import {BetaFrame,BetaAllowances} from './BetaSummary';
 import {BetaOperations} from './BetaOperations';
 import {useT} from '../../i18n';
-import {FeedbackEntry} from './BetaFeedback';
+import {FeedbackEntry} from './FeedbackLinks';
 const Question=lazy(()=>import('./BetaQuestionChat').then(m=>({default:m.BetaQuestionPage})));
 const Chat=lazy(()=>import('./BetaQuestionChat').then(m=>({default:m.BetaChatPage})));
 const Lecture=lazy(()=>import('./BetaLecture'));

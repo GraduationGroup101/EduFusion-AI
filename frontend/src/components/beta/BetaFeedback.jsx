@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
-import {Link} from 'react-router-dom';
+export { FeedbackEntry } from './FeedbackLinks';
 import FeedbackProcessingConsent from './FeedbackProcessingConsent';
 import {useAuth} from '../../context/AuthContext';
 import {useLanguage,useT} from '../../i18n';
@@ -11,11 +11,6 @@ export const problems=['usability','unavailable','slow','quality','quota','budge
 const field='w-full rounded-lg border border-border bg-surface p-3 text-light-accent';
 const card='rounded-xl border border-border bg-surface p-4 space-y-4';
 const errorKey=error=>({beta_feedback_invalid_input:'invalid',beta_feedback_forbidden:'forbidden',beta_feedback_closed:'closed',beta_feedback_retention_unavailable:'maintenance',beta_feedback_already_submitted:'conflict',beta_feedback_idempotency_conflict:'changed',beta_feedback_recovery_required:'changed',beta_feedback_rate_limited:'limited',beta_feedback_not_found:'missing'}[error.response?.data?.code||error.code]||'error');
-export function FeedbackEntry(){
- const t=useT(),[visible,setVisible]=useState(false);
- useEffect(()=>{let alive=true;feedbackStatus().then(s=>{if(alive)setVisible(s.accepting===true||s.has_submission===true);}).catch(()=>{});return()=>{alive=false;};},[]);
- return visible?<Link className="button-outline inline-block" to="/dashboard/beta/feedback">{t('bf.entry')}</Link>:null;
-}
 export default function BetaFeedback(){
  const {user}=useAuth(),t=useT();
  const revision=useSyncExternalStore(subscribeSessionIdentity,getSessionRevision,getSessionRevision);

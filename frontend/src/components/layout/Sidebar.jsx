@@ -1,5 +1,5 @@
 import Brand from '../Brand';
-import {FeedbackAdminEntry} from '../../pages/BetaFeedbackAdmin';
+import {FeedbackAdminEntry} from '../beta/FeedbackLinks';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
