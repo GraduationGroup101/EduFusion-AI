@@ -1,6 +1,7 @@
+import { useLectureRefresh } from './useLectureRefresh';
 import { interfaceErrorKey } from '../../i18n/interfaceErrors';
 import { useT } from '../../i18n';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AlertCircle, BookOpenText, ExternalLink, Loader2, RefreshCw, RotateCcw, X, Youtube } from 'lucide-react';
 import { lectureVisualService as service } from '../../services/api';
 
@@ -29,34 +30,19 @@ export default function VisualNotesSection() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(null);
-  const alive = useRef(true);
-
-  const load = useCallback(async () => {
+  const read = useCallback(async (current) => {
     try {
       const { data } = await service.status();
-      if (!alive.current) return;
+      if (!current()) return;
       setStatus(data);
-      if (data.enabled) {
-        const list = await service.list();
-        if (alive.current) setRequests(list.data.requests || []);
-      }
+      const list = data.enabled ? await service.list() : null;
+      if (current()) setRequests(list?.data.requests || []);
     } catch (failure) {
-      if (alive.current) setStatus((current) => current || { enabled: false, error: interfaceErrorKey(failure, '') });
+      if (current()) setStatus((previous) => previous || { enabled: false, error: interfaceErrorKey(failure, '') });
     }
   }, []);
-
-  useEffect(() => {
-    alive.current = true;
-    load();
-    return () => { alive.current = false; };
-  }, [load]);
-
   const working = requests.some((r) => ACTIVE.includes(r.status));
-  useEffect(() => {
-    if (!working) return undefined;
-    const timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [working, load]);
+  const { refresh: load } = useLectureRefresh(read, working ? POLL_MS : null);
 
   const submit = async (event) => {
     event.preventDefault();

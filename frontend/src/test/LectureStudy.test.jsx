@@ -302,3 +302,19 @@ it('a closed focused lecture does not reopen when the student pages through the 
   await waitFor(()=>expect(service.list).toHaveBeenCalledWith(20));
   expect(screen.queryByRole('dialog',{name:'Lecture lecture-b'})).not.toBeInTheDocument();
 });
+
+it('discards a manual admin refresh after switching to my library',async()=>{
+  auth.user={role:'admin'};
+  service.adminList.mockResolvedValue({data:{lectures:[lecture('shared')]}});
+  routed(<LectureLibrary/>);
+  await screen.findByText('Lecture shared');
+  const pending=Promise.withResolvers();
+  service.adminList.mockReturnValueOnce(pending.promise);
+  fireEvent.click(screen.getByRole('button',{name:/refresh saved lectures/i}));
+  await waitFor(()=>expect(service.adminList).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole('button',{name:'My study library'}));
+  await screen.findByText('Lecture lecture-a');
+  await act(async()=>pending.resolve({data:{lectures:[lecture('stale')]}}));
+  expect(screen.queryByText('Lecture stale')).not.toBeInTheDocument();
+  expect(screen.getByText('Lecture lecture-a')).toBeInTheDocument();
+});
