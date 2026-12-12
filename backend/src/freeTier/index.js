@@ -83,7 +83,7 @@ const deny = (res) => res.status(403).json({ code: 'free_feature_unavailable',
 
 // Effective allowance: the database figure only for a verified adapter.
 const effective = (feature) => {
-  const limit = VERIFIED_ADAPTERS[feature.feature] ? Number(feature.limit) || 0 : 0;
+  const limit = Object.hasOwn(VERIFIED_ADAPTERS, feature.feature) && VERIFIED_ADAPTERS[feature.feature] ? Number(feature.limit) || 0 : 0;
   const used = Number(feature.used) || 0;
   const pending = Number(feature.pending) || 0;
   return { feature: String(feature.feature), limit, used, pending, available: limit - used - pending > 0 };
