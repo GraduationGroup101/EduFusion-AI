@@ -35,6 +35,7 @@ for (const [path, file] of Object.entries({ auth:'auth', dashboard:'dashboard', 
 app.use('/api/lecture-study', require('./routes/lectureStudy'));
 app.use('/api/oral-exam', require('./routes/oralExam'));
 app.use('/api/services', require('./routes/services'));
+app.use('/api/usage', require('./routes/usage'));
 app.get('/api/health', (req,res) => res.json({ status:'ok', timestamp:new Date().toISOString(), revision:process.env.RENDER_GIT_COMMIT||process.env.VERCEL_GIT_COMMIT_SHA||null }));
 app.get('/api/ready', async (req,res) => {
   try {

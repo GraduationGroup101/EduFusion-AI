@@ -7,6 +7,7 @@ import { useLearnerTour } from '../components/onboarding/LearnerTour';
 import { useLanguage, useT } from '../i18n';
 import { BetaStatus } from '../components/beta/BetaSummary';
 import { useBeta } from '../components/beta/BetaContext';
+import FreeTierCard from '../components/FreeTierCard';
 
 // The same learning path as the sidebar: lecture, questions, practice, oral.
 export const LEARNER_PATH = [
@@ -36,6 +37,7 @@ export default function LearnerHome() {
         </PageHeader>
       </div>
       {trial && <BetaStatus />}
+      <FreeTierCard />
       <section aria-labelledby="learning-path-heading">
         <h2 id="learning-path-heading" className="mb-3 font-semibold text-light-accent">{t('learner.home.path')}</h2>
         <ol className="learning-path">

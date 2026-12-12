@@ -33,7 +33,8 @@ const warm = (targets, fetchImpl = fetch) => {
 
 router.get('/warm-up', authenticate, (req, res) => {
   const targets = warmTargets();
-  res.json({ targets, started: warm(targets) });
+  // Free tier: services this account cannot use are not woken on its behalf.
+  res.json({ targets, started: require('../freeTier').closed(req) ? [] : warm(targets) });
 });
 
 module.exports = router;

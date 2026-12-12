@@ -4,6 +4,7 @@ const accessErrors = new Set(['beta_budget_exhausted', 'beta_financially_blocked
 export function interfaceErrorKey(error, fallback) {
   const { code } = error?.response?.data ?? {};
   if (accessErrors.has(code)) return 'errors.budget';
+  if (code === 'free_feature_unavailable') return 'freeTier.featureUnavailable';
   const status = error?.response?.status;
   if (status === 401) return 'errors.session';
   if (status === 403) return 'errors.forbidden';

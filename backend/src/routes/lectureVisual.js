@@ -15,6 +15,7 @@ const { text, object, choice, badRequest } = require('../lib/validation');
 const { requestUpstream, readJson, upstreamStatus, sendError } = require('../lib/upstream');
 const { LECTURESCRIBE_BASE: BASE, videoId, gatewayHeaders } = require('../lib/lectureScribe');
 const betaVideo = require('../beta/video');
+const freeTier = require('../freeTier');
 
 const router = express.Router();
 const PREFIX = '/api/lecture-scribe/visual';
@@ -27,6 +28,14 @@ const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu
 const MB = 1024 * 1024;
 
 router.use(authenticate);
+// Free tier: Visual Notes are closed. Status and the (empty) list answer
+// locally; nothing else, including reader assets and PDF exports, is relayed.
+router.use((req, res, next) => {
+  if (!freeTier.closed(req)) return next();
+  if (req.method === 'GET' && req.path === '/status') return res.json({ enabled: false, worker_online: false, pdf: false });
+  if (req.method === 'GET' && req.path === '/requests') return res.json({ requests: [] });
+  return freeTier.deny(res);
+});
 
 const headers = (req, extra = {}) => ({ ...gatewayHeaders(req.user), ...extra });
 const upstream = (req, path, options = {}, limits = {}) =>

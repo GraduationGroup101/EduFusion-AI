@@ -50,7 +50,9 @@ const enrollment = async (user,id) => {
   if (!row) throw Object.assign(new Error('Enrollment not found'),{statusCode:404});
   return row;
 };
-router.get('/status',wrap(async (_req,res) => {
+router.get('/status',wrap(async (req,res) => {
+  // Free tier: preparation, chat and quizzes are closed; nothing is queried.
+  if (require('../freeTier').closed(req)) return res.json({enabled:false,worker_online:false});
   if (!db.enabled() || !process.env.LEARNING_DATABASE_URL) return res.json({enabled:false,worker_online:false});
   res.json(await store.status());
 }));

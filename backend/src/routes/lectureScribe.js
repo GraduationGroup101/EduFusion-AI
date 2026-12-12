@@ -12,6 +12,7 @@ const { isChatbotFailure, sendFailure } = require('../lib/chatbotErrors');
 const { LECTURESCRIBE_BASE: BASE, videoId } = require('../lib/lectureScribe');
 const betaVideo = require('../beta/video');
 const betaTools = require('../beta/lectureTools');
+const freeTier = require('../freeTier');
 const router = express.Router();
 
 const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be'];
@@ -35,6 +36,10 @@ const progressOf = (job) => compact(Object.fromEntries(library.STATUS_FIELDS.fil
 const kindsOf = async (jobId) => (await cache.availableKinds([jobId])).get(jobId) || [];
 const jobTitle = (job) => job?.title || job?.result?.title || job?.youtube_url || job?.request?.youtube_url || 'Lecture transcript';
 const chatSession = (jobId) => `lecture:${jobId}`;
+const storedTranscript = async (jobId, kind) => {
+  const stored = await cache.getStoredTranscript(jobId, kind);
+  return stored ? { content: stored.content, language: stored.detected_language || null } : null;
+};
 
 // LectureScribe reports finished jobs here, signed with the gateway key, so a
 // lecture is stored even when no student is watching it. Serverless hosts freeze
@@ -58,10 +63,11 @@ router.post('/callback', async (req, res) => {
 router.use(authenticate);
 
 router.get('/health', async (req, res) => {
+  if (freeTier.closed(req)) return freeTier.deny(res);
   try { const response = await requestUpstream(req, `${BASE}/health`, { headers: library.providerHeaders() }, { timeoutMs: 15000 }); res.status(upstreamStatus(response.status)).json(await readJson(response)); }
   catch (error) { sendError(res, error); }
 });
-router.get('/tools/status', (req, res) => res.json({ enabled: tools.enabled() }));
+router.get('/tools/status', (req, res) => res.json({ enabled: !freeTier.closed(req) && tools.enabled() }));
 
 // A stored lecture becomes this account's own saved copy (with this account's
 // request), completed at once without any new transcription. `produced` is the
@@ -96,6 +102,16 @@ const providerRefusal = async (res, response) => {
 router.post('/jobs', aiLimiter, lectureBudget, async (req, res) => {
   try {
     const { videoId: id, request } = validateJob(req.body);
+    // Free tier: only this account's own completed save of the same lecture is
+    // returned again. A shared in-flight job, another account's stored copy or a
+    // provider submission is new work and stays closed.
+    if (freeTier.closed(req)) {
+      const wanted = library.modeOf(request);
+      const mine = (await store.listJobs(req.user)).find((job) => job.status === 'completed' && job.video_id === id
+        && job.language === request.language && job.mode === wanted);
+      if (!mine) return freeTier.deny(res);
+      return res.status(200).json(library.publicJob(mine, await kindsOf(mine.job_id)));
+    }
     if (req.betaParticipant) return betaVideo.send(res, await betaVideo.submit(req, 'lecture_source', id,
       { language: request.language, clean: request.clean }));
     const mode = library.modeOf(request);
@@ -157,7 +173,9 @@ router.get('/jobs', async (req, res) => {
   try {
     if (await betaVideo.classify(req)) return res.json({ jobs: (await betaVideo.list(req, 'lecture_source')).map(result => result.body) });
     if (req.user.role !== 'admin') {
-      const jobs = await syncSaved(await store.listJobs(req.user), { user: req.user });
+      // Free tier: the saved rows as stored; listing never polls the provider.
+      const saved = await store.listJobs(req.user);
+      const jobs = freeTier.closed(req) ? saved : await syncSaved(saved, { user: req.user });
       const kinds = await cache.availableKinds(jobs.map((job) => job.job_id));
       return res.json({ jobs: jobs.map((job) => library.publicJob(job, kinds.get(job.job_id))) });
     }
@@ -211,6 +229,8 @@ router.get('/jobs/:jobId', async (req, res) => {
     const stored = await kindsOf(id);
     const readable = saved?.status === 'completed' && stored.length > 0;
     if (readable && !library.missingKinds(saved, stored).length) return res.json(library.publicJob(saved, stored));
+    // Free tier: the saved row and stored text only; opening a job never polls the provider.
+    if (freeTier.closed(req)) return saved ? res.json(library.publicJob(saved, stored)) : res.status(404).json({ error: 'Job not found' });
     // A kind whose download failed is fetched again, without keeping a readable lecture waiting on a sleeping provider.
     const { job, reachable } = await library.syncJob(id, { ...scope, ...(readable ? { timeoutMs: 8000 } : {}) });
     if (!job) return reachable ? res.status(404).json({ error: 'Job not found' }) : res.status(503).json({ error: 'The transcription service is temporarily unavailable' });
@@ -230,7 +250,9 @@ router.get('/jobs/:jobId/transcript', async (req, res) => {
       if (!content) return res.status(404).json({ error: 'Transcript unavailable' });
       return res.type('text/plain; charset=utf-8').send(content);
     }
-    const transcript = await library.readTranscript(req.lectureJobId, kind, { user: req.user });
+    // Free tier: stored text only, never a provider download.
+    const transcript = freeTier.closed(req) ? await storedTranscript(req.lectureJobId, kind)
+      : await library.readTranscript(req.lectureJobId, kind, { user: req.user });
     if (!transcript) return res.status(404).json({ error: 'This transcript is not available.' });
     if (transcript.language) res.set('Content-Language', transcript.language);
     return res.type('text/plain; charset=utf-8').send(transcript.content);

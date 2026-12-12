@@ -91,7 +91,7 @@ test('three-database restricted credential certification (disposable PostgreSQL 
         }
         await provision(d.owner,d.kind);
       }
-      assert.equal((await primary.owner.query('SELECT count(*)::int n FROM edufusion_schema_migrations')).rows[0].n,37);
+      assert.equal((await primary.owner.query('SELECT count(*)::int n FROM edufusion_schema_migrations')).rows[0].n,38);
       assert.equal((await learning.owner.query('SELECT count(*)::int n FROM study_schema_migrations')).rows[0].n,6);
       assert.equal((await provider.owner.query('SELECT count(*)::int n FROM dbcert_provider_migrations')).rows[0].n,1);
       await seedLegacy(primary.owner); beta = await seedBeta(primary.owner,true);

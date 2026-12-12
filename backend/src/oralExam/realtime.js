@@ -12,6 +12,7 @@ const {id}=require('./contracts');
 const {configured}=require('./config');
 const {lifecycle}=require('./diagnostics');
 const defaultOpening=require('./opening');
+const freeTier=require('../freeTier');
 
 // The browser sends the httpOnly session cookie with the upgrade request, so
 // the socket is authenticated exactly like an HTTP request.
@@ -19,6 +20,8 @@ async function authenticate(request) {
   const resolved=await resolveSession(request);
   if(!resolved)throw new Error('Unauthenticated');
   await assertBetaLaunchReady(resolved.user,{method:'WS',originalUrl:'/api/oral-exam/realtime'});
+  // Free tier: a live exam is paid work; the cohort is refused before any claim.
+  if((await freeTier.resolve(resolved.user)).closed)throw Object.assign(new Error('Free tier'),{code:'free_feature_unavailable',statusCode:403});
   return {user:resolved.user};
 }
 
@@ -381,7 +384,12 @@ function attachRealtime(server,dependencies={}) {
     try {
       await store.expire();
       const pending=await store.pendingEvaluations();
-      for(const row of pending)await model.evaluate(row.id_student==null?{id:row.user_id}:{id_student:row.id_student},row.id);
+      for(const row of pending){
+        const owner=row.id_student==null?{id:row.user_id}:{id_student:row.id_student};
+        // Free tier: no background report for a cohort account (or an unclassifiable one).
+        if(row.id_student==null&&await freeTier.resolve({id:row.user_id}).then(t=>t.closed,()=>true))continue;
+        await model.evaluate(owner,row.id);
+      }
     }catch(err){console.error('Oral exam finalization failed:',err.code||err.name);}finally{sweeping=false;}
   },5000);
   sweep.unref();
