@@ -450,6 +450,20 @@ class Engine:
             self.beta = False
 
 
+def bounded_lines(stream, limit=12 * 1024 * 1024):
+    """Drain one oversized JSONL record without buffering it or parsing its tail."""
+    while True:
+        line = stream.readline(limit + 1)
+        if not line:
+            return
+        if len(line) > limit:
+            while line and not line.endswith("\n"):
+                line = stream.readline(limit + 1)
+            yield None
+        else:
+            yield line
+
+
 if __name__ == "__main__":
     def canonical_admission(value):
         print(json.dumps({'beta_admission': value}), flush=True)
@@ -458,9 +472,9 @@ if __name__ == "__main__":
             raise RuntimeError('Beta inference refused')
     engine = Engine(progress=lambda value: print(json.dumps({"progress": value}, ensure_ascii=False), flush=True),
                     admission=canonical_admission)
-    for line in sys.stdin:
+    for line in bounded_lines(sys.stdin):
         try:
-            if len(line) > 12 * 1024 * 1024:
+            if line is None:
                 raise ValueError("Input exceeds worker limit")
             result = engine.run(json.loads(line))
             print(json.dumps({"result": result}, ensure_ascii=False), flush=True)

@@ -1,10 +1,15 @@
+import io
 import os
 os.environ["LECTURE_STUDY_EMBEDDINGS"] = "false"
 import unittest
-from engine import Engine, validate_citations
+from engine import Engine, bounded_lines, validate_citations
 
 
 class EngineTests(unittest.TestCase):
+    def test_oversized_record_is_drained_before_next_job(self):
+        data = io.StringIO("abc\n" + "x" * 100 + "{}\n{}\n12345")
+        self.assertEqual(list(bounded_lines(data, 4)), ["abc\n", None, "{}\n", None])
+
     def test_chunking_preserves_the_end_of_long_lectures(self):
         text = "\n\n".join(("Paragraph %d: " % index) + "lecture content " * 150 for index in range(25))
         chunks = Engine().chunks(text + "\n\nFINAL_UNIQUE_SECTION")
