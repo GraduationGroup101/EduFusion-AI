@@ -58,7 +58,7 @@ function attachRealtime(server,dependencies={}) {
       if(session&&token)store.interruption(session.id,token,'provider_failure').catch(()=>{});
       // Exhausted generation stays explicitly failed but connected: another
       // handshake cannot repair a persistent provider/configuration rejection.
-      const reconnect=!err?.generationFailure;
+      const reconnect=!err?.generationFailure && !err?.dispatchUncertain;
       if(err?.name==='ProviderError'&&err.status===429){
         const minutes=Math.max(1,Math.ceil(retryAfterMs/60000));
         message=session?.language==='ar'?'وصل مزوّد الأسئلة إلى حد الاستخدام. تقدير الانتظار '+minutes+' دقيقة. إجاباتك محفوظة؛ تبديل الحساب لن يغيّر حصة المزوّد.':'The question provider has reached its usage limit. Estimated wait: '+minutes+' minute(s). Your answers are saved; switching accounts will not change the provider quota.';
@@ -74,7 +74,7 @@ function attachRealtime(server,dependencies={}) {
           const transient=['TimeoutError','SyntaxError','ZodError','ModelValidationError'].includes(err.name)||err instanceof TypeError||[408,429].includes(err.status)||err.status>=500||err.status===400&&err.code==='json_validate_failed';
           const waitMs=Math.max(150,err.retryAfterMs||150);
           log('generation_failure',{stage,attempt,...details(err)});
-          if(!transient||attempt===2||waitMs>60000||Date.now()+waitMs+15000>=new Date(session.expires_at).getTime()){
+          if(err.dispatchUncertain||!transient||attempt===2||waitMs>60000||Date.now()+waitMs+15000>=new Date(session.expires_at).getTime()){
             err.generationFailure=transient||err.name==='ProviderError';throw err;
           }
           state('thinking');await delay(waitMs,undefined,{signal:abort.signal});
