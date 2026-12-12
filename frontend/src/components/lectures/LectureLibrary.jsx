@@ -1,3 +1,4 @@
+import { useLectureRefresh } from './useLectureRefresh';
 import { interfaceErrorKey } from '../../i18n/interfaceErrors';
 import { useT } from '../../i18n';
 import { translate } from '../../i18n/resources';
@@ -57,47 +58,34 @@ export default function LectureLibrary({focusLecture,onAvailabilityChange}) {
   const [offset,setOffset]=useState(0);
   const [opened,setOpened]=useState(null);
   const [error,setError]=useState('');
-  const [busy,setBusy]=useState(false);
   const [removing,setRemoving]=useState(null);
   const [removeBusy,setRemoveBusy]=useState(false);
   const close=useCallback(() => setOpened(null),[]);
-  const load=useCallback(async () => {
-    setBusy(true);
+  const read = useCallback(async (current) => {
     try {
-      const {data}=await service.status();setStatus(data);onAvailabilityChange?.(available(data));
-      if (data.enabled) {const result=await (global?service.adminList(offset):service.list(offset));setLectures(result.data.lectures);}
+      const {data} = await service.status();
+      if (!current()) return;
+      setStatus(data);
+      onAvailabilityChange?.(available(data));
+      const result = data.enabled ? await (global ? service.adminList(offset) : service.list(offset)) : null;
+      if (!current()) return;
+      setLectures(result?.data.lectures || []);
       setError('');
-    } catch(error) {setError(interfaceErrorKey(error, "lectureLibrary.saved_lecture_tools_are_temporarily_unavailable"));}
-    finally {setBusy(false);}
-  },[offset,onAvailabilityChange,global]);
-  useEffect(() => {
-    let alive=true;
-    const initialize=async () => {
-      try {
-        const {data}=await service.status();
-        if (!alive) return;
-        setStatus(data);onAvailabilityChange?.(available(data));
-        if (data.enabled) {
-          const response=await (global?service.adminList(offset):service.list(offset));
-          if (alive) {setLectures(response.data.lectures);setError('');}
-        }
-      } catch(error) {if(alive)setError(interfaceErrorKey(error, "lectureLibrary.saved_lecture_tools_are_temporarily_unavailable"));}
-    };
-    initialize();
-    const timer=setInterval(() => {if(!document.hidden&&alive)initialize();},15000);
-    return () => {alive=false;clearInterval(timer);};
-  },[offset,onAvailabilityChange,global]);
+    } catch (error) {
+      if (current()) setError(interfaceErrorKey(error, "lectureLibrary.saved_lecture_tools_are_temporarily_unavailable"));
+    }
+  }, [offset, onAvailabilityChange, global]);
+  useEffect(() => { setLectures([]); }, [offset, global]);
+  const {refresh: load, busy} = useLectureRefresh(read, 15000);
   // A lecture the page asks to show is opened once: paging, changing scope or
   // closing the drawer must not reopen it.
-  const loadLatest=useRef(load);
-  loadLatest.current=load;
   const focused=useRef(null);
   useEffect(() => {
     if (!focusLecture?.id || focused.current===focusLecture) return;
     focused.current=focusLecture;
     setOpened(focusLecture);
-    if(global)setScope('mine');else loadLatest.current();
-  },[focusLecture,global]);
+    if(global)setScope('mine');else load();
+  },[focusLecture,global,load]);
   const remove=async () => {
     if(!removing)return;
     setRemoveBusy(true);
