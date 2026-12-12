@@ -1,7 +1,7 @@
 import { useLectureRefresh } from './useLectureRefresh';
 import { interfaceErrorKey } from '../../i18n/interfaceErrors';
 import { useT } from '../../i18n';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AlertCircle, BookOpenText, ExternalLink, Loader2, RefreshCw, RotateCcw, X, Youtube } from 'lucide-react';
 import { lectureVisualService as service } from '../../services/api';
 
