@@ -68,3 +68,17 @@ describe('VisualNotesSection', () => {
     await waitFor(() => expect(state.api.retry).toHaveBeenCalledWith('a'.repeat(32)));
   });
 });
+
+it('prevents repeated retry submissions while the first is unresolved', async () => {
+  const pending = Promise.withResolvers();
+  state.api.retry.mockReturnValueOnce(pending.promise);
+  state.api.list.mockResolvedValue({ data: { requests: [request({ status: 'failed' })] } });
+  render(<VisualNotesSection />);
+  const retry = await screen.findByRole('button', { name: /try again/i });
+  fireEvent.click(retry);
+  fireEvent.click(retry);
+  expect(state.api.retry).toHaveBeenCalledTimes(1);
+  expect(retry).toBeDisabled();
+  pending.resolve({});
+  await waitFor(() => expect(retry).toBeEnabled());
+});

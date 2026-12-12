@@ -1,7 +1,7 @@
 import { useLectureRefresh } from './useLectureRefresh';
 import { interfaceErrorKey } from '../../i18n/interfaceErrors';
 import { useT } from '../../i18n';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { AlertCircle, BookOpenText, ExternalLink, Loader2, RefreshCw, RotateCcw, X, Youtube } from 'lucide-react';
 import { lectureVisualService as service } from '../../services/api';
 
@@ -30,6 +30,8 @@ export default function VisualNotesSection() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [opening, setOpening] = useState(null);
+  const actionPending = useRef(false);
+  const [acting, setActing] = useState(false);
   const read = useCallback(async (current) => {
     try {
       const { data } = await service.status();
@@ -59,7 +61,11 @@ export default function VisualNotesSection() {
 
   const act = async (fn, r) => {
     setError('');
+    if (actionPending.current) return;
+    actionPending.current = true;
+    setActing(true);
     try { await fn(r.id); await load(); } catch (failure) { setError(interfaceErrorKey(failure, 'errors.retry')); }
+    finally { actionPending.current = false; setActing(false); }
   };
 
   // The tab is opened on the click itself (a tab opened later is blocked), then sent to the notes once they are
@@ -141,8 +147,8 @@ export default function VisualNotesSection() {
               {r.status === 'done' && <button type="button" className={button} disabled={opening === r.id} onClick={() => open(r)}>
                 {opening === r.id ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : <ExternalLink size={15} aria-hidden="true" />}{localize("visualNotesSection.open_notes")}
               </button>}
-              {r.status === 'failed' && <button type="button" className={button} onClick={() => act(service.retry, r)}><RotateCcw size={15} aria-hidden="true" />{localize("dashboardHome.try_again")}</button>}
-              {['queued', 'awaiting_approval'].includes(r.status) && <button type="button" className={button} onClick={() => act(service.cancel, r)}><X size={15} aria-hidden="true" />{localize("visualNotesSection.cancel")}</button>}
+              {r.status === 'failed' && <button type="button" className={button} disabled={acting} onClick={() => act(service.retry, r)}><RotateCcw size={15} aria-hidden="true" />{localize("dashboardHome.try_again")}</button>}
+              {['queued', 'awaiting_approval'].includes(r.status) && <button type="button" className={button} disabled={acting} onClick={() => act(service.cancel, r)}><X size={15} aria-hidden="true" />{localize("visualNotesSection.cancel")}</button>}
             </div>
           </li>
         ))}
