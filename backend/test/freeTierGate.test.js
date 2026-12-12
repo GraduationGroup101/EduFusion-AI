@@ -501,3 +501,9 @@ test('staff accounts never run the classification query, so its failure cannot l
     await assert.rejects(freeTier.classify({ id: accounts.cohort }), { code: 'free_tier_unavailable' });
   } finally { db.pool.query = wrapped; }
 });
+
+test('unknown feature labels never select inherited adapters',()=>{
+  for(const feature of ['constructor','toString','__proto__']){
+    assert.deepEqual(freeTier.effective({feature,limit:20}),{feature,limit:0,used:0,pending:0,available:false});
+  }
+});
