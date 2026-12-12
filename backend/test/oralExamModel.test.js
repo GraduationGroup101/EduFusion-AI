@@ -55,11 +55,13 @@ test('one invalid output retries once and succeeds without changing session dead
   assert.deepEqual(await examiner.next(current,null),decision);
   assert.equal(calls(),2);assert.equal(current.expires_at,started);
 });
-test('provider 5xx retries boundedly, while authorization failures do not retry',async()=>{
-  let calls=mock([new Response('{}',{status:503}),reply(decision)]);
-  assert.deepEqual(await examiner.next(session(),null),decision);assert.equal(calls(),2);
-  calls=mock([new Response('{}',{status:502})]);
-  await assert.rejects(()=>examiner.next(session(),null),{name:'ProviderError',status:502});assert.equal(calls(),2);
+test('ambiguous provider outcomes and authorization failures never replay a model submission',async()=>{
+  let calls;
+  for(const status of [408,502,503]) {
+    calls=mock([new Response('{}',{status}),reply(decision)]);
+    await assert.rejects(()=>examiner.next(session(),null),{name:'ProviderError',status,dispatchUncertain:true});
+    assert.equal(calls(),1);
+  }
   for(const status of [401,403]) {
     calls=mock([new Response(JSON.stringify({error:{code:status,message:'No auth credentials found'}}),{status})]);
     await assert.rejects(()=>examiner.next(session(),null),error=>{
@@ -290,4 +292,13 @@ test('no Oral Exam runtime module calls the Groq API or reads its key',()=>{
   assert.doesNotMatch(JSON.stringify(modelProvider.oralExam.headers(env)),/\bg\b/);
   assert.equal(modelProvider.oralExam.model(env),'openai/gpt-oss-120b');
  }
+});
+
+test('a timeout, failed transport or truncated envelope never sends twice',async()=>{
+  for(const fail of [()=>{throw new TypeError('offline');},()=>{throw new DOMException('late','TimeoutError');},()=>new Response('{')]){
+    let calls=0;
+    global.fetch=async()=>{calls++;return fail();};
+    await assert.rejects(()=>examiner.next(session(),null),{dispatchUncertain:true});
+    assert.equal(calls,1);
+  }
 });

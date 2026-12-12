@@ -1,3 +1,4 @@
+const { readBoundedBody } = require('../lib/upstream');
 const { decision,assessmentDecision,nextDecision,providerSchema,commentary,decisionJsonSchema,commentaryJsonSchema } = require('./contracts');
 const store=require('./store');
 const conversation=require('./conversation');
@@ -64,6 +65,8 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
   for(let attempt=1;attempt<=maxAttempts;attempt++) {
     active(signal,expiresAt);
     let responseMetadata={};
+    // Only a complete envelope or an explicit rejection resolves dispatch.
+    let dispatchUncertain=false;
     try {
       const model=provider.model();
       // GPT-OSS reasoning and structured JSON share generation headroom.
@@ -75,11 +78,14 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
       const send=()=>{
         const remaining=expiresAt?new Date(expiresAt).getTime()-Date.now():25000;
         const requestSignal=AbortSignal.any([signal||new AbortController().signal,AbortSignal.timeout(Math.max(1,Math.min(25000,remaining)))]);
-        const sendRequest=()=>fetch(provider.endpoint(),{
-        method:'POST',redirect:'error',signal:requestSignal,
-        headers:beta.current() || request?.betaParticipant ? require('../beta/spend/credentials').headers(provider) : provider.headers(),
-        body,
-      });
+        const sendRequest=()=>{
+          dispatchUncertain=true;
+          return fetch(provider.endpoint(),{
+            method:'POST',redirect:'error',signal:requestSignal,
+            headers:beta.current() || request?.betaParticipant ? require('../beta/spend/credentials').headers(provider) : provider.headers(),
+            body,
+          });
+        };
         return beta.current()?beta.transport('model',150000,sendRequest):sendRequest();};
       const response=await modelQuota.run(`${provider.name}:${model}`,body,{signal,expiresAt,check:()=>active(signal,expiresAt)},()=>
         request && ['lecture_chat','lecture_quiz'].includes(operation)
@@ -87,7 +93,8 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
           : send());
       if(!response.ok) {
         let text='';
-        try {text=await response.text();} catch { /* A failure body is optional. */ }
+        dispatchUncertain=response.status===408||response.status>=500;
+        try {text=(await readBoundedBody(response,64000)).toString('utf8');} catch { /* A failure body is optional. */ }
         const {code,missingFields,requestedTokens}=providers.failure(response.status,text,schema);
         const error=new ProviderError(response.status,code,response.status===429?Math.max(1000,providers.retryAfterMs(response.headers)):150);
         error.provider=provider.name;error.missingFields=missingFields;
@@ -98,18 +105,20 @@ async function jsonModel(messages,{operation,schemaName,schema,contract,signal,e
       for await(const part of response.body) {raw+=decoder.decode(part,{stream:true});if(raw.length>64000)throw new ModelValidationError('response_too_large');}
       raw+=decoder.decode();
       const envelope=JSON.parse(raw);
+      dispatchUncertain=false;
       if(beta.current())await beta.reportedCost(envelope);
       responseMetadata={provider:provider.name,upstreamProvider:safeCode(envelope.provider),providerResponseId:safeCode(envelope.id),routingSort:safeCode(routing?.sort)};
       const value=contract.parse(JSON.parse(envelope.choices?.[0]?.message?.content||''));
       return validate?await validate(value):value;
     } catch(error) {
+      if(dispatchUncertain)error.dispatchUncertain=true;
       if(beta.current()){beta.current().poisoned=true;throw error;}
       Object.assign(error,responseMetadata);
       console.error('Oral exam model failure:',diagnostic(operation,error,attempt));
       const recoverable=error?.name==='ZodError'||error instanceof SyntaxError||error?.name==='ModelValidationError'||
         error instanceof ProviderError&&([408,429].includes(error.status)||error.status>=500||error.status===400&&error.code==='json_validate_failed')||
         error?.name==='TimeoutError'||error instanceof TypeError;
-      if(attempt===maxAttempts||!recoverable||signal?.aborted||expiresAt&&Date.now()>=new Date(expiresAt).getTime())throw error;
+      if(error.dispatchUncertain||attempt===maxAttempts||!recoverable||signal?.aborted||expiresAt&&Date.now()>=new Date(expiresAt).getTime())throw error;
       const waitMs=error.retryAfterMs||150;
       if(expiresAt&&Date.now()+waitMs>=new Date(expiresAt).getTime())throw error;
       // Honor provider throttling without changing the authoritative exam time.
@@ -297,7 +306,8 @@ async function recoverNext(session,signal,{followUp=true}={}) {
     }catch(error){
       if(signal?.aborted)throw error;
       console.error('Oral exam next recovery failed:',diagnostic('next_recovery',error,attempt+1));
-      if(new Date(session.expires_at)<=new Date())return null;
+      // Grounded recovery uses only saved evidence on the second pass.
+      if((error.dispatchUncertain && !grounded) || new Date(session.expires_at)<=new Date())return null;
       // Honor throttling once before the distinct fallback, within the timer.
       if(error instanceof ProviderError&&error.status===429&&attempt===0){
         const waitMs=error.retryAfterMs;

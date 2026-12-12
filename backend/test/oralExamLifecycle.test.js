@@ -367,3 +367,23 @@ test('provider quota failures explain the shared provider limit without reconnec
  c=await connect(row.id,randomUUID());const error=await c.until(e=>e.type==='error');assert.match(error.message,/provider.*usage limit/);assert.match(error.message,/2 minute/);assert.equal(error.retryable,false);assert.doesNotMatch(error.message,/private provider detail/);
  }finally{runtimeDependencies.examiner.next=next;if(c){c.ws.terminate();await c.closed;}await store.finish(user,row.id);}
 });
+
+test('an uncertain generation cannot replay on the socket or request an automatic reconnect', async()=>{
+  const row=await session(), next=runtimeDependencies.examiner.next;
+  let client, calls=0;
+  try {
+    runtimeDependencies.examiner.next=async()=>{
+      calls++;
+      throw Object.assign(new TypeError('transport lost'), {dispatchUncertain:true});
+    };
+    client=await connect(row.id,randomUUID());
+    const failure=await client.until(event=>event.type==='error');
+    assert.equal(failure.retryable,false);
+    assert.equal(calls,1);
+    assert.equal(client.ws.readyState,WebSocket.OPEN);
+  } finally {
+    runtimeDependencies.examiner.next=next;
+    if(client){client.ws.terminate();await client.closed;}
+    await store.finish(user,row.id);
+  }
+});
