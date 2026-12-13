@@ -14,3 +14,20 @@ it('closes paid buttons on the server-derived trial deadline without a new reque
 it('requires complete operation pagination before new work',async()=>{betaRead.operations.mockResolvedValue({data:{operations:[],preparation:[],next_cursor:'next'}});await mount();expect(screen.getByTestId('admission')).toHaveTextContent('closed');});
 it('blocks a shared feature while another surface has uncertain work',async()=>{betaRead.operations.mockResolvedValue({data:{operations:[{feature:'general_message',status:'uncertain'}],preparation:[],next_cursor:null}});await mount();expect(screen.getByTestId('admission')).toHaveTextContent('closed');});
 it('fails closed on journal failure while preserving the server read model',async()=>{journal.list.mockRejectedValue(new Error('storage unavailable'));await mount();expect(screen.getByTestId('admission')).toHaveTextContent('closed');expect(screen.getByTestId('storage')).toHaveTextContent('true');expect(screen.getByTestId('records')).toHaveTextContent('1');});
+
+it('waits for the local journal before opening tools on initial load and refresh',async()=>{
+  const first=Promise.withResolvers();
+  journal.list.mockReturnValueOnce(first.promise);
+  await mount();
+  expect(screen.getByTestId('records')).toHaveTextContent('1');
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+  await act(async()=>first.resolve([]));
+  expect(screen.getByTestId('admission')).toHaveTextContent('open');
+
+  const next=Promise.withResolvers();
+  journal.list.mockReturnValueOnce(next.promise);
+  await act(async()=>{window.dispatchEvent(new Event('edufusion-beta-updated'));});
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+  await act(async()=>next.resolve([{slot:'general_chat',state:'uncertain'}]));
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+});
