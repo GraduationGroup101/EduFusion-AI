@@ -11,15 +11,35 @@ export function BetaProvider({children}) {
   const pageRequest=useRef(null);
   const [data,setData]=useState(null),[operations,setOperations]=useState([]),[local,setLocal]=useState([]),[cursor,setCursor]=useState(null),[error,setError]=useState(false),[storageError,setStorageError]=useState(false);
   const [refreshing,setRefreshing]=useState(true);
-  const [elapsed,setElapsed]=useState(0);
-  useEffect(()=>{if(!data)return undefined;const at=performance.now();setElapsed(0);const timer=setInterval(()=>setElapsed(performance.now()-at),1000);return()=>clearInterval(timer);},[data?.server_now]);
-  const expired=Boolean(data&&(data.expired||Date.parse(data.expires_at)<=Date.parse(data.server_now)+elapsed));
+  const [deadline,setDeadline]=useState(null);
+  const [now,setNow]=useState(0);
+  useEffect(()=>{
+    if(deadline===null||now>=deadline)return;
+    const timer=setTimeout(()=>setNow(performance.now()),Math.min(Math.max(1,deadline-performance.now()),2147483647));
+    return ()=>clearTimeout(timer);
+  },[deadline,now]);
+  const expired=Boolean(data&&(data.expired||now>=deadline));
   const refresh=useCallback(async()=>{
     if(!participant)return;
     const current=++sequence.current;
     pageRequest.current=null;
     setRefreshing(true);
-    try{const [status,records]=await Promise.all([betaRead.me(),betaRead.operations()]);if(current!==sequence.current)return;if(!status.data.client||!Array.isArray(status.data.client.allowances)||!validPage(records.data)||!Number.isFinite(Date.parse(status.data.client.server_now))||!Number.isFinite(Date.parse(status.data.client.expires_at)))throw new Error('invalid');setData(status.data.client);setOperations([...records.data.operations,...records.data.preparation]);setCursor(records.data.next_cursor);setError(false);}
+    try{
+      // The trial clock keeps running while the history request is pending.
+      const [{client,receivedAt},records]=await Promise.all([
+        betaRead.me().then(({data})=>({client:data.client,receivedAt:performance.now()})),
+        betaRead.operations(),
+      ]);
+      if(current!==sequence.current)return;
+      const lifetime=Date.parse(client?.expires_at)-Date.parse(client?.server_now);
+      if(!Array.isArray(client?.allowances)||!validPage(records.data)||!Number.isFinite(lifetime))throw new Error('invalid');
+      setDeadline(receivedAt+lifetime);
+      setNow(performance.now());
+      setData(client);
+      setOperations([...records.data.operations,...records.data.preparation]);
+      setCursor(records.data.next_cursor);
+      setError(false);
+    }
     catch{if(current===sequence.current)setError(true);}
     // A server snapshot alone cannot rule out a pending local submission.
     try {
