@@ -413,3 +413,21 @@ it('keeps focus in the lecture chat when its parent re-renders',()=>{
   view.rerender(<MemoryRouter><LectureToolsPanel job={job} onClose={()=>{}}/></MemoryRouter>);
   expect(document.activeElement).toBe(question);
 });
+
+it('ignores a late background list after a newer manual refresh',async()=>{
+  vi.useFakeTimers({shouldAdvanceTime:true});
+  try {
+    const delayed=Promise.withResolvers();
+    scribe.listJobs.mockResolvedValueOnce({data:{jobs:[completed,running('job-live')]}})
+      .mockReturnValueOnce(delayed.promise)
+      .mockResolvedValueOnce({data:{jobs:[{...completed,title:'New list title'}]}});
+    page();
+    await screen.findByRole('button',{name:/Networks lecture/});
+    await act(()=>vi.advanceTimersByTimeAsync(15000));
+    expect(scribe.listJobs).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button',{name:'Refresh previous jobs'}));
+    await screen.findByRole('button',{name:/New list title/});
+    await act(async()=>delayed.resolve({data:{jobs:[completed]}}));
+    expect(screen.getByRole('button',{name:/New list title/})).toBeInTheDocument();
+  } finally {vi.useRealTimers();}
+});
