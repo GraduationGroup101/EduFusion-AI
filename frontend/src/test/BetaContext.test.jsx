@@ -6,7 +6,7 @@ import {betaRead,journal} from '../services/betaClient';
 vi.mock('../context/AuthContext',()=>({useAuth:vi.fn()}));
 vi.mock('../services/betaClient',()=>({betaRead:{me:vi.fn(),operations:vi.fn()},journal:{list:vi.fn()}}));
 const client={server_now:'2026-11-09T10:00:00Z',expires_at:'2026-11-09T10:00:03Z',tools:{general_chat:{feature:'general_message',new_work_enabled:true}},allowances:[{feature:'general_message',remaining:15}]};
-function Probe(){const beta=useBeta();return <><output data-testid="admission">{beta?.can('general_chat')?'open':'closed'}</output><output data-testid="expired">{String(beta?.expired)}</output><output data-testid="storage">{String(beta?.storageError)}</output><output data-testid="records">{beta?.data?.allowances.length}</output></>;}
+function Probe(){const beta=useBeta();return <><button onClick={beta?.more}>More</button><output data-testid="admission">{beta?.can('general_chat')?'open':'closed'}</output><output data-testid="expired">{String(beta?.expired)}</output><output data-testid="storage">{String(beta?.storageError)}</output><output data-testid="records">{beta?.data?.allowances.length}</output></>;}
 beforeEach(()=>{vi.useFakeTimers();useAuth.mockReturnValue({user:{id:7,role:'learner',beta_participant_id:'participant'}});betaRead.me.mockResolvedValue({data:{client}});betaRead.operations.mockResolvedValue({data:{operations:[],preparation:[],next_cursor:null}});journal.list.mockResolvedValue([]);});
 afterEach(()=>vi.useRealTimers());
 const mount=async()=>{render(<BetaProvider><Probe/></BetaProvider>);await act(async()=>{});};
@@ -29,5 +29,31 @@ it('waits for the local journal before opening tools on initial load and refresh
   await act(async()=>{window.dispatchEvent(new Event('edufusion-beta-updated'));});
   expect(screen.getByTestId('admission')).toHaveTextContent('closed');
   await act(async()=>next.resolve([{slot:'general_chat',state:'uncertain'}]));
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+});
+
+const operationsPage=next_cursor=>({data:{operations:[],preparation:[],next_cursor}});
+
+it('ignores late pagination after a refresh and only loads a cursor once',async()=>{
+  const stale=Promise.withResolvers();
+  betaRead.operations.mockResolvedValueOnce(operationsPage('old')).mockReturnValueOnce(stale.promise);
+  await mount();
+  const more=screen.getByRole('button',{name:'More'});
+  await act(async()=>{more.click();more.click();});
+  expect(betaRead.operations).toHaveBeenCalledTimes(2);
+  betaRead.operations.mockResolvedValueOnce(operationsPage('new'));
+  await act(async()=>{window.dispatchEvent(new Event('focus'));});
+  await act(async()=>stale.resolve(operationsPage(null)));
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+  await act(async()=>{more.click();});
+  expect(betaRead.operations).toHaveBeenLastCalledWith('new');
+  expect(screen.getByTestId('admission')).toHaveTextContent('open');
+});
+
+it('does not treat a missing next_cursor as the end of a page',async()=>{
+  betaRead.operations.mockResolvedValueOnce(operationsPage('more'))
+    .mockResolvedValueOnce({data:{operations:[],preparation:[]}});
+  await mount();
+  await act(async()=>{screen.getByRole('button',{name:'More'}).click();});
   expect(screen.getByTestId('admission')).toHaveTextContent('closed');
 });
