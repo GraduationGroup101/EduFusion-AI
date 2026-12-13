@@ -78,7 +78,9 @@ export default function OralExamPage(){
     async function loadLecture(jobId){
       const read=kind=>lectureScribeService.getTranscript(jobId,kind).then(({data})=>String(data||'').trim());
       try{
-        const [job,content]=await Promise.all([lectureScribeService.getJob(jobId).then(({data})=>data).catch(()=>({})),read('cleaned').catch(()=>read('raw'))]);
+        const [job,content]=await Promise.all([lectureScribeService.getJob(jobId).then(({data})=>data).catch(()=>({})),read('cleaned')
+          .catch(()=>'')
+          .then(cleaned=>cancelled||cleaned.length>=100?cleaned:read('raw'))]);
         if(cancelled)return;
         if(content.length<100)throw new Error('Transcript too short');
         setText(content.slice(0,90000));setTitle(String(job.title||localize('lectures.transcriptTitle')).slice(0,160));
