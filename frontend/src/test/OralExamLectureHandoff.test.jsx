@@ -45,3 +45,13 @@ it('says when the first question is ready before the timer starts',async()=>{
   await waitFor(()=>expect(screen.getByText('First question ready')).toBeInTheDocument(),{timeout:4000});
   fireEvent.click(screen.getByRole('button',{name:/Start Oral Exam/}));
 });
+
+it.each(['   ','A short title'])('tries raw text once when cleaned content is unusable (%s)',async cleaned=>{
+  api.materials.mockResolvedValue({data:{materials:[]}});
+  lectureScribeService.getTranscript.mockResolvedValueOnce({data:cleaned}).mockResolvedValueOnce({data:ARABIC});
+  open('/dashboard/oral-exam?transcript=job-9');
+  await screen.findByText(/lecture text is copied below/);
+  expect(lectureScribeService.getTranscript.mock.calls).toEqual([['job-9','cleaned'],['job-9','raw']]);
+  expect(screen.getByLabelText(/paste your study material/).value).toBe(ARABIC.trim());
+  expect(api.create).not.toHaveBeenCalled();
+});
