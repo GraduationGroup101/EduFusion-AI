@@ -217,6 +217,7 @@ export default function LectureScribePage() {
   const restored = useRef(false);
   const autoPicked = useRef(false);
   const firstLoad = useRef(null);
+  const listRequest = useRef(null);
   const listed = useRef(false); // the saved list has loaded at least once
   const scrollOnOpen = useRef(false);
   const viewerRef = useRef(null);
@@ -287,10 +288,14 @@ export default function LectureScribePage() {
   }, []);
 
   const loadJobs = useCallback(async ({ quiet = false } = {}) => {
+    // A manual refresh or post-submit read supersedes an older background poll.
+    const request = Symbol();
+    listRequest.current = request;
+    const currentRequest = () => mounted.current && listRequest.current === request;
     if (!quiet) setLoadingJobs(true);
     try {
       const { data } = await lectureScribeService.listJobs();
-      if (!mounted.current) return;
+      if (!currentRequest()) return;
       const incoming = (Array.isArray(data?.jobs) ? data.jobs : []).filter((job) => typeof job?.job_id === 'string' && job.job_id);
       listed.current = true;
       setJobs((current) => {
@@ -302,17 +307,21 @@ export default function LectureScribePage() {
       setJobsError('');
       return incoming;
     } catch (error) {
-      if (mounted.current && !quiet) setJobsError(interfaceErrorKey(error, 'lectureScribe.listFailed'));
+      if (currentRequest() && !quiet) setJobsError(interfaceErrorKey(error, 'lectureScribe.listFailed'));
       return null;
     } finally {
-      if (mounted.current) { setLoadingJobs(false); setJobsLoaded(true); }
+      if (currentRequest()) {
+        listRequest.current = null;
+        setLoadingJobs(false);
+        setJobsLoaded(true);
+      }
     }
   }, []);
   useEffect(() => { firstLoad.current = loadJobs(); }, [loadJobs]);
   const hasActiveJobs = jobs.some(isActiveJob);
   useEffect(() => {
     if (!hasActiveJobs) return undefined;
-    const timer = setInterval(() => { if (!document.hidden) loadJobs({ quiet: true }); }, LIST_REFRESH_MS);
+    const timer = setInterval(() => { if (!document.hidden && !listRequest.current) loadJobs({ quiet: true }); }, LIST_REFRESH_MS);
     return () => clearInterval(timer);
   }, [hasActiveJobs, loadJobs]);
 
