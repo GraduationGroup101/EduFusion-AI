@@ -58,6 +58,9 @@ export default function OralExamPage(){
     if(!alive.current)return;
     const previous=sessionState.current;
     if(previous?.id===snapshot.id&&terminal(previous)&&!terminal(snapshot))return;
+    // A status read can publish the report before the evaluation request returns.
+    if(previous?.id===snapshot.id&&previous.evaluation_status==='ready'&&snapshot.evaluation_status!=='ready')return;
+    if(snapshot.evaluation_status==='ready'&&evaluating.current===snapshot.id)evaluating.current=null;
     if(snapshot.expires_at&&snapshot.server_now){
       const at=performance.now(),candidate=Math.max(0,(new Date(snapshot.expires_at)-new Date(snapshot.server_now))/1000);
       const before=clock.current;
