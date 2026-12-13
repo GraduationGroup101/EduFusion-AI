@@ -1,7 +1,10 @@
 import {createContext,useCallback,useContext,useEffect,useRef,useState} from 'react';
 import {useAuth} from '../../context/AuthContext';
 import {betaRead,journal} from '../../services/betaClient';
-const validPage=page=>Array.isArray(page?.operations)&&Array.isArray(page.preparation)
+const validHistory=rows=>Array.isArray(rows)&&rows.every(row=>
+  typeof row?.feature==='string'&&row.feature.trim().length>0
+  &&['completed','failed','pending','uncertain'].includes(row.status));
+const validPage=page=>validHistory(page?.operations)&&validHistory(page.preparation)
   &&(page.next_cursor===null||(typeof page.next_cursor==='string'&&page.next_cursor.length>0));
 const Context=createContext(null);
 export const useBeta=()=>useContext(Context);
@@ -67,7 +70,7 @@ export function BetaProvider({children}) {
     try {
       const {data:next}=await betaRead.operations(cursor);
       if(current!==sequence.current)return;
-      if(!validPage(next)||next.next_cursor===cursor)throw new Error('invalid');
+      if(!validPage(next)||next.preparation.length||next.next_cursor===cursor)throw new Error('invalid');
       setOperations(previous=>[...previous,...next.operations]);
       setCursor(next.next_cursor);
     } catch {
