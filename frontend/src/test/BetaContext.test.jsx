@@ -71,3 +71,13 @@ it.each([
   await mount();
   expect(screen.getByTestId('admission')).toHaveTextContent('closed');
 });
+
+it('counts time waiting for operation history after receiving the trial clock',async()=>{
+  const history=Promise.withResolvers();
+  betaRead.operations.mockReturnValueOnce(history.promise);
+  await mount();
+  await act(async()=>vi.advanceTimersByTimeAsync(4000));
+  await act(async()=>history.resolve(operationsPage(null)));
+  expect(screen.getByTestId('expired')).toHaveTextContent('true');
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+});
