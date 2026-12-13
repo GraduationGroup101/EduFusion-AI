@@ -57,3 +57,17 @@ it('does not treat a missing next_cursor as the end of a page',async()=>{
   await act(async()=>{screen.getByRole('button',{name:'More'}).click();});
   expect(screen.getByTestId('admission')).toHaveTextContent('closed');
 });
+
+it.each([
+  ['string flag','false',15],
+  ['missing balance',true,undefined],
+  ['string balance',true,'2'],
+  ['fractional balance',true,0.5],
+  ['boolean balance',true,true],
+])('keeps chat closed for a malformed allowance snapshot (%s)',async(_,new_work_enabled,remaining)=>{
+  const feature='general_message';
+  betaRead.me.mockResolvedValue({data:{client:{...client,
+    tools:{general_chat:{feature,new_work_enabled}},allowances:[{feature,remaining}]}}});
+  await mount();
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+});

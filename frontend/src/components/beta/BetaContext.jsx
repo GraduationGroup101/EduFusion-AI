@@ -57,9 +57,11 @@ export function BetaProvider({children}) {
     }
   };
   const can=tool=>{
-    if(refreshing||!data?.tools?.[tool]?.new_work_enabled||expired||error||storageError||cursor)return false;
-    const feature=data.tools[tool].feature,allowance=data.allowances.find(a=>a.feature===feature);
-    if(tool!=='study_prepare'&&(!allowance||allowance.remaining<=0))return false;
+    if(refreshing||data?.tools?.[tool]?.new_work_enabled!==true||expired||error||storageError||cursor)return false;
+    const feature=data.tools[tool].feature;
+    if(typeof feature!=='string'||!feature.trim())return false;
+    const allowance=data.allowances.find(a=>a?.feature===feature);
+    if(tool!=='study_prepare'&&(!Number.isSafeInteger(allowance?.remaining)||allowance.remaining<=0))return false;
     if(operations.some(o=>o.feature===feature&&['pending','uncertain'].includes(o.status)))return false;
     return !local.some(o=>o.slot===tool&&!['completed','failed'].includes(o.state));
   };
