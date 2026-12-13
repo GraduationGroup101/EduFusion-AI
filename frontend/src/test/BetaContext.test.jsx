@@ -81,3 +81,22 @@ it('counts time waiting for operation history after receiving the trial clock',a
   expect(screen.getByTestId('expired')).toHaveTextContent('true');
   expect(screen.getByTestId('admission')).toHaveTextContent('closed');
 });
+
+it.each([
+  ['operations',{feature:'general_message'}],
+  ['preparation',{feature:'lecture_source',status:'unknown'}],
+  ['operations',{status:'uncertain'}],
+])('rejects an incomplete %s row before admission',async(field,row)=>{
+  betaRead.operations.mockResolvedValue({data:{operations:[],preparation:[],next_cursor:null,[field]:[row]}});
+  await mount();
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+});
+it('rejects a malformed final page and recovers on a valid refresh',async()=>{
+  betaRead.operations.mockResolvedValueOnce(operationsPage('next'))
+    .mockResolvedValueOnce({data:{operations:[{}],preparation:[],next_cursor:null}});
+  await mount();
+  await act(async()=>screen.getByRole('button',{name:'More'}).click());
+  expect(screen.getByTestId('admission')).toHaveTextContent('closed');
+  await act(async()=>{window.dispatchEvent(new Event('edufusion-beta-updated'));});
+  expect(screen.getByTestId('admission')).toHaveTextContent('open');
+});
