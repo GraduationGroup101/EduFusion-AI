@@ -213,3 +213,27 @@ it('deleting the displayed exam returns to setup and removes the stale URL selec
 it('the spoken closing panel calls it an exam, not an interview',async()=>{
  Object.assign(voice,{state:'closing',remark:{text:'That brings us to the end of the exam.'}});open();await screen.findByRole('heading',{name:'Closing the exam'});expect(screen.queryByText(/interview/i)).toBeNull();
 });
+
+it.each(['ready','completed'])('keeps one %s status read in flight and aborts on exit',async status=>{
+  vi.useFakeTimers();
+  try {
+    let rejectRead;
+    api.get.mockResolvedValueOnce({data:{session:{...session,status,first_question_ready:false}}})
+      .mockImplementation(()=>new Promise((_,reject)=>{rejectRead=reject;}));
+    api.evaluate.mockReturnValue(new Promise(()=>{}));
+    let page;
+    await act(async()=>{page=open('/dashboard/oral-exam?session=exam-1');});
+    await act(async()=>vi.advanceTimersByTimeAsync(6000));
+    expect(api.get).toHaveBeenCalledTimes(2);
+    await act(async()=>rejectRead(new Error('offline')));
+    await act(async()=>vi.advanceTimersByTimeAsync(2000));
+    expect(api.get).toHaveBeenCalledTimes(3);
+    const {signal}=api.get.mock.calls[2][1];
+    expect(signal.aborted).toBe(false);
+    page.unmount();
+    expect(signal.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(api.get).toHaveBeenCalledTimes(3);
+    expect(api.evaluate).toHaveBeenCalledTimes(status==='completed'?1:0);
+  } finally {vi.useRealTimers();}
+});

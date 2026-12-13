@@ -22,6 +22,22 @@ const exchangeLabels = new Set(["repeat","clarification","nudge","retry"]);
 const feedbackErrors = new Set(["model_unavailable","model_auth","invalid_model_output","timeout","network"]);
 const feedbackError = (code) => 'oralExam.feedbackError.' + (feedbackErrors.has(code) ? code : 'default');
 
+function pollStatus(id,onSession,maxTicks=Infinity){
+  const controller=new AbortController();
+  let busy=false,ticks=0;
+  const timer=setInterval(async()=>{
+    if(++ticks>=maxTicks)clearInterval(timer);
+    if(busy)return;
+    busy=true;
+    try{
+      const {data}=await api.get(id,{signal:controller.signal});
+      if(!controller.signal.aborted)onSession(data.session);
+    }catch{/* A later tick can recover a failed status read. */}
+    finally{busy=false;}
+  },2000);
+  return ()=>{clearInterval(timer);controller.abort();};
+}
+
 export default function OralExamPage(){
   const localize = useT();
   const { lang } = useLanguage();
@@ -114,12 +130,7 @@ export default function OralExamPage(){
   // instructions; follow it so the screen can say when the examiner is ready.
   useEffect(()=>{
     if(session?.status!=='ready'||session.first_question_ready!==false)return;
-    let cancelled=false,attempts=0;
-    const timer=setInterval(()=>{
-      if(++attempts>45){clearInterval(timer);return;}
-      api.get(session.id).then(({data})=>{if(!cancelled)update(data.session);}).catch(()=>{});
-    },2000);
-    return()=>{cancelled=true;clearInterval(timer);};
+    return pollStatus(session.id,update,45);
   },[session?.id,session?.status,session?.first_question_ready,update]);
   // One evaluation request at a time, whether it comes from the automatic
   // first attempt or from the Retry button. The outcome is always shown.
@@ -146,9 +157,10 @@ export default function OralExamPage(){
   },[session?.id,session?.status,session?.evaluation_status,requestFeedback]);
   useEffect(()=>{
     if(!terminal(session)||session.evaluation_status!=='pending')return;
-    let cancelled=false;
-    const timer=setInterval(()=>api.get(session.id).then(({data})=>{if(!cancelled){update(data.session);if(data.session.evaluation_status!=='pending')setFeedback({state:'idle',error:''});}}).catch(()=>{}),2000);
-    return()=>{cancelled=true;clearInterval(timer);};
+    return pollStatus(session.id,next=>{
+      update(next);
+      if(next.evaluation_status!=='pending')setFeedback({state:'idle',error:''});
+    });
   },[session?.id,session?.status,session?.evaluation_status,update]);
   async function run(work, fallback = 'oralExam.errors.load'){if(busy)return;setBusy(true);setError('');try{await work();}catch(e){if(alive.current)setError(interfaceErrorKey(e, fallback));}finally{if(alive.current)setBusy(false);}}
   async function deleteExam(){
