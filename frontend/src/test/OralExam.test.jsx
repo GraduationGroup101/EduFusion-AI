@@ -237,3 +237,20 @@ it.each(['ready','completed'])('keeps one %s status read in flight and aborts on
     expect(api.evaluate).toHaveBeenCalledTimes(status==='completed'?1:0);
   } finally {vi.useRealTimers();}
 });
+
+it('keeps a published report when the evaluation request returns pending late',async()=>{
+  vi.useFakeTimers();
+  try {
+    const pending={...session,status:'completed',evaluation_status:'pending',turns};
+    const ready={...pending,evaluation_status:'ready',evaluation:report};
+    const late=Promise.withResolvers();
+    api.evaluate.mockReturnValue(late.promise);
+    api.get.mockResolvedValueOnce({data:{session:pending}}).mockResolvedValue({data:{session:ready}});
+    await act(async()=>{open('/dashboard/oral-exam?session=exam-1');});
+    await act(async()=>vi.advanceTimersByTimeAsync(2000));
+    expect(screen.getByText('Solid basics.')).toBeInTheDocument();
+    await act(async()=>late.resolve({data:{session:pending,evaluation:{status:'pending'}}}));
+    expect(api.evaluate).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Solid basics.')).toBeInTheDocument();
+  } finally {vi.useRealTimers();}
+});
